@@ -158,7 +158,7 @@ starboard lint --json
 
 A finding reads `<file>:<line>: <severity> <rule>: <message>`, with the
 line left out when there is none. Each rule has a page at
-`https://starboard.c65llc.com/rules/<rule>/`; [JSON output](../json-output/#rules)
+`https://starboard.uijig.com/rules/<rule>/`; [JSON output](../json-output/#rules)
 lists them all.
 
 ## `starboard rules`

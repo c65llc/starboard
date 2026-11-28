@@ -1,7 +1,7 @@
 # Starboard's documentation
 
 The pages under `getting-started/`, `concepts/`, `reference/`, `guides/` and
-`rules/` are the source of the docs at <https://starboard.c65llc.com/>, which
+`rules/` are the source of the docs at <https://starboard.uijig.com/>, which
 `website/scripts/sync-content.sh` copies in at build time. Read them there.
 
 ## Links between pages are site links

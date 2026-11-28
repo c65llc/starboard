@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 
 import { siteVersion } from './version.mjs';
 
-const SITE = 'https://starboard.c65llc.com';
+const SITE = 'https://starboard.uijig.com';
 const websiteDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(websiteDir, '..');
 

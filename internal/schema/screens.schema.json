@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://starboard.c65llc.com/schema/v1/screens.json",
+  "$id": "https://starboard.uijig.com/schema/v1/screens.json",
   "title": "screens.yaml",
   "description": "A Starboard screen registry: every screen, its layout as a tree of regions, and the screen files deliberately left unregistered.",
   "type": ["object", "null"],

@@ -33,7 +33,7 @@ func compile(t *testing.T, name string) *jsonschema.Schema {
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
 	require.NoError(t, err)
 	c := jsonschema.NewCompiler()
-	url := "https://starboard.c65llc.com/schema/v1/" + name + ".json"
+	url := "https://starboard.uijig.com/schema/v1/" + name + ".json"
 	require.NoError(t, c.AddResource(url, doc))
 	sch, err := c.Compile(url)
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestGet(t *testing.T) {
 		var doc map[string]any
 		require.NoError(t, json.Unmarshal(data, &doc), name)
 		assert.Equal(t, "https://json-schema.org/draft/2020-12/schema", doc["$schema"])
-		assert.Equal(t, "https://starboard.c65llc.com/schema/v1/"+name+".json", doc["$id"])
+		assert.Equal(t, "https://starboard.uijig.com/schema/v1/"+name+".json", doc["$id"])
 		assert.True(t, bytes.HasSuffix(data, []byte("}\n")), "%s ends with a newline", name)
 		assert.NotContains(t, string(data), "\r")
 

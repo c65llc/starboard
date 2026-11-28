@@ -25,7 +25,7 @@ var (
 
 // Get returns a copy of the named schema: "config" for starboard.yaml or
 // "screens" for screens.yaml. Its $id is
-// https://starboard.c65llc.com/schema/v1/<name>.json.
+// https://starboard.uijig.com/schema/v1/<name>.json.
 func Get(name string) ([]byte, bool) {
 	switch name {
 	case "config":

@@ -1,10 +1,10 @@
 # schema prints each JSON Schema, with no project anywhere.
 exec starboard schema config
 stdout '^  "\$schema": "https://json-schema.org/draft/2020-12/schema",$'
-stdout '^  "\$id": "https://starboard.c65llc.com/schema/v1/config.json",$'
+stdout '^  "\$id": "https://starboard.uijig.com/schema/v1/config.json",$'
 ! stderr .
 exec starboard schema screens
-stdout '^  "\$id": "https://starboard.c65llc.com/schema/v1/screens.json",$'
+stdout '^  "\$id": "https://starboard.uijig.com/schema/v1/screens.json",$'
 
 exits 2 starboard schema flows
 stderr 'unknown schema flows; use config or screens'

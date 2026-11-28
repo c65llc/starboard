@@ -12,8 +12,8 @@ builds, checksums and publishes everything; nobody uploads anything by hand.
 | [`.goreleaser.yaml`](../.goreleaser.yaml) | GoReleaser v2.20.3 (`release.extra_files` uploads the `.vsix` and its checksum): builds `cmd/starboard` for darwin, linux and windows on amd64 and arm64 (`CGO_ENABLED=0`, version injected into `internal/version.Version`), archives them as `starboard_<version>_<os>_<arch>.tar.gz` (`.zip` on windows) and writes `checksums.txt` (SHA-256). Its own changelog is off. |
 | [`release.yml`](../.github/workflows/release.yml) | On a `vX.Y.Z` tag push. Job `verify` (read-only token, no persisted credentials) checks the tag is on `main` and runs `make ci`. Job `vscode-package` (read-only token, after `verify`) builds the VS Code extension with `make vscode-package VERSION=<tag without the v>`, checks it with `scripts/check-vsix.sh`, and uploads the `.vsix` and its SHA-256 as an artifact: building it runs third-party JavaScript (pnpm's dependencies, esbuild, vsce), which therefore never runs beside the write token. Job `release` (holds `contents: write`, needs both, and runs no tests and no project or npm JavaScript: its only JavaScript is its pinned actions: `checkout`, `setup-go`, `download-artifact` and `goreleaser-action`) downloads that artifact into `web/vscode/`, where `release.extra_files` globs it, checks it against its SHA-256, and runs GoReleaser, which adopts the draft of the same name, keeps its notes, attaches the six archives, `checksums.txt` and the VS Code extension (`starboard-vscode-<version>.vsix` and `starboard-vscode.sha256`), and publishes it. The `.vsix` is attached by GoReleaser in the same publish, because a published release is immutable and nothing can be attached after it; then it moves the floating tags, handing the token to git only for that push. Job `site` then calls `publish.yml` with `contents: write` as its ceiling; only `publish.yml`'s `publish` job uses it, to push `live`. No Cloudflare secret is passed: Cloudflare deploys `live` itself. |
 | [`action.yml`](../action.yml) | The GitHub Action. It downloads a release's archive and `checksums.txt`, verifies the SHA-256 and only then runs the binary. |
-| [`publish.yml`](../.github/workflows/publish.yml) | Publishes the website, <https://starboard.c65llc.com/>: builds it and moves the `live` branch, which Cloudflare Workers Builds deploys to the `starboard` Worker. `release.yml` calls it after a stable release; see [Publishing the website](#publishing-the-website). |
-| [`website/deploy/`](../website/deploy/) | The `starboard` Worker's deploy project, copied to the root of `live`: [`wrangler.jsonc`](../website/deploy/wrangler.jsonc) (static assets only, from `./public`, on the custom domain `starboard.c65llc.com`) and wrangler, pinned with every dependency by its `pnpm-lock.yaml` (3-day `minimumReleaseAge`, no install scripts), so nothing is resolved at deploy time. |
+| [`publish.yml`](../.github/workflows/publish.yml) | Publishes the website, <https://starboard.uijig.com/>: builds it and moves the `live` branch, which Cloudflare Workers Builds deploys to the `starboard` Worker. `release.yml` calls it after a stable release; see [Publishing the website](#publishing-the-website). |
+| [`website/deploy/`](../website/deploy/) | The `starboard` Worker's deploy project, copied to the root of `live`: [`wrangler.jsonc`](../website/deploy/wrangler.jsonc) (static assets only, from `./public`, on the custom domain `starboard.uijig.com`) and wrangler, pinned with every dependency by its `pnpm-lock.yaml` (3-day `minimumReleaseAge`, no install scripts), so nothing is resolved at deploy time. |
 | [`action-test.yml`](../.github/workflows/action-test.yml) | Runs the action against a release on Linux, macOS and Windows. Skips with a notice when the release does not exist yet. |
 
 ## Floating tags
@@ -90,10 +90,10 @@ into the published release and delete the draft.
 
 ## Publishing the website
 
-<https://starboard.c65llc.com/> is served by a Cloudflare **Worker with
+<https://starboard.uijig.com/> is served by a Cloudflare **Worker with
 static assets** named `starboard` (not a Pages project; Cloudflare now
 creates those as Workers). It has no script: it serves the built site on
-the custom domain `starboard.c65llc.com`; `workers.dev` is off.
+the custom domain `starboard.uijig.com`; `workers.dev` is off.
 
 The Worker is connected to this repository with **Workers Builds**, whose
 production branch is `live`. `live` holds one orphan commit whose tree is a
@@ -182,7 +182,7 @@ commit and runs whatever its root holds with the Workers Builds API token:
 `pnpm install` per its `package.json` and `pnpm-workspace.yaml`
 (lifecycle scripts included, if a `package.json` declared any), then the
 deploy command with its `wrangler.jsonc`. So **write access to `live` is
-deploy access to starboard.c65llc.com**, and to whatever else that token
+deploy access to starboard.uijig.com**, and to whatever else that token
 can reach.
 
 `publish`'s guards (the allow-list, no `scripts`, `./public`, no `.git*`)
@@ -279,7 +279,7 @@ pushes to `live` by hand. Note that the next deploy replaces a rollback.
 ### The first publish: release order
 
 The site goes live together with v0.2.0, and the order matters. Plan 4's
-first PR puts `https://starboard.c65llc.com/rules/<id>/` links into every
+first PR puts `https://starboard.uijig.com/rules/<id>/` links into every
 finding, and its second PR adds the launch blog post, whose merge fires the
 blog trigger and publishes `main` under the newest stable tag (v0.1.0), while
 the docs it publishes describe v0.2.0 features (`skills`, `rules`, the docs
@@ -318,7 +318,7 @@ protection may cover `live`. In particular, the `main` ruleset must target
 ### Cloudflare setup (once, by a human)
 
 The `starboard` Worker already exists and serves the custom domain
-`starboard.c65llc.com` (`workers.dev` off). Connect it to `live`:
+`starboard.uijig.com` (`workers.dev` off). Connect it to `live`:
 
 1. In the Cloudflare dashboard, open **Workers & Pages → `starboard` →
    Settings → Builds**, and **Connect** a Git repository.
@@ -387,7 +387,7 @@ reads `live` through its GitHub app.
 ### After a release: check the site
 
 ```bash
-site=https://starboard.c65llc.com
+site=https://starboard.uijig.com
 for p in / /app/ /schema/v1/config.json /schema/v1/screens.json /rules/file-missing/ /blog/; do
   printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$site$p")" "$p"
 done

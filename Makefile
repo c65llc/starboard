@@ -176,11 +176,11 @@ vscode-package: build wasm web-install ## Package web/vscode as starboard-vscode
 	cd web/vscode && pnpm exec vsce package $(VERSION) --no-dependencies --no-update-package-json --no-git-tag-version --out starboard-vscode-$(VERSION).vsix
 	cd web/vscode && (sha256sum starboard-vscode-$(VERSION).vsix 2>/dev/null || shasum -a 256 starboard-vscode-$(VERSION).vsix) > starboard-vscode.sha256
 
-# The website (starboard.c65llc.com), as ci.yml's site job (site.yml) runs
+# The website (starboard.uijig.com), as ci.yml's site job (site.yml) runs
 # it: the PWA is built first because the site publishes it at /app/, and the
 # checks compare the site with bin/starboard. pnpm runs inside website/.
 # The VS Code extension is not built here: web-test and vscode-test build it.
-site: build wasm web-install ## Build starboard.c65llc.com into website/dist and run its checks and Playwright tests
+site: build wasm web-install ## Build starboard.uijig.com into website/dist and run its checks and Playwright tests
 	cd web && pnpm -r --filter '!starboard-vscode' build
 	cd website && pnpm install --frozen-lockfile
 	cd website && pnpm exec playwright install chromium
