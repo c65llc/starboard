@@ -156,7 +156,7 @@ test("lint click selects the region a finding is about; Fix automatically regene
 
   // Each finding links its rule's page, beside the button, opening a new tab.
   const docs = lint.getByRole("link", { name: "Docs for label-too-long" }).first();
-  await expect(docs).toHaveAttribute("href", "https://starboard.c65llc.com/rules/label-too-long/");
+  await expect(docs).toHaveAttribute("href", "https://starboard.uijig.com/rules/label-too-long/");
   await expect(docs).toHaveAttribute("target", "_blank");
   await expect(docs).toHaveAttribute("rel", "noopener noreferrer");
   await expect(lint.getByRole("listitem").getByRole("link")).toHaveCount(await lint.getByRole("listitem").count());

@@ -14,7 +14,7 @@
 # extension's integration tests in VS Code 1.105.0 under xvfb-run, then
 # packages it (make vscode-package) and checks the .vsix, when a change
 # touches web/ or what the extension is built from. The site job
-# (site.yml) builds and checks starboard.c65llc.com when a change touches
+# (site.yml) builds and checks starboard.uijig.com when a change touches
 # what it is built from. Actions are pinned to a full
 # commit SHA.
 # `CI Gate` (coding-standards templates/ci-gate.yml.example, arch-08 §3) is

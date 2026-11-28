@@ -197,7 +197,7 @@ func TestSchemaReference(t *testing.T) {
 		var s map[string]any
 		require.NoError(t, json.Unmarshal(data, &s))
 		id, _ := s["$id"].(string)
-		assert.Equal(t, "https://starboard.c65llc.com/schema/v1/"+name+".json", id)
+		assert.Equal(t, "https://starboard.uijig.com/schema/v1/"+name+".json", id)
 		assert.Contains(t, page, id)
 		assert.Contains(t, page, "starboard schema "+name)
 

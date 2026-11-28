@@ -218,7 +218,7 @@ const flow = "---\n" +
 const readme = "# Flows\n" +
 	"\n" +
 	"This directory is the app's screen and flow reference, kept by\n" +
-	"[Starboard](https://starboard.c65llc.com).\n" +
+	"[Starboard](https://starboard.uijig.com).\n" +
 	"\n" +
 	"- `screens.yaml` registers every screen: its area, purpose, presentation,\n" +
 	"  status, source files and a wireframe layout of named regions.\n" +

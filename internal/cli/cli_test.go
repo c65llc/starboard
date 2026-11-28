@@ -84,7 +84,7 @@ func TestRules(t *testing.T) {
 	for i, r := range rules {
 		assert.Equal(t, map[string]string{
 			"id": r.ID, "kind": r.Kind(), "default": string(r.Default), "summary": r.Summary,
-			"docs": "https://starboard.c65llc.com/rules/" + r.ID + "/",
+			"docs": "https://starboard.uijig.com/rules/" + r.ID + "/",
 		}, report.Rules[i])
 	}
 	assert.True(t, strings.HasPrefix(out, "{\n  \"version\": 1,\n  \"rules\": [\n    {\n      \"id\": "), out)
@@ -109,7 +109,7 @@ func TestSchema(t *testing.T) {
 	for _, name := range []string{"config", "screens"} {
 		code, out, errOut := run("schema", name)
 		assert.Equal(t, 0, code)
-		assert.Contains(t, out, `"$id": "https://starboard.c65llc.com/schema/v1/`+name+`.json"`)
+		assert.Contains(t, out, `"$id": "https://starboard.uijig.com/schema/v1/`+name+`.json"`)
 		assert.True(t, json.Valid([]byte(out)))
 		assert.Empty(t, errOut)
 	}

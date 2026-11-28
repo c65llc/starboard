@@ -9,8 +9,8 @@ hover text and errors as you type.
 
 | File | Schema |
 | --- | --- |
-| `starboard.yaml` | `https://starboard.c65llc.com/schema/v1/config.json` |
-| `screens.yaml` | `https://starboard.c65llc.com/schema/v1/screens.json` |
+| `starboard.yaml` | `https://starboard.uijig.com/schema/v1/config.json` |
+| `screens.yaml` | `https://starboard.uijig.com/schema/v1/screens.json` |
 
 Each URL is also the schema's `$id`. The binary carries the same files, so
 `starboard schema` prints the schema of the release you run, with no
@@ -23,8 +23,8 @@ starboard schema screens
 ```
 
 To download them, open the URLs above:
-[config.json](https://starboard.c65llc.com/schema/v1/config.json) and
-[screens.json](https://starboard.c65llc.com/schema/v1/screens.json).
+[config.json](https://starboard.uijig.com/schema/v1/config.json) and
+[screens.json](https://starboard.uijig.com/schema/v1/screens.json).
 
 ## In an editor
 
@@ -33,7 +33,7 @@ by many other editors), a comment on the first line of the file picks the
 schema:
 
 ```yaml
-# yaml-language-server: $schema=https://starboard.c65llc.com/schema/v1/screens.json
+# yaml-language-server: $schema=https://starboard.uijig.com/schema/v1/screens.json
 screens:
   trip.timeline:
     title: Timeline

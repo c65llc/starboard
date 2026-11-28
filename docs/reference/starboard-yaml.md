@@ -4,7 +4,7 @@ description: Every setting in a project's starboard.yaml - platforms, form facto
 ---
 
 `starboard.yaml` sits at the project root and configures the project. Its
-JSON Schema is `https://starboard.c65llc.com/schema/v1/config.json` (see
+JSON Schema is `https://starboard.uijig.com/schema/v1/config.json` (see
 [JSON Schemas](../schemas/)), and a problem with it is reported as
 [config-invalid](../../rules/config-invalid/).
 
