@@ -6,7 +6,7 @@ description: Every field of the screen registry, and every region kind with the 
 `screens.yaml`, in the content root (`docs/flows/` by default), is the
 **registry**: every screen, its layout, and the screen files deliberately
 left out. Its JSON Schema is
-`https://starboard.c65llc.com/schema/v1/screens.json` (see
+`https://starboard.uijig.com/schema/v1/screens.json` (see
 [JSON Schemas](../schemas/)); a problem with it is reported as
 [schema-invalid](../../rules/schema-invalid/), or under a more specific
 rule named below.

@@ -150,7 +150,7 @@ func TestDiagnosticHasDocs(t *testing.T) {
 	res := Run(p, load, Options{})
 	require.NotEmpty(t, res.Diagnostics)
 	for _, d := range res.Diagnostics {
-		assert.Equal(t, "https://starboard.c65llc.com/rules/"+d.Rule+"/", d.Docs, d.Rule)
+		assert.Equal(t, "https://starboard.uijig.com/rules/"+d.Rule+"/", d.Docs, d.Rule)
 	}
 	assert.Empty(t, load[0].Docs, "Run must not change the caller's slice")
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 //
-// starboard.c65llc.com: the landing page (src/pages/index.astro), the docs
+// starboard.uijig.com: the landing page (src/pages/index.astro), the docs
 // (Starlight, from the repository's docs/ by scripts/sync-content.sh), the
 // rule pages, the example galleries, the blog, the community pages and,
 // under /app/, the PWA.
@@ -14,7 +14,7 @@ import starlightBlog from 'starlight-blog';
 
 import { blogSidebar } from './scripts/blog-sidebar.mjs';
 
-const site = 'https://starboard.c65llc.com';
+const site = 'https://starboard.uijig.com';
 const github = 'https://github.com/c65llc/starboard';
 
 export default defineConfig({

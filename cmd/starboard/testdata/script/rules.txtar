@@ -14,7 +14,7 @@ stdout '^      "id": "config-invalid",$'
 stdout '^      "kind": "quality",$'
 stdout '^      "default": "warn",$'
 stdout '^      "summary": "No flow references a screen\.",$'
-stdout '^      "docs": "https://starboard.c65llc.com/rules/orphan-screen/"$'
+stdout '^      "docs": "https://starboard.uijig.com/rules/orphan-screen/"$'
 ! stderr .
 
 # The usage lists it.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026 C65 LLC
 #
-# The website (starboard.c65llc.com): build it as it will be deployed and
+# The website (starboard.uijig.com): build it as it will be deployed and
 # check it against the binary and the repository it documents.
 #
 #   1. build bin/starboard and the PWA (make wasm, then web/'s packages, all

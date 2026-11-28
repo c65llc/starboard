@@ -4,7 +4,7 @@ description: Open a project in Starboard's web app to browse its screens, flows 
 ---
 
 Starboard's web app, at
-[starboard.c65llc.com/app](https://starboard.c65llc.com/app/), opens a
+[starboard.uijig.com/app](https://starboard.uijig.com/app/), opens a
 project folder from your disk and shows the reference as pages you can click
 through: wireframes, flows, the app map and the lint findings. It runs the
 same core as the `starboard` command, compiled to WebAssembly, so it lints,
@@ -12,7 +12,7 @@ formats and draws exactly as the CLI and CI do.
 
 Nothing leaves your device: there is no account, no server and no
 telemetry. Once loaded, the app works offline. (The website around it,
-starboard.c65llc.com's landing page, docs and blog, counts visits with
+starboard.uijig.com's landing page, docs and blog, counts visits with
 Cloudflare Web Analytics, which sets no cookies; the app does not.)
 
 ## Open a project

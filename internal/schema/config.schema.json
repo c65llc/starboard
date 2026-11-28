@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://starboard.c65llc.com/schema/v1/config.json",
+  "$id": "https://starboard.uijig.com/schema/v1/config.json",
   "title": "starboard.yaml",
   "description": "A Starboard project's configuration: its platforms, form factors, vocabularies, areas and lint settings.",
   "type": "object",

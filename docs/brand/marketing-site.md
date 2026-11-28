@@ -1,6 +1,6 @@
 # Marketing website design
 
-Status: proposed, not implemented. Target: https://starboard.c65llc.com.
+Status: proposed, not implemented. Target: https://starboard.uijig.com.
 
 ## Positioning
 

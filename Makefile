@@ -194,11 +194,11 @@ desktop-test: desktop-app ## Test the desktop app: cargo test in web/desktop/src
 desktop-build: desktop-app ## Build the desktop app and its bundles for this OS (tauri build), unsigned
 	cd web/desktop && pnpm tauri build
 
-# The website (starboard.c65llc.com), as ci.yml's site job (site.yml) runs
+# The website (starboard.uijig.com), as ci.yml's site job (site.yml) runs
 # it: the PWA is built first because the site publishes it at /app/, and the
 # checks compare the site with bin/starboard. pnpm runs inside website/.
 # The VS Code extension is not built here: web-test and vscode-test build it.
-site: build wasm web-install ## Build starboard.c65llc.com into website/dist and run its checks and Playwright tests
+site: build wasm web-install ## Build starboard.uijig.com into website/dist and run its checks and Playwright tests
 	cd web && pnpm -r --filter '!starboard-vscode' build
 	cd website && pnpm install --frozen-lockfile
 	cd website && pnpm exec playwright install chromium

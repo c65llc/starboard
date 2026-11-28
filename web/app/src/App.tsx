@@ -33,7 +33,7 @@ const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>>
 function Footer() {
   return (
     <footer class="app-footer">
-      <a href="https://starboard.c65llc.com">Docs</a>
+      <a href="https://starboard.uijig.com">Docs</a>
       <a href="https://github.com/c65llc/starboard">Source (AGPL-3.0)</a>
       <span>No account, no server, no telemetry.</span>
     </footer>

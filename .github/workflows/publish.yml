@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026 C65 LLC
 #
-# Publish the website (starboard.c65llc.com): build it and move the `live`
+# Publish the website (starboard.uijig.com): build it and move the `live`
 # branch, which Cloudflare Workers Builds deploys.
 #
 # `live` holds ONE orphan commit whose tree is a deployable Wrangler project:
