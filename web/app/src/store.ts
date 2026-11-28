@@ -100,6 +100,22 @@ export const openNativeFolder = () => openNative(() => native().pick());
 /** openNativeRecent reopens one of the desktop app's recent projects, by the path its list gave. */
 export const openNativeRecent = (path: string) => openNative(() => native().reopen(path));
 
+/**
+ * fromMenu makes a desktop open the app's menu asks for. Open shows a failed
+ * open's reason (openError) only when no project is open; with one open the
+ * app keeps showing it, so the reason becomes the notice, and the open
+ * project stays as it was.
+ */
+export const fromMenu =
+  <A extends unknown[]>(open: (...args: A) => Promise<void>) =>
+  async (...args: A): Promise<void> => {
+    await open(...args);
+    if (app.host.value && openError.value) {
+      app.notice.value = openError.value;
+      openError.value = null;
+    }
+  };
+
 /** openNativeArg opens the folder the desktop app was started with, if any. */
 export const openNativeArg = () => openNative(() => native().arg());
 

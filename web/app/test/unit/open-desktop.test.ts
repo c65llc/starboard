@@ -11,7 +11,8 @@ import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { NativeOpener, NativeRecent } from "../../src/host/host.ts";
-import { nativeOpener, nativeRecentsChanged, openNativeRecent } from "../../src/store.ts";
+import { createMemoryHost } from "../../src/host/memory.ts";
+import { app, fromMenu, nativeOpener, nativeRecentsChanged, openError, openNativeRecent } from "../../src/store.ts";
 import { Open, shownPath } from "../../src/views/Open.tsx";
 
 /** fakeOpener lists recents, counts each read of it, and cancels the dialog; reopening one that has moved takes it off. */
@@ -131,5 +132,31 @@ describe("Open in the desktop app", () => {
     await act(() => (document.querySelector('[aria-label="Open alpha"]') as HTMLButtonElement).click());
     await flush();
     expect(reopened).toEqual(["\\\\?\\C:\\work\\alpha"]);
+  });
+
+  it("says why a menu open failed when a project is open, and leaves that project as it was", async () => {
+    const fake = fakeOpener([{ path: "/work/gone", name: "gone", openedAt: Date.now() }]);
+    nativeOpener.value = fake.opener;
+    const current = createMemoryHost({ "starboard.yaml": "version: 1\n" }, { name: "current" });
+    app.host.value = current;
+    app.notice.value = null;
+    try {
+      await fromMenu(openNativeRecent)("/work/gone");
+      expect(app.notice.value).toMatch(/removed from Recent/);
+      expect(app.host.value).toBe(current);
+      expect(openError.value).toBeNull();
+    } finally {
+      app.host.value = null;
+      app.notice.value = null;
+    }
+  });
+
+  it("leaves a menu open's failure to the Open screen when no project is open", async () => {
+    const fake = fakeOpener([{ path: "/work/gone", name: "gone", openedAt: Date.now() }]);
+    nativeOpener.value = fake.opener;
+    app.notice.value = null;
+    await fromMenu(openNativeRecent)("/work/gone");
+    expect(app.notice.value).toBeNull();
+    expect(openError.value).toMatch(/removed from Recent/);
   });
 });

@@ -22,7 +22,7 @@ import { getCore } from "./core.ts";
 import { answerFilesChanged, desktopOpener, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
-import { app, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
+import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
 
 startRouter();
 nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(files));
@@ -44,8 +44,9 @@ const events = tauriEvents();
 followProject(events, app, showCheckFailed).catch((err: unknown) => {
   console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
 });
-// The menu's Open Folder… and Open Recent, as the start screen's buttons.
-onMenuOpen(events, { folder: openNativeFolder, recent: openNativeRecent }).catch((err: unknown) => {
+// The menu's Open Folder… and Open Recent, as the start screen's buttons; a
+// failed open with a project open is the notice (fromMenu).
+onMenuOpen(events, { folder: fromMenu(openNativeFolder), recent: fromMenu(openNativeRecent) }).catch((err: unknown) => {
   console.warn("Starboard could not follow the app's menu; open projects from the start screen instead.", err);
 });
 
