@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
-import { expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
+import { expectNoAxeViolations, hostFiles, openFiles, openFilesGallery, putFile, REGISTRY } from "./helpers.ts";
 import { BARE, canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
@@ -462,6 +462,53 @@ test("keyboard: Escape while Enter waits on core's answer cancels the move; the 
   await expect(status(page)).toHaveText("Not moved");
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
   await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1]");
+});
+
+/** A drop waiting on core's answer, held; returns once the answer is on its way. */
+async function dropWaiting(page: Page): Promise<string> {
+  await holdEdits(page);
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY] as string;
+  await option(page, /^outro /).click();
+  await page.keyboard.press("m");
+  await expect(status(page)).toHaveText(/^Moving outro\./);
+  await hold(page, true);
+  await arrowTo(page, /^Into bar, position 2 of 3$/);
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => heldCount(page)).toBeGreaterThan(0);
+  return before;
+}
+const settle = async (page: Page) => {
+  await hold(page, false);
+  await releaseHeld(page);
+  await expect.poll(() => edited(page)).toBe(true);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+};
+
+test("leaving the screens view while a drop waits on core's answer: the late ok saves nothing", async ({ page }) => {
+  const before = await dropWaiting(page);
+  await page.evaluate(() => {
+    location.hash = "#/gallery";
+  });
+  await expect(page).toHaveURL(/#\/gallery$/);
+  await expect(canvas(page)).toHaveCount(0);
+  await settle(page);
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+});
+
+test("opening another project while a drop waits on core's answer: the late ok changes nothing in it", async ({ page }) => {
+  await dropWaiting(page);
+  await page.evaluate(() => {
+    location.hash = "#/gallery";
+  });
+  await expect(canvas(page)).toHaveCount(0);
+  // Another project with the same screen and paths.
+  await openFilesGallery(page, canvasProject(), "other");
+  const other = (await hostFiles(page))[REGISTRY];
+  await settle(page);
+  expect((await hostFiles(page))[REGISTRY]).toBe(other);
+  await expect(page.locator('[role="status"]').filter({ hasText: /Saved|Not saved/ })).toHaveCount(0);
 });
 
 test("keyboard: after a move, Mod+Z and Mod+Shift+Z keep focus on the canvas, on the region they select", async ({ page }) => {

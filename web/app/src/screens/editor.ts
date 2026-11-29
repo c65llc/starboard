@@ -91,15 +91,26 @@ export function words(outcome: EditOutcome): string {
   }
 }
 
-/** run waits for a change and puts its outcome in the status line. */
-export async function run(change: Promise<EditOutcome>): Promise<EditOutcome> {
+/** say puts text in the status line, unless the change it is about is of a project no longer open: then only the "Saving…" it left goes. */
+function say(current: () => boolean, text: string): void {
+  if (current()) saveStatus.value = text;
+  else if (saveStatus.value === "Saving…") saveStatus.value = null;
+}
+
+/**
+ * run waits for a change and puts its outcome in the status line. A caller
+ * whose change belongs to one project passes current, which says whether that
+ * project is still the open one: once it is not, the outcome is no news about
+ * what is on screen, and the status line is left alone.
+ */
+export async function run(change: Promise<EditOutcome>, current: () => boolean = () => true): Promise<EditOutcome> {
   saveStatus.value = "Saving…";
   try {
     const outcome = await change;
-    saveStatus.value = words(outcome);
+    say(current, words(outcome));
     return outcome;
   } catch (err) {
-    saveStatus.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
+    say(current, `Not saved: ${err instanceof Error ? err.message : String(err)}`);
     return "failed";
   }
 }

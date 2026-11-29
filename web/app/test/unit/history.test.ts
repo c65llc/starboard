@@ -272,6 +272,48 @@ describe("the stale check runs in the save queue", () => {
   });
 });
 
+describe("a late continuation after another project was opened", () => {
+  it("an edit waiting out an undo is discarded when another project is read meanwhile: it writes nothing", async () => {
+    await edit([setOp(A, "two\n")]);
+    const undoing = undo();
+    const editing = edit([setOp(A, "three\n")]);
+    app.reads.value++; // the project was read again while the edit waited
+    expect(await editing).toBe("discarded");
+    await undoing;
+    expect(app.files.value[A]).toBe("one\n"); // only the undo wrote
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("an edit finishing after another project was read leaves the status line to the new one", async () => {
+    saveStatus.value = null;
+    const editing = edit([setOp(A, "two\n")]);
+    app.reads.value++;
+    saveStatus.value = "about the new project";
+    await editing;
+    expect(saveStatus.value).toBe("about the new project");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("an undo found stale after another project was read says nothing and clears nothing of the new one", async () => {
+    await edit([setOp(A, "two\n")]);
+    const slow = app.applyChanges({ [A]: "formatted\n" });
+    const undoing = undo();
+    app.reads.value++;
+    saveStatus.value = "about the new project";
+    await slow;
+    expect(await undoing).toBeNull();
+    expect(saveStatus.value).toBe("about the new project");
+  });
+
+  it("clears the Saving… it left when it has nothing to say", async () => {
+    const editing = edit([setOp(A, "two\n")]);
+    expect(saveStatus.value).toBe("Saving…");
+    app.reads.value++;
+    await editing;
+    expect(saveStatus.value).toBeNull();
+  });
+});
+
 describe("kept-for-download hosts and stale cases", () => {
   it("undoes and redoes on a view-only host (outcome pending)", async () => {
     const mem = createMemoryHost(project(), { name: "ro" });

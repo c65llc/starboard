@@ -50,6 +50,16 @@ describe("dryRuns", () => {
     await expect(again).resolves.toEqual({ state: "ok" });
   });
 
+  it("an answer that arrives after a reset settles as superseded, and is not recorded", async () => {
+    const core = held();
+    const d = dryRuns(core.run, () => {});
+    const a = d.check("a", "A"); // in flight
+    d.reset();
+    core.open[0]?.finish();
+    await expect(a).resolves.toEqual({ state: "superseded" });
+    expect(d.verdict("a")).toBeUndefined();
+  });
+
   it("reset settles the waiting question as superseded and drops answers", async () => {
     const core = held();
     const d = dryRuns(core.run, () => {});

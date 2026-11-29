@@ -25,6 +25,7 @@ import { dryRuns } from "../screens/dryrun.ts";
 import { canvasFocus } from "../screens/editor.ts";
 import { edit, stepped } from "../screens/history.ts";
 import { insertAt, regionName, treeRows, uniqueName } from "../screens/logic.ts";
+import { app } from "../store.ts";
 import { Palette } from "./Palette.tsx";
 import { dataUrl } from "./Wireframe.tsx";
 
@@ -234,10 +235,12 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   /** drop moves path to slot if core allows it, and otherwise leaves everything as it is. */
   const drop = async (m: Move, slot: Slot) => {
     const files0 = ctx.current.files;
+    const project = app.reads.value;
     const mine = ++turn.current;
     const verdict = await check(m, slot);
-    // Cancelled, ended or replaced while core was answering: a late answer changes nothing and says nothing.
-    if (turn.current !== mine) return;
+    // Cancelled, ended or replaced while core was answering (or the canvas left, or another
+    // project opened): a late answer changes nothing and says nothing.
+    if (turn.current !== mine || project !== app.reads.value) return;
     if (verdict.state !== "ok" || ctx.current.files !== files0) {
       endMove(m.kind !== undefined ? "Not added" : "Not moved");
       return;
@@ -245,23 +248,27 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     const c = ctx.current;
     if (m.kind !== undefined) {
       put(null);
-      void insert(m.kind, slot.into, slot.index, slot.path);
+      void insert(m.kind, slot.into, slot.index, slot.path, project);
       return;
     }
     const path = m.path;
     const after = pathAfterMove(path, slot.into, slot.index, c.root);
     endMove(`Moved ${c.byPath.get(path) ? regionName(c.byPath.get(path) as Region) : "the region"}`, after);
+    const own = turn.current;
     // As the tree's moves do: select the new path first, and take it back if nothing was saved.
     const before = { screen: c.screen.id, region: path };
     onSelect(after);
     const outcome = await edit([opFor(m, slot)], { before, after: { screen: c.screen.id, region: after } });
+    // Left, or begun another move, or another project opened meanwhile: the selection is not ours to restore.
+    if (turn.current !== own || project !== app.reads.value) return;
     if (outcome === "saved" || outcome === "pending") refocus.current = after;
     else onSelect(path);
   };
 
   /** insert adds a region of kind at path (index of into's children), selects it, and says so once it is saved. */
-  const insert = async (kind: string, into: string, index: number, path: string) => {
+  const insert = async (kind: string, into: string, index: number, path: string, project = app.reads.value) => {
     const c = ctx.current;
+    const own = ++turn.current;
     const name = nameFor(kind);
     const before = { screen: c.screen.id, ...(c.selected !== undefined ? { region: c.selected } : {}) };
     setNote(null);
@@ -270,6 +277,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       before,
       after: { screen: c.screen.id, region: path },
     });
+    // Left, or begun a move, or another project opened meanwhile: nothing here is about what is shown now.
+    if (turn.current !== own || project !== app.reads.value) return;
     if (outcome === "saved" || outcome === "pending") setNote({ text: `Added ${name}`, at: path });
     else {
       onSelect(c.selected);
@@ -396,8 +405,16 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     };
     drag.current = d;
   };
-  // Leaving the canvas ends a drag begun on it.
-  useEffect(() => () => drag.current?.off(), []);
+  // Leaving the canvas ends a drag begun on it, and every move, drop or add still waiting on
+  // core: each saves only if its turn is still current, so a late answer finds it is not.
+  useEffect(
+    () => () => {
+      drag.current?.off();
+      turn.current++;
+      runs.reset();
+    },
+    [runs],
+  );
 
   const focusOption = (path: string) =>
     layer.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();

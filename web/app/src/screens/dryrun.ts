@@ -63,11 +63,13 @@ export function dryRuns<Op>(run: (op: Op) => Promise<unknown>, changed: () => vo
       )
       .then((v) => {
         busy = false;
+        // An answer that arrives after a reset is of files that are gone: whoever awaits it is told
+        // it was superseded, not that the place is allowed.
         if (gen === want.gen) {
           want.gen.done.set(want.key, v);
           changed();
-        }
-        want.settle(v);
+          want.settle(v);
+        } else want.settle({ state: "superseded" });
         pump();
       });
   };

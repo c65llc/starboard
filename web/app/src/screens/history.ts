@@ -86,17 +86,21 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection },
 ): Promise<EditOutcome> {
+  // The ops were asked of this project. Waiting out an undo or redo is a wait
+  // in which another may be opened, and an edit then must not land in it.
+  const reads = app.reads.value;
   while (stepping) await stepping.catch(() => undefined);
+  if (reads !== app.reads.value) return "discarded";
   const work = (async () => {
     const selectBefore = sel?.before ?? app.selection.value;
     const view = viewOf(selectBefore);
-    const reads = app.reads.value;
     let recorded: Step | undefined;
     const outcome = await run(
       app.applyEdit(ops, (change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
         if (differs) recorded = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value, view };
       }),
+      () => reads === app.reads.value,
     );
     if (recorded && reads === app.reads.value) {
       undos.value = [...undos.value, recorded].slice(-MAX_STEPS);
@@ -143,10 +147,12 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
       stale = true;
       return "discarded" as const;
     }),
+    () => reads === app.reads.value,
   );
   if (stale) {
     // Checked in the save queue, after whatever was queued before it.
-    if (reads === app.reads.value) clear();
+    if (reads !== app.reads.value) return null; // another project is open: nothing to clear or say
+    clear();
     saveStatus.value = `Can't ${dir}: the files changed since that edit.`;
     return null;
   }
