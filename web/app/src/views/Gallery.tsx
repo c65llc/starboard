@@ -49,7 +49,11 @@ interface Shared {
   onKeyDown(e: TargetedKeyboardEvent<HTMLAnchorElement>): void;
   /** near calls fn each time el comes within a viewport of view; the function it returns stops watching. */
   near(el: Element, fn: () => void): () => void;
-  /** stop stops watching every card: the gallery is gone. */
+  /**
+   * stop stops watching every card at once: the gallery is going. It runs
+   * before the cards unmount, and each card's own stop is then a no-op, so
+   * leaving a gallery of hundreds unobserves none of them one by one.
+   */
   stop(): void;
 }
 
@@ -260,6 +264,7 @@ export function Gallery() {
 
   const shared = useMemo<Shared>(() => {
     const waiting = new Map<Element, () => void>();
+    let stopped = false;
     const io =
       typeof IntersectionObserver === "function"
         ? new IntersectionObserver(
@@ -303,17 +308,20 @@ export function Gallery() {
         waiting.set(el, fn);
         io.observe(el);
         return () => {
+          if (stopped) return;
           waiting.delete(el);
           io.unobserve(el);
         };
       },
       stop() {
+        stopped = true;
         io?.disconnect();
         waiting.clear();
       },
     };
   }, []);
-  useEffect(() => () => shared.stop(), [shared]);
+  // A layout effect's cleanup, so it runs as the gallery unmounts, before its cards do (Preact cleans a component's hooks before its children's).
+  useLayoutEffect(() => () => shared.stop(), [shared]);
 
   const broken = brokenRegistry(model, diagnostics ?? [], registryPath.value);
   const flows = model?.flows ?? [];
