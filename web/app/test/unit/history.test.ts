@@ -29,7 +29,7 @@ vi.mock("../../src/store.ts", async () => {
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -165,6 +165,7 @@ describe("re-entry and in-flight edits", () => {
     const B = "docs/flows/generated/b.md";
     await edit([setOp(A, "two\n")]);
     const pending = edit([setOp(B, "b\n")]);
+    expect(editsRunning()).toBe(true);
     const undoing = undo();
     expect(await pending).toBe("saved");
     expect(await undoing).toBe("saved");
@@ -173,6 +174,17 @@ describe("re-entry and in-flight edits", () => {
     expect(app.files.value[A]).toBe("two\n");
     expect(canRedo.value).toBe(true);
     await undo();
+    expect(app.files.value[A]).toBe("one\n");
+    expect(editsRunning()).toBe(false);
+  });
+
+  it("the first edit's undo, asked for while it is still pending, waits for it too", async () => {
+    const pending = edit([setOp(A, "two\n")]);
+    expect(canUndo.value).toBe(false);
+    expect(editsRunning()).toBe(true);
+    const undoing = undo();
+    await pending;
+    expect(await undoing).toBe("saved");
     expect(app.files.value[A]).toBe("one\n");
   });
 

@@ -176,6 +176,11 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   return go;
 }
 
+/** editsRunning reports whether an edit is still running: an undo or redo asked for now waits for it, and may then have a step. */
+export function editsRunning(): boolean {
+  return running.size > 0;
+}
+
 /** undo reverts the last recorded edit (after any edit still running); null when there is none, or the files changed since. */
 export function undo(): Promise<EditOutcome | null> {
   return step("undo");

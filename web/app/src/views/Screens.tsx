@@ -25,7 +25,7 @@ import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
 import { canvasFocus, chosen, formFactorOf, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
-import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, redo, undo, undoKey } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
@@ -44,7 +44,7 @@ const PANEL = "screen-panel";
  */
 function undoKeys(e: KeyboardEvent): void {
   const what = undoKey(e);
-  if (!what || !(what === "undo" ? canUndo.value : canRedo.value)) return;
+  if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
   e.preventDefault();
   const active = document.activeElement;
   const fromCanvas = active instanceof Element && active.closest(".canvas__layer") !== null;
