@@ -91,8 +91,9 @@
 }
 
 /* Moving a region: the line shows where it would land. Neutral (dashed)
-   while core is asked, solid when it may go there, red when it may not;
-   each holds 3:1 on the white image. */
+   while core is asked, solid when it may go there, and where it may not red
+   and dotted, with core's reason written beside it, so the refusal is not
+   told by colour alone (WCAG 1.4.1); each holds 3:1 on the white image. */
 .canvas__move {
   align-self: flex-start;
 }
@@ -139,6 +140,32 @@
 
 .canvas__drop--invalid {
   border-color: var(--canvas-invalid);
+  border-style: dotted;
+}
+
+/* Core's reason, under the line (over it near the bottom), across the
+   stage. The stage is white in either theme, so its colours are fixed:
+   the red holds 4.5:1 on white. */
+.canvas__refusal {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  margin: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  pointer-events: none;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-align: center;
+  color: var(--canvas-invalid);
+  background: #ffffff;
+  border: 1px solid var(--canvas-invalid);
+  border-radius: var(--radius-sm, 4px);
+}
+
+.canvas__refusal--above {
+  margin-top: 0;
+  transform: translateY(calc(-100% - var(--space-2)));
 }
 
 /* The palette of kinds above the canvas: one compact row that wraps. */

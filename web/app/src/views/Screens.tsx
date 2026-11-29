@@ -24,7 +24,7 @@ import { StatusPills } from "../components/StatusPills.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
-import { chosen, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
+import { canvasFocus, chosen, formFactorOf, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
@@ -35,6 +35,30 @@ import "./canvas.css";
 import "./inspector.css";
 
 const PANEL = "screen-panel";
+
+/**
+ * undoKeys runs Mod+Z and its redo keys for the view. From the canvas,
+ * focus goes back to the canvas, on the selection the step restores, once
+ * it is drawn: the option that held it may be gone (an undone insert) or
+ * name another region.
+ */
+function undoKeys(e: KeyboardEvent): void {
+  const what = undoKey(e);
+  if (!what || !(what === "undo" ? canUndo.value : canRedo.value)) return;
+  e.preventDefault();
+  const active = document.activeElement;
+  const fromCanvas = active instanceof Element && active.closest(".canvas__layer") !== null;
+  void (what === "undo" ? undo() : redo()).then((outcome) => {
+    if (!fromCanvas || (outcome !== "saved" && outcome !== "pending")) return;
+    const sel = app.selection.value;
+    if (sel.screen !== undefined) canvasFocus.value = sel.region !== undefined ? { screen: sel.screen, path: sel.region } : { screen: sel.screen };
+  });
+}
+
+/** undoKeysOnBody hears the undo keys when nothing has focus (the focused control went away): they still undo. */
+function undoKeysOnBody(e: KeyboardEvent): void {
+  if (e.target === document.body || e.target === document.documentElement) undoKeys(e);
+}
 
 /** The region tree, its buttons and the inspector, for one screen on one form factor. */
 function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: string; model: Model }) {
@@ -141,7 +165,7 @@ export function Screens({ route }: { route: Route }) {
   // The status line speaks of the screen it was said on.
   const shownId = screen?.id;
   useEffect(() => {
-    saveStatus.value = null;
+    screenShown(shownId);
   }, [shownId]);
 
   const formFactor = screen ? formFactorOf(screen) : "";
@@ -172,14 +196,12 @@ export function Screens({ route }: { route: Route }) {
         }
       : undefined;
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    const what = undoKey(e);
-    if (!what || !(what === "undo" ? canUndo.value : canRedo.value)) return;
-    e.preventDefault();
-    void (what === "undo" ? undo() : redo());
-  };
+  useEffect(() => {
+    document.addEventListener("keydown", undoKeysOnBody);
+    return () => document.removeEventListener("keydown", undoKeysOnBody);
+  }, []);
   return (
-    <div class="screens" onKeyDown={onKeyDown}>
+    <div class="screens" onKeyDown={undoKeys}>
       <ScreenList
         screens={screens}
         current={screen?.id}

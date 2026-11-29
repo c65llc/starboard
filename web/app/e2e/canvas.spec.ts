@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
-import { expectNoAxeViolations, hostFiles, openFiles, REGISTRY } from "./helpers.ts";
+import { expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
 import { canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
@@ -286,7 +286,12 @@ test("a drag onto the region's own child shows core's refusal and moves nothing"
   const drop = page.locator(".canvas__drop");
   await expect(drop).toHaveClass(/canvas__drop--invalid/);
   await expect(status(page)).toHaveText(/^Can't move here: .*cannot move into itself/);
+  // Not by colour alone: the line is dotted, and core's reason is written beside it.
+  expect(await drop.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dotted");
+  await expect(page.locator(".canvas__refusal")).toBeVisible();
+  await expect(page.locator(".canvas__refusal")).toHaveText(/^Can't move here: .*cannot move into itself/);
   await page.mouse.up();
+  await expect(page.locator(".canvas__refusal")).toHaveCount(0);
   await expect(status(page)).toHaveText("Not moved");
   await expect(drop).toHaveCount(0);
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
@@ -363,6 +368,62 @@ test("keyboard: the Move button enters move mode and Escape leaves it", async ({
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
   await expect(move).toBeEnabled();
 });
+
+test("keyboard: after a move, Mod+Z and Mod+Shift+Z keep focus on the canvas, on the region they select", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^outro /).click();
+  await page.keyboard.press("m");
+  await arrowTo(page, /^Into bar, position 2 of 3$/);
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Moved outro");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  const moved = (await hostFiles(page))[REGISTRY];
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1]");
+  await expect(option(page, /^outro /)).toBeFocused();
+  await expect(option(page, /^outro /)).toHaveAttribute("aria-selected", "true");
+  // "Moved outro" was about the move undone.
+  await expect(status(page)).toHaveText("Selected outro");
+
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(moved);
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1].children[1]");
+  await expect(option(page, /^outro /)).toBeFocused();
+  await expect(option(page, /^outro /)).toHaveAttribute("aria-selected", "true");
+});
+
+test("the undo keys still work when nothing has focus", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^intro /).click();
+  await kind(page, "action").click();
+  await expect(row(page, "action")).toHaveCount(1);
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "action")).toHaveCount(0);
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe finds nothing with a refused drop shown in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openScreen(page, MOVES);
+    const group = await option(page, /^group /).boundingBox();
+    if (!group) throw new Error("no group");
+    await page.mouse.move(group.x + 3, group.y + 4);
+    await page.mouse.down();
+    const inner = await centre(option(page, /^inner /));
+    await page.mouse.move(inner.x, inner.y, { steps: 12 });
+    await expect(page.locator(".canvas__refusal")).toBeVisible();
+    await expectNoAxeViolations(page);
+    await page.mouse.up();
+  });
+}
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe finds nothing in move mode in ${scheme}`, async ({ page }) => {
@@ -476,3 +537,67 @@ for (const scheme of ["light", "dark"] as const) {
     await page.mouse.up();
   });
 }
+
+test("an undone add is no longer announced, on any region selected after", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^intro /).click();
+  await kind(page, "action").click();
+  await expect(status(page)).toHaveText("Added action");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "action")).toHaveCount(0);
+  await expect(status(page)).toHaveText("Selected intro");
+  // outro now has the path the added region had.
+  await option(page, /^outro /).click();
+  await expect(status(page)).toHaveText("Selected outro");
+});
+
+test("a label edit whose region changes in the files under it ends, labels nothing, and says so", async ({ page }) => {
+  await openScreen(page, MOVES);
+  await option(page, /^outro /).dblclick();
+  const input = page.getByRole("textbox", { name: "Label of outro" });
+  await expect(input).toBeFocused();
+  // An agent puts a region before intro: outro's path, layout[1], now names intro.
+  const was = (await hostFiles(page))[REGISTRY] ?? "";
+  const anchor = "      - {region: intro, kind: text, label: Intro}\n      - {region: outro";
+  expect(was).toContain(anchor);
+  await putFile(page, REGISTRY, was.replace(anchor, `      - {region: lead, kind: text, label: Lead}\n${anchor}`));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(row(page, "lead")).toHaveAttribute("data-path", "layout[0]");
+  await expect(input).toHaveCount(0);
+  await expect(status(page)).toHaveText("Label not changed: the region changed in the files while you were editing it");
+  const now = (await hostFiles(page))[REGISTRY] ?? "";
+  expect(now).toContain("{region: intro, kind: text, label: Intro}");
+  expect(now).toContain("{region: outro, kind: text, label: Outro}");
+});
+
+test("undo goes back to the screen and form factor of the edit, and says Undone", async ({ page }) => {
+  await openScreen(page, "trip.timeline");
+  const before = (await hostFiles(page))[REGISTRY];
+  await page.getByRole("tab", { name: "web-wide · override" }).click();
+  await expect(page.getByRole("img", { name: /on web-wide/ })).toBeVisible();
+  await kind(page, "text").click();
+  await expect(status(page)).toHaveText("Added text");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+
+  await page.evaluate((s) => {
+    location.hash = `#/screens/${s}`;
+  }, MOVES);
+  await expect(page.getByRole("img", { name: /^Wireframe of demo\.moves / })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
+  await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("img", { name: /^Wireframe of trip\.timeline on web-wide/ })).toBeVisible();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(page.getByRole("status").filter({ hasText: /^Undone$/ })).toBeVisible();
+
+  await page.evaluate((s) => {
+    location.hash = `#/screens/${s}`;
+  }, MOVES);
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
+  await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("status").filter({ hasText: /^Redone$/ })).toBeVisible();
+});

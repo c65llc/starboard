@@ -18,11 +18,12 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { EditOp, Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 
-import { getCore } from "../core.ts";
+import { dryEdit, getCore } from "../core.ts";
 import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
 import type { Slot } from "../screens/canvas.ts";
 import { dryRuns } from "../screens/dryrun.ts";
-import { edit } from "../screens/history.ts";
+import { canvasFocus } from "../screens/editor.ts";
+import { edit, stepped } from "../screens/history.ts";
 import { insertAt, regionName, treeRows, uniqueName } from "../screens/logic.ts";
 import { Palette } from "./Palette.tsx";
 import { dataUrl } from "./Wireframe.tsx";
@@ -62,6 +63,13 @@ interface Move {
   hover: number;
 }
 
+/** What is said when a label edit ends because its region changed under it. */
+const LABEL_GONE = "Label not changed: the region changed in the files while you were editing it";
+
+/** isRegion reports whether region is the one a label edit began on: its name, kind and label alike. */
+const isRegion = (start: { name: string; kind: string; label: string }, region: Region) =>
+  region.name === start.name && region.kind === start.kind && region.label === start.label;
+
 /** How far a pointer travels before a press on a region is a drag. */
 const DRAG_PX = 4;
 
@@ -86,7 +94,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const runs = useMemo(
     () =>
       dryRuns<EditOp>(
-        (op) => getCore().edit(ctx.current.files, [op]),
+        (op) => dryEdit(ctx.current.files, [op]),
         () => setVerdicts((n) => n + 1),
       ),
     [],
@@ -95,6 +103,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const suppressClick = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
   const refocus = useRef<string | undefined>(undefined);
+  // The region whose label is being edited, as it was when the edit began.
+  const editStart = useRef<{ path: string; files: Files; name: string; kind: string; label: string } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -133,9 +143,21 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const has = (p: string | undefined) => p !== undefined && options.some((o) => o.box.path === p);
   const active = has(focused) ? focused : has(selected) ? selected : options[0]?.box.path;
 
-  // A label edit does not outlive its region, nor the screen it was on.
+  // A label edit does not outlive its region, nor the screen it was on. When
+  // the files change under it (an agent, the editor, the desktop app) and
+  // its path now names another region, it ends, and says so: committing it
+  // would label that other region.
   useEffect(() => {
-    if (editing !== undefined && !byPath.has(editing)) setEditing(undefined);
+    if (editing === undefined) return;
+    const region = byPath.get(editing);
+    if (!region) {
+      editStart.current = null;
+      setEditing(undefined);
+    } else if (editStart.current && !isRegion(editStart.current, region)) {
+      editStart.current = null;
+      setEditing(undefined);
+      setNote({ text: LABEL_GONE, at: editing });
+    }
   }, [editing, byPath]);
   useEffect(() => {
     setEditing(undefined);
@@ -167,6 +189,24 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       focusOption(path);
     }
   });
+
+  // An undo or redo made from the canvas puts focus back on the selection it
+  // restores, once this screen's drawing of the files it wrote is here.
+  const wantFocus = canvasFocus.value;
+  useEffect(() => {
+    if (!wantFocus || wantFocus.screen !== screen.id || stale) return;
+    canvasFocus.value = null;
+    const path = has(wantFocus.path) ? wantFocus.path : options[0]?.box.path;
+    if (path === undefined) return;
+    setFocused(path);
+    focusOption(path);
+  });
+
+  // What a move or an add said is about the edit it made: an undo or redo
+  // takes it back, and a selection elsewhere is not what it is about.
+  const steps = stepped.value;
+  useEffect(() => setNote(null), [steps]);
+  useEffect(() => setNote((n) => (n && n.at !== selected ? null : n)), [selected]);
 
   /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the palette's kind added. */
   const opFor = (m: { path: string; kind?: string | undefined }, slot: Slot): EditOp => {
@@ -381,24 +421,36 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   const startEditing = (path: string | undefined) => {
     if (path === undefined || stale) return;
+    const region = byPath.get(path);
+    if (!region) return;
     setFocused(path);
     onSelect(path);
     setNote(null);
+    editStart.current = { path, files, name: region.name, kind: region.kind, label: region.label };
     setEditing(path);
   };
 
   /** finish ends the label edit, committing text unless it is null, and puts focus back on the option. */
   const finish = (path: string, text: string | null, refocus: boolean) => {
+    const start = editStart.current;
+    // Ended already: the files changed under it (see above).
+    if (!start || start.path !== path) return;
+    editStart.current = null;
     setEditing(undefined);
     if (refocus) {
       setFocused(path);
       focusOption(path);
     }
-    const region = byPath.get(path);
+    const c = ctx.current;
+    const region = c.byPath.get(path);
     if (text === null || !region) return;
+    if (c.files !== start.files && !isRegion(start, region)) {
+      setNote({ text: LABEL_GONE, at: path });
+      return;
+    }
     const label = text.trim();
     if (label === (region.label || "")) return;
-    void edit([{ op: "set", screen: screen.id, path, key: "label", value: label || null }]);
+    void edit([{ op: "set", screen: c.screen.id, path, key: "label", value: label || null }]);
   };
 
   const selectedRegion = selected ? byPath.get(selected) : undefined;
@@ -494,6 +546,16 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
                 height: percent(hovered.line.y2 - hovered.line.y1, drawn.height),
               }}
             />
+          ) : null}
+          {hovered && refusal ? (
+            // Core's reason, beside the line, for whoever cannot tell its red: the live region says it too.
+            <p
+              class={`canvas__refusal${hovered.line.y1 / drawn.height > 0.7 ? " canvas__refusal--above" : ""}`}
+              aria-hidden="true"
+              style={{ top: percent(hovered.line.y1, drawn.height) }}
+            >
+              Can't {move?.kind !== undefined ? "add" : "move"} here: {refusal}
+            </p>
           ) : null}
           {editingRegion && editingBox ? (
             <LabelInput
