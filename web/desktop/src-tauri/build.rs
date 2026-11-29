@@ -10,6 +10,7 @@ fn main() {
             "open_dialog",
             "open_recent",
             "open_arg",
+            "follow",
             "recents",
             "list",
             "read_text",

@@ -23,6 +23,8 @@
 // Loaded only by the desktop entry (src/desktop.tsx), so the browser build
 // does not carry @tauri-apps/api.
 
+import { effect } from "@preact/signals";
+import type { ReadonlySignal } from "@preact/signals";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -223,6 +225,11 @@ export class TauriHost implements Host {
     return this.listed;
   }
 
+  /** follow asks Rust to watch this root in place of the one it watched (D17); followOpened calls it once the page shows it. */
+  follow(): Promise<null> {
+    return this.call("follow", {}, isNull);
+  }
+
   /**
    * write checks changes as every host does (checkChanges: clean paths,
    * deletions only under <content>/generated/), then sends them to Rust,
@@ -316,6 +323,21 @@ export async function answerFilesChanged(state: FollowedState): Promise<unknown>
  */
 export function followProject(events: Events, state: FollowedState, onError: (err: unknown) => void): Promise<void> {
   return onFilesChanged(events, () => answerFilesChanged(state).catch(onError));
+}
+
+/**
+ * followOpened moves Rust's watch to each project the page comes to show
+ * (D17): host becomes a TauriHost only once state's open has read it, so an
+ * open that fails part way (a content file too large, say) follows nothing,
+ * and the project still shown keeps its watch. Reading the shown project
+ * again keeps the same host, and follows nothing new. A follow Rust
+ * refuses goes to onError; the window-focus check still sees changes.
+ */
+export function followOpened(host: ReadonlySignal<Host | null>, onError: (err: unknown) => void): () => void {
+  return effect(() => {
+    const shown = host.value;
+    if (shown instanceof TauriHost) shown.follow().catch(onError);
+  });
 }
 
 /** The event the native menu (menu.rs) sends: Open Folder…, or a project from Open Recent. */

@@ -8,7 +8,9 @@
 // nativeOpener), and a folder the app was started with opens at once; the
 // app's menu (File → Open Folder…, Open Recent) opens through the same
 // actions (menu-open). A change on disk to the open project reloads it
-// (files-changed), a file made or deleted included. No
+// (files-changed), a file made or deleted included; Rust watches a project
+// once it shows here (followOpened). The window never leaves the app, so
+// the footer gives its addresses as text (D16). No
 // service worker is registered (startPwa is the browser entry's alone):
 // the app is already local, and the update prompt never shows. Core runs
 // in the page's worker, as in the browser.
@@ -19,7 +21,7 @@ import "./tokens.css";
 import "./app.css";
 import { App } from "./App.tsx";
 import { getCore } from "./core.ts";
-import { answerFilesChanged, desktopOpener, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
+import { answerFilesChanged, desktopOpener, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
@@ -44,6 +46,11 @@ const events = tauriEvents();
 followProject(events, app, showCheckFailed).catch((err: unknown) => {
   console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
 });
+// Rust watches a project only once it shows here (D17): an open that
+// fails as the project is read keeps the one shown, and its watch.
+followOpened(app.host, (err: unknown) => {
+  console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
+});
 // The menu's Open Folder… and Open Recent, as the start screen's buttons; a
 // failed open with a project open is the notice (fromMenu).
 onMenuOpen(events, { folder: fromMenu(openNativeFolder), recent: fromMenu(openNativeRecent) }).catch((err: unknown) => {
@@ -51,7 +58,8 @@ onMenuOpen(events, { folder: fromMenu(openNativeFolder), recent: fromMenu(openNa
 });
 
 const root = document.getElementById("app");
-if (root) render(<App />, root);
+// The footer's Docs and Source show as text: the window never leaves the app (D16).
+if (root) render(<App externalLinks={false} />, root);
 
 // A folder named on the command line opens at once; without one, Open shows.
 void openNativeArg();

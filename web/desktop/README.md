@@ -74,9 +74,16 @@ native file access confined to the project folder the user opened.
     again (`reload`); otherwise it runs the web app's own check
     (`checkDisk`), whose stamps decide whether anything it read changed.
     The app's own writes reload nothing, and an edit being saved is saved
-    first. Opening another project stops the old watch. Window focus gives
+    first. The watch moves to another project only when the page has
+    read it (the `follow` command, D17): an open that fails part way keeps
+    the project shown, and its watch. Window focus gives
     the same answer, so it catches a change in a folder that is not
     watched, a file made or deleted there included.
+  - `navigation.rs`: the window never leaves the app (D16). Navigation
+    to anything but the app's own origin (`tauri://localhost` on macOS and
+    Linux, `http(s)://tauri.localhost` on Windows) is refused, so a link
+    to a web page cannot replace the open project; the footer shows the
+    docs' and source's addresses as text instead.
   - `menu.rs`: Tauri's standard menu (`Menu::default`: Edit has Undo,
     Redo, Cut, Copy, Paste and Select All on macOS and Windows, and no Undo
     or Redo on Linux, where GTK 3 has no such menu items; Window has

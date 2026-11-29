@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeletionRefusedError, InvalidPathError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
-import { DesktopError, desktopOpener, FILES_CHANGED, followProject, MENU_OPEN, onMenuOpen, TauriHost } from "../../src/host/tauri.ts";
+import { DesktopError, desktopOpener, FILES_CHANGED, followOpened, followProject, MENU_OPEN, onMenuOpen, TauriHost } from "../../src/host/tauri.ts";
 import type { Bridge, Events, Opened, RecentProject } from "../../src/host/tauri.ts";
 import { createState, RELOADED_NOTICE } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -69,6 +69,8 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
   ];
   let dialog: Opened | null = { rootId: 0, name: "travel-app" };
   let arg: Opened | null = null;
+  // Roots whose content files Rust refuses to read (too large, say).
+  const unreadable = new Set<number>();
   // Each file's modified time: 7 as opened, then a later one at each write,
   // the app's own (write) or an outside editor's (outside).
   const mtimes: Record<string, number> = {};
@@ -106,9 +108,14 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
             const all = Object.keys(files).sort();
             return Promise.resolve(dir === "." ? all : all.filter((p) => p.startsWith(`${dir}/`)));
           }
+          case "follow":
+            return Promise.resolve(null);
           case "read_text": {
             const path = a["path"] as string;
             refuse(path);
+            if (unreadable.has(a["rootId"] as number) && path !== "starboard.yaml") {
+              throw refusal("TooLargeError", `${path} is larger than Starboard reads.`);
+            }
             return Promise.resolve(files[path] ?? null);
           }
           case "stat": {
@@ -169,6 +176,10 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
     },
     setArg(o: Opened | null) {
       arg = o;
+    },
+    /** setUnreadable makes Rust refuse to read rootId's files other than starboard.yaml. */
+    setUnreadable(rootId: number) {
+      unreadable.add(rootId);
     },
   };
 }
@@ -668,5 +679,68 @@ describe("the desktop app's menu", () => {
     }
     expect(opens).toHaveLength(0);
     expect(fake.calls).toEqual([]);
+  });
+});
+
+/** D17: Rust's watch moves to a project only once the page has opened it. */
+describe("following the project the desktop app shows", () => {
+  /** followedApp is desktop.tsx's wiring: the app's state, and followOpened on its host. */
+  function followedApp() {
+    const fake = fakeDesktop();
+    const state = createState(stateCore);
+    const opener = desktopOpener(fake.bridge, scope);
+    const errors: unknown[] = [];
+    followOpened(state.host, (err) => errors.push(err));
+    const follows = () => fake.calls.filter((c) => c.cmd === "follow").map((c) => c.args);
+    const openFromDialog = async (opened: Opened) => {
+      fake.setDialog(opened);
+      const host = await opener.pick();
+      if (host) await state.open(host);
+    };
+    return { fake, state, errors, follows, openFromDialog };
+  }
+
+  it("a project opened from the dialog is followed by its root id once it has been read", async () => {
+    const { state, errors, follows, openFromDialog } = followedApp();
+    expect(follows()).toEqual([]);
+    await openFromDialog({ rootId: 0, name: "alpha" });
+    expect(follows()).toEqual([{ rootId: 0 }]);
+    await openFromDialog({ rootId: 1, name: "beta" });
+    expect(state.host.value?.name).toBe("beta");
+    expect(follows()).toEqual([{ rootId: 0 }, { rootId: 1 }]);
+    expect(errors).toEqual([]);
+  });
+
+  it("an open of another project that fails as it is read keeps the shown project, and its watch", async () => {
+    const { fake, state, errors, follows, openFromDialog } = followedApp();
+    await openFromDialog({ rootId: 0, name: "alpha" });
+    fake.setUnreadable(1);
+    await expect(openFromDialog({ rootId: 1, name: "beta" })).rejects.toThrow(/larger than Starboard reads/);
+    expect(state.host.value?.name).toBe("alpha");
+    expect(follows()).toEqual([{ rootId: 0 }]);
+    expect(errors).toEqual([]);
+  });
+
+  it("reading the shown project again follows nothing new", async () => {
+    const { state, follows, openFromDialog } = followedApp();
+    await openFromDialog({ rootId: 0, name: "alpha" });
+    await state.reload();
+    expect(follows()).toEqual([{ rootId: 0 }]);
+  });
+
+  it("a follow Rust refuses is reported", async () => {
+    const fake = fakeDesktop();
+    const state = createState(stateCore);
+    const errors: unknown[] = [];
+    followOpened(state.host, (err) => errors.push(err));
+    const bridge: Bridge = {
+      invoke: (cmd, args) =>
+        cmd === "follow" ? Promise.reject(refusal("UnknownRootError", "No project is open as root 4.")) : fake.bridge.invoke(cmd, args),
+    };
+    await state.open(new TauriHost(bridge, { rootId: 4, name: "gone" }, scope));
+    await settled();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(DesktopError);
+    expect((errors[0] as DesktopError).name).toBe("UnknownRootError");
   });
 });

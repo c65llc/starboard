@@ -11,7 +11,8 @@
 //! in the page, as in the browser; Rust does file I/O and nothing else, and
 //! runs no process. While a project is open, watch.rs follows its folder
 //! and sends files-changed, which runs the page's own check for changes on
-//! disk; opening another project moves the watch there. The native menu
+//! disk; the page moves the watch to another project (follow) once its
+//! open of that project has succeeded. The native menu
 //! (menu.rs) has File → Open Folder… and Open Recent, which send the page
 //! menu-open, and the page opens them through these same commands.
 
@@ -20,6 +21,7 @@
 mod confine;
 mod fsops;
 mod menu;
+mod navigation;
 mod recents;
 mod roots;
 mod watch;
@@ -99,7 +101,7 @@ pub struct Desktop {
     recents_file: Option<PathBuf>,
     /// The folder the app was started with, if any (open_arg).
     arg: Option<PathBuf>,
-    /// The watch on the open root, replaced when another is opened.
+    /// The watch on the root the window shows, replaced at each follow.
     watching: Arc<Mutex<Watching>>,
     /// How a watch is started: watch::watch_project, but for tests.
     start_watch: StartWatch,
@@ -217,7 +219,7 @@ impl Desktop {
         }
     }
 
-    /// watch follows root id, the one the window now has open, in place of
+    /// follow watches root id, the one the window now shows, in place of
     /// any other: the old watch stops first, so no two run and the old
     /// project sends nothing more. A watch that cannot start is reported
     /// and left out; the project still opens, and the window-focus check
@@ -225,9 +227,10 @@ impl Desktop {
     ///
     /// The new watch starts on a thread of its own (D15): registering a
     /// large tree folder by folder (inotify) can take seconds, and neither
-    /// the open command nor the lock waits for it. A setup that finishes
-    /// after a later open asked for another watch is dropped.
-    fn watch(&self, id: u32, sink: &watch::Sink) -> Result<(), Refusal> {
+    /// the follow command nor the lock waits for it. A setup that finishes
+    /// after a later follow asked for another watch is dropped. A root id
+    /// no open gave is refused, and the watch stays as it was.
+    fn follow(&self, id: u32, sink: &watch::Sink) -> Result<(), Refusal> {
         let root = self.root(id)?;
         let request = {
             let mut watching = lock_watching(&self.watching);
@@ -313,14 +316,12 @@ fn sink<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> watch::Sink {
     })
 }
 
-/// opened watches the root just opened, rebuilds the menu (the project is
-/// now first in Open Recent), and gives the root to the page.
-fn opened<R: tauri::Runtime>(
-    app: &tauri::AppHandle<R>,
-    desktop: &Desktop,
-    o: Opened,
-) -> Reply<Opened> {
-    desktop.watch(o.root_id, &sink(app))?;
+/// opened rebuilds the menu (the project is now first in Open Recent) and
+/// gives the root to the page. It does not move the watch (D17): the page
+/// may still fail to read the project (a content file too large, say) and
+/// keep the one it shows, whose watch then stays; it calls follow once its
+/// open has succeeded.
+fn opened<R: tauri::Runtime>(app: &tauri::AppHandle<R>, o: Opened) -> Reply<Opened> {
     menu::refresh(app);
     Ok(o)
 }
@@ -344,7 +345,7 @@ async fn open_dialog<R: tauri::Runtime>(
     let path = picked
         .into_path()
         .map_err(|e| Refusal::new("IoError", e.to_string()))?;
-    opened(&app, &desktop, desktop.open(&path)?).map(Some)
+    opened(&app, desktop.open(&path)?).map(Some)
 }
 
 #[tauri::command]
@@ -354,7 +355,7 @@ async fn open_recent<R: tauri::Runtime>(
     path: String,
 ) -> Reply<Opened> {
     match desktop.open_recent(&path) {
-        Ok(o) => opened(&app, &desktop, o),
+        Ok(o) => opened(&app, o),
         Err(e) => {
             // One that has moved or gone has left the list: Open Recent too.
             menu::refresh(&app);
@@ -369,9 +370,20 @@ async fn open_arg<R: tauri::Runtime>(
     desktop: tauri::State<'_, Desktop>,
 ) -> Reply<Option<Opened>> {
     match desktop.open_arg()? {
-        Some(o) => opened(&app, &desktop, o).map(Some),
+        Some(o) => opened(&app, o).map(Some),
         None => Ok(None),
     }
+}
+
+/// follow watches root_id, a root the user opened, in place of the one
+/// watched before: the page calls it once it shows that project (D17).
+#[tauri::command]
+async fn follow<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    desktop: tauri::State<'_, Desktop>,
+    root_id: u32,
+) -> Reply<()> {
+    desktop.follow(root_id, &sink(&app))
 }
 
 #[tauri::command]
@@ -426,6 +438,25 @@ fn main() {
                 recents::recents_file(),
                 project_arg(std::env::args_os()),
             ));
+            // The window is made here, not from the config alone, so that
+            // it never leaves the app (D16): a link to a web page is refused.
+            let config = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|w| w.label == "main")
+                .ok_or("tauri.conf.json has no main window")?
+                .clone();
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+                .on_navigation(|url| {
+                    let ok = navigation::allowed(url);
+                    if !ok {
+                        eprintln!("starboard: refused to leave the app for {url}");
+                    }
+                    ok
+                })
+                .build()?;
             // Without the menu the app still opens: the start screen does all it does.
             if let Err(e) = menu::install(app.handle()) {
                 eprintln!("starboard: could not set the menu: {e}");
@@ -437,6 +468,7 @@ fn main() {
             open_dialog,
             open_recent,
             open_arg,
+            follow,
             recents,
             list,
             read_text,
@@ -978,13 +1010,13 @@ mod tests {
         let b = desk.open(&project(&d, "beta")).unwrap().root_id;
         let sink: watch::Sink = Arc::new(|| {});
         let start = Instant::now();
-        desk.watch(a, &sink).unwrap();
+        desk.follow(a, &sink).unwrap();
         assert!(
             start.elapsed() < Duration::from_millis(500),
             "{:?}",
             start.elapsed()
         );
-        desk.watch(b, &sink).unwrap();
+        desk.follow(b, &sink).unwrap();
         let beta = std::fs::canonicalize(d.path().join("beta")).unwrap();
         let wait = Instant::now();
         while desk.watched_root().is_none() && wait.elapsed() < Duration::from_secs(10) {
@@ -1012,9 +1044,9 @@ mod tests {
         let sink: watch::Sink = Arc::new(move || {
             c.fetch_add(1, Ordering::SeqCst);
         });
-        desk.watch(a, &sink).unwrap();
-        desk.watch(b, &sink).unwrap();
-        assert!(desk.watch(9, &sink).is_err());
+        desk.follow(a, &sink).unwrap();
+        desk.follow(b, &sink).unwrap();
+        assert!(desk.follow(9, &sink).is_err());
         // FSEvents can deliver the writes made just before the watch began:
         // wait for a quiet second (at most ten), then forget them.
         let start = Instant::now();
@@ -1038,5 +1070,40 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
         }
         assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    /// D17: opening a project leaves the watch where it was; follow, which
+    /// the page calls once its own open of the project succeeded, moves it.
+    /// A root_id no open gave is refused, and the watch stays.
+    #[test]
+    fn only_follow_moves_the_watch_and_it_takes_only_an_opened_root() {
+        use std::time::{Duration, Instant};
+        let d = TestDir::new();
+        let desk = Desktop::new(None, None);
+        let sink: watch::Sink = Arc::new(|| {});
+        let wait_for = |want: &Path| {
+            let start = Instant::now();
+            while desk.watched_root().as_deref() != Some(want)
+                && start.elapsed() < Duration::from_secs(10)
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            assert_eq!(desk.watched_root().as_deref(), Some(want));
+        };
+        let alpha = std::fs::canonicalize(project(&d, "alpha")).unwrap();
+        let beta = std::fs::canonicalize(project(&d, "beta")).unwrap();
+        let a = desk.open(&alpha).unwrap().root_id;
+        desk.follow(a, &sink).unwrap();
+        wait_for(&alpha);
+        // beta opens, but the page's open of it has not succeeded (yet).
+        let b = desk.open(&beta).unwrap().root_id;
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(desk.watched_root(), Some(alpha.clone()));
+        let refused = desk.follow(b + 7, &sink).unwrap_err();
+        assert_eq!(refused.name, "UnknownRootError");
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(desk.watched_root(), Some(alpha));
+        desk.follow(b, &sink).unwrap();
+        wait_for(&beta);
     }
 }

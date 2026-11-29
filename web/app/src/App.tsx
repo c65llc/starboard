@@ -7,6 +7,7 @@
 
 import type { ComponentType } from "preact";
 
+import { AppFooter } from "./components/AppFooter.tsx";
 import { OpenHeader, ProjectHeader } from "./components/AppHeader.tsx";
 import { Toasts } from "./components/Toasts.tsx";
 import { route } from "./router.ts";
@@ -30,17 +31,12 @@ const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>>
   notFound: NotFound,
 };
 
-function Footer() {
-  return (
-    <footer class="app-footer">
-      <a href="https://starboard.uijig.com">Docs</a>
-      <a href="https://github.com/c65llc/starboard">Source (AGPL-3.0)</a>
-      <span>No account, no server, no telemetry.</span>
-    </footer>
-  );
-}
-
-export function App() {
+/**
+ * App is the whole page. externalLinks is false in the desktop app
+ * (desktop.tsx), whose footer shows the docs' and source's addresses as
+ * text: its window never leaves the app (D16).
+ */
+export function App({ externalLinks = true }: { externalLinks?: boolean }) {
   const r = route.value;
   const inProject = app.host.value !== null && r.name !== "open";
   const View = inProject ? views[r.name as Exclude<RouteName, "open">] : undefined;
@@ -51,7 +47,7 @@ export function App() {
       </a>
       {View ? <ProjectHeader /> : <OpenHeader />}
       {View ? <View route={r} /> : <Open />}
-      <Footer />
+      <AppFooter externalLinks={externalLinks} />
       <Toasts />
     </>
   );
