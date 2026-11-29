@@ -25,7 +25,7 @@ import type { TabSpec } from "../components/Toolbar.tsx";
 import { Wireframe } from "../components/Wireframe.tsx";
 import type { Route } from "../router.ts";
 import { chosen, edit, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
-import { brokenRegistry, findRegion, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
@@ -226,7 +226,7 @@ export function Screens({ route }: { route: Route }) {
               {formFactor ? (
                 <Wireframe files={files} screen={screen.id} formFactor={formFactor} region={selectedName} />
               ) : (
-                <p class="screens__note">This screen is on no platform, so it has no form factor to draw.</p>
+                <p class="screens__note">{NO_FORM_FACTOR}</p>
               )}
               <ScreenRefs screen={screen} flows={model?.flows ?? []} />
             </div>

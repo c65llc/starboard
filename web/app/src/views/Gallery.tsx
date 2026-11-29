@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The gallery (#/gallery), the home a project opens to: a Flows row, each
+// The gallery (#/gallery), the home a project opens to: a Flows strip, each
 // flow with a Walk through link, then one row of screen cards per area in
 // starboard.yaml's order (gallery/rows.ts). A card is core's wireframe of
 // the screen's first form factor, drawn only once the card comes within a
@@ -20,26 +20,25 @@ import { NewScreen } from "../components/NewScreen.tsx";
 import { StatusPills } from "../components/StatusPills.tsx";
 import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
+import { CONFIG_FILE } from "../host/host.ts";
 import { galleryRows } from "../gallery/rows.ts";
 import { createThumbs, thumbKey } from "../gallery/thumbs.ts";
 import type { Thumbs } from "../gallery/thumbs.ts";
 import { neighbour } from "../map/nav.ts";
 import { hrefFor } from "../router.ts";
 import { registryPath } from "../screens/editor.ts";
-import { brokenRegistry, proposedAnywhere, screensWithErrors } from "../screens/logic.ts";
+import { brokenRegistry, NO_FORM_FACTOR, proposedAnywhere, screensWithErrors } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import "./gallery.css";
 import "./screens.css";
 
 /** The most cards one frame mounts. */
 export const CARD_BATCH = 40;
-const CONFIG = "starboard.yaml";
-
-let shared: Thumbs | undefined;
+let cache: Thumbs | undefined;
 /** thumbs is the app's one thumbnail cache, kept while the gallery is left and come back to. */
 function thumbs(): Thumbs {
-  shared ??= createThumbs(getCore());
-  return shared;
+  cache ??= createThumbs(getCore());
+  return cache;
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -71,7 +70,7 @@ function Thumb({ thumb, alt, id }: { thumb: string; alt: string; id: string }) {
   if (!thumb) {
     return (
       <span id={id} aria-hidden="true" class="gallery-card__thumb gallery-card__note">
-        On no platform: no form factor to draw.
+        {NO_FORM_FACTOR}
       </span>
     );
   }
@@ -169,18 +168,44 @@ class Card extends Batch<CardProps> {
   }
 }
 
+/**
+ * The Flows row: one strip that scrolls sideways and never wraps (ruling
+ * G4), so however many flows there are the screens stay in view. Its Walk
+ * through links are one Tab stop, as the cards are: the arrow keys, Home
+ * and End move between them, and Enter opens the walkthrough.
+ */
 function FlowsRow({ flows }: { flows: Flow[] }) {
+  const [active, setActive] = useState<string | undefined>(undefined);
+  const strip = useRef<HTMLUListElement>(null);
+  const stop = active !== undefined && flows.some((f) => f.id === active) ? active : flows[0]?.id;
+  const onKeyDown = (e: TargetedKeyboardEvent<HTMLAnchorElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = [...(strip.current?.querySelectorAll<HTMLAnchorElement>("a.gallery-flow__walk") ?? [])];
+    const at = all.indexOf(e.currentTarget);
+    const to: Record<string, number> = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 };
+    const index = to[e.key];
+    if (index === undefined) return;
+    e.preventDefault();
+    all[index]?.focus();
+  };
   return (
     <section class="gallery-section" aria-labelledby="gallery-flows">
       <h2 id="gallery-flows" class="gallery-section__title">
         Flows
       </h2>
-      <ul class="gallery-row" role="list">
+      {/* Firefox makes a scroller a Tab stop of its own; the links inside are the strip's one stop. */}
+      <ul ref={strip} class="gallery-strip" role="list" tabIndex={-1}>
         {flows.map((f) => (
           <li key={f.id} class="gallery-flow">
             <span class="gallery-flow__title">{f.title || f.id}</span>
             <span class="gallery-flow__meta">{plural(f.steps.length, "step")}</span>
-            <a class="gallery-flow__walk" href={hrefFor({ name: "flowWalk", flow: f.id })}>
+            <a
+              class="gallery-flow__walk"
+              href={hrefFor({ name: "flowWalk", flow: f.id })}
+              tabIndex={f.id === stop ? 0 : -1}
+              onFocus={() => setActive(f.id)}
+              onKeyDown={onKeyDown}
+            >
               Walk through<span class="visually-hidden"> {f.title || f.id}</span>
             </a>
           </li>
@@ -209,7 +234,7 @@ export function Gallery() {
   const [active, setActive] = useState<string | undefined>(undefined);
   const grid = useRef<HTMLElement>(null);
   const screens = model?.screens;
-  const config = files[CONFIG] ?? "";
+  const config = files[CONFIG_FILE] ?? "";
 
   const keys = useMemo(() => {
     const out = new Map<string, string>();

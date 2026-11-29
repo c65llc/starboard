@@ -284,6 +284,9 @@ export function placeTarget(
   return target.region === undefined ? { formFactor: plain } : { formFactor: plain, region: target.region };
 }
 
+/** What a screen on no platform shows in place of its wireframe: the Screens view and the gallery. */
+export const NO_FORM_FACTOR = "This screen is on no platform, so it has no form factor to draw.";
+
 /** brokenRegistry is the error that keeps the registry at path from loading, if one does. */
 export function brokenRegistry(model: Model | null, diagnostics: Diagnostic[], path: string): Diagnostic | undefined {
   if (model && model.screens.length > 0) return undefined;

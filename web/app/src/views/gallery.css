@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Copyright 2026 C65 LLC */
 
-/* The gallery (#/gallery): the Flows row, then a row of screen cards per
+/* The gallery (#/gallery): the Flows strip, then a row of screen cards per
    area. Each row is a strip of fixed-width cards that wraps on a narrow
    window; a card's thumbnail box keeps one aspect ratio whether it holds a
    wireframe, a placeholder or a note, so drawing never moves the page. */
@@ -63,7 +63,20 @@
 
 /* --- flows ---------------------------------------------------------------- */
 
+/* One line that scrolls sideways, never wrapping (ruling G4). */
+.gallery-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  list-style: none;
+  scroll-padding-inline: var(--space-4);
+}
+
 .gallery-flow {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

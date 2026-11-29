@@ -94,6 +94,42 @@ test("the cards are one Tab stop; the arrow keys move across and between rows, a
   await expect(page).toHaveURL(/#\/screens\/auth\.sign-up$/);
 });
 
+test("the Flows row is one strip that scrolls sideways, one Tab stop whose arrows move between flows", async ({ page }) => {
+  await openExampleGallery(page);
+  const flows = page.getByRole("region", { name: "Flows" });
+  const walks = flows.getByRole("link");
+  await expect(walks).toHaveCount(8);
+  // Never wraps: every flow on one line, the strip scrolling sideways.
+  const tops = await flows.getByRole("listitem").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+  expect(tops).toHaveLength(1);
+  const strip = page.locator(".gallery-strip");
+  expect(await strip.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  const stops = await walks.evaluateAll((els) => els.filter((e) => e.getAttribute("tabindex") !== "-1").length);
+  expect(stops).toBe(1);
+
+  await page.getByRole("searchbox", { name: "Filter screens" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(walks.first()).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(walks.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(walks.first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(walks.last()).toBeFocused();
+  // The last flow scrolled into the strip's view.
+  expect(await strip.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+  // Tab leaves the strip for the cards' one stop.
+  await page.keyboard.press("Tab");
+  await expect(card(page, "auth.sign-in")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(walks.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(walks.first()).toBeFocused();
+  const href = await walks.first().getAttribute("href");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`${(href ?? "").replace(/[/#]/g, "\\$&")}$`));
+});
+
 test("the filter narrows the cards, as the Screens list's does", async ({ page }) => {
   await openExampleGallery(page);
   const filter = page.getByRole("searchbox", { name: "Filter screens" });
