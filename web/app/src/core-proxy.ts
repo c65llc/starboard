@@ -9,7 +9,7 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, ScopeResult, StarboardCore, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderReq, RenderResult, ScopeResult, StarboardCore, Walk } from "@c65llc/starboard-core";
 
 import { getChannel, PanelError } from "./host/vscode.ts";
 import type { Channel } from "./host/vscode.ts";
@@ -34,6 +34,7 @@ export function proxyCore(channel: Channel): StarboardCore {
       call<string>(channel, "render", region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region]),
     walkthrough: (files: Files, flow: string, formFactor: string) => call<Walk>(channel, "walkthrough", [files, flow, formFactor]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
+    renderMany: (files: Files, reqs: RenderReq[]) => call<RenderResult[]>(channel, "renderMany", [files, reqs]),
     format: () => unavailable("format"),
     generate: () => unavailable("generate"),
     close: () => undefined,

@@ -11,6 +11,7 @@ describe("parseRoute", () => {
     ["", { name: "open" }],
     ["#", { name: "open" }],
     ["#/", { name: "open" }],
+    ["#/gallery", { name: "gallery" }],
     ["#/screens", { name: "screens" }],
     ["#/screens/trip.timeline", { name: "screens", screen: "trip.timeline" }],
     ["#/flows", { name: "flows" }],
@@ -54,6 +55,7 @@ describe("hrefFor", () => {
       { name: "flowWalk", flow: "add-activity" },
       { name: "flowWalk", flow: "add-activity", step: 2 },
       { name: "map" },
+      { name: "gallery" },
     ];
     for (const r of routes) expect(parseRoute(hrefFor(r))).toEqual(r);
     expect(hrefFor({ name: "screens", screen: "a b" })).toBe("#/screens/a%20b");

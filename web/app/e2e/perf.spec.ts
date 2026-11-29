@@ -13,7 +13,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test.ts";
 import { largeProject, SCREENS } from "./fixtures/large-project.ts";
 import { runAtRunnerSpeed } from "./cpu.ts";
-import { openFiles } from "./helpers.ts";
+import { openFiles, openFilesGallery } from "./helpers.ts";
 import { EDGE_BATCH, NODE_BATCH } from "../src/map/draw.ts";
 
 test.skip(({ browserName }) => browserName !== "chromium", "PerformanceObserver longtask is Chromium-only");
@@ -70,6 +70,79 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   expect(links).toBe(rendered);
   expect(links).toBeGreaterThan(0);
   expect(links).toBeLessThan(SCREENS / 2);
+});
+
+test("the gallery of a 300-screen project opens, scrolls to the bottom and is left for a screen without a long task of 100 ms, drawing only cards near view", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page.waitForFunction(() => "__starboardE2E" in globalThis);
+  await runAtRunnerSpeed(page, test.info());
+  // As above: the page is driven from inside, what is waited for while the
+  // observer runs is found by CSS selector, and the roles are checked once
+  // it has stopped. The window is opening the project onto the gallery, its
+  // first cards' thumbnails, then scrolling to the bottom a viewport every
+  // two frames, the last card's thumbnail, and then opening that card's
+  // screen with every card mounted: leaving the gallery unmounts all 300 in
+  // the same task that mounts the screen editor (#29's CI failure, 139 ms).
+  await watchMainThread(page);
+  await page.evaluate(() => {
+    (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked = 0;
+  });
+  const started = Date.now();
+  await openFilesGallery(page, largeProject(), "large");
+  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  const cards = page.locator("a.gallery-card");
+  const thumbs = page.locator("a.gallery-card img");
+  await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
+  // The cards within a viewport of view are asked for, a batch a frame; the
+  // rest wait for the scroll. What counts is how many screens the gallery
+  // asked core to draw (src/gallery/thumbs.ts), read once it has stopped
+  // asking: the same count twice, half a second apart, with the first
+  // thumbnail drawn.
+  await expect(thumbs.first()).toBeVisible({ timeout: 60_000 });
+  const asked = () => page.evaluate(() => (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked);
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await asked();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { intervals: [500], timeout: 60_000 })
+    .toBe(true);
+  const before = last;
+  const shownMs = Date.now() - started;
+
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    while (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 1) {
+      window.scrollBy(0, window.innerHeight);
+      await frame();
+      await frame();
+    }
+  });
+  await expect(cards.last().locator("img")).toBeVisible({ timeout: 60_000 });
+  const after = await asked();
+  // Open the last card's screen, as a click on it does: the editor's list and its wireframe, found by CSS selector.
+  const lastId = (await cards.last().getAttribute("data-id")) as string;
+  const leftAt = Date.now();
+  await activate(cards.last());
+  await expect(page.locator('nav[aria-label="Screens"] a.screen-list__link').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`img.wireframe__image[alt^="Wireframe of ${lastId} "]`)).toBeVisible({ timeout: 60_000 });
+  const leftMs = Date.now() - leftAt;
+  const { longTasks, frames } = await mainThread(page);
+  const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
+  test.info().annotations.push({ type: "perf", description: `gallery shown in ${shownMs} ms; ${before} screens asked for before scrolling, ${after} after; screen opened in ${leftMs} ms; long tasks [${said}]` });
+  if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
+
+  expect(before, "screens asked for before scrolling").toBeGreaterThan(0);
+  expect(before, "screens asked for before scrolling").toBeLessThan(SCREENS / 3);
+  expect(after, "screens asked for after scrolling").toBeGreaterThan(before);
+  expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+  await expect(page.getByRole("img", { name: new RegExp(`Wireframe of ${lastId.replace(/\./g, "\\.")} `) })).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gallery");
+  await expect(page.getByRole("region", { name: "Screens" }).getByRole("link")).toHaveCount(SCREENS);
 });
 
 /**

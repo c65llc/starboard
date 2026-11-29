@@ -23,6 +23,7 @@ import type { Project, Projects } from "./projects.ts";
 // Pure parts.
 
 /** The panel's commands (panel.ts registers them): the app map, a screen and a flow in web/app's own views. */
+export const OPEN_GALLERY_COMMAND = "starboard.openGallery";
 export const OPEN_MAP_COMMAND = "starboard.openMap";
 export const OPEN_SCREEN_COMMAND = "starboard.openScreen";
 export const OPEN_FLOW_COMMAND = "starboard.openFlow";

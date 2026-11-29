@@ -25,11 +25,15 @@ import { checkPath } from "./host.ts";
 
 /**
  * The core calls the page may make: those web/app makes (state.ts's model,
- * lint, edit and fix; the wireframes' render; the walkthrough; and the
- * screen editor's scope, which finds screens.yaml). No other.
+ * lint, edit and fix; the wireframes' render; the gallery's thumbnails,
+ * renderMany; the walkthrough; and the screen editor's scope, which finds
+ * screens.yaml). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
+
+/** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
+export const MAX_RENDER_REQUESTS = 64;
 
 /** The most bytes of text one write may carry, all its files together. */
 export const MAX_WRITE_BYTES = 4 * 1024 * 1024;
@@ -72,7 +76,7 @@ export type ToExtension =
    * screens the app map draws, the notice ("" for none), and the IDs of
    * the flows the page's model holds, as the flow list shows them.
    */
-  | { type: "rendered"; heading: string; tabs: string[]; nodes: number; notice: string; flows: string[] }
+  | { type: "rendered"; heading: string; tabs: string[]; nodes: number; thumbs: number; notice: string; flows: string[] }
   /** Test-only: the outcome of a test-apply, a test-fix or a test-lint. */
   | { type: "applied"; outcome: string };
 
@@ -145,6 +149,13 @@ function isFiles(v: unknown): v is Record<string, string> {
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
+/** isRenderReq reports whether v is a renderMany request: a screen and a form factor, and nothing else. */
+function isRenderReq(v: unknown): boolean {
+  if (!isObject(v)) return false;
+  const keys = Object.keys(v);
+  return keys.length === 2 && isString(v["screen"]) && isString(v["formFactor"]);
+}
+
 /** coreFilesTooBig reports whether a core call's files hold more than MAX_CORE_CHARS of text together. */
 function coreFilesTooBig(files: Record<string, string>): boolean {
   let n = 0;
@@ -174,6 +185,10 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
       return (rest.length === 2 || rest.length === 3) && rest.every(isString)
         ? undefined
         : "render takes the files, a screen, a form factor and a region";
+    case "renderMany":
+      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].length <= MAX_RENDER_REQUESTS && rest[0].every(isRenderReq)
+        ? undefined
+        : `renderMany takes the files and a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor}`;
     case "walkthrough":
       return rest.length === 2 && rest.every(isString) ? undefined : "walkthrough takes the files, a flow and a form factor";
   }
@@ -225,11 +240,12 @@ export function checkToExtension(msg: unknown): Checked<ToExtension> {
         Array.isArray(m["tabs"]) &&
         m["tabs"].every(isString) &&
         isId(m["nodes"]) &&
+        isId(m["thumbs"]) &&
         typeof m["notice"] === "string" &&
         Array.isArray(m["flows"]) &&
         m["flows"].every(isString)
         ? { ok: true, value: m as unknown as ToExtension }
-        : refuse("rendered carries a heading, the tabs, a count, the notice and the flows");
+        : refuse("rendered carries a heading, the tabs, two counts, the notice and the flows");
     case "applied":
       return typeof m["outcome"] === "string" ? { ok: true, value: m as unknown as ToExtension } : refuse("applied carries an outcome");
     default:

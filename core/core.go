@@ -221,6 +221,12 @@ func RenderHighlighted(f Files, screenID, formFactor, region string) (string, er
 	if err != nil {
 		return "", err
 	}
+	return renderOne(p, screenID, formFactor, region)
+}
+
+// renderOne draws one screen of the loaded project p, as RenderHighlighted
+// does.
+func renderOne(p *project.Project, screenID, formFactor, region string) (string, error) {
 	s, ok := p.Registry.Screens[screenID]
 	if !ok {
 		return "", unknown(ErrUnknownScreen, screenID, slices.Sorted(maps.Keys(p.Registry.Screens)))
@@ -240,6 +246,44 @@ func RenderHighlighted(f Files, screenID, formFactor, region string) (string, er
 		return string(render.Wireframe(s, formFactor, size)), nil
 	}
 	return string(render.WireframeHighlighted(s, formFactor, size, region, 0)), nil
+}
+
+// RenderReq asks for one wireframe: the screen on the form factor, "" being
+// the screen's first.
+type RenderReq struct {
+	Screen     string `json:"screen"`
+	FormFactor string `json:"formFactor"`
+}
+
+// RenderResult answers a RenderReq: the request's own Screen and
+// FormFactor, and either the SVG or, when the screen could not be drawn,
+// the message Render would have returned, with an empty SVG.
+type RenderResult struct {
+	Screen     string `json:"screen"`
+	FormFactor string `json:"formFactor"`
+	SVG        string `json:"svg"`
+	Error      string `json:"error"`
+}
+
+// RenderMany draws every request from one load of the project, in request
+// order. A screen that fails sets its result's Error and the rest still
+// draw; the call itself fails only when the project cannot load.
+func RenderMany(f Files, reqs []RenderReq) ([]RenderResult, error) {
+	p, err := loadAny(f)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]RenderResult, len(reqs))
+	for i, r := range reqs {
+		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor}
+		svg, err := renderOne(p, r.Screen, r.FormFactor, "")
+		if err != nil {
+			out[i].Error = err.Error()
+			continue
+		}
+		out[i].SVG = svg
+	}
+	return out, nil
 }
 
 // formFactorSize is the configured size of the form factor name.

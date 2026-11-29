@@ -8,7 +8,7 @@
 // an Override layout edit. None of it decides anything about the project:
 // core does that, and these only shape what core returned for the view.
 
-import type { Diagnostic, Flow, Region, Screen } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Model, Region, Screen } from "@c65llc/starboard-core";
 
 // --- the screen list ------------------------------------------------------
 
@@ -21,12 +21,12 @@ export function proposedAnywhere(s: Screen): boolean {
 }
 
 /**
- * matches reports whether s passes query: each word must match, where
+ * screenMatches reports whether s passes query: each word must match, where
  * status:<value> matches the screen's status on any platform and any
  * other word is found in its ID or title, ignoring case. A bare status:,
  * its value not yet typed, matches everything.
  */
-export function matches(s: Screen, query: string): boolean {
+export function screenMatches(s: Screen, query: string): boolean {
   const words = query
     .trim()
     .toLowerCase()
@@ -42,7 +42,7 @@ export function matches(s: Screen, query: string): boolean {
 export function listRows(screens: Screen[], query: string): ListRow[] {
   const byArea = new Map<string, Screen[]>();
   for (const s of screens) {
-    if (!matches(s, query)) continue;
+    if (!screenMatches(s, query)) continue;
     const group = byArea.get(s.area);
     if (group) group.push(s);
     else byArea.set(s.area, [s]);
@@ -282,6 +282,26 @@ export function placeTarget(
   const plain = s.formFactors.find((f) => !(f in s.layouts));
   if (!plain) return { formFactor: current };
   return target.region === undefined ? { formFactor: plain } : { formFactor: plain, region: target.region };
+}
+
+/** What a screen on no platform shows in place of its wireframe: the Screens view and the gallery. */
+export const NO_FORM_FACTOR = "This screen is on no platform, so it has no form factor to draw.";
+
+/** brokenRegistry is the error that keeps the registry at path from loading, if one does. */
+export function brokenRegistry(model: Model | null, diagnostics: Diagnostic[], path: string): Diagnostic | undefined {
+  if (model && model.screens.length > 0) return undefined;
+  return diagnostics.find((d) => d.file === path && d.severity === "error");
+}
+
+/** screensWithErrors is the IDs of the screens an error-level finding is about: the list's and the gallery's error marker. */
+export function screensWithErrors(diagnostics: Diagnostic[], screens: Screen[]): Set<string> {
+  const out = new Set<string>();
+  for (const d of diagnostics) {
+    if (d.severity !== "error") continue;
+    const t = targetOf(d, screens, []);
+    if (t.kind === "screen") out.add(t.screen);
+  }
+  return out;
 }
 
 /** fixable counts the findings core.fix clears: those that carry a fix. */

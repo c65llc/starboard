@@ -20,13 +20,13 @@
 
 import * as vscode from "vscode";
 
-import type { Files, Model } from "@c65llc/starboard-core";
+import type { Files, Model, RenderReq } from "@c65llc/starboard-core";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 
 import type { Commands } from "./commands.ts";
 import type { Project, Projects } from "./projects.ts";
-import { OPEN_FLOW_COMMAND, OPEN_MAP_COMMAND, OPEN_SCREEN_COMMAND } from "./refs.ts";
+import { OPEN_FLOW_COMMAND, OPEN_GALLERY_COMMAND, OPEN_MAP_COMMAND, OPEN_SCREEN_COMMAND } from "./refs.ts";
 import { applyCoreResult, currentText } from "./write.ts";
 
 export const PANEL_VIEW_TYPE = "starboard.panel";
@@ -40,7 +40,7 @@ export const MAX_EDITS = 8;
 const TEST_APPLY_TIMEOUT_MS = 30_000;
 
 /** The views a panel shows. */
-export type PanelView = "screen" | "flow" | "map";
+export type PanelView = "screen" | "flow" | "map" | "gallery";
 
 /** The page asked for something the extension will not do. */
 export class PanelRefusal extends Error {
@@ -160,7 +160,7 @@ export function pageHtml(p: PageParts): string {
   ].join("\n");
 }
 
-/** routeOf is the app's hash route for a view: #/screens/<id>, #/flows/<id>, #/map or #/map/<id>. */
+/** routeOf is the app's hash route for a view: #/gallery, #/screens/<id>, #/flows/<id>, #/map or #/map/<id>. */
 export function routeOf(view: PanelView, id: string): string {
   const e = encodeURIComponent;
   switch (view) {
@@ -168,6 +168,8 @@ export function routeOf(view: PanelView, id: string): string {
       return `#/screens/${e(id)}`;
     case "flow":
       return `#/flows/${e(id)}`;
+    case "gallery":
+      return "#/gallery";
     case "map":
       return id === "" ? "#/map" : `#/map/${e(id)}`;
   }
@@ -175,7 +177,14 @@ export function routeOf(view: PanelView, id: string): string {
 
 /** titleOf is a panel's title: Starboard: <screen or flow id>, or Starboard: App map. */
 export function titleOf(view: PanelView, id: string): string {
-  return view === "map" ? "Starboard: App map" : `Starboard: ${id}`;
+  switch (view) {
+    case "map":
+      return "Starboard: App map";
+    case "gallery":
+      return "Starboard: Gallery";
+    default:
+      return `Starboard: ${id}`;
+  }
 }
 
 /** What a panel reports under the integration tests. */
@@ -185,6 +194,8 @@ export interface PanelReport {
   heading: string;
   tabs: string[];
   nodes: number;
+  /** How many thumbnails the gallery shows. */
+  thumbs: number;
   /** The notice the page shows, or "" for none. */
   notice: string;
   /** The IDs of the flows the page's model holds. */
@@ -327,7 +338,7 @@ class Panel {
     const msg: ToExtension = checked.value;
     switch (msg.type) {
       case "rendered":
-        if (this.owner.testing) this.owner.report({ view: this.view, id: this.id, heading: msg.heading, tabs: msg.tabs, nodes: msg.nodes, notice: msg.notice, flows: msg.flows });
+        if (this.owner.testing) this.owner.report({ view: this.view, id: this.id, heading: msg.heading, tabs: msg.tabs, nodes: msg.nodes, thumbs: msg.thumbs, notice: msg.notice, flows: msg.flows });
         return;
       case "applied":
         if (this.owner.testing) this.applied.shift()?.(msg.outcome);
@@ -400,10 +411,10 @@ class Panel {
   /**
    * core answers a core call on the extension's own read of the project:
    * the page's files are not trusted, so they are replaced, and of its
-   * arguments only the rest (edit's ops, lint's strict, render's screen)
-   * are kept, as checkToExtension checked them. Lint alone also takes the
-   * page's text of the flow files that read holds (withFlowDrafts), so the
-   * flow editor's findings follow its unsaved draft; lint writes nothing
+   * arguments only the rest (edit's ops, lint's strict, render's screen,
+   * renderMany's requests) are kept, as checkToExtension checked them. Lint
+   * alone also takes the page's text of the flow files that read holds
+   * (withFlowDrafts), so the flow editor's findings follow its unsaved draft; lint writes nothing
    * and answers only this page. An edit's or a fix's result is kept, with
    * that read, as a change the page may write.
    */
@@ -432,6 +443,8 @@ class Panel {
       }
       case "render":
         return core.render(read, args[1] as string, args[2] as string, args[3] as string | undefined);
+      case "renderMany":
+        return core.renderMany(read, args[1] as RenderReq[]);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string);
       case "scope":
@@ -484,6 +497,7 @@ export class Panels implements vscode.Disposable {
     this.testing = testing;
     this.registration = vscode.Disposable.from(
       this.reported,
+      vscode.commands.registerCommand(OPEN_GALLERY_COMMAND, (at: unknown) => this.openGallery(at)),
       vscode.commands.registerCommand(OPEN_MAP_COMMAND, (id: unknown, at: unknown) => this.openMap(id, at)),
       vscode.commands.registerCommand(OPEN_SCREEN_COMMAND, (id: unknown, at: unknown) => this.openScreen(id, at)),
       vscode.commands.registerCommand(OPEN_FLOW_COMMAND, (id: unknown, at: unknown) => this.openFlow(id, at)),
@@ -522,6 +536,12 @@ export class Panels implements vscode.Disposable {
       return undefined;
     });
     return model ? { project, model } : undefined;
+  }
+
+  /** openGallery opens the project's gallery of screens. */
+  async openGallery(at?: unknown): Promise<void> {
+    const got = await this.projectAndModel(at);
+    if (got) await this.show(got.project, "gallery", "");
   }
 
   /** openMap opens the project's app map, centred on screen id when one is given. */

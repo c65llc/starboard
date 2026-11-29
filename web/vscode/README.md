@@ -40,7 +40,7 @@ and nothing leaves your machine.
 `@auth.sign-in` in any file, in any language, hovers and goes to its
 definition, and completes after `@` and `#`. A source file a screen lists in
 `files` gets a `Starboard: <screen id>` lens that opens the screen in a
-panel. **Open App Map**, **Open Screen…** and **Open Flow…** open the web
+panel. **Open Gallery**, **Open App Map**, **Open Screen…** and **Open Flow…** open the web
 app's views in a VS Code panel, which needs no browser.
 
 ## Commands

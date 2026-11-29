@@ -76,6 +76,14 @@ describe("panel", () => {
     assert.equal(starboard.panels.find("screen", SCREEN), panel);
   });
 
+  it("Open Gallery opens a panel at #/gallery, its thumbnails drawn by the extension's core", async () => {
+    await vscode.commands.executeCommand("starboard.openGallery");
+    const gallery = starboard.panels.find("gallery", "");
+    assert.ok(gallery, "no panel for the gallery");
+    assert.equal(gallery.title, "Starboard: Gallery");
+    await seen("the gallery's thumbnails", (r) => r.view === "gallery" && r.heading === "Gallery" && r.thumbs > 0);
+  });
+
   it("Open App Map and Open Flow open panels of their own", async () => {
     await vscode.commands.executeCommand("starboard.openMap");
     const map = starboard.panels.find("map", "");

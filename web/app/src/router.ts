@@ -3,6 +3,7 @@
 
 // Hash routes, so the app works from any static host and offline:
 //   #/                      Open a project
+//   #/gallery               Every screen as a thumbnail
 //   #/screens[/<id>]        Screen editor (Task 5)
 //   #/flows                 Flow list (Task 6)
 //   #/flows/<id>/edit|walk  Flow editor and walkthrough (Tasks 6 and 7)
@@ -18,6 +19,7 @@ export type FocusLevel = 0 | 1 | 2;
 
 export type Route =
   | { name: "open" }
+  | { name: "gallery" }
   | { name: "screens"; screen?: string }
   | { name: "flows" }
   | { name: "flowEdit"; flow: string }
@@ -45,6 +47,9 @@ export function parseRoute(hash: string): Route {
   switch (head) {
     case undefined:
       return { name: "open" };
+    case "gallery":
+      if (id !== undefined) break;
+      return { name: "gallery" };
     case "screens":
       if (mode !== undefined) break;
       return id === undefined ? { name: "screens" } : { name: "screens", screen: id };
@@ -78,6 +83,8 @@ export function hrefFor(route: Route): string {
     case "open":
     case "notFound":
       return "#/";
+    case "gallery":
+      return "#/gallery";
     case "screens":
       return route.screen === undefined ? "#/screens" : `#/screens/${e(route.screen)}`;
     case "flows":

@@ -85,6 +85,9 @@ title bar does those; macOS also has **View → Enter Full Screen**.
 **Explore the example project** opens `examples/travel-app`, bundled with
 the app, without touching your disk.
 
+Opening a folder lands on the gallery: a card for each screen and flow,
+as in the [browser app](../browser/).
+
 The app only reads and writes inside the folder you opened. It never
 asks for, or sends, a path outside it.
 

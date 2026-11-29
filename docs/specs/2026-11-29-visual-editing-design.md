@@ -1,7 +1,7 @@
 # Visual editing: the gallery, direct manipulation and Airframe theming
 
 *Status: approved by the owner, 2026-11-29. The decisions below are theirs
-from the conversation. Where this document fills a gap, it says it is the
+from the conversation. Project 1 (the gallery) is built. Where this document fills a gap, it says it is the
 author's call. It amends [the Starboard design](2026-11-26-starboard-design.md):
 see "What this changes" below.*
 
@@ -257,7 +257,10 @@ is settled here as the author's call.
      repeat.
 9. **Project 3.** `render` and `renderMany` take an optional theme: the
    resolved values for a mode and density. The thumbnail cache key gains
-   the mode and density.
+   the mode and density, and also covers the design system's contract
+   (a hash of its text, or of its resolved values). Otherwise rebuilding
+   the design system leaves stale thumbnails. The contract file is also
+   among the files sent to `renderMany`.
 
 ## Left to the builder
 

@@ -10,7 +10,8 @@ import {
   flowsUsing,
   layoutValue,
   listRows,
-  matches,
+  screenMatches,
+  screensWithErrors,
   moveTarget,
   newScreenProblem,
   navigatesTo,
@@ -95,17 +96,17 @@ describe("the screen list", () => {
   ];
 
   it("matches words in the ID or title, ignoring case, and status:<value> on any platform", () => {
-    expect(matches(at(screens, 0), "TIMEline")).toBe(true);
-    expect(matches(at(screens, 0), "trip. line")).toBe(true);
-    expect(matches(at(screens, 0), "trip. map")).toBe(false);
-    expect(matches(at(screens, 1), "status:proposed")).toBe(true);
-    expect(matches(at(screens, 0), "status:proposed")).toBe(false);
-    expect(matches(at(screens, 0), "  ")).toBe(true);
+    expect(screenMatches(at(screens, 0), "TIMEline")).toBe(true);
+    expect(screenMatches(at(screens, 0), "trip. line")).toBe(true);
+    expect(screenMatches(at(screens, 0), "trip. map")).toBe(false);
+    expect(screenMatches(at(screens, 1), "status:proposed")).toBe(true);
+    expect(screenMatches(at(screens, 0), "status:proposed")).toBe(false);
+    expect(screenMatches(at(screens, 0), "  ")).toBe(true);
   });
 
   it("ignores a status: still waiting for its value, rather than hiding every screen", () => {
-    expect(matches(at(screens, 0), "status:")).toBe(true);
-    expect(matches(at(screens, 0), "trip status:")).toBe(true);
+    expect(screenMatches(at(screens, 0), "status:")).toBe(true);
+    expect(screenMatches(at(screens, 0), "trip status:")).toBe(true);
     expect(listRows(screens, "status:")).toHaveLength(5);
   });
 
@@ -283,6 +284,12 @@ describe("lint findings", () => {
     expect(targetOf(d("screens.gone.layout[0]"), screens, flows, reg)).toEqual({ kind: "source" });
     expect(targetOf(d("screens.trip.timeline.layout[2]"), screens, flows, reg)).toMatchObject({ kind: "screen" });
     expect(targetOf(d("", "docs/flows/generated/screens.md"), screens, flows, reg)).toEqual({ kind: "none" });
+  });
+
+  it("marks the screens an error-level finding is about, and no others", () => {
+    const err = (path: string): Diagnostic => ({ ...d(path), severity: "error" });
+    const marked = screensWithErrors([err("screens.trip.timeline.layout[2]"), d("screens.trip.layout"), err("screens.gone"), err("")], screens);
+    expect([...marked]).toEqual(["trip.timeline"]);
   });
 
   it("counts what core.fix clears", () => {
