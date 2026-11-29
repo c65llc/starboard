@@ -119,7 +119,7 @@
   - `TestMoveRegionToRefuses`, a table over the five refusals. Each checks `errors.Is` and that `EditResult` is empty.
   - `TestMoveRegionToSameList` checks that moving within one list with `To` equal to the region's own parent matches `moveRegion`'s output for the same index.
 - [ ] **Step 2: Run** `go test ./core/ -run 'MoveRegionTo|Golden'`. Expected: FAIL, unknown op.
-- [ ] **Step 3: Implement** using the existing `resolve`. Resolve the destination *before* deleting the source, then delete, then insert, adjusting the destination index when both are in the same list.
+- [ ] **Step 3: Implement** using the existing `resolve`. Resolve the destination list *before* deleting the source (deleting can shift an index in `To`'s own path), then delete, then insert at `Index` as given. `Index` already counts with the source removed, so there is no adjustment, even within one list: moving A in `[A, B, C]` to 2 gives `[B, C, A]`.
 - [ ] **Step 4: Run** `go test ./core/`. Expected: PASS.
 - [ ] **Step 5: Add `to?` to the TS `EditOp`, document the op** in `docs/reference/core.md`, rebuild the wasm and run `make ci web-test`. Expected: PASS.
 - [ ] **Step 6: Commit** `feat(core): moveRegionTo moves a region into another list`.
@@ -316,7 +316,7 @@ Canvas behaviour:
 - The live region says `Added <name>` after an insert.
 
 - [ ] **Step 1: Write the failing e2e** in `canvas.spec.ts`.
-  - Activate the palette's `button` kind with the keyboard while a region is selected: a new `button` region follows it in the tree and is selected.
+  - Activate the palette's `action` kind (a kind in `registry.Kinds`) with the keyboard while a region is selected: a new `action` region follows it in the tree and is selected.
   - Drag `text` from the palette into an empty `section`: it lands inside it.
   - Mod+Z removes it.
   - axe with the palette shown.
