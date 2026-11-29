@@ -13,6 +13,7 @@
 import { useEffect, useMemo } from "preact/hooks";
 import type { EditOp, Model, Screen } from "@c65llc/starboard-core";
 
+import { Canvas } from "../components/Canvas.tsx";
 import { Inspector } from "../components/Inspector.tsx";
 import { NewScreen } from "../components/NewScreen.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
@@ -22,7 +23,6 @@ import { SourceEditor } from "../components/SourceEditor.tsx";
 import { StatusPills } from "../components/StatusPills.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
-import { Wireframe } from "../components/Wireframe.tsx";
 import type { Route } from "../router.ts";
 import { chosen, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
 import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
@@ -31,6 +31,7 @@ import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
 import "./screens.css";
+import "./canvas.css";
 import "./inspector.css";
 
 const PANEL = "screen-panel";
@@ -144,11 +145,9 @@ export function Screens({ route }: { route: Route }) {
   }, [shownId]);
 
   const formFactor = screen ? formFactorOf(screen) : "";
-  // The selected region's name, which the wireframe outlines.
   const sel = app.selection.value;
-  const shownLayout = screen ? (formFactor in screen.layouts ? (screen.layouts[formFactor] ?? []) : screen.layout) : [];
-  const selectedName =
-    screen && sel.screen === screen.id && sel.region ? (findRegion(shownLayout, sel.region)?.name ?? "") : "";
+  const hasOwn = screen ? formFactor in screen.layouts : false;
+  const shownLayout = screen ? (hasOwn ? (screen.layouts[formFactor] ?? []) : screen.layout) : [];
   const hasSource = app.host.value?.kind !== "vscode";
   const showSource = hasSource && (tab.value === "source" || !screen);
   const tabs: TabSpec[] = [
@@ -233,7 +232,15 @@ export function Screens({ route }: { route: Route }) {
           ) : screen ? (
             <div class="screens__canvas">
               {formFactor ? (
-                <Wireframe files={files} screen={screen.id} formFactor={formFactor} region={selectedName} />
+                <Canvas
+                  files={files}
+                  screen={screen}
+                  formFactor={formFactor}
+                  root={hasOwn ? `layouts.${formFactor}` : ""}
+                  layout={shownLayout}
+                  selected={sel.screen === screen.id ? sel.region : undefined}
+                  onSelect={(path) => selectRegion(screen.id, path)}
+                />
               ) : (
                 <p class="screens__note">{NO_FORM_FACTOR}</p>
               )}

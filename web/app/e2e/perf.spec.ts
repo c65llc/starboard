@@ -49,7 +49,7 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   await setValue(filter, "screen-299");
   await activate(list.locator("a.screen-list__link", { hasText: /^area9\.screen-299/ }));
   await expect(page.locator("h1")).toHaveText("Screen 299");
-  await expect(page.locator('img.wireframe__image[alt^="Wireframe of area9.screen-299 "]')).toBeVisible();
+  await expect(page.locator('img.canvas__image[alt^="Wireframe of area9.screen-299 "]')).toBeVisible();
   await setValue(filter, "");
   await expect(rows.nth(1)).toBeVisible();
   const rendered = await rows.count();
@@ -128,7 +128,7 @@ test("the gallery of a 300-screen project opens, scrolls to the bottom and is le
   const leftAt = Date.now();
   await activate(cards.last());
   await expect(page.locator('nav[aria-label="Screens"] a.screen-list__link').first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(`img.wireframe__image[alt^="Wireframe of ${lastId} "]`)).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(`img.canvas__image[alt^="Wireframe of ${lastId} "]`)).toBeVisible({ timeout: 60_000 });
   const leftMs = Date.now() - leftAt;
   const { longTasks, frames } = await mainThread(page);
   const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
