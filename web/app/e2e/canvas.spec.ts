@@ -3,13 +3,14 @@
 
 // The canvas: the screen's wireframe with an HTML hit layer over it. Clicking
 // or arrowing to a region selects it by path, in step with the region tree
-// and the inspector; Enter or a double-click edits its label in place.
+// and the inspector; Enter or a double-click edits its label in place; a
+// region moves by dragging it, or by M and the arrow keys.
 
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { expectNoAxeViolations, hostFiles, openFiles, REGISTRY } from "./helpers.ts";
-import { canvasProject, DUPLICATES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
+import { canvasProject, DUPLICATES, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
   await page.goto("./");
@@ -220,6 +221,153 @@ for (const scheme of ["light", "dark"] as const) {
     await expectNoAxeViolations(page);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("textbox", { name: "Label of add-activity" })).toBeFocused();
+    await expectNoAxeViolations(page);
+  });
+}
+
+const status = (page: Page) => page.getByRole("status").filter({ hasText: /./ });
+
+/** centre is the middle of a locator's box, in page coordinates. */
+async function centre(el: Locator): Promise<{ x: number; y: number }> {
+  const b = await el.boundingBox();
+  if (!b) throw new Error("no box");
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+/** pickUp presses the mouse on el and drags it to to in 12 steps, leaving the button down. */
+async function pickUp(page: Page, el: Locator, to: { x: number; y: number }): Promise<void> {
+  const from = await centre(el);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+}
+
+test("dragging a region into a row container moves it there; Mod+Z puts it back", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  const bar = await option(page, /^bar /).boundingBox();
+  if (!bar) throw new Error("no bar");
+  await pickUp(page, option(page, /^intro /), { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await expect(page.locator(".canvas__drop--invalid")).toHaveCount(0);
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+  await expect(page.locator(".canvas__drop")).not.toHaveClass(/canvas__drop--pending/);
+  await page.mouse.up();
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+
+  await expect(row(page, "intro")).toHaveAttribute("data-path", "layout[1].children[2]");
+  await expect(row(page, "intro")).toHaveAttribute("aria-selected", "true");
+  await expect(option(page, /^intro /)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  const registry = (await hostFiles(page))[REGISTRY] ?? "";
+  // The file the Source tab edits: intro now ends the bar's children.
+  const moved = registry.slice(registry.indexOf(`${MOVES}:`));
+  expect(moved.indexOf("region: intro")).toBeGreaterThan(moved.indexOf("region: settings"));
+  expect(moved.indexOf("region: intro")).toBeLessThan(moved.indexOf("region: group"));
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "intro")).toHaveAttribute("data-path", "layout[0]");
+});
+
+test("a drag onto the region's own child shows core's refusal and moves nothing", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  // The section's own top edge: its one child covers the middle.
+  const group = await option(page, /^group /).boundingBox();
+  if (!group) throw new Error("no group");
+  await page.mouse.move(group.x + 3, group.y + 4);
+  await page.mouse.down();
+  const inner = await centre(option(page, /^inner /));
+  await page.mouse.move(inner.x, inner.y, { steps: 12 });
+  const drop = page.locator(".canvas__drop");
+  await expect(drop).toHaveClass(/canvas__drop--invalid/);
+  await expect(status(page)).toHaveText(/^Can't move here: .*cannot move into itself/);
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not moved");
+  await expect(drop).toHaveCount(0);
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await expect(row(page, "group")).toHaveAttribute("data-path", "layout[3]");
+});
+
+test("Escape cancels a drag; a press that barely moves is a click", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  const bar = await option(page, /^bar /).boundingBox();
+  if (!bar) throw new Error("no bar");
+  await pickUp(page, option(page, /^intro /), { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not moved");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+
+  const at = await centre(option(page, /^outro /));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 2, at.y + 1);
+  await page.mouse.up();
+  await expect(option(page, /^outro /)).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+});
+
+/** announced presses Down until the live region says text, at most 12 times. */
+async function arrowTo(page: Page, text: RegExp): Promise<void> {
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("ArrowDown");
+    const said = (await status(page).first().textContent()) ?? "";
+    if (text.test(said)) return;
+  }
+  throw new Error(`never announced ${String(text)}`);
+}
+
+test("keyboard: select, M, arrows to a place, Enter moves it", async ({ page }) => {
+  await openScreen(page, MOVES);
+  await option(page, /^outro /).click();
+  await expect(option(page, /^outro /)).toBeFocused();
+  await page.keyboard.press("m");
+  await expect(status(page)).toHaveText("Moving outro. Arrow keys choose a place, Enter moves it here, Escape cancels.");
+  await arrowTo(page, /^Into bar, position 2 of 3$/);
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1].children[1]");
+  await expect(option(page, /^outro /)).toBeFocused();
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1]");
+});
+
+test("keyboard: the Move button enters move mode and Escape leaves it", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const move = page.getByRole("button", { name: "Move", exact: true });
+  await expect(move).toBeDisabled();
+  await option(page, /^intro /).click();
+  await expect(move).toBeEnabled();
+  await move.click();
+  await expect(status(page)).toHaveText(/^Moving intro\./);
+  await expect(option(page, /^intro /)).toBeFocused();
+  const before = (await hostFiles(page))[REGISTRY];
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(status(page)).toHaveText("Not moved");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await expect(option(page, /^intro /)).toHaveAttribute("aria-selected", "true");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(move).toBeEnabled();
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe finds nothing in move mode in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openScreen(page, MOVES);
+    await option(page, /^outro /).click();
+    await page.keyboard.press("m");
+    await arrowTo(page, /^Into bar, position 1 of 3$/);
+    await expect(page.locator(".canvas__drop")).toHaveCount(1);
     await expectNoAxeViolations(page);
   });
 }

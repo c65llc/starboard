@@ -11,6 +11,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
+import { canvasProject, OVERFLOW } from "./fixtures/canvas.ts";
 import { largeProject, SCREENS } from "./fixtures/large-project.ts";
 import { runAtRunnerSpeed } from "./cpu.ts";
 import { openFiles, openFilesGallery } from "./helpers.ts";
@@ -422,4 +423,41 @@ test("zooming, panning and focusing the 300-screen map makes no long task of 100
   expect(status[13]).toBe("100%");
   expect(posts, "layouts asked for while zooming").toBe(0);
   expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+});
+
+test("dragging a region down the longest example screen's canvas makes no long task of 100 ms", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Tall enough to hold the whole canvas, so the mouse needs no scrolling.
+  await page.setViewportSize({ width: 1280, height: 2400 });
+  await page.goto("./");
+  await page.waitForFunction(() => "__starboardE2E" in globalThis);
+  await openFiles(page, canvasProject(), "canvas");
+  await page.evaluate((s) => {
+    location.hash = `#/screens/${s}`;
+  }, OVERFLOW);
+  const regions = page.locator(".canvas__region");
+  await expect(regions.first()).toBeVisible({ timeout: 60_000 });
+  const first = (await regions.first().boundingBox()) as NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+  const last = (await regions.last().boundingBox()) as typeof first;
+  await runAtRunnerSpeed(page, test.info());
+  // The mouse is Playwright's, 20 steps from the first region to the last; the page's own work in
+  // between is what is measured. What is waited for is found by CSS selector, as above.
+  await watchMainThread(page);
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(first.x + first.width / 2, last.y + last.height / 2, { steps: 20 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  // Each place passed over is a dry run in the worker, one after another: the last answers when they all have.
+  await expect(page.locator(".canvas__drop--pending")).toHaveCount(0, { timeout: 30_000 });
+  await page.mouse.up();
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await expect(page.locator('.toolbar__history button:has-text("Undo"):not([disabled])')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator(".canvas__stage[aria-busy]")).toHaveCount(0, { timeout: 30_000 });
+
+  const { longTasks, frames } = await mainThread(page);
+  const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
+  test.info().annotations.push({ type: "perf", description: `drag; long tasks [${said}]` });
+  if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
+  expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 });
