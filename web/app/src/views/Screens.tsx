@@ -24,9 +24,10 @@ import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import { Wireframe } from "../components/Wireframe.tsx";
 import type { Route } from "../router.ts";
-import { chosen, edit, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
+import { chosen, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
+import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
 import "./screens.css";
@@ -56,7 +57,7 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
   const keepSelectionUnlessSaved = async (path: string, ops: EditOp[]): Promise<boolean> => {
     const before = app.selection.value;
     selectRegion(screen.id, path);
-    const outcome = await edit(ops);
+    const outcome = await edit(ops, { before, after: { screen: screen.id, region: path } });
     const saved = outcome === "saved" || outcome === "pending";
     if (!saved && app.selection.value.screen === screen.id && app.selection.value.region === path) {
       app.selection.value = before;
@@ -72,8 +73,9 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
   };
   const remove = () => {
     if (!region || !selectedRow?.movable) return;
+    const before = app.selection.value;
     selectRegion(screen.id);
-    void edit([{ op: "removeRegion", screen: screen.id, path: region.path }]);
+    void edit([{ op: "removeRegion", screen: screen.id, path: region.path }], { before });
   };
   const label = `Layout · ${formFactor}${override ? "" : " (default layout)"}`;
   return (
@@ -171,8 +173,14 @@ export function Screens({ route }: { route: Route }) {
         }
       : undefined;
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    const what = undoKey(e);
+    if (!what) return;
+    e.preventDefault();
+    void (what === "undo" ? undo() : redo());
+  };
   return (
-    <div class="screens">
+    <div class="screens" onKeyDown={onKeyDown}>
       <ScreenList
         screens={screens}
         current={screen?.id}
@@ -210,6 +218,7 @@ export function Screens({ route }: { route: Route }) {
             panel={PANEL}
             onTab={onTab}
             override={override}
+            history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
             status={saveStatus.value}
           />
         </div>

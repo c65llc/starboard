@@ -139,6 +139,64 @@ test("move region by keyboard: arrows move focus, Enter selects, Alt+Up moves th
   await expect(region(page, "add-activity")).toBeFocused();
 });
 
+const undone = (page: Page, what: "Undone" | "Redone") => page.getByRole("status").filter({ hasText: what });
+
+test("undo and redo: Mod+Z and Mod+Shift+Z, and the buttons, undo a label rename", async ({ page }) => {
+  await openTimeline(page);
+  await region(page, "add-activity").click();
+  const label = page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true });
+  await label.fill("Add a plan");
+  await label.press("Enter");
+  await expect(saveStatus(page)).toHaveText(/Saved/);
+  await expect(label).toHaveValue("Add a plan");
+
+  // The tree shows names, not labels, so the inspector's Label field is where the text shows.
+  // The text field keeps its own undo; leaving it hands the keys to the view.
+  await region(page, "add-activity").focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(undone(page, "Undone")).toBeVisible();
+  await expect(label).toHaveValue("Add activity");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(undone(page, "Redone")).toBeVisible();
+  await expect(label).toHaveValue("Add a plan");
+
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const redo = page.getByRole("button", { name: "Redo", exact: true });
+  await expect(redo).toBeDisabled();
+  await undo.click();
+  await expect(label).toHaveValue("Add activity");
+  await expect(undo).toBeDisabled();
+  await redo.click();
+  await expect(label).toHaveValue("Add a plan");
+  await expect(redo).toBeDisabled();
+  await expectNoAxeViolations(page);
+});
+
+test("undo puts back a region moved by Alt+Down, with the moved region selected", async ({ page }) => {
+  await openTimeline(page);
+  const start = await treeOrder(page);
+  await region(page, "title").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(() => treeOrder(page)).not.toEqual(start);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => treeOrder(page)).toEqual(start);
+  await expect(region(page, "title")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("form", { name: "Region · title" })).toBeVisible();
+});
+
+test("undo restores a removed region and selects it again", async ({ page }) => {
+  await openTimeline(page);
+  const start = await treeOrder(page);
+  await region(page, "add-activity").click();
+  await page.getByRole("button", { name: "Remove add-activity" }).click();
+  await expect.poll(() => treeOrder(page)).not.toContain("add-activity");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => treeOrder(page)).toEqual(start);
+  await expect(region(page, "add-activity")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("form", { name: "Region · add-activity" })).toBeVisible();
+});
+
 test("lint click selects the region a finding is about; Fix automatically regenerates", async ({ page }) => {
   await openTimeline(page);
   const before = await hostFiles(page);

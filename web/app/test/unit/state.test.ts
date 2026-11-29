@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Host } from "../../src/host/host.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
 import { createState, needsRetry, RELOADED_NOTICE } from "../../src/state.ts";
+import type { FileChange } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
 
 const project: Files = {
@@ -638,5 +639,49 @@ describe("empty files", () => {
     await state.open(host);
     expect(log).not.toContain("stat app/HomeView.swift");
     expect(log).toContain("stat docs/flows/screens.yaml");
+  });
+});
+
+describe("onChange", () => {
+  it("hears each changed path's text before and after, null when absent", async () => {
+    const state = createState(fakeCore());
+    await state.open(createMemoryHost(project, { name: "p" }));
+    const heard: FileChange[] = [];
+    const outcome = await state.applyEdit(
+      [setOp("docs/flows/screens.yaml", "screens: {a: 1}\n"), setOp("docs/flows/new.md", "# New\n")],
+      (c) => heard.push(c),
+    );
+    expect(outcome).toBe("saved");
+    expect(heard).toEqual([
+      {
+        before: { "docs/flows/screens.yaml": "screens: {}\n", "docs/flows/new.md": null },
+        after: { "docs/flows/screens.yaml": "screens: {a: 1}\n", "docs/flows/new.md": "# New\n" },
+      },
+    ]);
+  });
+
+  it("applyChanges reports a deletion as null after", async () => {
+    const gen = "docs/flows/generated/a.md";
+    const state = createState(fakeCore());
+    await state.open(createMemoryHost({ ...project, [gen]: "# gen\n" }, { name: "p" }));
+    const heard: FileChange[] = [];
+    expect(await state.applyChanges({ [gen]: null }, (c) => heard.push(c))).toBe("saved");
+    expect(heard).toEqual([{ before: { [gen]: "# gen\n" }, after: { [gen]: null } }]);
+  });
+
+  it("is not called for a failed or a discarded outcome", async () => {
+    const mem = createMemoryHost(project, { name: "p" });
+    const { host, flags } = flaky(mem);
+    const state = createState(fakeCore());
+    await state.open(host);
+    const heard: FileChange[] = [];
+    flags.statFails = true;
+    expect(await state.applyEdit([setOp("docs/flows/screens.yaml", "x\n")], (c) => heard.push(c))).toBe("failed");
+    flags.statFails = false;
+
+    const pending = state.applyEdit([setOp("docs/flows/screens.yaml", "y\n")], (c) => heard.push(c));
+    await state.open(createMemoryHost(project, { name: "q" }));
+    expect(await pending).toBe("discarded");
+    expect(heard).toEqual([]);
   });
 });

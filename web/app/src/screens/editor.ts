@@ -7,7 +7,7 @@
 // applyFix; run reports what each outcome means for the user.
 
 import { effect, signal } from "@preact/signals";
-import type { EditOp, Screen } from "@c65llc/starboard-core";
+import type { Screen } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
 import { DEFAULT_CONTENT } from "../host/host.ts";
@@ -77,11 +77,6 @@ export async function run(change: Promise<EditOutcome>): Promise<EditOutcome> {
     saveStatus.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
     return "failed";
   }
-}
-
-/** edit applies ops through core and reports the outcome. */
-export function edit(ops: EditOp[]): Promise<EditOutcome> {
-  return run(app.applyEdit(ops));
 }
 
 /** selectRegion selects the region at path of screen, or only the screen when path is undefined. */
