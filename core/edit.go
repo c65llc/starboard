@@ -269,10 +269,11 @@ func moveDestination(screen *yaml.Node, op EditOp) (*yaml.Node, error) {
 			return nil, err
 		case to.kind != regionListKind && to.kind != regionKind:
 			return nil, fmt.Errorf("%w: %s: regions go in a layout or a region's children", ErrBadPath, op.To)
+		case op.To == op.Path || strings.HasPrefix(op.To, op.Path+".") || strings.HasPrefix(op.To, op.Path+"["):
+			// A region, or a list of its own children, inside the region moved: the
+			// region would be cut off the tree with what it holds.
+			return nil, fmt.Errorf("%w: a region cannot move into itself", ErrBadEdit)
 		case to.kind == regionKind:
-			if op.To == op.Path || strings.HasPrefix(op.To, op.Path+".") || strings.HasPrefix(op.To, op.Path+"[") {
-				return nil, fmt.Errorf("%w: a region cannot move into itself", ErrBadEdit)
-			}
 			if kind := lookup(to.node, "kind"); kind == nil || !registry.Containers[kind.Value] {
 				return nil, fmt.Errorf("%w: %s is not a container, so nothing can move into it", ErrBadEdit, op.To)
 			}

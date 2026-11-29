@@ -534,6 +534,11 @@ func TestMoveRegionToRefuses(t *testing.T) {
 	move := func(path, to string, index int) EditOp {
 		return EditOp{Op: "moveRegionTo", Screen: tl, Path: path, To: to, Index: index}
 	}
+	// nested puts a row holding a text at index in the top-level layout, so it has a list of children.
+	nested := func(index int) EditOp {
+		return EditOp{Op: "insertRegion", Screen: tl, Path: "", Index: index, Value: jsonValue(t,
+			`{"region":"outer","kind":"row","children":[{"region":"inner","kind":"row","children":[{"region":"leaf","kind":"text"}]}]}`)}
+	}
 	cases := []struct {
 		name string
 		pre  []EditOp
@@ -546,6 +551,8 @@ func TestMoveRegionToRefuses(t *testing.T) {
 		{"not a container", nil, move("layout[2]", "layout[1]", 0), ErrBadEdit, "not a container"},
 		{"into itself", nil, move("layout[0]", "layout[0]", 0), ErrBadEdit, "a region cannot move into itself"},
 		{"into its own child", nil, move("layout[0]", "layout[0].children[0]", 0), ErrBadEdit, "a region cannot move into itself"},
+		{"into its own children list", nil, move("layout[0]", "layout[0].children", 0), ErrBadEdit, "a region cannot move into itself"},
+		{"into a deeper list of its own", []EditOp{nested(0)}, move("layout[0]", "layout[0].children[0].children", 0), ErrBadEdit, "a region cannot move into itself"},
 		{"default into override", nil, move("layout[2]", "layouts.web-wide[0]", 0), ErrBadEdit, "a region moves within one layout"},
 		{"override into default", nil, move("layouts.web-wide[0].children[0]", "", 0), ErrBadEdit, "a region moves within one layout"},
 		{"override into override", []EditOp{{Op: "set", Screen: tl, Key: "layouts.phone", Value: jsonValue(t,
@@ -583,4 +590,17 @@ func TestMoveRegionToSameList(t *testing.T) {
 			})
 		}
 	}
+}
+
+// A region may move into the children list of a region that is not inside it.
+func TestMoveRegionToSiblingChildren(t *testing.T) {
+	tl := "trip.timeline"
+	f := editProject(t)
+	got, err := Edit(f, []EditOp{
+		{Op: "insertRegion", Screen: tl, Path: "", Index: 1, Value: jsonValue(t, `{"region":"box","kind":"row","children":[{"region":"leaf","kind":"text"}]}`)},
+		{Op: "moveRegionTo", Screen: tl, Path: "layout[0]", To: "layout[1].children", Index: 0},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files[screensFile], "kind: row")
+	assert.Contains(t, got.Files[screensFile], "region: app-bar")
 }
