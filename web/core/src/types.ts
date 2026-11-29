@@ -29,7 +29,7 @@ export interface Diagnostic {
   line?: number;
   message: string;
   fix?: Fix;
-  /** The rule's documentation page, https://starboard.c65llc.com/rules/<rule>/; lint sets it on every finding. */
+  /** The rule's documentation page, https://starboard.uijig.com/rules/<rule>/; lint sets it on every finding. */
   docs?: string;
 }
 
@@ -242,4 +242,22 @@ export interface ScopeResult {
   present: string[];
   walk: string[];
   named: string[];
+}
+
+/** core.RenderReq: one wireframe to draw; "" formFactor is the screen's first. */
+export interface RenderReq {
+  screen: string;
+  formFactor: string;
+}
+
+/**
+ * core.RenderResult: the request's screen and formFactor, and its svg, or,
+ * when the screen could not be drawn, error (the message render would
+ * throw) with an empty svg. error is "" when the screen drew.
+ */
+export interface RenderResult {
+  screen: string;
+  formFactor: string;
+  svg: string;
+  error: string;
 }

@@ -85,6 +85,7 @@ Navigates to:
 Reached from:
 
 - `app.flow-edit`
+- `app.gallery`
 
 Used in flows:
 
@@ -112,6 +113,36 @@ Navigates to:
 
 Reached from:
 
+- `app.screens`
+
+Used in flows:
+
+- [Explore the example project](../flows/explore-example.md)
+
+### Gallery (`app.gallery`)
+
+- Purpose: Browse the project's flows and screen previews after opening it.
+- Presentation: tab
+- Status: shipped
+- Platforms: web
+
+![app.gallery on web-narrow](wireframes/app.gallery.web-narrow.svg)
+![app.gallery on web-wide](wireframes/app.gallery.web-wide.svg)
+
+Files:
+
+- web: [web/app/src/views/Gallery.tsx](../../../web/app/src/views/Gallery.tsx)
+
+Screenshots: none.
+
+Navigates to:
+
+- `app.flow-walk`
+- `app.screens`
+
+Reached from:
+
+- `app.open`
 - `app.screens`
 
 Used in flows:
@@ -189,7 +220,7 @@ Screenshots: none.
 
 Navigates to:
 
-- `app.screens`
+- `app.gallery`
 
 Reached from:
 
@@ -218,13 +249,14 @@ Screenshots: none.
 Navigates to:
 
 - `app.flows`
+- `app.gallery`
 - `app.map`
 - `app.screens`
 
 Reached from:
 
+- `app.gallery`
 - `app.not-found`
-- `app.open`
 - `app.screens`
 
 Used in flows:

@@ -6,12 +6,14 @@
 <rect class="region" x="32" y="32" width="374" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="40" y="45" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">navigation</text>
 <text class="name" x="400" y="42" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">navigation</text>
-<rect class="item" x="36" y="48" width="116.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screens</text>
-<rect class="item" x="160.5" y="48" width="116.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="168.5" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Flows</text>
-<rect class="item" x="285.5" y="48" width="116.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="293.5" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">App map</text>
+<rect class="item" x="36" y="48" width="85.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="44" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Gallery</text>
+<rect class="item" x="129.5" y="48" width="85.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="137.5" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screens</text>
+<rect class="item" x="223" y="48" width="85.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="231" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Flows</text>
+<rect class="item" x="316.5" y="48" width="85.5" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="324.5" y="70" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">App map</text>
 <rect class="region" x="32" y="96" width="374" height="294" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="40" y="109" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen registry</text>
 <text class="name" x="400" y="106" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">screen-list</text>

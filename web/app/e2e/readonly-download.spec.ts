@@ -25,7 +25,7 @@ import type { Download, Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 
 import { expect, test } from "./test.ts";
-import { coreFormat, cspViolations, expectNoAxeViolations, REGISTRY } from "./helpers.ts";
+import { coreFormat, cspViolations, expectNoAxeViolations, REGISTRY, toScreens } from "./helpers.ts";
 import type { Files } from "./helpers.ts";
 
 const example = fileURLToPath(new URL("../../../examples/travel-app", import.meta.url));
@@ -59,6 +59,9 @@ async function openViewOnly(page: Page): Promise<void> {
   await page.locator('input[type="file"]').setInputFiles(dir);
   await expect(page.getByRole("banner")).toContainText("View only");
   await expect(page.getByRole("banner")).toContainText("travel-app");
+  // A view-only open lands on the gallery, as every open does; the edits below start in the screen editor.
+  await expect(page).toHaveURL(/#\/gallery$/);
+  await toScreens(page);
 }
 
 async function editTimelineLabel(page: Page, text: string): Promise<void> {

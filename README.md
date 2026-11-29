@@ -1,7 +1,7 @@
 # Starboard
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Docs: starboard.c65llc.com](https://img.shields.io/badge/docs-starboard.c65llc.com-blue.svg)](https://starboard.c65llc.com/)
+[![Docs: starboard.uijig.com](https://img.shields.io/badge/docs-starboard.uijig.com-blue.svg)](https://starboard.uijig.com/)
 
 **The canonical user flows and screen layouts of your product, kept as plain
 text in your repo — so every platform adapts one reference, and CI tells you
@@ -23,13 +23,16 @@ product on several platforms — iOS, Android, web, desktop. It gives you:
 > [`docs/specs/2026-11-26-starboard-design.md`](docs/specs/2026-11-26-starboard-design.md);
 > the first installable release is `v0.1.0`.
 
-- **Website and docs:** <https://starboard.c65llc.com/> — getting started,
+- **Website and docs:** <https://starboard.uijig.com/> — getting started,
   concepts, the rule reference, example galleries and the blog.
-- **The app:** <https://starboard.c65llc.com/app/> — the PWA editor, running
+- **The app:** <https://starboard.uijig.com/app/> — the PWA editor, running
   locally in your browser (it works offline once loaded).
 - **Editor:** the VS Code extension lints as you type and follows `@screen`
   references; each release attaches `starboard-vscode-<version>.vsix`. See
   [the editor guide](docs/guides/vscode.md).
+- **Desktop:** the app for macOS, Windows and Linux opens a project folder
+  and edits it in place; each release attaches the unsigned bundles. See
+  [the desktop guide](docs/guides/desktop.md).
 
 The site is published from each stable release (and from new blog posts).
 It goes live with the next release, v0.2.0.

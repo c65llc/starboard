@@ -71,6 +71,7 @@ In the Command Palette, in the **Starboard** category:
 | **New Flow** | Asks for the ID and title, then writes `flows/<id>.md` the way `starboard new flow` does. |
 | **Format Project** | Formats every file, as `starboard fmt` does. |
 | **Fix Automatically** | Applies the fixes lint knows, as `starboard fix` does. |
+| **Open Gallery** | Opens the [gallery](../browser/) of screens and flows in a panel. |
 | **Open App Map** | Opens the app map in a panel. |
 | **Open Screen…** | Picks a screen and opens it in a panel. |
 | **Open Flow…** | Picks a flow and opens it in a panel. |
@@ -82,7 +83,7 @@ kept, never overwritten, and nothing is written to disk behind it.
 
 ### The panels
 
-The screen, flow and app map views are the web app's, in a VS Code panel.
+The gallery, screen, flow and app map views are the web app's, in a VS Code panel.
 They show wireframes, flows, the app map and the findings, and read the
 project as the editor holds it, unsaved changes included. An edit made in a
 panel is written as the commands write. If you have typed in a file since

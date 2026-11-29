@@ -224,6 +224,57 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, phone, def)
 }
 
+// RenderMany draws what Render draws, in request order, from one load.
+func TestRenderManyMatchesRender(t *testing.T) {
+	f := trip(t)
+	m, err := Model(f)
+	require.NoError(t, err)
+	var reqs []RenderReq
+	for _, s := range m.Screens {
+		require.NotEmpty(t, s.FormFactors, s.ID)
+		reqs = append(reqs, RenderReq{Screen: s.ID, FormFactor: s.FormFactors[0]})
+	}
+	reqs = append(reqs, RenderReq{Screen: "trip.timeline"}) // "" is the screen's first
+	got, err := RenderMany(f, reqs)
+	require.NoError(t, err)
+	require.Len(t, got, len(reqs))
+	for i, r := range reqs {
+		want, err := Render(f, r.Screen, r.FormFactor)
+		require.NoError(t, err)
+		assert.Equal(t, RenderResult{Screen: r.Screen, FormFactor: r.FormFactor, SVG: want}, got[i])
+	}
+}
+
+// A screen that fails to draw has its own Error; the others still draw.
+func TestRenderManyKeepsGoingPastABrokenScreen(t *testing.T) {
+	f := trip(t)
+	got, err := RenderMany(f, []RenderReq{
+		{Screen: "trip.timeline", FormFactor: "phone"},
+		{Screen: "nope.screen", FormFactor: "phone"},
+		{Screen: "trip.timeline", FormFactor: "watch"},
+		{Screen: "activity.editor", FormFactor: "phone"},
+	})
+	require.NoError(t, err)
+	require.Len(t, got, 4)
+	_, werr := Render(f, "nope.screen", "phone")
+	assert.Equal(t, RenderResult{Screen: "nope.screen", FormFactor: "phone", Error: werr.Error()}, got[1])
+	assert.NotEmpty(t, got[2].Error)
+	assert.Empty(t, got[2].SVG)
+	for _, i := range []int{0, 3} {
+		assert.Empty(t, got[i].Error)
+		assert.Contains(t, got[i].SVG, "<svg")
+	}
+	assert.JSONEq(t, `{"screen":"nope.screen","formFactor":"phone","svg":"","error":`+marshal(t, werr.Error())+`}`, marshal(t, got[1]))
+}
+
+func TestRenderManyFailsOnlyWhenTheProjectCannotLoad(t *testing.T) {
+	_, err := RenderMany(Files{}, []RenderReq{{Screen: "a", FormFactor: "phone"}})
+	require.Error(t, err)
+	got, err := RenderMany(trip(t), nil)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
 // RenderHighlighted outlines the named region, as the editor shows the
 // selected one, with no step badge; an empty region is Render.
 func TestRenderHighlighted(t *testing.T) {

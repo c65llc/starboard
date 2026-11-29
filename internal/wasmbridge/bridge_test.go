@@ -51,7 +51,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -62,6 +62,7 @@ func TestEachFunctionMatchesCore(t *testing.T) {
 	fix, xerr := core.Fix(f)
 	svg, rerr := core.Render(f, "trip.timeline", "phone")
 	lit, lerr2 := core.RenderHighlighted(f, "trip.timeline", "phone", "add-activity")
+	many, nerr := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}, {Screen: "nope", FormFactor: "phone"}})
 	model, merr := core.Model(f)
 	walk, werr := core.Walkthrough(f, "add-activity", "phone")
 	ops := []core.EditOp{{Op: "set", Screen: "trip.timeline", Key: "title", Value: "Days"}}
@@ -79,6 +80,7 @@ func TestEachFunctionMatchesCore(t *testing.T) {
 		{"fix", map[string]any{"files": f}, want(t, fix, xerr)},
 		{"render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone"}, want(t, svg, rerr)},
 		{"render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "region": "add-activity"}, want(t, lit, lerr2)},
+		{"renderMany", map[string]any{"files": f, "requests": []map[string]any{{"screen": "trip.timeline", "formFactor": "phone"}, {"screen": "nope", "formFactor": "phone"}}}, want(t, many, nerr)},
 		{"model", map[string]any{"files": f}, want(t, model, merr)},
 		{"walkthrough", map[string]any{"files": f, "flow": "add-activity", "formFactor": "phone"}, want(t, walk, werr)},
 		{"edit", map[string]any{"files": f, "ops": ops}, want(t, edit, eerr)},

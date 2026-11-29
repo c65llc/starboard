@@ -42,7 +42,7 @@ screens:
       "path": "screens.trip.timeline.layout[0]",
       "line": 7,
       "message": "to activity.editor is not a registered screen",
-      "docs": "https://starboard.c65llc.com/rules/edge-unresolved/"
+      "docs": "https://starboard.uijig.com/rules/edge-unresolved/"
     },
     {
       "rule": "unknown-area",
@@ -51,7 +51,7 @@ screens:
       "path": "screens.trip.info.area",
       "line": 10,
       "message": "unknown area travel; add it to areas in starboard.yaml",
-      "docs": "https://starboard.c65llc.com/rules/unknown-area/"
+      "docs": "https://starboard.uijig.com/rules/unknown-area/"
     },
     {
       "rule": "schema-invalid",
@@ -60,7 +60,7 @@ screens:
       "path": "screens.trip.info.status",
       "line": 13,
       "message": "screens.trip.info.status must be shipped or proposed",
-      "docs": "https://starboard.c65llc.com/rules/schema-invalid/"
+      "docs": "https://starboard.uijig.com/rules/schema-invalid/"
     }
   ],
   "warnings": [
@@ -71,7 +71,7 @@ screens:
       "path": "screens.trip.timeline.purpose",
       "line": 2,
       "message": "trip.timeline has no purpose; say in a sentence what the screen is for",
-      "docs": "https://starboard.c65llc.com/rules/missing-purpose/"
+      "docs": "https://starboard.uijig.com/rules/missing-purpose/"
     },
     {
       "rule": "unreachable-screen",
@@ -80,7 +80,7 @@ screens:
       "path": "screens.trip.info",
       "line": 8,
       "message": "no other screen links to trip.info, it is not presentation: root, and no flow starts there",
-      "docs": "https://starboard.c65llc.com/rules/unreachable-screen/"
+      "docs": "https://starboard.uijig.com/rules/unreachable-screen/"
     }
   ]
 }

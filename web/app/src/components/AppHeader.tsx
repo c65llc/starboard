@@ -39,6 +39,7 @@ export function lintSummary(lint: LintResult | null): { text: string; label: str
 }
 
 const tabs: { label: string; to: RouteName; match: RouteName[] }[] = [
+  { label: "Gallery", to: "gallery", match: ["gallery"] },
   { label: "Screens", to: "screens", match: ["screens"] },
   { label: "Flows", to: "flows", match: ["flows", "flowEdit", "flowWalk"] },
   { label: "App map", to: "map", match: ["map"] },

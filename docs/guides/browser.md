@@ -4,7 +4,7 @@ description: Open a project in Starboard's web app to browse its screens, flows 
 ---
 
 Starboard's web app, at
-[starboard.c65llc.com/app](https://starboard.c65llc.com/app/), opens a
+[starboard.uijig.com/app](https://starboard.uijig.com/app/), opens a
 project folder from your disk and shows the reference as pages you can click
 through: wireframes, flows, the app map and the lint findings. It runs the
 same core as the `starboard` command, compiled to WebAssembly, so it lints,
@@ -12,7 +12,7 @@ formats and draws exactly as the CLI and CI do.
 
 Nothing leaves your device: there is no account, no server and no
 telemetry. Once loaded, the app works offline. (The website around it,
-starboard.c65llc.com's landing page, docs and blog, counts visits with
+starboard.uijig.com's landing page, docs and blog, counts visits with
 Cloudflare Web Analytics, which sets no cookies; the app does not.)
 
 ## Open a project
@@ -33,6 +33,24 @@ What the app can do depends on the browser:
 
 ## What you see
 
+- **Gallery:** the first thing you see when a project opens, and the first
+  tab in the header. (The brand link goes back to the Open screen.) A
+  **Flows** strip comes first: one card per flow, with its title, its step
+  count and a **Walk through** link. The strip scrolls sideways, so a long
+  list of flows never pushes the screens down. Below it is one row per
+  area, in the order `starboard.yaml` lists them; screens with no area, or
+  an area the config does not list, come last. Each card shows the
+  screen's wireframe for its first form factor, its title and ID, its
+  status pills, and an **error** marker if lint found errors on it. A
+  proposed screen has a dashed border. A screen on no platform shows a
+  note instead of a wireframe. Wireframes are drawn as a card comes near
+  view, so a project with hundreds of screens still opens at once. Click a
+  card to open its screen. **Filter screens** narrows the cards the way the
+  Screens list's filter does: words match the ID or title, and
+  `status:proposed` shows the proposed screens. The cards are one Tab stop:
+  the arrow keys move between them, Home and End go to the first and last,
+  and Enter opens one. The Walk through links are a Tab stop of their own,
+  with the same keys. A project with no screens offers **New screen**.
 - **Screens:** each screen's wireframe for every form factor, its region
   tree, its fields, and the flows and links that use it.
 - **Flows:** each flow with its diagram drawn and its references

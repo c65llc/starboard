@@ -7,7 +7,7 @@
 // place; WebKit and Firefox are the view-only path. WebKit runs every spec;
 // Firefox runs the specs of what it is supported for (Global Constraints:
 // read-only viewing): opening, the view-only download and offline, the
-// app map's Find, Focus and zoom and pan, and the spec pinning
+// gallery, the app map's Find, Focus and zoom and pan, and the spec pinning
 // e2e/test.ts's workaround for a Gecko crash under Playwright
 // (e2e/firefox-aria-reflection.spec.ts).
 
@@ -38,6 +38,7 @@ export default defineConfig({
         "map-focus.spec.ts",
         "map-zoom.spec.ts",
         "firefox-aria-reflection.spec.ts",
+        "gallery.spec.ts",
       ],
     },
   ],

@@ -141,12 +141,12 @@ func TestRuleTables(t *testing.T) {
 }
 
 func TestDocsURL(t *testing.T) {
-	assert.Equal(t, "https://starboard.c65llc.com/rules/file-missing/", DocsURL("file-missing"))
+	assert.Equal(t, "https://starboard.uijig.com/rules/file-missing/", DocsURL("file-missing"))
 }
 
 func TestWriteJSONDocs(t *testing.T) {
 	var buf bytes.Buffer
 	d := Diagnostic{Rule: "file-missing", Severity: Error, File: "s.yaml", Message: "m", Docs: DocsURL("file-missing")}
 	require.NoError(t, WriteJSON(&buf, []Diagnostic{d}))
-	assert.Contains(t, buf.String(), "\n      \"message\": \"m\",\n      \"docs\": \"https://starboard.c65llc.com/rules/file-missing/\"\n")
+	assert.Contains(t, buf.String(), "\n      \"message\": \"m\",\n      \"docs\": \"https://starboard.uijig.com/rules/file-missing/\"\n")
 }

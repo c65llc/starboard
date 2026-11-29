@@ -1,11 +1,11 @@
 # Starboard for VS Code
 
-[Starboard](https://starboard.c65llc.com) keeps an app's screens and flows
+[Starboard](https://starboard.uijig.com) keeps an app's screens and flows
 as files beside its code: `starboard.yaml`, a `screens.yaml` registry and a
 folder of flows. This extension brings Starboard into the editor: lint as you
 type, `@screen` references you can hover and follow, and commands to create,
 format and fix screens and flows. The full guide is
-[Editing in VS Code](https://starboard.c65llc.com/guides/vscode/).
+[Editing in VS Code](https://starboard.uijig.com/guides/vscode/).
 
 ## Install
 
@@ -40,7 +40,7 @@ and nothing leaves your machine.
 `@auth.sign-in` in any file, in any language, hovers and goes to its
 definition, and completes after `@` and `#`. A source file a screen lists in
 `files` gets a `Starboard: <screen id>` lens that opens the screen in a
-panel. **Open App Map**, **Open Screen…** and **Open Flow…** open the web
+panel. **Open Gallery**, **Open App Map**, **Open Screen…** and **Open Flow…** open the web
 app's views in a VS Code panel, which needs no browser.
 
 ## Commands

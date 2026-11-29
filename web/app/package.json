@@ -9,10 +9,12 @@
     "dev": "vite",
     "build": "vite build",
     "build:embed": "vite build -c vite.config.embed.ts",
+    "build:desktop": "vite build -c vite.config.desktop.ts",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:ci": "playwright test --grep-invert @performance && playwright test --grep @performance --workers=1",
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
@@ -28,6 +30,7 @@
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@lezer/highlight": "1.2.5",
     "@preact/signals": "2.11.4",
+    "@tauri-apps/api": "2.12.5",
     "dompurify": "3.5.0",
     "elkjs": "0.12.1",
     "fflate": "0.8.3",

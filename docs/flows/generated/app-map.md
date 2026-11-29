@@ -11,6 +11,7 @@ flowchart LR
     app_flow__edit["app.flow-edit"]
     app_flow__walk["app.flow-walk"]
     app_flows["app.flows"]
+    app_gallery["app.gallery"]
     app_map["app.map"]
     app_not__found["app.not-found"]
     app_open["app.open"]
@@ -20,9 +21,12 @@ flowchart LR
   app_flow__walk --> app_flow__edit
   app_flow__walk --> app_map
   app_flows --> app_flow__edit
+  app_gallery --> app_flow__walk
+  app_gallery --> app_screens
   app_not__found --> app_screens
-  app_open --> app_screens
+  app_open --> app_gallery
   app_screens --> app_flows
+  app_screens --> app_gallery
   app_screens --> app_map
   app_screens --> app_screens
   site_home --> app_open

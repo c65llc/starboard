@@ -18,7 +18,7 @@ import C65Credit from '../components/C65Credit.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
 import built from '../generated/version.json';
 
-const site = 'https://starboard.c65llc.com';
+const site = 'https://starboard.uijig.com';
 const github = 'https://github.com/c65llc/starboard';
 const releases = `${github}/releases`;
 const version: string = built.version;
@@ -308,6 +308,13 @@ const platforms = [
               <span class="app-card-body">
                 The extension lints as you type, follows <code>@screen</code> references in any file and
                 opens screens and the app map in a panel. Install it from a release.
+              </span>
+            </a>
+            <a class="app-card" href="/guides/desktop/">
+              <span class="app-card-title">Edit on the desktop <span aria-hidden="true">→</span></span>
+              <span class="app-card-body">
+                The desktop app for macOS, Windows and Linux opens a project folder, edits it in place
+                and reloads when another editor changes a file. Download it from a release.
               </span>
             </a>
           </div>

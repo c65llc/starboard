@@ -52,7 +52,7 @@ describe("diagnostics as you type (Review Focus 1)", () => {
     assert.equal(d.range.start.character, 0, "the whole line");
     assert.equal(d.range.end.line, line);
     assert.ok(typeof d.code === "object");
-    assert.equal(d.code.target.toString(), `https://starboard.c65llc.com/rules/${UNKNOWN_AREA}/`);
+    assert.equal(d.code.target.toString(), `https://starboard.uijig.com/rules/${UNKNOWN_AREA}/`);
     assert.equal(readFileSync(screens.fsPath, "utf8"), disk, "the disk is untouched");
   });
 

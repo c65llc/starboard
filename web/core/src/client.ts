@@ -13,6 +13,8 @@ import type {
   FixResult,
   LintResult,
   Model,
+  RenderReq,
+  RenderResult,
   ScopeResult,
   Walk,
 } from "./types.ts";
@@ -33,6 +35,12 @@ export interface StarboardCore {
    * step's is, without a step badge.
    */
   render(files: Files, screen: string, formFactor: string, region?: string): Promise<string>;
+  /**
+   * Draws every request from one load of the project, in request order. A
+   * screen that fails has its own error and an empty svg; the rest still
+   * draw. "" formFactor is the screen's first.
+   */
+  renderMany(files: Files, reqs: RenderReq[]): Promise<RenderResult[]>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
   /** The flow (its file's stem) as a storyboard on formFactor. */
@@ -201,6 +209,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     format: (files) => call("format", { files }),
     generate: (files) => call("generate", { files }),
     fix: (files) => call("fix", { files }),
+    renderMany: (files, reqs) => call("renderMany", { files, requests: reqs }),
     render: (files, screen, formFactor, region) =>
       call("render", region ? { files, screen, formFactor, region } : { files, screen, formFactor }),
     model: (files) => call("model", { files }),

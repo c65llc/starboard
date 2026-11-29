@@ -37,8 +37,11 @@ export function ScreenList({ screens, current, withErrors, actions }: Props) {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    // Measured only when the observer reports, its first time on the frame
+    // the list is laid out and before it is painted: reading the height here
+    // would force a layout of the whole page inside the task that mounts the
+    // view, which costs most when it replaces a large one (the gallery, #29).
     const measure = () => setViewport(el.clientHeight || 600);
-    measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();

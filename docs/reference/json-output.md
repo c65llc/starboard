@@ -75,7 +75,7 @@ starboard lint --json
       "fix": {
         "description": "run starboard fmt"
       },
-      "docs": "https://starboard.c65llc.com/rules/not-formatted/"
+      "docs": "https://starboard.uijig.com/rules/not-formatted/"
     },
     {
       "rule": "edge-unresolved",
@@ -84,7 +84,7 @@ starboard lint --json
       "path": "screens.trip.timeline.layout[0]",
       "line": 7,
       "message": "to activity.add is not a registered screen",
-      "docs": "https://starboard.c65llc.com/rules/edge-unresolved/"
+      "docs": "https://starboard.uijig.com/rules/edge-unresolved/"
     }
   ],
   "warnings": [
@@ -95,7 +95,7 @@ starboard lint --json
       "path": "screens.trip.timeline.purpose",
       "line": 2,
       "message": "trip.timeline has no purpose; say in a sentence what the screen is for",
-      "docs": "https://starboard.c65llc.com/rules/missing-purpose/"
+      "docs": "https://starboard.uijig.com/rules/missing-purpose/"
     },
     {
       "rule": "orphan-screen",
@@ -104,7 +104,7 @@ starboard lint --json
       "path": "screens.trip.timeline",
       "line": 2,
       "message": "no flow references trip.timeline",
-      "docs": "https://starboard.c65llc.com/rules/orphan-screen/"
+      "docs": "https://starboard.uijig.com/rules/orphan-screen/"
     }
   ]
 }
@@ -122,7 +122,7 @@ report, and sorted by file, then line. Each finding has:
 | `line` | The 1-based line, when there is one; left out otherwise. |
 | `message` | What is wrong, in a sentence. |
 | `fix` | When Starboard can fix it: `{"description": …}`, saying how. `starboard lint --fix` applies the fixes for formatting and generated pages. |
-| `docs` | The rule's page: `https://starboard.c65llc.com/rules/<rule>/`. |
+| `docs` | The rule's page: `https://starboard.uijig.com/rules/<rule>/`. |
 
 The exit status is the same as without `--json`: 1 when there is an error,
 or a warning under `--strict`. With `--fix`, the list of files it wrote
@@ -139,7 +139,7 @@ goes to stderr, so stdout stays one JSON document.
       "kind": "correctness",
       "default": "error",
       "summary": "starboard.yaml breaks the config schema, such as a missing version, an unknown key or a value of the wrong type.",
-      "docs": "https://starboard.c65llc.com/rules/config-invalid/"
+      "docs": "https://starboard.uijig.com/rules/config-invalid/"
     }
   ]
 }

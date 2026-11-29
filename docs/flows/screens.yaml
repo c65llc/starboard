@@ -51,6 +51,24 @@ screens:
         kind: list
         label: Project flows
         item: {kind: row, label: Open flow, to: app.flow-edit}
+  app.gallery:
+    title: Gallery
+    area: app
+    purpose: Browse the project's flows and screen previews after opening it.
+    presentation: tab
+    files:
+      web: [web/app/src/views/Gallery.tsx]
+    layout:
+      - {region: heading, kind: header, label: Gallery}
+      - {region: filter, kind: field, label: Filter screens}
+      - region: flows
+        kind: list
+        label: Flows
+        item: {kind: card, label: Walk through a flow, to: app.flow-walk}
+      - region: screens
+        kind: list
+        label: Screen previews
+        item: {kind: card, label: Open a screen, to: app.screens}
   app.map:
     title: App map
     area: app
@@ -82,7 +100,7 @@ screens:
     layout:
       - {region: heading, kind: header, label: Open a Starboard project}
       - {region: folder, kind: primary-action, label: Open folder}
-      - {region: example, kind: action, label: Explore the example project, to: app.screens}
+      - {region: example, kind: action, label: Explore the example project, to: app.gallery}
       - {region: recent, kind: list, label: Recent projects}
   app.screens:
     title: Screens
@@ -95,6 +113,7 @@ screens:
       - region: navigation
         kind: tabs
         items:
+          - {label: Gallery, to: app.gallery}
           - {label: Screens, to: app.screens}
           - {label: Flows, to: app.flows}
           - {label: App map, to: app.map}
