@@ -313,6 +313,75 @@ describe("kept-for-download hosts and stale cases", () => {
   });
 });
 
+describe("a write that fails during an undo or redo", () => {
+  /** A project whose writes fail while failing.on. */
+  async function openFailing() {
+    const mem = createMemoryHost(project(), { name: "f" });
+    const failing = { on: false };
+    await app.open({
+      kind: "memory",
+      name: "f",
+      canWrite: true,
+      readAll: () => mem.readAll(),
+      stat: (p) => mem.stat(p),
+      write: (c) => (failing.on ? Promise.reject(new Error("disk full")) : mem.write(c)),
+    });
+    return failing;
+  }
+
+  it("undo: the step moves to redo, the notice stays, and a later save then undo works", async () => {
+    const failing = await openFailing();
+    await edit([setOp(A, "two\n")]);
+    await edit([setOp(A, "three\n")]);
+    failing.on = true;
+    expect(await undo()).toBe("failed");
+    expect(app.files.value[A]).toBe("two\n");
+    expect(canRedo.value).toBe(true);
+    expect(saveStatus.value).toMatch(/^Not saved/);
+    expect(saveStatus.value).not.toBe("Undone");
+    failing.on = false;
+    expect(await app.retrySave()).toBe("saved");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+    expect(canRedo.value).toBe(true);
+    expect(await redo()).toBe("saved");
+    expect(await redo()).toBe("saved");
+    expect(app.files.value[A]).toBe("three\n");
+  });
+
+  it("redo: the step moves back to undo, and a later save then redo works", async () => {
+    const failing = await openFailing();
+    await edit([setOp(A, "two\n")]);
+    await edit([setOp(A, "three\n")]);
+    await undo();
+    await undo();
+    failing.on = true;
+    expect(await redo()).toBe("failed");
+    expect(app.files.value[A]).toBe("two\n");
+    expect(canUndo.value).toBe(true);
+    expect(saveStatus.value).toMatch(/^Not saved/);
+    failing.on = false;
+    expect(await app.retrySave()).toBe("saved");
+    expect(await redo()).toBe("saved");
+    expect(app.files.value[A]).toBe("three\n");
+    expect(await undo()).toBe("saved");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("a stale refusal leaves the stacks unchanged apart from clearing them as before", async () => {
+    const failing = await openFailing();
+    await edit([setOp(A, "two\n")]);
+    failing.on = true;
+    await app.applyChanges({ [A]: "typed\n" }); // fails, but memory holds it
+    failing.on = false;
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("typed\n");
+    expect(canRedo.value).toBe(false);
+  });
+});
+
 describe("undoKey", () => {
   it("ignores key repeat, handled events and dialogs", () => {
     const e = (init: KeyboardEventInit, target?: Element) => {

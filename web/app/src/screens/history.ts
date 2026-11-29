@@ -19,7 +19,7 @@ import { navigate, route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
-import { chosen, formFactorOf, run, saveStatus, sayOn, tab } from "./editor.ts";
+import { chosen, formFactorOf, run, saveStatus, sayOn, tab, words } from "./editor.ts";
 
 interface Step {
   change: FileChange;
@@ -151,11 +151,21 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
     return null;
   }
   if (reads !== app.reads.value) return outcome; // reloaded meanwhile: the history is already cleared
-  if (outcome === "saved" || outcome === "pending") {
+  // A failed save after the texts were applied (the write or a stat threw)
+  // leaves them in memory, unsaved, for Save again or download: the step has
+  // happened as far as what the app holds goes, so it moves too, or a later
+  // save would persist texts the stacks do not describe. A failure that
+  // applied nothing (no project open) must not move it.
+  const target = dir === "undo" ? before : after;
+  const kept =
+    outcome === "failed" &&
+    Object.entries(target).every(([p, text]) => (Object.hasOwn(app.files.value, p) ? app.files.value[p] : null) === text);
+  if (outcome === "saved" || outcome === "pending" || kept) {
     from.value = from.value.filter((s) => s !== top);
     other.value = [...other.value, top];
     stepped.value++;
-    goBack(top, dir === "undo" ? top.selectBefore : top.selectAfter, dir === "undo" ? "Undone" : "Redone");
+    // The save-failure notice stays in the status line; "Undone" would hide it.
+    goBack(top, dir === "undo" ? top.selectBefore : top.selectAfter, kept ? (saveStatus.value ?? words(outcome)) : dir === "undo" ? "Undone" : "Redone");
   }
   return outcome;
 }
