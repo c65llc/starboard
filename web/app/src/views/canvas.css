@@ -14,18 +14,25 @@
   width: min(100%, 520px);
 }
 
+/* The wireframe image is white in either theme, so what is drawn on it is
+   fixed too: each of these holds 3:1 or more against white (WCAG 1.4.11). */
 .canvas__stage {
+  --canvas-select: #0b5a41;
+  --canvas-focus: #24496d;
   position: relative;
+  box-sizing: border-box;
   width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
 }
+
 
 .canvas__image {
   display: block;
   width: 100%;
   height: auto;
-  background: #ffffff;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: inherit;
 }
 
 .canvas__layer {
@@ -40,22 +47,22 @@
 }
 
 .canvas__region:hover {
-  outline: 1px dashed var(--color-flow);
+  outline: 1px dashed var(--canvas-select);
   outline-offset: -1px;
 }
 
 .canvas__region:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--canvas-focus);
   outline-offset: 2px;
 }
 
 .canvas__region[aria-selected="true"] {
-  outline: 2px solid var(--color-flow);
+  outline: 2px solid var(--canvas-select);
   outline-offset: 0;
 }
 
 .canvas__region[aria-selected="true"]:focus-visible {
-  box-shadow: 0 0 0 4px var(--color-focus);
+  box-shadow: 0 0 0 4px var(--canvas-focus);
 }
 
 .canvas__label {

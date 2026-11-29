@@ -75,6 +75,14 @@ test("keyboard: Tab in, Down selects, Enter edits the label, Mod+Z restores it",
   await expect(option(page, /^app-bar /)).toBeVisible();
   const options = canvas(page).getByRole("option");
   await expect(canvas(page).locator('[tabindex="0"]')).toHaveCount(1);
+  // Tab from the control before the canvas lands on its one stop; Tab again leaves it.
+  await options.first().focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(canvas(page).locator(":focus")).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(options.first()).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(canvas(page).locator(":focus")).toHaveCount(0);
   await option(page, /^app-bar /).focus();
   await page.keyboard.press("ArrowDown");
   await expect(options.nth(1)).toBeFocused();
@@ -146,6 +154,62 @@ test("clipped: a region the layout clips away has no option, and nothing is logg
   await expect(option(page, new RegExp(`^row-${OVERFLOW_REGIONS} `))).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("switching screens never leaves the old screen's regions on the new image", async ({ page }) => {
+  await openScreen(page, "trip.timeline");
+  await expect(option(page, /^add-activity /)).toBeVisible();
+  await page.evaluate((s) => {
+    location.hash = `#/screens/${s}`;
+  }, DUPLICATES);
+  await expect(canvas(page)).toHaveAccessibleName("Regions of Duplicates on phone");
+  await expect(canvas(page).getByRole("option")).toHaveCount(3);
+  await expect(option(page, /^add-activity /)).toHaveCount(0);
+  await option(page, /^same /).nth(1).click();
+  await expect(selectedRows(page)).toHaveAttribute("data-path", "layout[1]");
+});
+
+test("End on the last option, then a click in the tree: focus stays in the tree", async ({ page }) => {
+  await openScreen(page, "trip.timeline");
+  const options = canvas(page).getByRole("option");
+  await options.first().focus();
+  await page.keyboard.press("End");
+  await expect(options.last()).toBeFocused();
+  await page.keyboard.press("End");
+  await tree(page).getByRole("treeitem").first().click();
+  await expect(tree(page).getByRole("treeitem").first()).toBeFocused();
+  await expect(options.last()).not.toBeFocused();
+});
+
+/** contrastWithWhite is the WCAG contrast ratio of a computed rgb() colour on white. */
+async function outlineContrast(el: Locator): Promise<number> {
+  return el.evaluate((node) => {
+    const m = getComputedStyle(node).outlineColor.match(/[\d.]+/g) ?? [];
+    const lin = (v: number) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const [r = 0, g = 0, b = 0] = m.map(Number);
+    const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return 1.05 / (l + 0.05);
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the selection, hover and focus outlines hold 3:1 on the white image in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openScreen(page, "trip.timeline");
+    const target = option(page, /^add-activity /);
+    await target.hover();
+    expect(await outlineContrast(target)).toBeGreaterThanOrEqual(3);
+    await target.click();
+    await page.mouse.move(0, 0);
+    expect(await outlineContrast(target)).toBeGreaterThanOrEqual(3);
+    await option(page, /^app-bar /).focus();
+    await page.keyboard.press("ArrowDown");
+    const focused = canvas(page).locator(":focus");
+    expect(await outlineContrast(focused)).toBeGreaterThanOrEqual(3);
+  });
+}
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe finds nothing on the canvas in ${scheme}`, async ({ page }) => {

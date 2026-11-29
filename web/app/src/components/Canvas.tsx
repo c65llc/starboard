@@ -9,7 +9,7 @@
 // double-click edits the region's label in place. Moves and the palette build
 // on this (children).
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 
@@ -34,7 +34,7 @@ interface Props {
 }
 
 type Drawn =
-  | { key: string; src: string; alt: string; width: number; height: number; boxes: RegionBox[] }
+  | { key: string; files: Files; src: string; alt: string; width: number; height: number; boxes: RegionBox[] }
   | { key: string; error: string };
 
 /** percent is v/of as a CSS percentage. */
@@ -47,14 +47,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState<string | undefined>(undefined);
-  const wantFocus = useRef(false);
   const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
     getCore()
       .renderLayout(files, screen.id, formFactor)
-      .then((r) => live && setDrawn({ key, src: dataUrl(r.svg), alt, width: r.width, height: r.height, boxes: r.regions }))
+      .then((r) => live && setDrawn({ key, files, src: dataUrl(r.svg), alt, width: r.width, height: r.height, boxes: r.regions }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
@@ -64,28 +63,43 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const byPath = useMemo(() => new Map(treeRows(layout).map((r) => [r.region.path, r.region])), [layout]);
   // The regions core drew, in tree order, that the layout still has: until a
   // redraw arrives after an edit the boxes may name one it no longer does.
+  // Only a drawing of this screen, on this form factor, of these files has
+  // boxes that mean anything: while the next one renders the last image stays,
+  // but nothing on it can be hit.
+  // A drawing of another screen or form factor is inert; one of earlier files
+  // keeps its options (so focus stays where it is) but they answer nothing
+  // until the redraw arrives, as paths may have moved under them.
+  const other = !drawn || drawn.key !== key;
+  const stale = other || ("files" in drawn && drawn.files !== files);
   const options = useMemo(() => {
-    if (!drawn || !("boxes" in drawn)) return [];
+    if (!drawn || other || !("boxes" in drawn)) return [];
     return drawn.boxes.flatMap((box) => {
       const region = box.shown ? byPath.get(box.path) : undefined;
       return region ? [{ box, region }] : [];
     });
-  }, [drawn, byPath]);
+  }, [drawn, other, byPath]);
 
   const has = (p: string | undefined) => p !== undefined && options.some((o) => o.box.path === p);
   const active = has(focused) ? focused : has(selected) ? selected : options[0]?.box.path;
 
-  useLayoutEffect(() => {
-    if (!wantFocus.current || editing !== undefined || !active) return;
-    wantFocus.current = false;
-    layer.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(active)}"]`)?.focus();
-  });
+  // A label edit does not outlive its region, nor the screen it was on.
+  useEffect(() => {
+    if (editing !== undefined && !byPath.has(editing)) setEditing(undefined);
+  }, [editing, byPath]);
+  useEffect(() => {
+    setEditing(undefined);
+    setFocused(undefined);
+  }, [key]);
+
+  const focusOption = (path: string) =>
+    layer.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();
 
   const go = (at: number) => {
+    if (stale) return;
     const o = options[Math.max(0, Math.min(options.length - 1, at))];
     if (!o) return;
-    wantFocus.current = true;
     setFocused(o.box.path);
+    focusOption(o.box.path);
     onSelect(o.box.path);
   };
 
@@ -96,14 +110,16 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     else if (e.key === "ArrowDown" || e.key === "ArrowRight") go(at + 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(options.length - 1);
-    else if (e.key === "Escape") onSelect(undefined);
+    else if (e.key === "Escape") {
+      if (!stale) onSelect(undefined);
+    }
     else if (e.key === "Enter") startEditing(options[at]?.box.path);
     else handled = false;
     if (handled) e.preventDefault();
   };
 
   const startEditing = (path: string | undefined) => {
-    if (path === undefined) return;
+    if (path === undefined || stale) return;
     setFocused(path);
     onSelect(path);
     setEditing(path);
@@ -113,8 +129,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const finish = (path: string, text: string | null, refocus: boolean) => {
     setEditing(undefined);
     if (refocus) {
-      wantFocus.current = true;
       setFocused(path);
+      focusOption(path);
     }
     const region = byPath.get(path);
     if (text === null || !region) return;
@@ -136,7 +152,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   return (
     <figure class="canvas" data-root={root}>
       {drawn && "src" in drawn ? (
-        <div class="canvas__stage" style={{ aspectRatio: `${drawn.width} / ${drawn.height}` }}>
+        <div class="canvas__stage" inert={other} aria-busy={stale ? "true" : undefined}>
           <img class="canvas__image" src={drawn.src} alt={drawn.alt} />
           <div
             class="canvas__layer"
@@ -144,7 +160,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
             aria-label={`Regions of ${title} on ${formFactor}`}
             ref={layer}
             onClick={(e) => {
-              if (e.target === e.currentTarget) onSelect(undefined);
+              if (e.target === e.currentTarget && !stale) onSelect(undefined);
             }}
           >
             {options.map(({ box, region }, at) => (
@@ -163,6 +179,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
                   height: percent(box.h, drawn.height),
                 }}
                 onClick={() => {
+                  if (stale) return;
                   setFocused(box.path);
                   onSelect(box.path);
                 }}
@@ -241,7 +258,7 @@ function LabelInput({ name, value, style, onDone }: LabelInputProps) {
           finish(null, true);
         }
       }}
-      onBlur={(e) => finish(e.currentTarget.value, e.relatedTarget === null)}
+      onBlur={(e) => finish(e.currentTarget.value, false)}
     />
   );
 }
