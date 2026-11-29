@@ -234,8 +234,8 @@ func TestRenderLayout(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, svg, got.SVG, ff)
 		size := config.DefaultFormFactors[ff]
-		assert.Equal(t, float64(size.Width)+48, got.Width, ff)
-		assert.Equal(t, float64(size.Height)+48, got.Height, ff)
+		assert.Equal(t, float64(size.Width)+2*render.Margin, got.Width, ff)
+		assert.Equal(t, float64(size.Height)+2*render.Margin, got.Height, ff)
 		assert.Equal(t, timeline.LayoutPath(ff), got.Root.Path, ff)
 		require.NotEmpty(t, got.Regions, ff)
 		assert.Equal(t, timeline.LayoutPath(ff)+"[0]", got.Regions[0].Path, ff)

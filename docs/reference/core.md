@@ -44,5 +44,8 @@ region, in the layout's tree order (a region before its children). A box is
   first drawn copy.
 - `axis` is `"column"` for a column or section, `"row"` for a row or bar,
   and `""` for every other kind.
+- A child's box can extend past its parent's box, because the renderer lets
+  children overflow a parent too short for them; no box extends past the
+  layout `root`. The pinned bar and tabs are never cut.
 - `shown` is false when the region is clipped away entirely; its rect is
   then zero.

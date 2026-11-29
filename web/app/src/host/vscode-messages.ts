@@ -26,8 +26,8 @@ import { checkPath } from "./host.ts";
 /**
  * The core calls the page may make: those web/app makes (state.ts's model,
  * lint, edit and fix; the wireframes' render; the gallery's thumbnails,
- * renderMany; the screen editor's renderLayout; the walkthrough; and the screen editor's scope, which finds
- * screens.yaml). No other.
+ * renderMany; the screen editor's renderLayout; the walkthrough; and the
+ * screen editor's scope, which finds screens.yaml). No other.
  */
 export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "renderLayout", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];

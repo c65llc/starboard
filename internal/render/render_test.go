@@ -655,12 +655,18 @@ func TestWireframeBoxesPaths(t *testing.T) {
 		assert.Equal(t, "column", root.Axis, f.name)
 		assert.True(t, root.Shown, f.name)
 
-		if f.name == "root-phone" || f.name == "push-tablet" {
-			continue // everyKind's section holds more than its box: the renderer lets children overflow a parent
-		}
+		const e = 0.01
 		for _, b := range got {
 			if !b.Shown {
 				continue
+			}
+			// Every box is bounded by the layout root, however much a parent holds.
+			assert.GreaterOrEqual(t, b.X, root.X-e, f.name+" "+b.Path)
+			assert.GreaterOrEqual(t, b.Y, root.Y-e, f.name+" "+b.Path)
+			assert.LessOrEqual(t, b.X+b.W, root.X+root.W+e, f.name+" "+b.Path)
+			assert.LessOrEqual(t, b.Y+b.H, root.Y+root.H+e, f.name+" "+b.Path)
+			if f.name == "root-phone" || f.name == "push-tablet" {
+				continue // everyKind's section holds more than its box: children may overflow a parent
 			}
 			i := strings.LastIndex(b.Path, ".children[")
 			if i < 0 {
@@ -671,7 +677,6 @@ func TestWireframeBoxesPaths(t *testing.T) {
 			if !p.Shown {
 				continue
 			}
-			const e = 0.01
 			assert.GreaterOrEqual(t, b.X, p.X-e, b.Path)
 			assert.GreaterOrEqual(t, b.Y, p.Y-e, b.Path)
 			assert.LessOrEqual(t, b.X+b.W, p.X+p.W+e, b.Path)
@@ -720,16 +725,24 @@ func TestWireframeBoxesClipped(t *testing.T) {
 	}
 	assert.Positive(t, partial)
 
-	// A region drawn partly past the clip is cut to it.
-	var cut Box
-	for _, b := range got {
-		if b.Shown {
-			cut = b
+	// overflowing() has no bar or tabs and a push presentation, so the clip
+	// is the root. Cards are 72 tall; the first whose uncut bottom passes
+	// the clip's is cut to it.
+	clip := root.Y + root.H
+	const full = 72.0
+	require.Equal(t, full, natural(s.Layout[0]))
+	var cut *Box
+	for i, b := range got {
+		if b.Shown && b.Y+full > clip+0.01 {
+			cut = &got[i]
+			break
 		}
 	}
+	require.NotNil(t, cut, "a card straddles the clip")
+	assert.InDelta(t, clip, cut.Y+cut.H, 0.01)
+	assert.Less(t, cut.H, full)
 	_, _, again := WireframeBoxes(s, "phone", ff)
 	assert.Equal(t, got, again)
-	assert.Less(t, cut.H, natural(s.Layout[0])+0.01)
 }
 
 func TestWireframeBoxesOverride(t *testing.T) {
