@@ -1,7 +1,7 @@
 # Visual editing: the gallery, direct manipulation and Airframe theming
 
 *Status: approved by the owner, 2026-11-29. The decisions below are theirs
-from the conversation. Where this document fills a gap, it says it is the
+from the conversation. Project 1 (the gallery) is built. Where this document fills a gap, it says it is the
 author's call. It amends [the Starboard design](2026-11-26-starboard-design.md):
 see "What this changes" below.*
 

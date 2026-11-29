@@ -1,4 +1,7 @@
-# Core API
+---
+title: Core API
+description: The Go core's client API, including renderMany for drawing many wireframes from one load of the project.
+---
 
 The Go core (`core/`) is what the CLI, the web app (through WebAssembly) and
 the desktop app share. The web client is `@c65llc/starboard-core`.
