@@ -83,19 +83,32 @@ test("the gallery of a 300-screen project opens and scrolls to the bottom withou
   // first cards' thumbnails, then scrolling to the bottom a viewport every
   // two frames, and the last card's thumbnail.
   await watchMainThread(page);
+  await page.evaluate(() => {
+    (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked = 0;
+  });
   const started = Date.now();
   await openFilesGallery(page, largeProject(), "large");
   await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
   const cards = page.locator("a.gallery-card");
   const thumbs = page.locator("a.gallery-card img");
   await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
-  // The cards within a viewport of view are drawn a batch a frame; the rest
-  // wait for the scroll. The 60 flows' row fills the first two screens'
-  // worth, so the first cards are brought into view first.
-  await page.evaluate(() => document.querySelector(".gallery__screens")?.scrollIntoView());
+  // The cards within a viewport of view are asked for, a batch a frame; the
+  // rest wait for the scroll. What counts is how many screens the gallery
+  // asked core to draw (src/gallery/thumbs.ts), read once it has stopped
+  // asking: the same count twice, half a second apart, with the first
+  // thumbnail drawn.
   await expect(thumbs.first()).toBeVisible({ timeout: 60_000 });
-  await page.waitForTimeout(1_000);
-  const before = await thumbs.count();
+  const asked = () => page.evaluate(() => (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked);
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const now = await asked();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { intervals: [500], timeout: 60_000 })
+    .toBe(true);
+  const before = last;
   const shownMs = Date.now() - started;
 
   await page.evaluate(async () => {
@@ -107,15 +120,15 @@ test("the gallery of a 300-screen project opens and scrolls to the bottom withou
     }
   });
   await expect(cards.last().locator("img")).toBeVisible({ timeout: 60_000 });
-  const after = await thumbs.count();
+  const after = await asked();
   const { longTasks, frames } = await mainThread(page);
   const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
-  test.info().annotations.push({ type: "perf", description: `gallery shown in ${shownMs} ms; ${before} thumbnails before scrolling, ${after} after; long tasks [${said}]` });
+  test.info().annotations.push({ type: "perf", description: `gallery shown in ${shownMs} ms; ${before} screens asked for before scrolling, ${after} after; long tasks [${said}]` });
   if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
 
-  expect(before, "thumbnails before scrolling").toBeGreaterThan(0);
-  expect(before, "thumbnails before scrolling").toBeLessThan(SCREENS / 3);
-  expect(after, "thumbnails after scrolling").toBeGreaterThan(before);
+  expect(before, "screens asked for before scrolling").toBeGreaterThan(0);
+  expect(before, "screens asked for before scrolling").toBeLessThan(SCREENS / 3);
+  expect(after, "screens asked for after scrolling").toBeGreaterThan(before);
   expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gallery");
   await expect(page.getByRole("region", { name: "Screens" }).getByRole("link")).toHaveCount(SCREENS);

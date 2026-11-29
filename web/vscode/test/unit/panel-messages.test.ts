@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 
 import { refusedNotice } from "@c65llc/starboard-app/src/host/vscode.ts";
-import { checkFromExtension, checkToExtension, checkValue, CORE_FNS } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
+import { checkFromExtension, checkToExtension, checkValue, CORE_FNS, MAX_RENDER_REQUESTS } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import { needsRetry } from "@c65llc/starboard-app/src/state.ts";
 
 import { EditLog, withFlowDrafts } from "../../src/panel.ts";
@@ -91,6 +91,9 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", 2] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", "c"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}] }));
+    const req = { screen: "a", formFactor: "phone" };
+    expect(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, Array<typeof req>(MAX_RENDER_REQUESTS).fill(req)] }).ok).toBe(true);
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, Array<typeof req>(MAX_RENDER_REQUESTS + 1).fill(req)] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, "a"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a" }]] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: 2 }]] }));

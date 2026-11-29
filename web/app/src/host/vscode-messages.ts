@@ -32,6 +32,9 @@ import { checkPath } from "./host.ts";
 export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
+/** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
+export const MAX_RENDER_REQUESTS = 64;
+
 /** The most bytes of text one write may carry, all its files together. */
 export const MAX_WRITE_BYTES = 4 * 1024 * 1024;
 /**
@@ -183,9 +186,9 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         ? undefined
         : "render takes the files, a screen, a form factor and a region";
     case "renderMany":
-      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isRenderReq)
+      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].length <= MAX_RENDER_REQUESTS && rest[0].every(isRenderReq)
         ? undefined
-        : "renderMany takes the files and a list of {screen, formFactor}";
+        : `renderMany takes the files and a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor}`;
     case "walkthrough":
       return rest.length === 2 && rest.every(isString) ? undefined : "walkthrough takes the files, a flow and a form factor";
   }

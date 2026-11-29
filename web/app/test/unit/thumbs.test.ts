@@ -120,16 +120,66 @@ describe("createThumbs", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("gives every request of a batch the error when the whole call fails", async () => {
-    const core = { renderMany: () => Promise.reject(new Error("starboard.yaml does not parse")) };
+  it("shows a failed call's error on its batch without caching it: the next want, or sync, asks again", async () => {
+    let fail = true;
+    let calls = 0;
+    const core = {
+      renderMany(_files: Files, reqs: RenderReq[]): Promise<RenderResult[]> {
+        calls++;
+        if (fail) return Promise.reject(new Error("the worker restarted"));
+        return Promise.resolve(reqs.map((r) => ({ ...r, svg: `<svg>${r.screen}</svg>`, error: "" })));
+      },
+    };
     const f = frames();
     const thumbs = createThumbs(core, { schedule: f.schedule });
     thumbs.sync({}, null);
     thumbs.want("k1", "a.one", "phone");
     thumbs.want("k2", "a.two", "phone");
     await f.run();
-    expect(thumbs.get("k1")).toEqual({ error: "starboard.yaml does not parse" });
-    expect(thumbs.get("k2")).toEqual({ error: "starboard.yaml does not parse" });
+    expect(calls).toBe(1);
+    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
+    expect(thumbs.get("k2")).toEqual({ error: "the worker restarted" });
+    fail = false;
+    // A want asks for its key again.
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    expect(calls).toBe(2);
+    expect(thumbs.get("k1")).toEqual({ svg: "<svg>a.one</svg>" });
+    // So does the next sync, for every key still asked for.
+    thumbs.sync({}, new Set(["k1", "k2"]));
+    await f.run();
+    expect(calls).toBe(3);
+    expect(thumbs.get("k2")).toEqual({ svg: "<svg>a.two</svg>" });
+  });
+
+  it("gives a request core returned no result for an error, so its card is not left waiting", async () => {
+    const core = {
+      renderMany: (_files: Files, reqs: RenderReq[]) => Promise.resolve(reqs.slice(0, 1).map((r) => ({ ...r, svg: "<svg/>", error: "" }))),
+    };
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    expect(thumbs.get("k1")).toEqual({ svg: "<svg/>" });
+    expect(thumbs.get("k2")?.error).toMatch(/a\.two/);
+  });
+
+  it("counts each screen it asks core for, when a test has put a counter there", async () => {
+    const { core } = fakeCore();
+    const f = frames();
+    const g = globalThis as { __starboardThumbsAsked?: number };
+    g.__starboardThumbsAsked = 0;
+    try {
+      const thumbs = createThumbs(core, { schedule: f.schedule });
+      thumbs.sync({}, null);
+      for (let i = 0; i < 5; i++) thumbs.want(`k${i}`, `a.s${i}`, "phone");
+      await f.run();
+      expect(g.__starboardThumbsAsked).toBe(5);
+    } finally {
+      delete g.__starboardThumbsAsked;
+    }
   });
 
   it("evicts, when the model changes, every key it is no longer asked for", async () => {

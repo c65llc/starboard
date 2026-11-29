@@ -8,7 +8,10 @@
 // files the results. A key is the screen's own entry, the text of
 // starboard.yaml and the form factor (spec ruling 3): a changed screen
 // redraws alone, a changed config redraws them all. When the model
-// changes, sync evicts every key no card asks for any longer.
+// changes, sync evicts every key no card asks for any longer. A screen core
+// could not draw keeps its error; a call that failed as a whole (the
+// worker restarting, the editor's panel refusing) is shown as an error but
+// not kept, so the next want of the key, or the next sync, asks again.
 
 import { signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
@@ -33,7 +36,7 @@ export function thumbKey(screen: Screen, configText: string, formFactor: string)
 export interface Thumbs {
   /** want queues screen on formFactor under key, unless it is drawn, queued or being drawn. */
   want(key: string, screen: string, formFactor: string): void;
-  /** get is key's thumbnail, once drawn. */
+  /** get is key's thumbnail, once drawn, or the error of the call that failed to draw it. */
   get(key: string): Thumb | undefined;
   /** Changes each time results land. */
   version: ReadonlySignal<number>;
@@ -41,6 +44,7 @@ export interface Thumbs {
    * sync gives the files the next batches draw from and, when the model
    * changed, the keys still asked for: every other cached or queued key is
    * dropped, and a result that lands for one later is too. null keeps all.
+   * Every key whose call failed, and that is still asked for, is asked for again.
    */
   sync(files: Files, keys: ReadonlySet<string> | null): void;
 }
@@ -54,6 +58,8 @@ const defaultSchedule = (fn: () => void) => void requestAnimationFrame(() => fn(
 
 export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule = defaultSchedule }: Options = {}): Thumbs {
   const cache = new Map<string, Thumb>();
+  /** The keys whose call failed as a whole: their error, and the request to make again. */
+  const failed = new Map<string, { thumb: Thumb; req: RenderReq }>();
   const queue = new Map<string, RenderReq>();
   const drawing = new Set<string>();
   const version = signal(0);
@@ -68,12 +74,26 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
     schedule(flush);
   };
 
+  const asked = (n: number) => {
+    // Counted for the e2e perf spec, when it has put a counter there; the app never does.
+    const g = globalThis as { __starboardThumbsAsked?: number };
+    if (g.__starboardThumbsAsked !== undefined) g.__starboardThumbsAsked += n;
+  };
+
   const land = (keys: string[], results: Thumb[]) => {
     keys.forEach((key, i) => {
       drawing.delete(key);
       const thumb = results[i];
       if (thumb && (live === null || live.has(key))) cache.set(key, thumb);
     });
+    version.value++;
+  };
+
+  const fail = (batch: [string, RenderReq][], error: string) => {
+    for (const [key, req] of batch) {
+      drawing.delete(key);
+      if (live === null || live.has(key)) failed.set(key, { thumb: { error }, req });
+    }
     version.value++;
   };
 
@@ -87,17 +107,23 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
       drawing.add(key);
     }
     busy = true;
+    asked(batch.length);
     core
       .renderMany(
         files,
         batch.map(([, req]) => req),
       )
       .then(
-        (results: RenderResult[]) => land(keys, results.map((r) => (r.error ? { error: r.error } : { svg: r.svg }))),
-        (err: unknown) => {
-          const error = err instanceof Error ? err.message : String(err);
-          land(keys, keys.map(() => ({ error })));
-        },
+        (results: RenderResult[]) =>
+          land(
+            keys,
+            batch.map(([, req], i) => {
+              const r = results[i];
+              if (!r) return { error: `core returned no drawing of ${req.screen}` };
+              return r.error ? { error: r.error } : { svg: r.svg };
+            }),
+          ),
+        (err: unknown) => fail(batch, err instanceof Error ? err.message : String(err)),
       )
       .finally(() => {
         busy = false;
@@ -108,17 +134,23 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
   return {
     want(key, screen, formFactor) {
       if (cache.has(key) || queue.has(key) || drawing.has(key)) return;
+      failed.delete(key);
       queue.set(key, { screen, formFactor });
       later();
     },
-    get: (key) => cache.get(key),
+    get: (key) => cache.get(key) ?? failed.get(key)?.thumb,
     version,
     sync(next, keys) {
       files = next;
-      if (keys === null) return;
-      live = keys;
-      for (const key of [...cache.keys()]) if (!keys.has(key)) cache.delete(key);
-      for (const key of [...queue.keys()]) if (!keys.has(key)) queue.delete(key);
+      if (keys !== null) {
+        live = keys;
+        for (const key of [...cache.keys()]) if (!keys.has(key)) cache.delete(key);
+        for (const key of [...queue.keys()]) if (!keys.has(key)) queue.delete(key);
+      }
+      const retry = [...failed];
+      failed.clear();
+      for (const [key, { req }] of retry) if (live === null || live.has(key)) queue.set(key, req);
+      later();
     },
   };
 }
