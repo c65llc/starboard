@@ -9,18 +9,22 @@
 // double-click edits the region's label in place. A region moves by dragging
 // it, or in a keyboard move mode (M, or the Move button): both ask core, as a
 // dry run, whether a place is allowed before showing it so, and move it with
-// one history edit. Where a drop can land is screens/canvas.ts's. The palette
-// builds on this (children).
+// one history edit. Where a drop can land is screens/canvas.ts's. A kind
+// dragged from the palette (above the canvas) is the same drag: it lands in
+// the same places, is asked of core the same way (as an insert) and is added
+// with one history edit; the palette's buttons add a region where "+ Region"
+// does.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { ComponentChildren } from "preact";
-import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
+import type { EditOp, Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
-import { pathAfterMove, refusalText, slotAt, slots } from "../screens/canvas.ts";
+import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
 import type { Slot } from "../screens/canvas.ts";
+import { dryRuns } from "../screens/dryrun.ts";
 import { edit } from "../screens/history.ts";
-import { regionName, treeRows } from "../screens/logic.ts";
+import { insertAt, regionName, treeRows, uniqueName } from "../screens/logic.ts";
+import { Palette } from "./Palette.tsx";
 import { dataUrl } from "./Wireframe.tsx";
 
 interface Props {
@@ -34,8 +38,8 @@ interface Props {
   /** The selected region's path. */
   selected?: string | undefined;
   onSelect(path?: string): void;
-  /** The palette (beside the canvas). */
-  children?: ComponentChildren;
+  /** The kinds the palette offers (the registry's); none, no palette. */
+  kinds?: string[];
 }
 
 type Drawn =
@@ -45,13 +49,15 @@ type Drawn =
 /** percent is v/of as a CSS percentage. */
 const percent = (v: number, of: number) => `${(v / of) * 100}%`;
 
-/** Whether core allows a move to a slot: asked once per place in a move. */
-type Verdict = { state: "pending" } | { state: "ok" } | { state: "refused"; message: string };
-
-/** A move in progress, by pointer or keyboard: the slots it can go to and the one chosen (-1: none). */
+/**
+ * A move in progress, by pointer or keyboard: the slots it can go to and the
+ * one chosen (-1: none). A kind dragged from the palette is a move with a
+ * kind and no path: it adds a region instead.
+ */
 interface Move {
   mode: "drag" | "key";
   path: string;
+  kind?: string;
   slots: Slot[];
   hover: number;
 }
@@ -59,9 +65,10 @@ interface Move {
 /** How far a pointer travels before a press on a region is a drag. */
 const DRAG_PX = 4;
 
-const slotKey = (s: Slot) => `${s.into}|${s.index}`;
+/** The answers for a place, by key: an insert's apart from a move's. */
+const slotKey = (m: { kind?: string | undefined }, s: Slot) => `${m.kind !== undefined ? "insert" : "move"}|${s.into}|${s.index}`;
 
-export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect, children }: Props) {
+export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect, kinds }: Props) {
   const key = `${screen.id}\u0000${formFactor}`;
   const title = screen.title || screen.id;
   const alt = `Wireframe of ${screen.id} on ${formFactor}`;
@@ -75,11 +82,16 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const [, setVerdicts] = useState(0);
   // The move as the window's pointer handlers see it, which outlive a render.
   const moving = useRef<Move | null>(null);
-  // Core's answers for this move, by place; a new one starts each move and when the files change.
-  const answers = useRef({ done: new Map<string, Verdict>(), asked: new Map<string, Promise<Verdict>>() });
-  // Core is asked one place at a time: the place wanted next waits, and a newer one replaces it.
-  const queue = useRef<{ busy: boolean; next: { cache: typeof answers.current; key: string; path: string; slot: Slot; settle(v: Verdict): void } | null }>({ busy: false, next: null });
-  const drag = useRef<{ path: string; x: number; y: number; id: number; el: HTMLElement; started: boolean; cancelled: boolean; off(): void } | null>(null);
+  // Core's answers for this move, by place; a new set starts each move and when the files change.
+  const runs = useMemo(
+    () =>
+      dryRuns<EditOp>(
+        (op) => getCore().edit(ctx.current.files, [op]),
+        () => setVerdicts((n) => n + 1),
+      ),
+    [],
+  );
+  const drag = useRef<{ path: string; kind?: string; x: number; y: number; id: number; el: HTMLElement; started: boolean; cancelled: boolean; off(): void } | null>(null);
   const suppressClick = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
   const refocus = useRef<string | undefined>(undefined);
@@ -134,11 +146,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     moving.current = m;
     setMove(m);
   };
-  const fresh = () => {
-    queue.current.next = null;
-    answers.current = { done: new Map(), asked: new Map() };
-    setVerdicts((n) => n + 1);
-  };
+  const fresh = () => runs.reset();
   /** endMove leaves the move, and says how it ended. */
   const endMove = (said: string, at: string | undefined = ctx.current.selected) => {
     put(null);
@@ -160,88 +168,75 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     }
   });
 
-  const moveOp = (path: string, slot: Slot) => ({
-    op: "moveRegionTo" as const,
-    screen: screen.id,
-    path,
-    to: slot.into,
-    index: slot.index,
-  });
-
-  /** pump asks core about the place wanted next, when it is not busy with another. */
-  const pump = () => {
-    const q = queue.current;
-    const want = q.next;
-    if (q.busy || !want) return;
-    q.next = null;
-    q.busy = true;
-    getCore()
-      .edit(ctx.current.files, [moveOp(want.path, want.slot)])
-      .then(
-        (): Verdict => ({ state: "ok" }),
-        (err: unknown): Verdict => ({ state: "refused", message: refusalText(err instanceof Error ? err.message : String(err)) }),
-      )
-      .then((v) => {
-        q.busy = false;
-        if (answers.current === want.cache) {
-          want.cache.done.set(want.key, v);
-          setVerdicts((n) => n + 1);
-        }
-        want.settle(v);
-        pump();
-      });
+  /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the palette's kind added. */
+  const opFor = (m: { path: string; kind?: string | undefined }, slot: Slot): EditOp => {
+    const c = ctx.current;
+    if (m.kind === undefined) return { op: "moveRegionTo", screen: c.screen.id, path: m.path, to: slot.into, index: slot.index };
+    return { op: "insertRegion", screen: c.screen.id, path: slot.into, index: slot.index, value: { region: nameFor(m.kind), kind: m.kind } };
   };
+  /** nameFor is a name for a new region of kind that no region of the screen's layouts has. */
+  const nameFor = (kind: string) => uniqueName([ctx.current.screen.layout, ...Object.values(ctx.current.screen.layouts)], kind);
 
-  /**
-   * check asks core, without saving, whether path may go to slot; each place
-   * is asked once a move. At most one ask is out at a time, and of those
-   * waiting only the latest is kept (a place passed over is forgotten, and
-   * asked again if it is wanted), so a drop waits on at most one other.
-   */
-  const check = (path: string, slot: Slot): Promise<Verdict> => {
-    const cache = answers.current;
-    const key = slotKey(slot);
-    const had = cache.asked.get(key);
-    if (had) return had;
-    const skipped = queue.current.next;
-    if (skipped && skipped.cache === cache) {
-      cache.asked.delete(skipped.key);
-      cache.done.delete(skipped.key);
-    }
-    cache.done.set(key, { state: "pending" });
-    setVerdicts((n) => n + 1);
-    const asked = new Promise<Verdict>((settle) => {
-      queue.current.next = { cache, key, path, slot, settle };
-    });
-    cache.asked.set(key, asked);
-    pump();
-    return asked;
-  };
+  /** check asks core, without saving, whether m may go to slot; each place is asked once a move. */
+  const check = (m: Move, slot: Slot) => runs.check(slotKey(m, slot), opFor(m, slot));
 
   /** choose points a move at one of its slots, and asks core about it. */
   const choose = (m: Move, hover: number) => {
     put({ ...m, hover });
     const slot = m.slots[hover];
-    if (slot) void check(m.path, slot);
+    if (slot) void check(m, slot);
   };
 
   /** drop moves path to slot if core allows it, and otherwise leaves everything as it is. */
-  const drop = async (path: string, slot: Slot) => {
+  const drop = async (m: Move, slot: Slot) => {
     const files0 = ctx.current.files;
-    const verdict = await check(path, slot);
+    const verdict = await check(m, slot);
     if (verdict.state !== "ok" || ctx.current.files !== files0) {
-      endMove("Not moved");
+      endMove(m.kind !== undefined ? "Not added" : "Not moved");
       return;
     }
     const c = ctx.current;
+    if (m.kind !== undefined) {
+      put(null);
+      void insert(m.kind, slot.into, slot.index, slot.path);
+      return;
+    }
+    const path = m.path;
     const after = pathAfterMove(path, slot.into, slot.index, c.root);
     endMove(`Moved ${c.byPath.get(path) ? regionName(c.byPath.get(path) as Region) : "the region"}`, after);
     // As the tree's moves do: select the new path first, and take it back if nothing was saved.
     const before = { screen: c.screen.id, region: path };
     onSelect(after);
-    const outcome = await edit([moveOp(path, slot)], { before, after: { screen: c.screen.id, region: after } });
+    const outcome = await edit([opFor(m, slot)], { before, after: { screen: c.screen.id, region: after } });
     if (outcome === "saved" || outcome === "pending") refocus.current = after;
     else onSelect(path);
+  };
+
+  /** insert adds a region of kind at path (index of into's children), selects it, and says so once it is saved. */
+  const insert = async (kind: string, into: string, index: number, path: string) => {
+    const c = ctx.current;
+    const name = nameFor(kind);
+    const before = { screen: c.screen.id, ...(c.selected !== undefined ? { region: c.selected } : {}) };
+    setNote(null);
+    onSelect(path);
+    const outcome = await edit([{ op: "insertRegion", screen: c.screen.id, path: into, index, value: { region: name, kind } }], {
+      before,
+      after: { screen: c.screen.id, region: path },
+    });
+    if (outcome === "saved" || outcome === "pending") setNote({ text: `Added ${name}`, at: path });
+    else {
+      onSelect(c.selected);
+      setNote({ text: "Not added", at: c.selected });
+    }
+  };
+
+  /** addKind is the palette's button: a region of kind goes where "+ Region" puts one. */
+  const addKind = (kind: string) => {
+    const c = ctx.current;
+    if (c.stale || c.editing !== undefined || moving.current) return;
+    const rows = treeRows(c.layout);
+    const at = insertAt(rows, rows.find((r) => r.region.path === c.selected), c.root, c.layout.length);
+    void insert(kind, at.into, at.index, at.path);
   };
 
   const enterMove = (path: string | undefined) => {
@@ -263,15 +258,28 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     else if (e.key === "Escape") endMove("Not moved");
     else if (e.key === "Enter") {
       const slot = m.slots[m.hover];
-      if (slot) void drop(m.path, slot);
+      if (slot) void drop(m, slot);
     } else if (e.key === "Tab") return;
     e.preventDefault();
   };
 
   const onPointerDown = (e: PointerEvent, path: string) => {
     suppressClick.current = false;
+    if (!ctx.current.movable.has(path)) return;
+    beginDrag(e, { path });
+  };
+
+  /** A kind of the palette pressed: dragged onto the canvas, it adds a region there. */
+  const onPaletteDown = (kind: string, e: PointerEvent) => beginDrag(e, { path: "", kind });
+
+  /**
+   * beginDrag arms a press on a region (or a palette's kind): past DRAG_PX it
+   * is a drag, which ends where the pointer is released.
+   */
+  const beginDrag = (e: PointerEvent, what: { path: string; kind?: string }) => {
+    const { path, kind } = what;
     const c = ctx.current;
-    if (e.button !== 0 || !e.isPrimary || c.stale || c.editing !== undefined || moving.current || drag.current || !c.movable.has(path)) return;
+    if (e.button !== 0 || !e.isPrimary || c.stale || c.editing !== undefined || moving.current || drag.current) return;
     const d = { path, x: e.clientX, y: e.clientY, id: e.pointerId, el: e.currentTarget as HTMLElement, started: false, cancelled: false, off: () => {} };
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== d.id || d.cancelled) return;
@@ -279,7 +287,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       if (!d.started) {
         if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) <= DRAG_PX || now.stale || !now.drawn || !("boxes" in now.drawn)) return;
         d.started = true;
-        suppressClick.current = true;
+        suppressClick.current = kind === undefined;
         try {
           d.el.setPointerCapture(d.id);
         } catch {
@@ -287,8 +295,15 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
         }
         fresh();
         setNote(null);
-        onSelect(path);
-        put({ mode: "drag", path, slots: slots({ root: now.drawn.root, regions: now.drawn.boxes }, now.layout, now.root, path), hover: -1 });
+        if (kind === undefined) onSelect(path);
+        const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
+        put({
+          mode: "drag",
+          path,
+          ...(kind !== undefined ? { kind } : {}),
+          slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
+          hover: -1,
+        });
       }
       const m = moving.current;
       const rect = layer.current?.getBoundingClientRect();
@@ -310,15 +325,15 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       if (!d.started || d.cancelled) return;
       const m = moving.current;
       const slot = m?.slots[m.hover];
-      if (m && slot && ev.type === "pointerup") void drop(m.path, slot);
-      else endMove("Not moved");
+      if (m && slot && ev.type === "pointerup") void drop(m, slot);
+      else endMove(kind !== undefined ? "Not added" : "Not moved");
     };
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape" || !d.started || d.cancelled) return;
       ev.preventDefault();
       ev.stopPropagation();
       d.cancelled = true;
-      endMove("Not moved");
+      endMove(kind !== undefined ? "Not added" : "Not moved");
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
@@ -389,7 +404,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const selectedRegion = selected ? byPath.get(selected) : undefined;
   const editingRegion = editing !== undefined ? byPath.get(editing) : undefined;
   const editingBox = options.find((o) => o.box.path === editing)?.box;
-  const verdictOf = (s: Slot | undefined) => (s ? answers.current.done.get(slotKey(s)) : undefined);
+  const verdictOf = (s: Slot | undefined) => (s && move ? runs.verdict(slotKey(move, s)) : undefined);
   const hovered = move?.slots[move.hover];
   const hoveredVerdict = verdictOf(hovered);
   const refusal = hoveredVerdict?.state === "refused" ? hoveredVerdict.message : "";
@@ -398,8 +413,10 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const said = move
     ? move.mode === "drag"
       ? refusal
-        ? `Can't move here: ${refusal}`
-        : `Moving ${moved ? regionName(moved) : "the region"}`
+        ? `Can't ${move.kind !== undefined ? "add" : "move"} here: ${refusal}`
+        : move.kind !== undefined
+          ? `Adding ${move.kind}`
+          : `Moving ${moved ? regionName(moved) : "the region"}`
       : hovered
         ? `${hovered.label}${refusal ? ` — can't move here: ${refusal}` : ""}`
         : `Moving ${moved ? regionName(moved) : "the region"}. Arrow keys choose a place, Enter moves it here, Escape cancels.`
@@ -414,6 +431,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   return (
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root}>
+      {kinds && kinds.length > 0 ? <Palette kinds={kinds} onInsert={addKind} onDragStart={onPaletteDown} /> : null}
       {drawn && "src" in drawn ? (
         <div class="canvas__stage" inert={other} aria-busy={stale ? "true" : undefined}>
           <img class="canvas__image" src={drawn.src} alt={drawn.alt} />
@@ -504,7 +522,6 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       <button type="button" class="button button--small canvas__move" disabled={!canMove} onClick={() => enterMove(selected)}>
         Move
       </button>
-      {children}
     </figure>
   );
 }

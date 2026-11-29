@@ -140,3 +140,17 @@
 .canvas__drop--invalid {
   border-color: var(--canvas-invalid);
 }
+
+/* The palette of kinds above the canvas: one compact row that wraps. */
+.palette {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.palette__kind {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}

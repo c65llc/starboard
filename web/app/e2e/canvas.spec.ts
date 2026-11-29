@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { expectNoAxeViolations, hostFiles, openFiles, REGISTRY } from "./helpers.ts";
-import { canvasProject, DUPLICATES, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
+import { canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
   await page.goto("./");
@@ -373,5 +373,106 @@ for (const scheme of ["light", "dark"] as const) {
     await arrowTo(page, /^Into bar, position 1 of 3$/);
     await expect(page.locator(".canvas__drop")).toHaveCount(1);
     await expectNoAxeViolations(page);
+  });
+}
+
+const palette = (page: Page) => page.getByRole("toolbar", { name: "Add a region" });
+const kind = (page: Page, name: string) => palette(page).getByRole("button", { name, exact: true });
+
+test("the palette: Enter on a kind adds a region after the selected one, selected; Mod+Z removes it", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^intro /).click();
+  await kind(page, "action").focus();
+  await page.keyboard.press("Enter");
+  await expect(row(page, "action")).toHaveAttribute("data-path", "layout[1]");
+  await expect(row(page, "action")).toHaveAttribute("aria-selected", "true");
+  await expect(option(page, /^action /)).toHaveAttribute("aria-selected", "true");
+  await expect(status(page)).toHaveText("Added action");
+  await expect(kind(page, "action")).toBeFocused();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "action")).toHaveCount(0);
+  await expect(row(page, "intro")).toHaveAttribute("aria-selected", "true");
+
+  // A second of the same kind is named apart.
+  await kind(page, "text").click();
+  await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1]");
+  await kind(page, "text").click();
+  await expect(row(page, "text-2")).toHaveAttribute("data-path", "layout[2]");
+});
+
+test("the palette is a toolbar with one tab stop; Left and Right move along it", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const buttons = palette(page).getByRole("button");
+  expect(await buttons.count()).toBeGreaterThan(3);
+  await expect(palette(page).locator('[tabindex="0"]')).toHaveCount(1);
+  await buttons.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(buttons.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(buttons.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(buttons.first()).toBeFocused();
+  await expect(palette(page).locator('[tabindex="0"]')).toHaveCount(1);
+});
+
+test("dragging a kind from the palette into an empty section puts it inside; Mod+Z removes it", async ({ page }) => {
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const hollow = await option(page, /^hollow /).boundingBox();
+  if (!hollow) throw new Error("no hollow");
+  await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[1]");
+  await expect(page.locator(".canvas__drop")).not.toHaveClass(/canvas__drop--pending/);
+  await expect(page.locator(".canvas__drop--invalid")).toHaveCount(0);
+  await expect(status(page)).toHaveText("Adding text");
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Added text");
+  await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1].children[0]");
+  await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
+  await expect(option(page, /^text /)).toHaveAttribute("aria-selected", "true");
+  // The release was a drop, not a click on the button: one region, not two.
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(3);
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "text")).toHaveCount(0);
+});
+
+test("a palette drag Escape cancels, and one released off the canvas adds nothing", async ({ page }) => {
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const hollow = await option(page, /^hollow /).boundingBox();
+  if (!hollow) throw new Error("no hollow");
+  await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not added");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+
+  await pickUp(page, kind(page, "text"), { x: 2, y: 2 });
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not added");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe finds nothing with the palette shown, and mid-drag, in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openScreen(page, EMPTY);
+    await expectNoAxeViolations(page);
+    const hollow = await option(page, /^hollow /).boundingBox();
+    if (!hollow) throw new Error("no hollow");
+    await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+    await expect(page.locator(".canvas__drop")).toHaveCount(1);
+    await expectNoAxeViolations(page);
+    await page.mouse.up();
   });
 }

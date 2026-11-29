@@ -95,6 +95,37 @@ once the cause is fixed.
 The panel needs no browser and no network. It runs only its own bundled
 script, under a Content Security Policy that allows nothing else.
 
+## Editing on the canvas
+
+On a screen's layout tab the wireframe is a canvas: you edit it where you
+see it. The region tree and the inspector beside it stay in step with
+whatever you do there, and every change is one edit, through the core and
+the formatter, as every edit is.
+
+- **Select.** Click a region, or Tab to the canvas and use the arrow keys
+  (they go in tree order; Home and End go to the first and last). The
+  region is selected in the tree and the inspector. Escape, or a click on
+  the empty canvas, clears the selection.
+- **Edit a label.** Double-click a region, or select it and press Enter.
+  Type the new label and press Enter to keep it; Escape drops it.
+- **Move a region.** Drag it: the line shows where it would land, and
+  turns red, with the reason, where the core would refuse it (a region
+  cannot go inside itself). Release to drop, or press Escape to put it
+  down. From the keyboard, select the region and press M, or choose
+  **Move**; the arrow keys step through the places it can go, Enter drops
+  it there and Escape cancels. Each place is announced.
+- **Add a region.** The row of kinds above the canvas is a toolbar: Tab to
+  it, Left and Right move along it (Home and End jump), and Enter or Space
+  adds a region of that kind right after the selected region, or at the
+  end of the layout if nothing is selected, and selects it. Or press a
+  kind and drag it onto the canvas: it lands where the line shows, by the
+  same rules as a move.
+- **Undo and redo.** With a panel focused, **Ctrl+Z** (**Cmd+Z** on macOS)
+  undoes the last change and puts the selection back where it was;
+  **Ctrl+Shift+Z** (**Cmd+Shift+Z**, or **Ctrl+Y**) redoes it. The
+  **Undo** and **Redo** buttons above the canvas do the same. Undo in a
+  text field is the field's own.
+
 ## Settings
 
 | Setting | Default | What it does |

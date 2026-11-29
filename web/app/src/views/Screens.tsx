@@ -238,6 +238,7 @@ export function Screens({ route }: { route: Route }) {
                   formFactor={formFactor}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
+                  kinds={model?.kinds ?? []}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
                 />
