@@ -25,9 +25,9 @@ import type { TabSpec } from "../components/Toolbar.tsx";
 import { Wireframe } from "../components/Wireframe.tsx";
 import type { Route } from "../router.ts";
 import { chosen, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
+import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
-import { canRedo, canUndo, edit, redo, undo, undoKey } from "../screens/history.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
 import "./screens.css";
@@ -175,7 +175,7 @@ export function Screens({ route }: { route: Route }) {
 
   const onKeyDown = (e: KeyboardEvent) => {
     const what = undoKey(e);
-    if (!what) return;
+    if (!what || !(what === "undo" ? canUndo.value : canRedo.value)) return;
     e.preventDefault();
     void (what === "undo" ? undo() : redo());
   };

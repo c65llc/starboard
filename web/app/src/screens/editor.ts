@@ -4,7 +4,8 @@
 // The screen editor's own state, beside the app's: which form factor and
 // tab are showing, where screens.yaml is, and the last save's outcome in
 // words. Every change still goes through app.applyEdit, applyChanges or
-// applyFix; run reports what each outcome means for the user.
+// applyFix; run reports what each outcome means for the user, and edit
+// (src/screens/history.ts) runs ops through core and records them for undo.
 
 import { effect, signal } from "@preact/signals";
 import type { Screen } from "@c65llc/starboard-core";

@@ -142,7 +142,123 @@ describe("undo and redo", () => {
   });
 });
 
+describe("re-entry and in-flight edits", () => {
+  it("two un-awaited undos apply once and leave both stacks right", async () => {
+    await edit([setOp(A, "two\n")]);
+    await edit([setOp(A, "three\n")]);
+    const [first, second] = await Promise.all([undo(), undo()]);
+    expect(first).toBe("saved");
+    expect(second).toBeNull();
+    expect(app.files.value[A]).toBe("two\n");
+    await undo();
+    expect(app.files.value[A]).toBe("one\n");
+    expect(await undo()).toBeNull();
+    // Each step is on redo exactly once.
+    expect(await redo()).toBe("saved");
+    expect(await redo()).toBe("saved");
+    expect(await redo()).toBeNull();
+    expect(app.files.value[A]).toBe("three\n");
+  });
+
+  it("an undo asked for while an edit is pending does nothing", async () => {
+    await edit([setOp(A, "two\n")]);
+    const pending = edit([setOp("b.md", "b\n")]);
+    expect(await undo()).toBeNull();
+    await pending;
+    expect(app.files.value[A]).toBe("two\n");
+    expect(app.files.value["b.md"]).toBe("b\n");
+    await undo(); // reverts the pending edit, now recorded
+    expect(Object.hasOwn(app.files.value, "b.md")).toBe(false);
+    expect(app.files.value[A]).toBe("two\n");
+  });
+
+  it("an edit asked for during an undo records after it", async () => {
+    await edit([setOp(A, "two\n")]);
+    const undoing = undo();
+    const editing = edit([setOp(A, "three\n")]);
+    await Promise.all([undoing, editing]);
+    expect(app.files.value[A]).toBe("three\n");
+    expect(canRedo.value).toBe(false);
+    await undo();
+    expect(app.files.value[A]).toBe("one\n"); // the edit recorded after the undo started from "one"
+  });
+
+  it("records no step for an edit that changes nothing", async () => {
+    await edit([setOp(A, "one\n")]);
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("takes selectAfter when the change lands, not later", async () => {
+    app.selection.value = { screen: "s", region: "0" };
+    const pending = edit([setOp(A, "two\n")]);
+    await pending;
+    app.selection.value = { screen: "s", region: "later" };
+    await undo();
+    await redo();
+    expect(app.selection.value).toEqual({ screen: "s", region: "0" });
+  });
+});
+
+describe("kept-for-download hosts and stale cases", () => {
+  it("undoes and redoes on a view-only host (outcome pending)", async () => {
+    const mem = createMemoryHost(project(), { name: "ro" });
+    await app.open({
+      kind: "memory",
+      name: "ro",
+      canWrite: false,
+      readAll: () => mem.readAll(),
+      stat: (p) => mem.stat(p),
+      write: (c) => mem.write(c),
+    });
+    expect(await edit([setOp(A, "two\n")])).toBe("pending");
+    expect(await undo()).toBe("pending");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(await redo()).toBe("pending");
+    expect(app.files.value[A]).toBe("two\n");
+  });
+
+  it("is stale when one path matches and another differs", async () => {
+    await edit([setOp(A, "two\n"), setOp("b.md", "b\n")]);
+    await app.applyChanges({ "b.md": "other\n" });
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("two\n");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("is stale when a path the edit created was removed (absent, not as expected)", async () => {
+    const gen = "docs/flows/generated/g.md";
+    await edit([setOp(gen, "g\n")]);
+    await app.applyChanges({ [gen]: null });
+    expect(await undo()).toBeNull();
+    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    // And a path that must be absent for redo but now exists.
+    await edit([setOp(gen, "g2\n")]);
+    await undo();
+    await app.applyChanges({ [gen]: "typed\n" });
+    expect(await redo()).toBeNull();
+    expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
+  });
+});
+
 describe("undoKey", () => {
+  it("ignores key repeat, handled events and dialogs", () => {
+    const e = (init: KeyboardEventInit, target?: Element) => {
+      const ev = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "z", metaKey: true, ...init });
+      if (target) Object.defineProperty(ev, "target", { value: target });
+      return ev;
+    };
+    expect(undoKey(e({ repeat: true }))).toBeNull();
+    const handled = e({});
+    handled.preventDefault();
+    expect(undoKey(handled)).toBeNull();
+    const dialog = document.createElement("dialog");
+    const inner = document.createElement("button");
+    dialog.append(inner);
+    expect(undoKey(e({}, inner))).toBeNull();
+  });
+});
+
+describe("undoKey table", () => {
   const key = (init: KeyboardEventInit, target?: Element) => {
     const e = new KeyboardEvent("keydown", { bubbles: true, ...init });
     if (target) Object.defineProperty(e, "target", { value: target });

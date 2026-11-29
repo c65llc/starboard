@@ -46,6 +46,14 @@ effect(() => {
   clear();
 });
 
+// Edits, undos and redos must not overlap: two undos from one key held down
+// would both see the same top step, and an undo behind an unrecorded edit
+// would revert the wrong one. An undo or redo asked for while an edit, undo
+// or redo is in flight does nothing (null); an edit asked for during an undo
+// or redo waits for it, so it records after it.
+let pendingEdits = 0;
+let stepping: Promise<unknown> | null = null;
+
 /**
  * edit runs ops through core, reports the outcome in the status line, and,
  * once they are saved (or kept for download), records a step. A caller that
@@ -56,16 +64,26 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection },
 ): Promise<EditOutcome> {
-  const selectBefore = sel?.before ?? app.selection.value;
-  const reads = app.reads.value;
-  let change: FileChange | undefined;
-  const outcome = await run(app.applyEdit(ops, (c) => (change = c)));
-  if (change && reads === app.reads.value) {
-    const step: Step = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value };
-    undos.value = [...undos.value, step].slice(-MAX_STEPS);
-    redos.value = [];
+  pendingEdits++;
+  try {
+    while (stepping) await stepping.catch(() => undefined);
+    const selectBefore = sel?.before ?? app.selection.value;
+    const reads = app.reads.value;
+    let recorded: Step | undefined;
+    const outcome = await run(
+      app.applyEdit(ops, (change) => {
+        const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
+        if (differs) recorded = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value };
+      }),
+    );
+    if (recorded && reads === app.reads.value) {
+      undos.value = [...undos.value, recorded].slice(-MAX_STEPS);
+      redos.value = [];
+    }
+    return outcome;
+  } finally {
+    pendingEdits--;
   }
-  return outcome;
 }
 
 /** holds reports whether every path of expected has that text in the files now (null: absent). */
@@ -74,27 +92,38 @@ function holds(expected: Record<string, string | null>): boolean {
   return Object.entries(expected).every(([path, text]) => (Object.hasOwn(files, path) ? files[path] : null) === text);
 }
 
-async function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
+async function apply(dir: "undo" | "redo", top: Step): Promise<EditOutcome> {
   const from = dir === "undo" ? undos : redos;
-  const top = from.value.at(-1);
-  if (!top) return null;
+  const other = dir === "undo" ? redos : undos;
   const { before, after } = top.change;
-  if (!holds(dir === "undo" ? after : before)) {
-    clear();
-    saveStatus.value = `Can't ${dir}: the files changed since that edit.`;
-    return null;
-  }
   const reads = app.reads.value;
   const outcome = await run(app.applyChanges(dir === "undo" ? before : after));
   if (reads !== app.reads.value) return outcome; // reloaded meanwhile: the history is already cleared
   if (outcome === "saved" || outcome === "pending") {
-    from.value = from.value.slice(0, -1);
-    const other = dir === "undo" ? redos : undos;
+    from.value = from.value.filter((s) => s !== top);
     other.value = [...other.value, top];
     app.selection.value = dir === "undo" ? top.selectBefore : top.selectAfter;
     saveStatus.value = dir === "undo" ? "Undone" : "Redone";
   }
   return outcome;
+}
+
+function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
+  if (stepping || pendingEdits > 0) return Promise.resolve(null);
+  const top = (dir === "undo" ? undos : redos).value.at(-1);
+  if (!top) return Promise.resolve(null);
+  if (!holds(dir === "undo" ? top.change.after : top.change.before)) {
+    clear();
+    saveStatus.value = `Can't ${dir}: the files changed since that edit.`;
+    return Promise.resolve(null);
+  }
+  const running = apply(dir, top);
+  stepping = running;
+  const done = () => {
+    if (stepping === running) stepping = null;
+  };
+  running.then(done, done);
+  return running;
 }
 
 /** undo reverts the last recorded edit; null when there is none, or the files changed since. */
@@ -109,11 +138,14 @@ export function redo(): Promise<EditOutcome | null> {
 
 /**
  * undoKey says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y
- * redo. Text fields, selects and contenteditable keep their own undo.
+ * redo. Text fields, selects and contenteditable keep their own undo, and a
+ * key held down or a press something handled already asks for nothing; a
+ * dialog (the New screen form) is not the view's to undo in.
  */
 export function undoKey(e: KeyboardEvent): "undo" | "redo" | null {
+  if (e.repeat || e.defaultPrevented) return null;
   const t = e.target;
-  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return null;
+  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable], dialog")) return null;
   const mod = e.metaKey || e.ctrlKey;
   if (!mod || e.altKey) return null;
   const key = e.key.toLowerCase();
