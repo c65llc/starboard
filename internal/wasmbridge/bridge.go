@@ -24,7 +24,7 @@ import (
 )
 
 // Names are the functions the bridge exposes, in the order of core's API.
-var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope"}
+var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany"}
 
 // funcs maps each of Names to its decoder and core call.
 var funcs = map[string]func(arg []byte) (any, error){
@@ -54,6 +54,16 @@ var funcs = map[string]func(arg []byte) (any, error){
 			return nil, err
 		}
 		return core.RenderHighlighted(a.Files, a.Screen, a.FormFactor, a.Region)
+	},
+	"renderMany": func(arg []byte) (any, error) {
+		var a struct {
+			Files    core.Files       `json:"files"`
+			Requests []core.RenderReq `json:"requests"`
+		}
+		if err := decode(arg, &a); err != nil {
+			return nil, err
+		}
+		return core.RenderMany(a.Files, a.Requests)
 	},
 	"walkthrough": func(arg []byte) (any, error) {
 		var a struct {

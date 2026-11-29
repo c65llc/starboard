@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
+import { DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -175,6 +175,23 @@ describe("starboard.wasm", () => {
       compared += stems.length;
     }
     expect(compared).toBeGreaterThan(0); // the comparison is not vacuous
+  });
+
+  it("renderMany draws what render draws, and keeps going past a broken screen", async () => {
+    const model = await core.model(files);
+    const reqs = model.screens.map((s) => ({ screen: s.id, formFactor: s.formFactors[0] ?? "" }));
+    const many = await core.renderMany(files, [...reqs, { screen: "no.such.screen", formFactor: "phone" }]);
+    expect(many).toHaveLength(reqs.length + 1);
+    for (const [i, r] of reqs.entries()) {
+      expect(many[i]).toEqual({ ...r, svg: await core.render(files, r.screen, r.formFactor), error: "" });
+    }
+    expect(many.at(-1)).toEqual({
+      screen: "no.such.screen",
+      formFactor: "phone",
+      svg: "",
+      error: "unknown screen: no.such.screen; use one of activity.editor, trip.timeline",
+    });
+    expect(keysMatch(many[0] ?? {}, RENDER_RESULT)).toEqual({ unknown: [], missing: [] });
   });
 
   it("returns the other results in their documented shapes", async () => {

@@ -243,3 +243,21 @@ export interface ScopeResult {
   walk: string[];
   named: string[];
 }
+
+/** core.RenderReq: one wireframe to draw; "" formFactor is the screen's first. */
+export interface RenderReq {
+  screen: string;
+  formFactor: string;
+}
+
+/**
+ * core.RenderResult: the request's screen and formFactor, and its svg, or,
+ * when the screen could not be drawn, error (the message render would
+ * throw) with an empty svg. error is "" when the screen drew.
+ */
+export interface RenderResult {
+  screen: string;
+  formFactor: string;
+  svg: string;
+  error: string;
+}
