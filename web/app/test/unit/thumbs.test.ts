@@ -3,13 +3,14 @@
 
 // The gallery's thumbnail cache and batch queue (Review Focus 4), on a fake
 // core: wants are drawn a batch of at most THUMB_BATCH per frame, each key
-// once; a key is the screen's own entry, the config's text and the form
-// factor, so a changed screen redraws alone and a changed config redraws all.
+// once; a key is the screen's own entry less its line numbers, a hash of the
+// config's text and the form factor, so a changed screen redraws alone and a
+// changed config redraws all.
 
 import type { Files, RenderReq, RenderResult, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { createThumbs, RETRY_DELAYS, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
+import { configHash, createThumbs, RETRY_DELAYS, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
 
 function screen(id: string, title = id): Screen {
   return {
@@ -313,10 +314,59 @@ describe("thumbKey", () => {
     expect(thumbKey({ ...a, line: 40 }, CONFIG, "phone")).toBe(thumbKey(a, CONFIG, "phone"));
   });
 
+  it("ignores where every region, nav item and edge sits too: a line added above moves them all", () => {
+    const nested = (at: number): Screen => {
+      const item = { label: "Home", to: "a.two", requires: "", status: "", path: "layout[0].items[0]", line: at + 2 };
+      const region = (name: string, line: number, path: string): Screen["layout"][number] => ({
+        name,
+        kind: "section",
+        label: name,
+        to: "",
+        requires: "",
+        status: "",
+        platformNote: "",
+        width: "",
+        children: [],
+        item: null,
+        empty: null,
+        items: [],
+        path,
+        line,
+      });
+      const tabs = { ...region("tabs", at + 1, "layout[0]"), kind: "tabs", items: [item], children: [region("inner", at + 3, "layout[0].children[0]")] };
+      return {
+        ...a,
+        line: at,
+        layout: [tabs],
+        layouts: { phone: [region("alt", at + 5, "layouts.phone[0]")] },
+        edges: [{ from: "a.one", to: "a.two", region: "tabs", path: "layout[0].items[0]", line: at + 2 }],
+      };
+    };
+    expect(thumbKey(nested(41), CONFIG, "phone")).toBe(thumbKey(nested(1), CONFIG, "phone"));
+    // What a region draws still counts.
+    const renamed = nested(1);
+    renamed.edges = [{ from: "a.one", to: "a.three", region: "tabs", path: "layout[0].items[0]", line: 3 }];
+    expect(thumbKey(renamed, CONFIG, "phone")).not.toBe(thumbKey(nested(1), CONFIG, "phone"));
+    // A platform named "line" is not a line number.
+    expect(thumbKey({ ...a, status: { line: "proposed" } }, CONFIG, "phone")).not.toBe(thumbKey({ ...a, status: { line: "shipped" } }, CONFIG, "phone"));
+  });
+
   it("changes every key when the config's text changes, and with the form factor", () => {
-    const other = `${CONFIG}areas: [a]\n`;
-    expect(thumbKey(a, other, "phone")).not.toBe(thumbKey(a, CONFIG, "phone"));
-    expect(thumbKey(b, other, "phone")).not.toBe(thumbKey(b, CONFIG, "phone"));
-    expect(thumbKey(a, CONFIG, "web-wide")).not.toBe(thumbKey(a, CONFIG, "phone"));
+    const one = configHash(CONFIG);
+    const other = configHash(`${CONFIG}areas: [a]\n`);
+    expect(thumbKey(a, other, "phone")).not.toBe(thumbKey(a, one, "phone"));
+    expect(thumbKey(b, other, "phone")).not.toBe(thumbKey(b, one, "phone"));
+    expect(thumbKey(a, one, "web-wide")).not.toBe(thumbKey(a, one, "phone"));
+  });
+});
+
+describe("configHash", () => {
+  it("is short and stable, and differs for a changed config, even one of the same length", () => {
+    const big = `${CONFIG}${"# a long comment\n".repeat(500)}`;
+    expect(configHash(big)).toBe(configHash(`${big}`));
+    expect(configHash(big).length).toBeLessThan(24);
+    expect(configHash(big)).not.toBe(configHash(big.replace("version: 1", "version: 2")));
+    expect(configHash("")).not.toBe(configHash(" "));
+    expect(thumbKey(screen("a.one"), configHash(big), "phone")).not.toContain("a long comment");
   });
 });

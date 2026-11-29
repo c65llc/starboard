@@ -5,13 +5,15 @@
 // Flows row, then a row of screen cards per area in config order, each card
 // core's wireframe as an image; one Tab stop for the cards and the arrow
 // keys between them; the Screens list's filter; a screen with errors, and
-// one on no platform, shown on their own cards while the others draw.
+// one on no platform, shown on their own cards while the others draw; an
+// area whose name has spaces; and a screen changed on disk, which redraws
+// its own card alone (Review Focus 4).
 
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { travelApp } from "./fixtures/travel-app.ts";
-import { cspViolations, expectNoAxeViolations, openExampleGallery, openFilesGallery, REGISTRY } from "./helpers.ts";
+import { cspViolations, expectNoAxeViolations, hostFiles, openExampleGallery, openFilesGallery, putFile, REGISTRY } from "./helpers.ts";
 
 const AREAS = ["auth", "home", "trip", "activity", "sharing", "settings"];
 
@@ -189,4 +191,66 @@ test("with no screens, the gallery offers New screen", async ({ page }) => {
   await openFilesGallery(page, files, "empty");
   await expect(page.getByText("No screens yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "New screen" })).toBeVisible();
+});
+
+test("an area whose name has spaces labels its section, and axe finds nothing", async ({ page }) => {
+  const files = travelApp();
+  const registry = files[REGISTRY] ?? "";
+  files[REGISTRY] = registry.replaceAll("    area: trip\n", "    area: Trip planning\n");
+  files["starboard.yaml"] = (files["starboard.yaml"] ?? "").replace("areas: [auth, home, trip,", "areas: [auth, home, Trip planning,");
+  expect(files[REGISTRY]).not.toBe(registry);
+  await page.goto("./");
+  await openFilesGallery(page, files, "spaced-area");
+  const section = page.getByRole("region", { name: "Trip planning" });
+  await expect(section).toBeVisible();
+  await expect(section.locator("a.gallery-card").first()).toHaveAttribute("data-id", /^trip\./);
+  await expectNoAxeViolations(page);
+});
+
+test("a screen changed on disk redraws its own card alone, even when a line added above moves every screen", async ({ page }) => {
+  await page.goto("./");
+  await page.waitForFunction(() => "__starboardE2E" in globalThis);
+  await page.evaluate(() => {
+    (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked = 0;
+  });
+  await openFilesGallery(page, travelApp(), "redraw");
+  const asked = () => page.evaluate(() => (globalThis as unknown as { __starboardThumbsAsked: number }).__starboardThumbsAsked);
+  const src = (id: string) => card(page, id).locator("img").getAttribute("src");
+  const settled = async () => {
+    // The gallery has stopped asking: the same count twice, half a second apart.
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await asked();
+        const steady = now === last;
+        last = now;
+        return steady;
+      }, { intervals: [500], timeout: 30_000 })
+      .toBe(true);
+    return last;
+  };
+  for (const id of ["auth.sign-in", "auth.sign-up"]) await expect(card(page, id).locator("img")).toBeVisible({ timeout: 30_000 });
+  const before = await settled();
+  const signIn = await src("auth.sign-in");
+  const signUp = await src("auth.sign-up");
+
+  // One screen's label changes on disk; the app reads it on focus.
+  const registry = (await hostFiles(page))[REGISTRY] ?? "";
+  const edited = registry.replace("label: Forgot password}", "label: Reset my password}");
+  expect(edited).not.toBe(registry);
+  await putFile(page, REGISTRY, edited);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => src("auth.sign-in"), { timeout: 30_000 }).not.toBe(signIn);
+  expect(await src("auth.sign-up")).toBe(signUp);
+  const once = await settled();
+  expect(once - before).toBe(1);
+  const signIn2 = await src("auth.sign-in");
+
+  // A line added above both, and a change to the second: only it redraws.
+  const moved = `# A note above every screen.\n${edited.replace("label: I have an account,", "label: I already have an account,")}`;
+  await putFile(page, REGISTRY, moved);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => src("auth.sign-up"), { timeout: 30_000 }).not.toBe(signUp);
+  expect(await src("auth.sign-in")).toBe(signIn2);
+  expect((await settled()) - once).toBe(1);
 });

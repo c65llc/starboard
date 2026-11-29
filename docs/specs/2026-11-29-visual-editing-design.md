@@ -257,7 +257,10 @@ is settled here as the author's call.
      repeat.
 9. **Project 3.** `render` and `renderMany` take an optional theme: the
    resolved values for a mode and density. The thumbnail cache key gains
-   the mode and density.
+   the mode and density, and also covers the design system's contract
+   (a hash of its text, or of its resolved values). Otherwise rebuilding
+   the design system leaves stale thumbnails. The contract file is also
+   among the files sent to `renderMany`.
 
 ## Left to the builder
 

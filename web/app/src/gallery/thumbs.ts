@@ -5,13 +5,13 @@
 // batches. A card near the viewport wants its key; the wants queued by then
 // go to core as one renderMany a frame, at most THUMB_BATCH at a time and
 // one call in flight, so the worker draws them and the main thread only
-// files the results. A key is the screen's own entry, the text of
-// starboard.yaml and the form factor (spec ruling 3): a changed screen
-// redraws alone, a changed config redraws them all. When the model
-// changes, sync evicts every key no card asks for any longer. A screen core
-// could not draw keeps its error; a call that failed as a whole (the
-// worker restarting, the editor's panel refusing) is shown as an error but
-// not kept: the key is asked for again on its own after 1, 4 and 16 s
+// files the results. A key is the screen's own entry less its line numbers,
+// a hash of starboard.yaml's text and the form factor (spec ruling 3): a
+// changed screen redraws alone, a changed config redraws them all. When
+// the model changes, sync evicts every key no card asks for any longer. A
+// screen core could not draw keeps its error; a call that failed as a whole
+// (the worker restarting, the editor's panel refusing) is shown as an error
+// but not kept: the key is asked for again on its own after 1, 4 and 16 s
 // (RETRY_DELAYS), then not until the next want of it or the next sync, so
 // an idle card recovers from a passing failure and a lasting one never loops.
 
@@ -29,13 +29,39 @@ export const RETRY_DELAYS = [1_000, 4_000, 16_000];
 export type Thumb = { svg: string; error?: undefined } | { error: string; svg?: undefined };
 
 /**
- * thumbKey is what a thumbnail depends on: the screen's entry as the model
- * has it, the config's text and the form factor. The entry's line in
- * screens.yaml is left out: a screen above it growing moves it and changes
- * nothing it draws.
+ * configHash is a short, stable stand-in for the config's text in every
+ * key, worked out once per change of it rather than copied into each: a
+ * 53-bit hash (cyrb53), not a cryptographic one, plus the text's length.
  */
-export function thumbKey(screen: Screen, configText: string, formFactor: string): string {
-  return JSON.stringify([formFactor, configText, { ...screen, line: 0 }]);
+export function configHash(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${text.length}:${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}`;
+}
+
+/**
+ * Leaves every line number out of a key: the screen's, its regions', nav
+ * items' and edges'. Only a number: a platform or form factor named "line",
+ * a key of status, files or layouts, stays.
+ */
+const noLines = (key: string, value: unknown) => (key === "line" && typeof value === "number" ? undefined : value);
+
+/**
+ * thumbKey is what a thumbnail depends on: the screen's entry as the model
+ * has it, the config (as configHash has it) and the form factor. Every line
+ * number in the entry is left out, at any depth: they are absolute lines in
+ * screens.yaml, so a line added above moves them all and changes nothing
+ * the screen draws.
+ */
+export function thumbKey(screen: Screen, config: string, formFactor: string): string {
+  return JSON.stringify([formFactor, config, screen], noLines);
 }
 
 export interface Thumbs {

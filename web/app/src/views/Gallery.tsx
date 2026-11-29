@@ -22,7 +22,7 @@ import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
 import { galleryRows } from "../gallery/rows.ts";
-import { createThumbs, thumbKey } from "../gallery/thumbs.ts";
+import { configHash, createThumbs, thumbKey } from "../gallery/thumbs.ts";
 import type { Thumbs } from "../gallery/thumbs.ts";
 import { neighbour } from "../map/nav.ts";
 import { hrefFor } from "../router.ts";
@@ -235,7 +235,8 @@ export function Gallery() {
   const [active, setActive] = useState<string | undefined>(undefined);
   const grid = useRef<HTMLElement>(null);
   const screens = model?.screens;
-  const config = files[CONFIG_FILE] ?? "";
+  const configText = files[CONFIG_FILE] ?? "";
+  const config = useMemo(() => configHash(configText), [configText]);
 
   const keys = useMemo(() => {
     const out = new Map<string, string>();
@@ -348,11 +349,12 @@ export function Gallery() {
       ) : null}
       {model && model.screens.length > 0 && total === 0 ? <p class="view__note">No screens match the filter.</p> : null}
       <section ref={grid} class="gallery__screens" aria-label="Screens">
-        {rows.map((row) => {
+        {rows.map((row, i) => {
           if (left <= 0) return null;
           const shown = row.screens.slice(0, left);
           left -= shown.length;
-          const heading = `gallery-area-${row.named ? row.area : "-none"}`;
+          // By the row's place, not its name: an area may have spaces, which aria-labelledby reads as a list of IDs.
+          const heading = `gallery-area-${i}`;
           return (
             <section key={row.named ? `area:${row.area}` : "none"} class="gallery-section" aria-labelledby={heading}>
               <h2 id={heading} class={`gallery-section__title${row.named ? "" : " gallery-section__title--none"}`}>
