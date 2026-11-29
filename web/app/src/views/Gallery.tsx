@@ -23,6 +23,7 @@ import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
 import { galleryRows } from "../gallery/rows.ts";
 import { configHash, createThumbs, thumbKey } from "../gallery/thumbs.ts";
+import { thumbNote } from "../gallery/notes.ts";
 import type { Thumbs } from "../gallery/thumbs.ts";
 import { neighbour } from "../map/nav.ts";
 import { hrefFor } from "../router.ts";
@@ -81,7 +82,7 @@ function Thumb({ thumb, alt, id }: { thumb: string; alt: string; id: string }) {
   if (now?.error !== undefined) {
     return (
       <span id={id} aria-hidden="true" class="gallery-card__thumb gallery-card__note gallery-card__note--error">
-        Could not be drawn: {now.error}
+        {thumbNote(now).lead} <small class="gallery-card__detail">{thumbNote(now).detail}</small>
       </span>
     );
   }

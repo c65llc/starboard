@@ -25,8 +25,15 @@ export const THUMB_BATCH = 12;
 /** How long a key whose call failed waits before each of its own retries, in ms. */
 export const RETRY_DELAYS = [1_000, 4_000, 16_000];
 
-/** A drawn thumbnail: core's SVG, or why the screen could not be drawn. */
-export type Thumb = { svg: string; error?: undefined } | { error: string; svg?: undefined };
+/**
+ * A drawn thumbnail: core's SVG, why core could not draw the screen (the
+ * screen's own problem), or why the call failed as a whole (call: the worker
+ * crashed or stopped replying), with whether a timed retry is still to come.
+ */
+export type Thumb =
+  | { svg: string; error?: undefined; call?: undefined }
+  | { error: string; svg?: undefined; call?: undefined }
+  | { error: string; svg?: undefined; call: { retrying: boolean } };
 
 /**
  * configHash is a short, stable stand-in for the config's text in every
@@ -133,10 +140,10 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
     for (const [key, req] of batch) {
       drawing.delete(key);
       if (live !== null && !live.has(key)) continue;
-      const entry = { thumb: { error }, req };
-      failed.set(key, entry);
       const n = retries.get(key) ?? 0;
       const wait = RETRY_DELAYS[n];
+      const entry = { thumb: { error, call: { retrying: wait !== undefined } }, req };
+      failed.set(key, entry);
       if (wait === undefined) continue;
       retries.set(key, n + 1);
       delay(() => {

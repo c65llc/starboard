@@ -10,6 +10,8 @@
 import type { Files, RenderReq, RenderResult, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
+import { thumbNote } from "../../src/gallery/notes.ts";
+import type { Thumb } from "../../src/gallery/thumbs.ts";
 import { configHash, createThumbs, RETRY_DELAYS, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
 
 function screen(id: string, title = id): Screen {
@@ -138,8 +140,8 @@ describe("createThumbs", () => {
     thumbs.want("k2", "a.two", "phone");
     await f.run();
     expect(calls).toBe(1);
-    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
-    expect(thumbs.get("k2")).toEqual({ error: "the worker restarted" });
+    expect(thumbs.get("k1")).toMatchObject({ error: "the worker restarted", call: expect.anything() });
+    expect(thumbs.get("k2")).toMatchObject({ error: "the worker restarted", call: expect.anything() });
     fail = false;
     // A want asks for its key again.
     thumbs.want("k1", "a.one", "phone");
@@ -177,7 +179,7 @@ describe("createThumbs", () => {
     thumbs.want("k1", "a.one", "phone");
     expect(thumbs.settled("k1")).toBe(false);
     await f.run();
-    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
+    expect(thumbs.get("k1")).toMatchObject({ error: "the worker restarted", call: expect.anything() });
     expect(thumbs.settled("k1")).toBe(false);
     failing = false;
     thumbs.want("k1", "a.one", "phone");
@@ -207,7 +209,7 @@ describe("createThumbs", () => {
     expect(waited).toEqual(RETRY_DELAYS);
     expect(counts.calls).toBe(4);
     expect(timers).toHaveLength(0);
-    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
+    expect(thumbs.get("k1")).toMatchObject({ error: "the worker restarted", call: expect.anything() });
     // A want starts again, with three retries of its own.
     thumbs.want("k1", "a.one", "phone");
     await f.run();
@@ -368,5 +370,41 @@ describe("configHash", () => {
     expect(configHash(big)).not.toBe(configHash(big.replace("version: 1", "version: 2")));
     expect(configHash("")).not.toBe(configHash(" "));
     expect(thumbKey(screen("a.one"), configHash(big), "phone")).not.toContain("a long comment");
+  });
+});
+
+describe("thumbNote", () => {
+  it("points a screen core could not draw at its lint findings, keeping core's message as the detail", () => {
+    const note = thumbNote({ error: "cannot draw a.bad" });
+    expect(note.lead).toMatch(/^This screen could not be drawn\. Open it to see its lint findings\.$/);
+    expect(note.detail).toBe("cannot draw a.bad");
+  });
+
+  it("says a failed call is being retried while retries remain", () => {
+    const note = thumbNote({ error: "worker gone", call: { retrying: true } });
+    expect(note.lead).toMatch(/trying again/);
+    expect(note.lead).not.toMatch(/reopen/);
+  });
+
+  it("tells the user how to recover once a failed call's retries are exhausted", async () => {
+    const waits: (() => void)[] = [];
+    const thumbs = createThumbs(
+      { renderMany: () => Promise.reject(new Error("the worker restarted")) },
+      { schedule: (fn) => fn(), delay: (fn) => void waits.push(fn) },
+    );
+    thumbs.want("k1", "a.one", "phone");
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(thumbs.get("k1")).toMatchObject({ call: { retrying: true } });
+    for (let i = 0; i < RETRY_DELAYS.length; i++) {
+      waits.shift()?.();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const t = thumbs.get("k1");
+    expect(t).toMatchObject({ call: { retrying: false } });
+    const note = thumbNote(t as Extract<Thumb, { error: string }>);
+    expect(note.lead).toMatch(/scroll this card out of view and back, or reopen the project/i);
+    expect(note.lead).toMatch(/Starboard bug worth reporting/);
+    expect(note.detail).toBe("the worker restarted");
   });
 });
