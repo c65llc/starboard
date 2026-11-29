@@ -253,6 +253,18 @@ func TestRenderLayout(t *testing.T) {
 	}
 }
 
+// A screen with no regions has an empty, not a nil, Regions: it marshals as
+// [], which the web canvas can iterate, never null.
+func TestRenderLayoutEmptyScreen(t *testing.T) {
+	f := trip(t)
+	f["docs/flows/screens.yaml"] += "  trip.bare:\n    title: Bare\n    area: trip\n    presentation: root\n    layout: []\n"
+	got, err := RenderLayout(f, "trip.bare", "phone")
+	require.NoError(t, err)
+	assert.NotNil(t, got.Regions)
+	assert.Empty(t, got.Regions)
+	assert.Contains(t, marshal(t, got), `"regions":[]`)
+}
+
 func TestRenderLayoutErrors(t *testing.T) {
 	f := trip(t)
 	_, err := RenderLayout(f, "nope.screen", "phone")

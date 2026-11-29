@@ -133,6 +133,7 @@ func axis(kind string) string {
 // drawn copy's. A box partly past the clip is cut to it.
 func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor) (svg []byte, root Box, regions []Box) {
 	r := draw(s, ffName, ff, "", 0)
+	regions = []Box{} // never nil: a screen with no regions marshals as [], not null
 	base := s.LayoutPath(ffName)
 	root = Box{Path: base, X: r.root.x, Y: r.root.y, W: r.root.w, H: r.root.h, Axis: "column", Shown: true}
 	registry.WalkFrom(s.LayoutFor(ffName), base, func(rg *registry.Region, path string) {

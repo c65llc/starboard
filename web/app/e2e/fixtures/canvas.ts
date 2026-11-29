@@ -13,6 +13,7 @@ export const DUPLICATES = "demo.duplicates";
 export const OVERFLOW = "demo.overflow";
 export const MOVES = "demo.moves";
 export const EMPTY = "demo.empty";
+export const BARE = "demo.bare";
 
 /** The number of regions in the overflowing screen: far more than a phone body holds. */
 export const OVERFLOW_REGIONS = 40;
@@ -40,6 +41,7 @@ export function canvasProject(): Files {
     `  ${EMPTY}:\n${header("Empty")}    layout:\n` +
     `      - {region: intro, kind: text, label: Intro}\n` +
     `      - region: hollow\n        kind: section\n        children: []\n` +
+    `  ${BARE}:\n${header("Bare")}    layout: []\n` +
     `  ${OVERFLOW}:\n${header("Overflow")}    layout:\n${long}`;
   return files;
 }

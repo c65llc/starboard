@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
-import { canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
+import { BARE, canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
   await page.goto("./");
@@ -617,6 +617,21 @@ test("a palette drag Escape cancels, and one released off the canvas adds nothin
   await page.mouse.up();
   await expect(status(page)).toHaveText("Not added");
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
+});
+
+test("a screen with no regions draws an empty canvas, and the palette adds a region into it", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await openScreen(page, BARE);
+  await expect(canvas(page)).toBeVisible();
+  await expect(canvas(page).getByRole("option")).toHaveCount(0);
+  const before = (await hostFiles(page))[REGISTRY];
+  await kind(page, "text").click();
+  await expect(status(page)).toHaveText("Added text");
+  await expect(canvas(page).getByRole("option")).toHaveCount(1);
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  expect(errors).toEqual([]);
 });
 
 for (const scheme of ["light", "dark"] as const) {
