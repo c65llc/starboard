@@ -20,7 +20,7 @@
 
 import * as vscode from "vscode";
 
-import type { Files, Model } from "@c65llc/starboard-core";
+import type { Files, Model, RenderReq } from "@c65llc/starboard-core";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 
@@ -194,6 +194,8 @@ export interface PanelReport {
   heading: string;
   tabs: string[];
   nodes: number;
+  /** How many thumbnails the gallery shows. */
+  thumbs: number;
   /** The notice the page shows, or "" for none. */
   notice: string;
   /** The IDs of the flows the page's model holds. */
@@ -336,7 +338,7 @@ class Panel {
     const msg: ToExtension = checked.value;
     switch (msg.type) {
       case "rendered":
-        if (this.owner.testing) this.owner.report({ view: this.view, id: this.id, heading: msg.heading, tabs: msg.tabs, nodes: msg.nodes, notice: msg.notice, flows: msg.flows });
+        if (this.owner.testing) this.owner.report({ view: this.view, id: this.id, heading: msg.heading, tabs: msg.tabs, nodes: msg.nodes, thumbs: msg.thumbs, notice: msg.notice, flows: msg.flows });
         return;
       case "applied":
         if (this.owner.testing) this.applied.shift()?.(msg.outcome);
@@ -409,10 +411,10 @@ class Panel {
   /**
    * core answers a core call on the extension's own read of the project:
    * the page's files are not trusted, so they are replaced, and of its
-   * arguments only the rest (edit's ops, lint's strict, render's screen)
-   * are kept, as checkToExtension checked them. Lint alone also takes the
-   * page's text of the flow files that read holds (withFlowDrafts), so the
-   * flow editor's findings follow its unsaved draft; lint writes nothing
+   * arguments only the rest (edit's ops, lint's strict, render's screen,
+   * renderMany's requests) are kept, as checkToExtension checked them. Lint
+   * alone also takes the page's text of the flow files that read holds
+   * (withFlowDrafts), so the flow editor's findings follow its unsaved draft; lint writes nothing
    * and answers only this page. An edit's or a fix's result is kept, with
    * that read, as a change the page may write.
    */
@@ -441,6 +443,8 @@ class Panel {
       }
       case "render":
         return core.render(read, args[1] as string, args[2] as string, args[3] as string | undefined);
+      case "renderMany":
+        return core.renderMany(read, args[1] as RenderReq[]);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string);
       case "scope":

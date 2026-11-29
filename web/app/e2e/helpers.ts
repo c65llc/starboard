@@ -57,10 +57,16 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
 
 /** openExample opens travel-app from the Open screen and waits for its lint. */
 export async function openExample(page: Page): Promise<void> {
+  await openExampleGallery(page);
+  await toScreens(page);
+}
+
+/** openExampleGallery opens travel-app from the Open screen and waits for its lint, on the gallery an open lands on. */
+export async function openExampleGallery(page: Page): Promise<void> {
   await page.goto("./");
   await page.getByRole("button", { name: "Explore the example project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
-  await toScreens(page);
+  await expect(page).toHaveURL(/#\/gallery$/);
 }
 
 /**
@@ -78,14 +84,20 @@ async function waitForHook(page: Page): Promise<void> {
   await page.waitForFunction(() => "__starboardE2E" in globalThis);
 }
 
-/** openFiles opens files in a memory host through the e2e hook. */
+/** openFiles opens files in a memory host through the e2e hook, then goes to the screen editor. */
 export async function openFiles(page: Page, files: Files, name = "fixture"): Promise<void> {
+  await openFilesGallery(page, files, name);
+  await toScreens(page);
+}
+
+/** openFilesGallery opens files in a memory host through the e2e hook, staying on the gallery an open lands on. */
+export async function openFilesGallery(page: Page, files: Files, name = "fixture"): Promise<void> {
   await waitForHook(page);
   await page.evaluate(
     ([f, n]) => (globalThis as unknown as { __starboardE2E: Hook }).__starboardE2E.open(f, n),
     [files, name] as const,
   );
-  await toScreens(page);
+  await expect(page).toHaveURL(/#\/gallery$/);
 }
 
 /** hostFiles is the open memory host's files as they are now. */

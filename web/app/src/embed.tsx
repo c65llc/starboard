@@ -70,7 +70,8 @@ function readConfig(json: string | undefined): EmbedConfig | null {
 /**
  * startTestReport, under the integration tests only, tells the extension
  * what the view shows whenever it changes: its h1, its tabs' labels, how
- * many screens the app map draws, the notice, and the model's flows.
+ * many screens the app map draws, how many thumbnails the gallery shows,
+ * the notice, and the model's flows.
  */
 function startTestReport(channel: Channel): void {
   let last = "";
@@ -78,12 +79,13 @@ function startTestReport(channel: Channel): void {
     const heading = document.querySelector("#main h1")?.textContent?.trim() ?? "";
     const tabs = [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim() ?? "");
     const nodes = document.querySelectorAll(".map-node").length;
+    const thumbs = document.querySelectorAll(".gallery-card img").length;
     const notice = app.notice.peek() ?? "";
     const flows = app.model.peek()?.flows.map((f) => f.id) ?? [];
-    const key = JSON.stringify([heading, tabs, nodes, notice, flows]);
+    const key = JSON.stringify([heading, tabs, nodes, thumbs, notice, flows]);
     if (key === last) return;
     last = key;
-    channel.send({ type: "rendered", heading, tabs, nodes, notice, flows });
+    channel.send({ type: "rendered", heading, tabs, nodes, thumbs, notice, flows });
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const soon = () => {

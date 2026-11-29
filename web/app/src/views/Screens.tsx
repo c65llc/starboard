@@ -11,7 +11,7 @@
 // editor is where text is edited, so the panel has no raw-text write.
 
 import { useEffect, useMemo } from "preact/hooks";
-import type { Diagnostic, EditOp, Model, Screen } from "@c65llc/starboard-core";
+import type { EditOp, Model, Screen } from "@c65llc/starboard-core";
 
 import { Inspector } from "../components/Inspector.tsx";
 import { NewScreen } from "../components/NewScreen.tsx";
@@ -19,12 +19,13 @@ import { RegionTree } from "../components/RegionTree.tsx";
 import { ScreenList } from "../components/ScreenList.tsx";
 import { ScreenRefs } from "../components/ScreenRefs.tsx";
 import { SourceEditor } from "../components/SourceEditor.tsx";
+import { StatusPills } from "../components/StatusPills.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import { Wireframe } from "../components/Wireframe.tsx";
 import type { Route } from "../router.ts";
 import { chosen, edit, formFactorOf, registryPath, run, saveStatus, selectRegion, tab } from "../screens/editor.ts";
-import { findRegion, insertAt, layoutValue, moveTarget, regionName, targetOf, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, findRegion, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
@@ -32,29 +33,6 @@ import "./screens.css";
 import "./inspector.css";
 
 const PANEL = "screen-panel";
-
-/** brokenRegistry is the error that keeps screens.yaml from loading, if one does. */
-function brokenRegistry(model: Model | null, diagnostics: Diagnostic[], path: string): Diagnostic | undefined {
-  if (model && model.screens.length > 0) return undefined;
-  return diagnostics.find((d) => d.file === path && d.severity === "error");
-}
-
-function StatusPills({ screen }: { screen: Screen }) {
-  const entries = Object.entries(screen.status);
-  const statuses = [...new Set(entries.map(([, st]) => st))];
-  // One status everywhere is said once; otherwise each platform's is.
-  const chips = statuses.length === 1 ? statuses : entries.map(([platform, st]) => `${platform}: ${st}`);
-  return (
-    <>
-      {chips.map((c) => (
-        <span key={c} class={`chip chip--${c.endsWith("proposed") ? "proposed" : "shipped"}`}>
-          {c}
-        </span>
-      ))}
-      <span class="chip">{screen.presentation}</span>
-    </>
-  );
-}
 
 /** The region tree, its buttons and the inspector, for one screen on one form factor. */
 function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: string; model: Model }) {
@@ -155,15 +133,7 @@ export function Screens({ route }: { route: Route }) {
   const screen = wanted === undefined ? screens[0] : screens.find((s) => s.id === wanted);
   const broken = brokenRegistry(model, diagnostics, reg);
 
-  const withErrors = useMemo(() => {
-    const out = new Set<string>();
-    for (const d of diagnostics) {
-      if (d.severity !== "error") continue;
-      const t = targetOf(d, screens, []);
-      if (t.kind === "screen") out.add(t.screen);
-    }
-    return out;
-  }, [diagnostics, screens]);
+  const withErrors = useMemo(() => screensWithErrors(diagnostics, screens), [diagnostics, screens]);
 
   // The status line speaks of the screen it was said on.
   const shownId = screen?.id;

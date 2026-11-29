@@ -13,7 +13,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./test.ts";
 import { largeProject, SCREENS } from "./fixtures/large-project.ts";
 import { runAtRunnerSpeed } from "./cpu.ts";
-import { openFiles } from "./helpers.ts";
+import { openFiles, openFilesGallery } from "./helpers.ts";
 import { EDGE_BATCH, NODE_BATCH } from "../src/map/draw.ts";
 
 test.skip(({ browserName }) => browserName !== "chromium", "PerformanceObserver longtask is Chromium-only");
@@ -70,6 +70,55 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   expect(links).toBe(rendered);
   expect(links).toBeGreaterThan(0);
   expect(links).toBeLessThan(SCREENS / 2);
+});
+
+test("the gallery of a 300-screen project opens and scrolls to the bottom without a long task of 100 ms, drawing only cards near view", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page.waitForFunction(() => "__starboardE2E" in globalThis);
+  await runAtRunnerSpeed(page, test.info());
+  // As above: the page is driven from inside, what is waited for while the
+  // observer runs is found by CSS selector, and the roles are checked once
+  // it has stopped. The window is opening the project onto the gallery, its
+  // first cards' thumbnails, then scrolling to the bottom a viewport every
+  // two frames, and the last card's thumbnail.
+  await watchMainThread(page);
+  const started = Date.now();
+  await openFilesGallery(page, largeProject(), "large");
+  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  const cards = page.locator("a.gallery-card");
+  const thumbs = page.locator("a.gallery-card img");
+  await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
+  // The cards within a viewport of view are drawn a batch a frame; the rest
+  // wait for the scroll. The 60 flows' row fills the first two screens'
+  // worth, so the first cards are brought into view first.
+  await page.evaluate(() => document.querySelector(".gallery__screens")?.scrollIntoView());
+  await expect(thumbs.first()).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1_000);
+  const before = await thumbs.count();
+  const shownMs = Date.now() - started;
+
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    while (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 1) {
+      window.scrollBy(0, window.innerHeight);
+      await frame();
+      await frame();
+    }
+  });
+  await expect(cards.last().locator("img")).toBeVisible({ timeout: 60_000 });
+  const after = await thumbs.count();
+  const { longTasks, frames } = await mainThread(page);
+  const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
+  test.info().annotations.push({ type: "perf", description: `gallery shown in ${shownMs} ms; ${before} thumbnails before scrolling, ${after} after; long tasks [${said}]` });
+  if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
+
+  expect(before, "thumbnails before scrolling").toBeGreaterThan(0);
+  expect(before, "thumbnails before scrolling").toBeLessThan(SCREENS / 3);
+  expect(after, "thumbnails after scrolling").toBeGreaterThan(before);
+  expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gallery");
+  await expect(page.getByRole("region", { name: "Screens" }).getByRole("link")).toHaveCount(SCREENS);
 });
 
 /**

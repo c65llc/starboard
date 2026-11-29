@@ -38,6 +38,8 @@ describe("checkToExtension", () => {
       { type: "core", id: 10, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials"] },
       { type: "core", id: 11, fn: "walkthrough", args: [{}, "sign-in", "phone"] },
       { type: "core", id: 12, fn: "scope", args: [{}] },
+      { type: "core", id: 13, fn: "renderMany", args: [{}, [{ screen: "auth.sign-in", formFactor: "phone" }, { screen: "trip.map", formFactor: "" }]] },
+      { type: "core", id: 14, fn: "renderMany", args: [{}, []] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -72,7 +74,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["edit", "fix", "lint", "model", "render", "scope", "walkthrough"]);
+    expect([...CORE_FNS].sort()).toEqual(["edit", "fix", "lint", "model", "render", "renderMany", "scope", "walkthrough"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -88,6 +90,12 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", 2] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", "c"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, "a"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a" }]] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: 2 }]] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "b", region: "c" }]] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "b" }], "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "model", args: [{ "a.md": 3 }] }));
   });
 
@@ -99,8 +107,10 @@ describe("checkToExtension", () => {
   });
 
   it("checks the test-only messages' shapes", () => {
-    expect(checkToExtension({ type: "rendered", heading: "Sign in", tabs: ["phone"], nodes: 0, notice: "", flows: ["add-activity"] }).ok).toBe(true);
+    expect(checkToExtension({ type: "rendered", heading: "Sign in", tabs: ["phone"], nodes: 0, thumbs: 0, notice: "", flows: ["add-activity"] }).ok).toBe(true);
     expect(checkToExtension({ type: "applied", outcome: "saved" }).ok).toBe(true);
+    refused(checkToExtension({ type: "rendered", heading: "x", tabs: [], nodes: 0, notice: "", flows: [] }));
+    refused(checkToExtension({ type: "rendered", heading: "x", tabs: [], nodes: 0, thumbs: -1, notice: "", flows: [] }));
     refused(checkToExtension({ type: "rendered", heading: 1, tabs: [], nodes: 0, notice: "", flows: [] }));
     refused(checkToExtension({ type: "rendered", heading: "x", tabs: [1], nodes: 0, notice: "", flows: [] }));
     refused(checkToExtension({ type: "rendered", heading: "x", tabs: [], notice: "", flows: [] }));

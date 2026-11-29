@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// The gallery's thumbnail cache and batch queue (Review Focus 4), on a fake
+// core: wants are drawn a batch of at most THUMB_BATCH per frame, each key
+// once; a key is the screen's own entry, the config's text and the form
+// factor, so a changed screen redraws alone and a changed config redraws all.
+
+import type { Files, RenderReq, RenderResult, Screen } from "@c65llc/starboard-core";
+import { describe, expect, it } from "vitest";
+
+import { createThumbs, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
+
+function screen(id: string, title = id): Screen {
+  return {
+    id,
+    title,
+    area: "a",
+    purpose: "",
+    presentation: "push",
+    status: { ios: "shipped" },
+    platforms: ["ios"],
+    formFactors: ["phone"],
+    layout: [],
+    layouts: {},
+    edges: [],
+    files: {},
+    line: 1,
+  };
+}
+
+/** A fake core that draws every request, records each call, and fails the screens in broken. */
+function fakeCore(broken: string[] = []) {
+  const calls: RenderReq[][] = [];
+  const core = {
+    renderMany(_files: Files, reqs: RenderReq[]): Promise<RenderResult[]> {
+      calls.push(reqs);
+      return Promise.resolve(
+        reqs.map((r) =>
+          broken.includes(r.screen)
+            ? { ...r, svg: "", error: `cannot draw ${r.screen}` }
+            : { ...r, svg: `<svg>${r.screen}</svg>`, error: "" },
+        ),
+      );
+    },
+  };
+  return { core, calls };
+}
+
+/** frames is a requestAnimationFrame the test runs by hand. */
+function frames() {
+  const queue: (() => void)[] = [];
+  return {
+    schedule: (fn: () => void) => void queue.push(fn),
+    /** run runs every frame asked for, and what they asked for after, until none is left. */
+    async run(): Promise<number> {
+      let n = 0;
+      for (let i = 0; i < 100; i++) {
+        await new Promise((r) => setTimeout(r, 0));
+        const fn = queue.shift();
+        if (!fn) return n;
+        fn();
+        n++;
+      }
+      return n;
+    },
+  };
+}
+
+const CONFIG = "version: 1\n";
+
+describe("createThumbs", () => {
+  it("draws 30 wants in three renderMany calls of at most THUMB_BATCH, one a frame", async () => {
+    expect(THUMB_BATCH).toBe(12);
+    const { core, calls } = fakeCore();
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({ "starboard.yaml": CONFIG }, null);
+    const screens = Array.from({ length: 30 }, (_, i) => screen(`a.s${i}`));
+    for (const s of screens) thumbs.want(thumbKey(s, CONFIG, "phone"), s.id, "phone");
+    await f.run();
+    expect(calls.map((c) => c.length)).toEqual([12, 12, 6]);
+    expect(calls.flat().map((r) => r.screen)).toEqual(screens.map((s) => s.id));
+    for (const s of screens) expect(thumbs.get(thumbKey(s, CONFIG, "phone"))).toEqual({ svg: `<svg>${s.id}</svg>` });
+  });
+
+  it("draws a key wanted twice once, before and after it lands", async () => {
+    const { core, calls } = fakeCore();
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    const s = screen("a.one");
+    const key = thumbKey(s, CONFIG, "phone");
+    thumbs.want(key, s.id, "phone");
+    thumbs.want(key, s.id, "phone");
+    await f.run();
+    thumbs.want(key, s.id, "phone");
+    await f.run();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toHaveLength(1);
+  });
+
+  it("caches and returns an error result, and changes its signal when results land", async () => {
+    const { core, calls } = fakeCore(["a.bad"]);
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    const bad = screen("a.bad");
+    const good = screen("a.good");
+    const before = thumbs.version.value;
+    thumbs.want(thumbKey(bad, CONFIG, "phone"), bad.id, "phone");
+    thumbs.want(thumbKey(good, CONFIG, "phone"), good.id, "phone");
+    expect(thumbs.get(thumbKey(bad, CONFIG, "phone"))).toBeUndefined();
+    await f.run();
+    expect(thumbs.version.value).not.toBe(before);
+    expect(thumbs.get(thumbKey(bad, CONFIG, "phone"))).toEqual({ error: "cannot draw a.bad" });
+    expect(thumbs.get(thumbKey(good, CONFIG, "phone"))).toEqual({ svg: "<svg>a.good</svg>" });
+    thumbs.want(thumbKey(bad, CONFIG, "phone"), bad.id, "phone");
+    await f.run();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("gives every request of a batch the error when the whole call fails", async () => {
+    const core = { renderMany: () => Promise.reject(new Error("starboard.yaml does not parse")) };
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    expect(thumbs.get("k1")).toEqual({ error: "starboard.yaml does not parse" });
+    expect(thumbs.get("k2")).toEqual({ error: "starboard.yaml does not parse" });
+  });
+
+  it("evicts, when the model changes, every key it is no longer asked for", async () => {
+    const { core, calls } = fakeCore();
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    thumbs.sync({}, new Set(["k2", "k3"]));
+    expect(thumbs.get("k1")).toBeUndefined();
+    expect(thumbs.get("k2")).toEqual({ svg: "<svg>a.two</svg>" });
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("drops a result that lands for a key evicted while it was being drawn", async () => {
+    let finish: (r: RenderResult[]) => void = () => undefined;
+    const core = { renderMany: () => new Promise<RenderResult[]>((r) => (finish = r)) };
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, null);
+    thumbs.want("old", "a.one", "phone");
+    await f.run();
+    thumbs.sync({}, new Set(["new"]));
+    finish([{ screen: "a.one", formFactor: "phone", svg: "<svg/>", error: "" }]);
+    await f.run();
+    expect(thumbs.get("old")).toBeUndefined();
+  });
+});
+
+describe("thumbKey", () => {
+  const a = screen("a.one");
+  const b = screen("a.two");
+
+  it("changes for a screen whose own entry changed, and for no other", () => {
+    const changed = screen("a.one", "A new title");
+    expect(thumbKey(changed, CONFIG, "phone")).not.toBe(thumbKey(a, CONFIG, "phone"));
+    expect(thumbKey(b, CONFIG, "phone")).toBe(thumbKey(screen("a.two"), CONFIG, "phone"));
+  });
+
+  it("ignores where the entry sits in screens.yaml, which changes no drawing", () => {
+    expect(thumbKey({ ...a, line: 40 }, CONFIG, "phone")).toBe(thumbKey(a, CONFIG, "phone"));
+  });
+
+  it("changes every key when the config's text changes, and with the form factor", () => {
+    const other = `${CONFIG}areas: [a]\n`;
+    expect(thumbKey(a, other, "phone")).not.toBe(thumbKey(a, CONFIG, "phone"));
+    expect(thumbKey(b, other, "phone")).not.toBe(thumbKey(b, CONFIG, "phone"));
+    expect(thumbKey(a, CONFIG, "web-wide")).not.toBe(thumbKey(a, CONFIG, "phone"));
+  });
+});
