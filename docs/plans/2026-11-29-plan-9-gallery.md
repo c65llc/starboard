@@ -119,7 +119,7 @@
   - Rows follow `model.areas` order.
   - Screens with no area, or an area the config lacks, come last in one row with `named: false`.
   - Screens keep registry order, filtered by `screenMatches`.
-- `thumbKey(screen: Screen, configText: string, formFactor: string): string`. It is built from the screen's model entry (JSON), the text of `starboard.yaml` and the form factor (spec ruling 3).
+- `thumbKey(screen: Screen, configText: string, formFactor: string): string`. It is built from the screen's model entry (JSON with every numeric `line` field removed, at any depth: the screen's, its regions', nav items' and edges'), a hash of `starboard.yaml`'s text and the form factor (spec ruling 3). Source locations must not count, or adding a line above a screen would redraw it although its drawing is unchanged.
 - `createThumbs(core: Pick<StarboardCore, "renderMany">): Thumbs`:
   - `want(key, screen, formFactor): void` queues a request;
   - `get(key): {svg?: string; error?: string} | undefined`;
