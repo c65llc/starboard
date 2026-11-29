@@ -27,8 +27,32 @@ export const tab = signal<"layout" | "source">("layout");
 /** A line of screens.yaml for the Source tab to show and put the cursor on, set by a lint finding. */
 export const sourceLine = signal<number | null>(null);
 
+/**
+ * A request for the canvas of screen to take focus on its option for path
+ * (on its roving stop when path is undefined, or not drawn), once drawn:
+ * an undo or redo made from the canvas puts focus back on what it selects.
+ */
+export const canvasFocus = signal<{ screen: string; path?: string } | null>(null);
+
 /** The last change's outcome, as the status line says it. */
 export const saveStatus = signal<string | null>(null);
+
+// The screen a status was said for on the way there (an undo of an edit
+// made on another screen): showing that screen keeps it, once.
+let statusFor: string | undefined;
+
+/** sayOn says text in the status line about screen, which is about to be shown. */
+export function sayOn(screen: string, text: string): void {
+  statusFor = screen;
+  saveStatus.value = text;
+}
+
+/** screenShown clears the status line for a newly shown screen, unless the status was said for it (sayOn). */
+export function screenShown(screen: string | undefined): void {
+  const kept = screen !== undefined && screen === statusFor;
+  statusFor = undefined;
+  if (!kept) saveStatus.value = null;
+}
 
 /** The project-relative path of screens.yaml, as core.scope finds the content root. */
 export const registryPath = signal(`${DEFAULT_CONTENT}/screens.yaml`);

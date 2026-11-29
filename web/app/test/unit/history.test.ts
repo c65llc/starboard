@@ -27,8 +27,9 @@ vi.mock("../../src/store.ts", async () => {
   return { app: createState(core) };
 });
 
-import { saveStatus } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, redo, undo, undoKey } from "../../src/screens/history.ts";
+import { navigate, route } from "../../src/router.ts";
+import { chosen, saveStatus, screenShown } from "../../src/screens/editor.ts";
+import { canRedo, canUndo, edit, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -160,16 +161,29 @@ describe("re-entry and in-flight edits", () => {
     expect(app.files.value[A]).toBe("three\n");
   });
 
-  it("an undo asked for while an edit is pending does nothing", async () => {
+  it("an undo asked for while an edit is pending waits for it, and undoes it", async () => {
+    const B = "docs/flows/generated/b.md";
     await edit([setOp(A, "two\n")]);
-    const pending = edit([setOp("b.md", "b\n")]);
-    expect(await undo()).toBeNull();
+    const pending = edit([setOp(B, "b\n")]);
+    const undoing = undo();
+    expect(await pending).toBe("saved");
+    expect(await undoing).toBe("saved");
+    // The edit that was pending is the one undone, once it was recorded.
+    expect(Object.hasOwn(app.files.value, B)).toBe(false);
+    expect(app.files.value[A]).toBe("two\n");
+    expect(canRedo.value).toBe(true);
+    await undo();
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("a redo asked for while an edit is pending waits for it: the edit clears redo, so it does nothing", async () => {
+    await edit([setOp(A, "two\n")]);
+    await undo();
+    const pending = edit([setOp(A, "three\n")]);
+    const redoing = redo();
     await pending;
-    expect(app.files.value[A]).toBe("two\n");
-    expect(app.files.value["b.md"]).toBe("b\n");
-    await undo(); // reverts the pending edit, now recorded
-    expect(Object.hasOwn(app.files.value, "b.md")).toBe(false);
-    expect(app.files.value[A]).toBe("two\n");
+    expect(await redoing).toBeNull();
+    expect(app.files.value[A]).toBe("three\n");
   });
 
   it("an edit asked for during an undo records after it", async () => {
@@ -196,6 +210,53 @@ describe("re-entry and in-flight edits", () => {
     await undo();
     await redo();
     expect(app.selection.value).toEqual({ screen: "s", region: "0" });
+  });
+});
+
+describe("an undo or redo goes back to its edit's screen and form factor", () => {
+  it("shows the step's screen on the form factor it was made on, its selection selected, and keeps the status", async () => {
+    navigate({ name: "screens", screen: "s" });
+    chosen.value = { screen: "s", formFactor: "tablet" };
+    app.selection.value = { screen: "s", region: "0" };
+    await edit([setOp(A, "two\n")]);
+    navigate({ name: "screens", screen: "t" });
+    chosen.value = { screen: "t", formFactor: "phone" };
+    app.selection.value = { screen: "t" };
+    const n = stepped.value;
+
+    expect(await undo()).toBe("saved");
+    expect(route.value).toEqual({ name: "screens", screen: "s" });
+    expect(chosen.value).toEqual({ screen: "s", formFactor: "tablet" });
+    expect(app.selection.value).toEqual({ screen: "s", region: "0" });
+    expect(stepped.value).toBe(n + 1);
+    // The view showing s, as the navigation makes it, keeps "Undone"; another screen clears it.
+    screenShown("s");
+    expect(saveStatus.value).toBe("Undone");
+    screenShown("t");
+    expect(saveStatus.value).toBeNull();
+
+    navigate({ name: "screens", screen: "t" });
+    chosen.value = { screen: "s", formFactor: "phone" };
+    expect(await redo()).toBe("saved");
+    expect(route.value).toEqual({ name: "screens", screen: "s" });
+    expect(chosen.value).toEqual({ screen: "s", formFactor: "tablet" });
+    expect(saveStatus.value).toBe("Redone");
+  });
+});
+
+describe("the stale check runs in the save queue", () => {
+  it("an undo queued behind a slower change is stale once that change lands, and writes nothing", async () => {
+    await edit([setOp(A, "two\n")]);
+    // A change ahead in the queue (the lint panel's Fix, say) that has not landed when Undo is pressed.
+    const slow = app.applyChanges({ [A]: "formatted\n" });
+    expect(app.files.value[A]).toBe("two\n"); // queued, not landed
+    const undoing = undo();
+    expect(await slow).toBe("saved");
+    expect(await undoing).toBeNull();
+    expect(app.files.value[A]).toBe("formatted\n");
+    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(canUndo.value).toBe(false);
+    expect(canRedo.value).toBe(false);
   });
 });
 

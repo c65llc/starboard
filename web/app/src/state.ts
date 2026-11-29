@@ -55,6 +55,14 @@ function reason(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err);
 }
 
+/**
+ * A change given with the texts it expects (applyChanges' expected) found
+ * other texts once its turn in the save queue came: nothing was written.
+ */
+export class FilesChanged extends Error {
+  override name = "FilesChanged";
+}
+
 /** The notice when a write fails, with the host's reason. */
 export function notSavedNotice(err: unknown): string {
   return `Not saved: ${reason(err)} Your change is kept; fix the cause, then save again.`;
@@ -338,13 +346,24 @@ export function createState(core: StateCore) {
 
   /**
    * applyChanges saves texts as given, after any save in progress: the
-   * Source tab's way to mend a file core cannot parse, and so cannot edit.
+   * Source tab's way to mend a file core cannot parse, and so cannot edit,
+   * and undo's way to write back texts core made. Given expected (each
+   * path's text, null for absent), it writes only if the files hold exactly
+   * that when its turn in the queue comes, and otherwise rejects with
+   * FilesChanged, writing nothing: a change queued behind it may have
+   * changed them since it was asked for.
    */
   function applyChanges(
     changes: Record<string, string | null>,
     onChange?: (c: FileChange) => void,
+    expected?: Record<string, string | null>,
   ): Promise<EditOutcome> {
-    return change(() => Promise.resolve(changes), onChange);
+    return change((f) => {
+      if (expected && !Object.entries(expected).every(([p, text]) => (Object.hasOwn(f, p) ? f[p] : null) === text)) {
+        return Promise.reject(new FilesChanged("the files changed since that change was asked for, so nothing was written."));
+      }
+      return Promise.resolve(changes);
+    }, onChange);
   }
 
   /** applyFix formats the sources and regenerates the generated pages (core.fix), as one change. */
