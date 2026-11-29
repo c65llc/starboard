@@ -70,12 +70,15 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const layer = useRef<HTMLDivElement>(null);
   const [move, setMove] = useState<Move | null>(null);
-  const [note, setNote] = useState("");
+  // What a move ended in, said while the selection it is about is the one selected.
+  const [note, setNote] = useState<{ text: string; at: string | undefined } | null>(null);
   const [, setVerdicts] = useState(0);
   // The move as the window's pointer handlers see it, which outlive a render.
   const moving = useRef<Move | null>(null);
   // Core's answers for this move, by place; a new one starts each move and when the files change.
   const answers = useRef({ done: new Map<string, Verdict>(), asked: new Map<string, Promise<Verdict>>() });
+  // Core is asked one place at a time: the place wanted next waits, and a newer one replaces it.
+  const queue = useRef<{ busy: boolean; next: { cache: typeof answers.current; key: string; path: string; slot: Slot; settle(v: Verdict): void } | null }>({ busy: false, next: null });
   const drag = useRef<{ path: string; x: number; y: number; id: number; el: HTMLElement; started: boolean; cancelled: boolean; off(): void } | null>(null);
   const suppressClick = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
@@ -112,8 +115,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   }, [drawn, other, byPath]);
 
   const movable = useMemo(() => new Set(treeRows(layout).filter((r) => r.movable).map((r) => r.region.path)), [layout]);
-  const ctx = useRef({ files, screen, root, drawn, layout, stale, byPath, movable, editing });
-  ctx.current = { files, screen, root, drawn, layout, stale, byPath, movable, editing };
+  const ctx = useRef({ files, screen, root, drawn, layout, stale, byPath, movable, editing, selected });
+  ctx.current = { files, screen, root, drawn, layout, stale, byPath, movable, editing, selected };
 
   const has = (p: string | undefined) => p !== undefined && options.some((o) => o.box.path === p);
   const active = has(focused) ? focused : has(selected) ? selected : options[0]?.box.path;
@@ -132,22 +135,20 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     setMove(m);
   };
   const fresh = () => {
+    queue.current.next = null;
     answers.current = { done: new Map(), asked: new Map() };
     setVerdicts((n) => n + 1);
   };
   /** endMove leaves the move, and says how it ended. */
-  const endMove = (said: string) => {
+  const endMove = (said: string, at: string | undefined = ctx.current.selected) => {
     put(null);
-    setNote(said);
+    setNote({ text: said, at });
   };
   // What the move was about is gone with the files it was asked of, and with the screen.
   useEffect(() => {
     fresh();
     if (moving.current) endMove("Not moved");
   }, [files, key]);
-
-  // A note is about the selection it was made on.
-  useEffect(() => setNote(""), [selected]);
 
   // A moved region takes focus at its new place once it is drawn.
   useEffect(() => {
@@ -167,28 +168,53 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     index: slot.index,
   });
 
-  /** check asks core, without saving, whether path may go to slot; each place is asked once a move. */
-  const check = (path: string, slot: Slot): Promise<Verdict> => {
-    const cache = answers.current;
-    const k = slotKey(slot);
-    const had = cache.asked.get(k);
-    if (had) return had;
-    cache.done.set(k, { state: "pending" });
-    setVerdicts((n) => n + 1);
-    const asked = getCore()
-      .edit(ctx.current.files, [moveOp(path, slot)])
+  /** pump asks core about the place wanted next, when it is not busy with another. */
+  const pump = () => {
+    const q = queue.current;
+    const want = q.next;
+    if (q.busy || !want) return;
+    q.next = null;
+    q.busy = true;
+    getCore()
+      .edit(ctx.current.files, [moveOp(want.path, want.slot)])
       .then(
         (): Verdict => ({ state: "ok" }),
         (err: unknown): Verdict => ({ state: "refused", message: refusalText(err instanceof Error ? err.message : String(err)) }),
       )
       .then((v) => {
-        if (answers.current === cache) {
-          cache.done.set(k, v);
+        q.busy = false;
+        if (answers.current === want.cache) {
+          want.cache.done.set(want.key, v);
           setVerdicts((n) => n + 1);
         }
-        return v;
+        want.settle(v);
+        pump();
       });
-    cache.asked.set(k, asked);
+  };
+
+  /**
+   * check asks core, without saving, whether path may go to slot; each place
+   * is asked once a move. At most one ask is out at a time, and of those
+   * waiting only the latest is kept (a place passed over is forgotten, and
+   * asked again if it is wanted), so a drop waits on at most one other.
+   */
+  const check = (path: string, slot: Slot): Promise<Verdict> => {
+    const cache = answers.current;
+    const key = slotKey(slot);
+    const had = cache.asked.get(key);
+    if (had) return had;
+    const skipped = queue.current.next;
+    if (skipped && skipped.cache === cache) {
+      cache.asked.delete(skipped.key);
+      cache.done.delete(skipped.key);
+    }
+    cache.done.set(key, { state: "pending" });
+    setVerdicts((n) => n + 1);
+    const asked = new Promise<Verdict>((settle) => {
+      queue.current.next = { cache, key, path, slot, settle };
+    });
+    cache.asked.set(key, asked);
+    pump();
     return asked;
   };
 
@@ -209,7 +235,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     }
     const c = ctx.current;
     const after = pathAfterMove(path, slot.into, slot.index, c.root);
-    endMove("");
+    endMove(`Moved ${c.byPath.get(path) ? regionName(c.byPath.get(path) as Region) : "the region"}`, after);
     // As the tree's moves do: select the new path first, and take it back if nothing was saved.
     const before = { screen: c.screen.id, region: path };
     onSelect(after);
@@ -222,7 +248,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     const c = ctx.current;
     if (path === undefined || c.stale || c.editing !== undefined || !c.movable.has(path) || !c.drawn || !("boxes" in c.drawn)) return;
     fresh();
-    setNote("");
+    setNote(null);
     setFocused(path);
     onSelect(path);
     put({ mode: "key", path, slots: slots({ root: c.drawn.root, regions: c.drawn.boxes }, c.layout, c.root, path).filter((s) => !s.inside), hover: -1 });
@@ -260,7 +286,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
           // The pointer is gone: the window's own events still end the drag.
         }
         fresh();
-        setNote("");
+        setNote(null);
         onSelect(path);
         put({ mode: "drag", path, slots: slots({ root: now.drawn.root, regions: now.drawn.boxes }, now.layout, now.root, path), hover: -1 });
       }
@@ -342,7 +368,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     if (path === undefined || stale) return;
     setFocused(path);
     onSelect(path);
-    setNote("");
+    setNote(null);
     setEditing(path);
   };
 
@@ -373,12 +399,12 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     ? move.mode === "drag"
       ? refusal
         ? `Can't move here: ${refusal}`
-        : ""
+        : `Moving ${moved ? regionName(moved) : "the region"}`
       : hovered
         ? `${hovered.label}${refusal ? ` — can't move here: ${refusal}` : ""}`
         : `Moving ${moved ? regionName(moved) : "the region"}. Arrow keys choose a place, Enter moves it here, Escape cancels.`
-    : note
-      ? note
+    : note && note.at === selected
+      ? note.text
       : editingRegion
         ? `Editing the label of ${regionName(editingRegion)}`
         : selectedRegion

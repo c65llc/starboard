@@ -165,8 +165,9 @@ export function slotAt(drawn: Geometry, all: Slot[], x: number, y: number): Slot
 
 /**
  * refusalText is the sentence a user is shown for core's refusal of an edit:
- * its last, as core words it "op 0 (moveRegionTo): invalid edit: <sentence>".
+ * what follows the "op N (<op>): invalid edit: " prefix core puts on it, or
+ * the whole message when it has no such prefix.
  */
 export function refusalText(message: string): string {
-  return message.split(": ").pop()?.trim() || message;
+  return message.replace(/^op \d+ \([^)]*\): invalid edit: /, "").trim() || message;
 }

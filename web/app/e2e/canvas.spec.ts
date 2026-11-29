@@ -225,7 +225,8 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-const status = (page: Page) => page.getByRole("status").filter({ hasText: /./ });
+/** The canvas's own live region (the toolbar has one too). */
+const status = (page: Page) => page.locator(".canvas > [role=status]");
 
 /** centre is the middle of a locator's box, in page coordinates. */
 async function centre(el: Locator): Promise<{ x: number; y: number }> {
@@ -249,11 +250,13 @@ test("dragging a region into a row container moves it there; Mod+Z puts it back"
   if (!bar) throw new Error("no bar");
   await pickUp(page, option(page, /^intro /), { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 });
   await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await expect(status(page)).toHaveText("Moving intro");
   await expect(page.locator(".canvas__drop--invalid")).toHaveCount(0);
   await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
   await expect(page.locator(".canvas__drop")).not.toHaveClass(/canvas__drop--pending/);
   await page.mouse.up();
   await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await expect(status(page)).toHaveText("Moved intro");
 
   await expect(row(page, "intro")).toHaveAttribute("data-path", "layout[1].children[2]");
   await expect(row(page, "intro")).toHaveAttribute("aria-selected", "true");
@@ -333,6 +336,7 @@ test("keyboard: select, M, arrows to a place, Enter moves it", async ({ page }) 
   await arrowTo(page, /^Into bar, position 2 of 3$/);
   await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
   await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Moved outro");
   await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1].children[1]");
   await expect(option(page, /^outro /)).toBeFocused();
   await expect(page.locator(".canvas__drop")).toHaveCount(0);

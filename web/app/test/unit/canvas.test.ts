@@ -211,8 +211,14 @@ describe("slotAt", () => {
 });
 
 describe("refusalText", () => {
-  it("is core's last sentence", () => {
+  it("strips core's op prefix", () => {
     expect(refusalText("op 0 (moveRegionTo): invalid edit: a region cannot move into itself")).toBe("a region cannot move into itself");
+  });
+  it("keeps a sentence that holds a colon", () => {
+    expect(refusalText("op 2 (moveRegionTo): invalid edit: no such list: layout[9]")).toBe("no such list: layout[9]");
+  });
+  it("is the whole message when it is not an edit's refusal", () => {
+    expect(refusalText("worker stopped: out of memory")).toBe("worker stopped: out of memory");
     expect(refusalText("something else")).toBe("something else");
   });
 });
