@@ -11,7 +11,9 @@
 // changes, sync evicts every key no card asks for any longer. A screen core
 // could not draw keeps its error; a call that failed as a whole (the
 // worker restarting, the editor's panel refusing) is shown as an error but
-// not kept, so the next want of the key, or the next sync, asks again.
+// not kept: the key is asked for again on its own after 1, 4 and 16 s
+// (RETRY_DELAYS), then not until the next want of it or the next sync, so
+// an idle card recovers from a passing failure and a lasting one never loops.
 
 import { signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
@@ -19,6 +21,9 @@ import type { Files, RenderReq, RenderResult, Screen, StarboardCore } from "@c65
 
 /** The most wireframes one renderMany draws. */
 export const THUMB_BATCH = 12;
+
+/** How long a key whose call failed waits before each of its own retries, in ms. */
+export const RETRY_DELAYS = [1_000, 4_000, 16_000];
 
 /** A drawn thumbnail: core's SVG, or why the screen could not be drawn. */
 export type Thumb = { svg: string; error?: undefined } | { error: string; svg?: undefined };
@@ -38,6 +43,8 @@ export interface Thumbs {
   want(key: string, screen: string, formFactor: string): void;
   /** get is key's thumbnail, once drawn, or the error of the call that failed to draw it. */
   get(key: string): Thumb | undefined;
+  /** settled reports whether key is drawn, or core said why it could not be: nothing more to ask. A failed call is not. */
+  settled(key: string): boolean;
   /** Changes each time results land. */
   version: ReadonlySignal<number>;
   /**
@@ -52,14 +59,20 @@ export interface Thumbs {
 interface Options {
   /** Runs fn on the next frame: requestAnimationFrame, or a test's own. */
   schedule?: (fn: () => void) => void;
+  /** Runs fn after ms: setTimeout, or a test's own. */
+  delay?: (fn: () => void, ms: number) => void;
 }
 
 const defaultSchedule = (fn: () => void) => void requestAnimationFrame(() => fn());
+const defaultDelay = (fn: () => void, ms: number) => void setTimeout(fn, ms);
 
-export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule = defaultSchedule }: Options = {}): Thumbs {
+export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule = defaultSchedule, delay = defaultDelay }: Options = {},
+): Thumbs {
   const cache = new Map<string, Thumb>();
   /** The keys whose call failed as a whole: their error, and the request to make again. */
   const failed = new Map<string, { thumb: Thumb; req: RenderReq }>();
+  /** How many of its own retries each failed key has had since it was last wanted. */
+  const retries = new Map<string, number>();
   const queue = new Map<string, RenderReq>();
   const drawing = new Set<string>();
   const version = signal(0);
@@ -84,6 +97,7 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
     keys.forEach((key, i) => {
       drawing.delete(key);
       const thumb = results[i];
+      retries.delete(key);
       if (thumb && (live === null || live.has(key))) cache.set(key, thumb);
     });
     version.value++;
@@ -92,7 +106,20 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
   const fail = (batch: [string, RenderReq][], error: string) => {
     for (const [key, req] of batch) {
       drawing.delete(key);
-      if (live === null || live.has(key)) failed.set(key, { thumb: { error }, req });
+      if (live !== null && !live.has(key)) continue;
+      const entry = { thumb: { error }, req };
+      failed.set(key, entry);
+      const n = retries.get(key) ?? 0;
+      const wait = RETRY_DELAYS[n];
+      if (wait === undefined) continue;
+      retries.set(key, n + 1);
+      delay(() => {
+        // Only if this failure still stands: a want or a sync since has asked again.
+        if (failed.get(key) !== entry) return;
+        failed.delete(key);
+        queue.set(key, req);
+        later();
+      }, wait);
     }
     version.value++;
   };
@@ -135,10 +162,12 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
     want(key, screen, formFactor) {
       if (cache.has(key) || queue.has(key) || drawing.has(key)) return;
       failed.delete(key);
+      retries.delete(key);
       queue.set(key, { screen, formFactor });
       later();
     },
     get: (key) => cache.get(key) ?? failed.get(key)?.thumb,
+    settled: (key) => cache.has(key),
     version,
     sync(next, keys) {
       files = next;
@@ -149,6 +178,7 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
       }
       const retry = [...failed];
       failed.clear();
+      retries.clear();
       for (const [key, { req }] of retry) if (live === null || live.has(key)) queue.set(key, req);
       later();
     },

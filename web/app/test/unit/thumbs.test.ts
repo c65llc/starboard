@@ -9,7 +9,7 @@
 import type { Files, RenderReq, RenderResult, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { createThumbs, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
+import { createThumbs, RETRY_DELAYS, THUMB_BATCH, thumbKey } from "../../src/gallery/thumbs.ts";
 
 function screen(id: string, title = id): Screen {
   return {
@@ -131,7 +131,7 @@ describe("createThumbs", () => {
       },
     };
     const f = frames();
-    const thumbs = createThumbs(core, { schedule: f.schedule });
+    const thumbs = createThumbs(core, { schedule: f.schedule, delay: () => undefined });
     thumbs.sync({}, null);
     thumbs.want("k1", "a.one", "phone");
     thumbs.want("k2", "a.two", "phone");
@@ -150,6 +150,92 @@ describe("createThumbs", () => {
     await f.run();
     expect(calls).toBe(3);
     expect(thumbs.get("k2")).toEqual({ svg: "<svg>a.two</svg>" });
+  });
+
+  /** A core whose calls fail while fail() says so, counting them; and timers the test fires by hand. */
+  function flaky(fail: () => boolean) {
+    const counts = { calls: 0 };
+    const core = {
+      renderMany(_files: Files, reqs: RenderReq[]): Promise<RenderResult[]> {
+        counts.calls++;
+        if (fail()) return Promise.reject(new Error("the worker restarted"));
+        return Promise.resolve(reqs.map((r) => ({ ...r, svg: `<svg>${r.screen}</svg>`, error: "" })));
+      },
+    };
+    const timers: { fn: () => void; ms: number }[] = [];
+    const delay = (fn: () => void, ms: number) => void timers.push({ fn, ms });
+    return { core, counts, timers, delay };
+  }
+
+  it("counts only a drawn or core-refused key as settled: a failed key is wanted again without a sync", async () => {
+    let failing = true;
+    const { core, counts, delay } = flaky(() => failing);
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule, delay });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    expect(thumbs.settled("k1")).toBe(false);
+    await f.run();
+    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
+    expect(thumbs.settled("k1")).toBe(false);
+    failing = false;
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    expect(counts.calls).toBe(2);
+    expect(thumbs.settled("k1")).toBe(true);
+    expect(thumbs.get("k1")).toEqual({ svg: "<svg>a.one</svg>" });
+  });
+
+  it("retries a failed key on its own at most three times, backing off, then stops until the next want", async () => {
+    const { core, counts, timers, delay } = flaky(() => true);
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule, delay });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    expect(counts.calls).toBe(1);
+    const waited: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const t = timers.shift();
+      if (!t) break;
+      waited.push(t.ms);
+      t.fn();
+      await f.run();
+    }
+    expect(RETRY_DELAYS).toEqual([1_000, 4_000, 16_000]);
+    expect(waited).toEqual(RETRY_DELAYS);
+    expect(counts.calls).toBe(4);
+    expect(timers).toHaveLength(0);
+    expect(thumbs.get("k1")).toEqual({ error: "the worker restarted" });
+    // A want starts again, with three retries of its own.
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    expect(counts.calls).toBe(5);
+    expect(timers.map((t) => t.ms)).toEqual([1_000]);
+  });
+
+  it("lands a timed retry's success, and an old retry's timer for a key wanted since does nothing", async () => {
+    let failing = true;
+    const { core, counts, timers, delay } = flaky(() => failing);
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule, delay });
+    thumbs.sync({}, null);
+    thumbs.want("k1", "a.one", "phone");
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    failing = false;
+    // k2 is wanted again and draws before its timer fires.
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    expect(counts.calls).toBe(2);
+    expect(thumbs.settled("k2")).toBe(true);
+    while (timers.length > 0) {
+      timers.shift()?.fn();
+      await f.run();
+    }
+    expect(counts.calls).toBe(3);
+    expect(thumbs.get("k1")).toEqual({ svg: "<svg>a.one</svg>" });
+    expect(thumbs.settled("k1")).toBe(true);
   });
 
   it("gives a request core returned no result for an error, so its card is not left waiting", async () => {

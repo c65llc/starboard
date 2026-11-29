@@ -47,7 +47,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 interface Shared {
   onFocus(e: TargetedFocusEvent<HTMLAnchorElement>, id: string): void;
   onKeyDown(e: TargetedKeyboardEvent<HTMLAnchorElement>): void;
-  /** near calls fn once el comes within a viewport of view; the function it returns stops watching. */
+  /** near calls fn each time el comes within a viewport of view; the function it returns stops watching. */
   near(el: Element, fn: () => void): () => void;
   /** stop stops watching every card: the gallery is gone. */
   stop(): void;
@@ -117,7 +117,8 @@ class Card extends Batch<CardProps> {
     const { thumb, screen, shared } = this.props;
     this.watched = thumb;
     const formFactor = screen.formFactors[0];
-    if (!this.el || !thumb || !formFactor || thumbs().get(thumb)) return;
+    // A failed call's key is not settled: coming near view again asks for it again.
+    if (!this.el || !thumb || !formFactor || thumbs().settled(thumb)) return;
     this.stop = shared.near(this.el, () => thumbs().want(thumb, screen.id, formFactor));
   }
   override componentDidMount(): void {
@@ -262,13 +263,8 @@ export function Gallery() {
       typeof IntersectionObserver === "function"
         ? new IntersectionObserver(
             (entries) => {
-              for (const e of entries) {
-                if (!e.isIntersecting) continue;
-                const fn = waiting.get(e.target);
-                waiting.delete(e.target);
-                io?.unobserve(e.target);
-                fn?.();
-              }
+              // Each time a card comes near view, not only the first: a key whose call failed is asked for again.
+              for (const e of entries) if (e.isIntersecting) waiting.get(e.target)?.();
             },
             { rootMargin: "100% 0px" },
           )
