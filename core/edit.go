@@ -49,6 +49,12 @@ var (
 //   - removeRegion: removes the region or nav item at Path.
 //   - moveRegion: moves the region or nav item at Path to Index within the
 //     same list.
+//   - moveRegionTo: moves the region at Path into the list To names, at
+//     Index, counted with the region already taken out. To follows
+//     insertRegion's Path: "" is the top-level layout, layouts.<formFactor>
+//     a layout override's top level, else the children of the region at To,
+//     which must be a container. The region stays within one layout, and
+//     cannot move into itself.
 //   - setFlowMeta: sets Key in the front matter of the flow Flow, a flow
 //     file's stem as Model gives it; a null Value removes it.
 //   - writeFlowBody: Value is the flow's new body, everything after the
@@ -67,6 +73,7 @@ type EditOp struct {
 	Key    string `json:"key"`
 	Value  any    `json:"value"`
 	Index  int    `json:"index"`
+	To     string `json:"to"`
 	Flow   string `json:"flow"`
 }
 
@@ -144,7 +151,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "insertRegion", "moveRegion", "removeRegion", "removeScreen", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "set", "setFlowMeta", "writeFlowBody"}
 
 func (e *editor) apply(op EditOp, f Files) error {
 	switch op.Op {
@@ -169,7 +176,7 @@ func (e *editor) apply(op EditOp, f Files) error {
 		return e.addScreen(op.Value)
 	case "addFlow":
 		return e.addFlow(op.Flow, op.Value, f)
-	case "set", "removeScreen", "insertRegion", "removeRegion", "moveRegion":
+	case "set", "removeScreen", "insertRegion", "removeRegion", "moveRegion", "moveRegionTo":
 		screens, err := e.screens()
 		if err != nil {
 			return err
@@ -195,6 +202,9 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 	if op.Op == "insertRegion" {
 		return insertRegion(screen, op)
 	}
+	if op.Op == "moveRegionTo" {
+		return moveRegionTo(screen, op)
+	}
 	if op.Op == "set" && op.Path == "" {
 		return setKey(screen, op.Key, op.Value)
 	}
@@ -217,6 +227,84 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 		return nil
 	}
 	return fmt.Errorf("%w: %s: %s is not a region the op applies to", ErrBadPath, op.Path, op.Op)
+}
+
+// moveRegionTo moves the region at op.Path into the list op.To names. It
+// finds the destination list before it removes the region, as removing
+// can shift an index in To's own path.
+func moveRegionTo(screen *yaml.Node, op EditOp) error {
+	t, err := resolve(screen, op.Screen, op.Path)
+	if err != nil {
+		return err
+	}
+	if t.kind != regionKind || t.parent == nil {
+		return fmt.Errorf("%w: %s: only a region in a layout or a region's children moves", ErrBadPath, op.Path)
+	}
+	dest, err := moveDestination(screen, op)
+	if err != nil {
+		return err
+	}
+	n := len(dest.Content)
+	if dest == t.parent {
+		n--
+	}
+	if err := inRange(op.Index, n); err != nil {
+		return err
+	}
+	t.parent.Content = slices.Delete(t.parent.Content, t.index, t.index+1)
+	dest.Content = slices.Insert(dest.Content, op.Index, t.node)
+	return nil
+}
+
+// moveDestination is the list op.To names, created when a container has no
+// children yet, after it checks the region at op.Path may move there.
+func moveDestination(screen *yaml.Node, op EditOp) (*yaml.Node, error) {
+	list, key := screen, "layout"
+	var to *target
+	if op.To != "" {
+		r, err := resolve(screen, op.Screen, op.To)
+		to = &r
+		switch {
+		case err != nil:
+			return nil, err
+		case to.kind != regionListKind && to.kind != regionKind:
+			return nil, fmt.Errorf("%w: %s: regions go in a layout or a region's children", ErrBadPath, op.To)
+		case to.kind == regionKind:
+			if op.To == op.Path || strings.HasPrefix(op.To, op.Path+".") || strings.HasPrefix(op.To, op.Path+"[") {
+				return nil, fmt.Errorf("%w: a region cannot move into itself", ErrBadEdit)
+			}
+			if kind := lookup(to.node, "kind"); kind == nil || !registry.Containers[kind.Value] {
+				return nil, fmt.Errorf("%w: %s is not a container, so nothing can move into it", ErrBadEdit, op.To)
+			}
+			list, key = to.node, "children"
+		}
+	}
+	if layoutTree(op.To) != layoutTree(op.Path) {
+		return nil, fmt.Errorf("%w: a region moves within one layout", ErrBadEdit)
+	}
+	if to != nil && to.kind == regionListKind {
+		return to.node, nil
+	}
+	seq := lookup(list, key)
+	if seq == nil || yamlx.IsNull(seq) {
+		seq = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+		setPair(list, key, seq)
+	}
+	if seq.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("%w: %s is not a list", ErrBadEdit, yamlx.Join(op.To, key))
+	}
+	return seq, nil
+}
+
+// layoutTree names the layout tree a region path lies in: "" for the
+// screen's layout, the form factor for an override. The empty path is the
+// screen's layout.
+func layoutTree(p string) string {
+	steps, ok := parsePath(p)
+	if !ok || steps[0].key != "layouts" || len(steps) < 2 {
+		return ""
+	}
+	return steps[1].key
 }
 
 func insertRegion(screen *yaml.Node, op EditOp) error {

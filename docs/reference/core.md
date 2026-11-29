@@ -1,12 +1,12 @@
 ---
 title: Core render calls
-description: The core calls that draw many wireframes from one load, and a wireframe with each region's bounds.
+description: The core calls that draw many wireframes from one load, a wireframe with each region's bounds, and the edit op that moves a region into another list.
 ---
 
 The Go core (`core/`) is what the CLI, the web app (through WebAssembly) and
 the desktop app share. The web client is `@c65llc/starboard-core`. This page
-documents two of its calls, `renderMany` and `renderLayout`; it is not a
-reference to the whole core API.
+documents three of its calls, `renderMany`, `renderLayout` and the edit op
+`moveRegionTo`; it is not a reference to the whole core API.
 
 ## renderMany
 
@@ -49,3 +49,33 @@ region, in the layout's tree order (a region before its children). A box is
   layout `root`. The pinned bar and tabs are never cut.
 - `shown` is false when the region is clipped away entirely; its rect is
   then zero.
+
+## moveRegionTo
+
+An edit op that moves a region into another list; `moveRegion` only reorders
+within one. In `core.edit(files, ops)` it is
+`{op: "moveRegionTo", screen, path, to, index}`: the region at `path` goes
+into the list `to` names, at `index`. The node moves as it is, with its
+comments.
+
+`to` is written as `insertRegion`'s `path` is: `""` is the screen's top-level
+layout, `layouts.<formFactor>` is a form factor's own top level, and anything
+else is the `children` of the region at `to`, made when it has none.
+
+`index` counts in the destination list with the moved region already taken
+out, so it runs from 0 to the list's length. Moving `A` in `[A, B, C]` to
+index 2 gives `[B, C, A]`, even when `to` is the region's own list.
+
+The op is refused, and nothing changes, when:
+
+- `path` is a list's `item` or a nav item (`ErrBadPath`).
+- `to` is a region whose kind cannot hold children (`ErrBadEdit`).
+- `to` is `path` or lies inside it: a region cannot move into itself
+  (`ErrBadEdit`).
+- `to` and `path` are in different layouts, the default layout and an
+  override or two overrides: a region moves within one layout (`ErrBadEdit`).
+- `index` is out of range (`ErrBadEdit`).
+
+Because a refusal leaves no change, an edit with a single `moveRegionTo`
+doubles as a dry run: the web app calls it before a drop to learn whether
+core would refuse, and shows the error's message as is.

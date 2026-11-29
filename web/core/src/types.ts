@@ -197,6 +197,7 @@ export type EditOpName =
   | "insertRegion"
   | "removeRegion"
   | "moveRegion"
+  | "moveRegionTo"
   | "setFlowMeta"
   | "writeFlowBody"
   | "addFlow";
@@ -212,6 +213,8 @@ export interface EditOp {
   /** Any JSON value; null removes the key. */
   value?: unknown;
   index?: number;
+  /** moveRegionTo: the list to move into, as insertRegion's path: "", "layouts.<formFactor>" or a container region's path. */
+  to?: string;
   /** A flow file's stem, as Flow.id. */
   flow?: string;
 }

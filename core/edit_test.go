@@ -83,6 +83,13 @@ func TestEditOps(t *testing.T) {
 		{"remove-region.yaml", screensFile, []EditOp{{Op: "removeRegion", Screen: tl, Path: "layout[2]"}}},
 		{"remove-nav-item.yaml", screensFile, []EditOp{{Op: "removeRegion", Screen: tl, Path: "layout[3].items[1]"}}},
 		{"move-region.yaml", screensFile, []EditOp{{Op: "moveRegion", Screen: tl, Path: "layout[3]", Index: 0}}},
+		{"move-to-container.yaml", screensFile, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[2]", To: "layout[0]", Index: 1}}},
+		{"move-to-top.yaml", screensFile, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[0].children[0]", To: "", Index: 1}}},
+		{"move-to-override.yaml", screensFile, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layouts.web-wide[0].children[1]", To: "layouts.web-wide", Index: 0}}},
+		{"move-to-new-children.yaml", screensFile, []EditOp{
+			{Op: "insertRegion", Screen: tl, Index: 4, Value: jsonValue(t, `{"region":"box","kind":"row"}`)},
+			{Op: "moveRegionTo", Screen: tl, Path: "layout[2]", To: "layout[4]", Index: 0},
+		}},
 		{"move-region-down.yaml", screensFile, []EditOp{{Op: "moveRegion", Screen: tl, Path: "layout[0]", Index: 2}}},
 		{"set-flow-meta.md", addFlowFile, []EditOp{{Op: "setFlowMeta", Flow: "add-activity", Key: "title", Value: "Add a plan"}}},
 		{"remove-flow-meta.md", addFlowFile, []EditOp{{Op: "setFlowMeta", Flow: "add-activity", Key: "entry", Value: nil}}},
@@ -164,7 +171,7 @@ func TestEditErrors(t *testing.T) {
 		msg  string
 	}{
 		{"unknown op", EditOp{Op: "rename"}, ErrUnknownOp,
-			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, insertRegion, moveRegion, removeRegion, removeScreen, set, setFlowMeta, writeFlowBody"},
+			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, set, setFlowMeta, writeFlowBody"},
 		{"unknown screen", EditOp{Op: "removeScreen", Screen: "nope"}, ErrUnknownScreen,
 			"op 0 (removeScreen): unknown screen: nope; use one of activity.editor, odd.layouts, odd.scalar, odd.screen, trip.timeline"},
 		{"unknown flow", EditOp{Op: "setFlowMeta", Flow: "nope", Key: "title", Value: "x"}, ErrUnknownFlow,
@@ -520,4 +527,60 @@ func TestEditGoValues(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Contains(t, got.Files[screensFile], "    x:\n      big: 1099511627776\n      names: [a, b]\n")
+}
+
+func TestMoveRegionToRefuses(t *testing.T) {
+	tl := "trip.timeline"
+	move := func(path, to string, index int) EditOp {
+		return EditOp{Op: "moveRegionTo", Screen: tl, Path: path, To: to, Index: index}
+	}
+	cases := []struct {
+		name string
+		pre  []EditOp
+		op   EditOp
+		err  error
+		msg  string
+	}{
+		{"list item", nil, move("layout[1].item", "", 0), ErrBadPath, ""},
+		{"nav item", nil, move("layout[3].items[0]", "", 0), ErrBadPath, ""},
+		{"not a container", nil, move("layout[2]", "layout[1]", 0), ErrBadEdit, "not a container"},
+		{"into itself", nil, move("layout[0]", "layout[0]", 0), ErrBadEdit, "a region cannot move into itself"},
+		{"into its own child", nil, move("layout[0]", "layout[0].children[0]", 0), ErrBadEdit, "a region cannot move into itself"},
+		{"default into override", nil, move("layout[2]", "layouts.web-wide[0]", 0), ErrBadEdit, "a region moves within one layout"},
+		{"override into default", nil, move("layouts.web-wide[0].children[0]", "", 0), ErrBadEdit, "a region moves within one layout"},
+		{"override into override", []EditOp{{Op: "set", Screen: tl, Key: "layouts.phone", Value: jsonValue(t,
+			`[{"region":"box","kind":"row"}]`)}}, move("layouts.web-wide[0].children[0]", "layouts.phone[0]", 0), ErrBadEdit, "a region moves within one layout"},
+		{"index too large", nil, move("layout[2]", "layout[0]", 2), ErrBadEdit, "outside 0..1"},
+		{"index negative", nil, move("layout[2]", "layout[0]", -1), ErrBadEdit, "outside 0..1"},
+		{"same list index too large", nil, move("layout[0]", "", 4), ErrBadEdit, "outside 0..3"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := editProject(t)
+			got, err := Edit(f, append(c.pre, c.op))
+			require.ErrorIs(t, err, c.err)
+			assert.Contains(t, err.Error(), c.msg)
+			assert.Equal(t, EditResult{}, got)
+		})
+	}
+}
+
+func TestMoveRegionToSameList(t *testing.T) {
+	tl := "trip.timeline"
+	cases := []struct{ name, path, to string }{
+		{"top level", "layout[0]", ""},
+		{"children", "layouts.web-wide[0].children[0]", "layouts.web-wide[0]"},
+	}
+	for _, c := range cases {
+		for index := 0; index < 2; index++ {
+			t.Run(c.name, func(t *testing.T) {
+				f := editProject(t)
+				want, err := Edit(f, []EditOp{{Op: "moveRegion", Screen: tl, Path: c.path, Index: index}})
+				require.NoError(t, err)
+				got, err := Edit(f, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: c.path, To: c.to, Index: index}})
+				require.NoError(t, err)
+				assert.Equal(t, want, got)
+			})
+		}
+	}
 }
