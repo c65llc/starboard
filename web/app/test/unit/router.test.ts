@@ -11,6 +11,7 @@ describe("parseRoute", () => {
     ["", { name: "open" }],
     ["#", { name: "open" }],
     ["#/", { name: "open" }],
+    ["#/gallery", { name: "gallery" }],
     ["#/screens", { name: "screens" }],
     ["#/screens/trip.timeline", { name: "screens", screen: "trip.timeline" }],
     ["#/flows", { name: "flows" }],

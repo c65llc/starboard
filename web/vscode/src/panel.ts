@@ -26,7 +26,7 @@ import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExten
 
 import type { Commands } from "./commands.ts";
 import type { Project, Projects } from "./projects.ts";
-import { OPEN_FLOW_COMMAND, OPEN_MAP_COMMAND, OPEN_SCREEN_COMMAND } from "./refs.ts";
+import { OPEN_FLOW_COMMAND, OPEN_GALLERY_COMMAND, OPEN_MAP_COMMAND, OPEN_SCREEN_COMMAND } from "./refs.ts";
 import { applyCoreResult, currentText } from "./write.ts";
 
 export const PANEL_VIEW_TYPE = "starboard.panel";
@@ -40,7 +40,7 @@ export const MAX_EDITS = 8;
 const TEST_APPLY_TIMEOUT_MS = 30_000;
 
 /** The views a panel shows. */
-export type PanelView = "screen" | "flow" | "map";
+export type PanelView = "screen" | "flow" | "map" | "gallery";
 
 /** The page asked for something the extension will not do. */
 export class PanelRefusal extends Error {
@@ -160,7 +160,7 @@ export function pageHtml(p: PageParts): string {
   ].join("\n");
 }
 
-/** routeOf is the app's hash route for a view: #/screens/<id>, #/flows/<id>, #/map or #/map/<id>. */
+/** routeOf is the app's hash route for a view: #/gallery, #/screens/<id>, #/flows/<id>, #/map or #/map/<id>. */
 export function routeOf(view: PanelView, id: string): string {
   const e = encodeURIComponent;
   switch (view) {
@@ -168,6 +168,8 @@ export function routeOf(view: PanelView, id: string): string {
       return `#/screens/${e(id)}`;
     case "flow":
       return `#/flows/${e(id)}`;
+    case "gallery":
+      return "#/gallery";
     case "map":
       return id === "" ? "#/map" : `#/map/${e(id)}`;
   }
@@ -175,7 +177,14 @@ export function routeOf(view: PanelView, id: string): string {
 
 /** titleOf is a panel's title: Starboard: <screen or flow id>, or Starboard: App map. */
 export function titleOf(view: PanelView, id: string): string {
-  return view === "map" ? "Starboard: App map" : `Starboard: ${id}`;
+  switch (view) {
+    case "map":
+      return "Starboard: App map";
+    case "gallery":
+      return "Starboard: Gallery";
+    default:
+      return `Starboard: ${id}`;
+  }
 }
 
 /** What a panel reports under the integration tests. */
@@ -484,6 +493,7 @@ export class Panels implements vscode.Disposable {
     this.testing = testing;
     this.registration = vscode.Disposable.from(
       this.reported,
+      vscode.commands.registerCommand(OPEN_GALLERY_COMMAND, (at: unknown) => this.openGallery(at)),
       vscode.commands.registerCommand(OPEN_MAP_COMMAND, (id: unknown, at: unknown) => this.openMap(id, at)),
       vscode.commands.registerCommand(OPEN_SCREEN_COMMAND, (id: unknown, at: unknown) => this.openScreen(id, at)),
       vscode.commands.registerCommand(OPEN_FLOW_COMMAND, (id: unknown, at: unknown) => this.openFlow(id, at)),
@@ -522,6 +532,12 @@ export class Panels implements vscode.Disposable {
       return undefined;
     });
     return model ? { project, model } : undefined;
+  }
+
+  /** openGallery opens the project's gallery of screens. */
+  async openGallery(at?: unknown): Promise<void> {
+    const got = await this.projectAndModel(at);
+    if (got) await this.show(got.project, "gallery", "");
   }
 
   /** openMap opens the project's app map, centred on screen id when one is given. */

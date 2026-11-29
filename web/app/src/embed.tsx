@@ -35,12 +35,14 @@ import { app } from "./store.ts";
 import { FlowEdit } from "./views/FlowEdit.tsx";
 import { Flows } from "./views/Flows.tsx";
 import { FlowWalk } from "./views/FlowWalk.tsx";
+import { Gallery } from "./views/Gallery.tsx";
 import { LazyAppMap } from "./views/LazyAppMap.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Screens } from "./views/Screens.tsx";
 
 /** The view for each route inside a project, as App.tsx has them; the panel has no Open screen. */
 const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>> = {
+  gallery: Gallery,
   screens: Screens,
   flows: Flows,
   flowEdit: FlowEdit,

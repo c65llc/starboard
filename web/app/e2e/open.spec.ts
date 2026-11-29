@@ -61,11 +61,13 @@ test.describe("Open a project", () => {
     const csp = cspViolations(page);
     await page.goto("./");
     await page.getByRole("button", { name: "Explore the example project" }).click();
-    await expect(page).toHaveURL(/#\/screens$/);
+    await expect(page).toHaveURL(/#\/gallery$/);
     await expect(page.getByRole("banner")).toContainText("travel-app");
+    await expect(page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Gallery" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("main")).toContainText("home.trips");
     await expectNoAxeViolations(page);
+    await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Screens" }).click();
+    await expect(page.getByRole("main")).toContainText("home.trips");
     expect(csp).toEqual([]);
   });
 
@@ -98,6 +100,6 @@ test.describe("Open a project", () => {
     }
     await expect(explore).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/#\/screens$/);
+    await expect(page).toHaveURL(/#\/gallery$/);
   });
 });

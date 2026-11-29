@@ -42,7 +42,7 @@ async function openWith(make: () => Promise<Host | null>): Promise<void> {
     const host = await make();
     if (!host) return;
     await app.open(host);
-    navigate({ name: "screens" });
+    navigate({ name: "gallery" });
   } catch (err) {
     // The picker's own Cancel is not an error.
     if (!(err instanceof DOMException && err.name === "AbortError")) openError.value = describe(err);

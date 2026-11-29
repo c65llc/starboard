@@ -60,6 +60,18 @@ export async function openExample(page: Page): Promise<void> {
   await page.goto("./");
   await page.getByRole("button", { name: "Explore the example project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
+  await toScreens(page);
+}
+
+/**
+ * toScreens goes from the gallery, where an open lands, to the screen
+ * editor: the specs that predate the gallery start there.
+ */
+export async function toScreens(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    location.hash = "#/screens";
+  });
+  await expect(page).toHaveURL(/#\/screens$/);
 }
 
 async function waitForHook(page: Page): Promise<void> {
@@ -73,6 +85,7 @@ export async function openFiles(page: Page, files: Files, name = "fixture"): Pro
     ([f, n]) => (globalThis as unknown as { __starboardE2E: Hook }).__starboardE2E.open(f, n),
     [files, name] as const,
   );
+  await toScreens(page);
 }
 
 /** hostFiles is the open memory host's files as they are now. */

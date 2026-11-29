@@ -43,6 +43,11 @@
         "category": "Starboard"
       },
       {
+        "command": "starboard.openGallery",
+        "title": "Open Gallery",
+        "category": "Starboard"
+      },
+      {
         "command": "starboard.openMap",
         "title": "Open App Map",
         "category": "Starboard"
