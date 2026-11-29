@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
+import { DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -192,6 +192,21 @@ describe("starboard.wasm", () => {
       error: "unknown screen: no.such.screen; use one of activity.editor, trip.timeline",
     });
     expect(keysMatch(many[0] ?? {}, RENDER_RESULT)).toEqual({ unknown: [], missing: [] });
+  });
+
+  it("renderLayout returns render's svg and each region's path and bounds", async () => {
+    const layout = await core.renderLayout(files, "trip.timeline", "phone");
+    expect(layout.svg.startsWith("<svg")).toBe(true);
+    expect(layout.svg).toBe(await core.render(files, "trip.timeline", "phone"));
+    expect(keysMatch(layout, RENDER_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(layout.root, REGION_BOX)).toEqual({ unknown: [], missing: [] });
+    expect(layout.root.path).toBe("layout");
+    const first = layout.regions[0];
+    expect(first?.path).toBe("layout[0]");
+    expect(keysMatch(first ?? {}, REGION_BOX)).toEqual({ unknown: [], missing: [] });
+    expect(first?.shown).toBe(true);
+    expect(layout.width).toBeGreaterThan(0);
+    expect(layout.height).toBeGreaterThan(0);
   });
 
   it("returns the other results in their documented shapes", async () => {

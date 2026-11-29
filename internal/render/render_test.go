@@ -628,3 +628,134 @@ func TestMenuInABarWithWidthIsACompactButton(t *testing.T) {
 	assert.Contains(t, string(svg), ">More ▾<")
 	assert.NotContains(t, string(svg), `class="item"`)
 }
+
+func TestWireframeBoxesSVGUnchanged(t *testing.T) {
+	for _, f := range fixtures {
+		ff := formFactor(t, f.ff)
+		svg, _, _ := WireframeBoxes(f.screen, f.ff, ff)
+		assert.Equal(t, Wireframe(f.screen, f.ff, ff), svg, f.name)
+	}
+}
+
+func TestWireframeBoxesPaths(t *testing.T) {
+	for _, f := range fixtures {
+		_, root, got := WireframeBoxes(f.screen, f.ff, formFactor(t, f.ff))
+		var want []string
+		registry.WalkFrom(f.screen.LayoutFor(f.ff), f.screen.LayoutPath(f.ff), func(_ *registry.Region, p string) {
+			want = append(want, p)
+		})
+		var paths []string
+		byPath := map[string]Box{}
+		for _, b := range got {
+			paths = append(paths, b.Path)
+			byPath[b.Path] = b
+		}
+		assert.Equal(t, want, paths, f.name)
+		assert.Equal(t, f.screen.LayoutPath(f.ff), root.Path, f.name)
+		assert.Equal(t, "column", root.Axis, f.name)
+		assert.True(t, root.Shown, f.name)
+
+		if f.name == "root-phone" || f.name == "push-tablet" {
+			continue // everyKind's section holds more than its box: the renderer lets children overflow a parent
+		}
+		for _, b := range got {
+			if !b.Shown {
+				continue
+			}
+			i := strings.LastIndex(b.Path, ".children[")
+			if i < 0 {
+				continue
+			}
+			p, ok := byPath[b.Path[:i]]
+			require.True(t, ok, f.name+" "+b.Path)
+			if !p.Shown {
+				continue
+			}
+			const e = 0.01
+			assert.GreaterOrEqual(t, b.X, p.X-e, b.Path)
+			assert.GreaterOrEqual(t, b.Y, p.Y-e, b.Path)
+			assert.LessOrEqual(t, b.X+b.W, p.X+p.W+e, b.Path)
+			assert.LessOrEqual(t, b.Y+b.H, p.Y+p.H+e, b.Path)
+		}
+	}
+}
+
+func TestWireframeBoxesListItem(t *testing.T) {
+	s := timeline("tab")
+	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"))
+	var list, item Box
+	for _, b := range got {
+		switch b.Path {
+		case "layout[2]":
+			list = b
+		case "layout[2].item":
+			item = b
+		}
+	}
+	require.True(t, item.Shown)
+	in, h := (rect{list.X, list.Y, list.W, list.H}).inner(), natural(s.Layout[2].Item)
+	assert.InDelta(t, in.x, item.X, 0.01)
+	assert.InDelta(t, in.y, item.Y, 0.01, "the first copy, the one with its name")
+	assert.InDelta(t, h, item.H, 0.01)
+}
+
+func TestWireframeBoxesClipped(t *testing.T) {
+	ff := formFactor(t, "phone")
+	s := overflowing()
+	_, root, got := WireframeBoxes(s, "phone", ff)
+	require.Len(t, got, 20)
+	assert.True(t, got[0].Shown)
+	last := got[19]
+	assert.False(t, last.Shown)
+	assert.Zero(t, last.W+last.H+last.X+last.Y)
+
+	partial := 0
+	for _, b := range got {
+		if b.Shown {
+			assert.LessOrEqual(t, b.Y+b.H, root.Y+root.H+0.01, b.Path)
+			if b.Y+b.H > root.Y+root.H-heights["card"] {
+				partial++
+			}
+		}
+	}
+	assert.Positive(t, partial)
+
+	// A region drawn partly past the clip is cut to it.
+	var cut Box
+	for _, b := range got {
+		if b.Shown {
+			cut = b
+		}
+	}
+	_, _, again := WireframeBoxes(s, "phone", ff)
+	assert.Equal(t, got, again)
+	assert.Less(t, cut.H, natural(s.Layout[0])+0.01)
+}
+
+func TestWireframeBoxesOverride(t *testing.T) {
+	_, root, got := WireframeBoxes(timeline("tab"), "web-wide", formFactor(t, "web-wide"))
+	assert.Equal(t, "layouts.web-wide", root.Path)
+	require.NotEmpty(t, got)
+	for _, b := range got {
+		assert.True(t, strings.HasPrefix(b.Path, "layouts.web-wide["), b.Path)
+	}
+}
+
+func TestWireframeBoxesAxis(t *testing.T) {
+	s := &registry.Screen{ID: "a.b", Title: "Axis", Layout: []*registry.Region{
+		box("b", "bar", leaf("t", "text", "T")),
+		box("s", "section", leaf("u", "text", "U")),
+		box("c", "column"),
+		box("r", "row"),
+	}}
+	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"))
+	axes := map[string]string{}
+	for _, b := range got {
+		axes[b.Path] = b.Axis
+	}
+	assert.Equal(t, "row", axes["layout[0]"])
+	assert.Equal(t, "", axes["layout[0].children[0]"])
+	assert.Equal(t, "column", axes["layout[1]"])
+	assert.Equal(t, "column", axes["layout[2]"])
+	assert.Equal(t, "row", axes["layout[3]"])
+}

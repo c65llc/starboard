@@ -445,6 +445,8 @@ class Panel {
         return core.render(read, args[1] as string, args[2] as string, args[3] as string | undefined);
       case "renderMany":
         return core.renderMany(read, args[1] as RenderReq[]);
+      case "renderLayout":
+        return core.renderLayout(read, args[1] as string, args[2] as string);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string);
       case "scope":

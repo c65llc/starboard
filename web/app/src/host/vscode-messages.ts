@@ -26,10 +26,10 @@ import { checkPath } from "./host.ts";
 /**
  * The core calls the page may make: those web/app makes (state.ts's model,
  * lint, edit and fix; the wireframes' render; the gallery's thumbnails,
- * renderMany; the walkthrough; and the screen editor's scope, which finds
+ * renderMany; the screen editor's renderLayout; the walkthrough; and the screen editor's scope, which finds
  * screens.yaml). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "renderLayout", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -185,6 +185,8 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
       return (rest.length === 2 || rest.length === 3) && rest.every(isString)
         ? undefined
         : "render takes the files, a screen, a form factor and a region";
+    case "renderLayout":
+      return rest.length === 2 && rest.every(isString) ? undefined : "renderLayout takes the files, a screen and a form factor";
     case "renderMany":
       return rest.length === 1 && Array.isArray(rest[0]) && rest[0].length <= MAX_RENDER_REQUESTS && rest[0].every(isRenderReq)
         ? undefined

@@ -250,6 +250,31 @@ export interface RenderReq {
   formFactor: string;
 }
 
+/** render.Box: one region's YAML path and bounds in the SVG's own coordinates. */
+export interface RegionBox {
+  path: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The direction a container lays its children out in; "" for every other kind. */
+  axis: "column" | "row" | "";
+  /** False when the region is clipped away entirely; its rect is then zero. */
+  shown: boolean;
+}
+
+/**
+ * core.Layout: render's svg with its size, the area its layout is laid out
+ * in (root), and each region's box in layout order.
+ */
+export interface RenderLayout {
+  svg: string;
+  width: number;
+  height: number;
+  root: RegionBox;
+  regions: RegionBox[];
+}
+
 /**
  * core.RenderResult: the request's screen and formFactor, and its svg, or,
  * when the screen could not be drawn, error (the message render would

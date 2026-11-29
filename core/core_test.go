@@ -224,6 +224,43 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, phone, def)
 }
 
+func TestRenderLayout(t *testing.T) {
+	f := trip(t)
+	timeline := screen(t, f, "trip.timeline")
+	for _, ff := range []string{"phone", "web-wide", "desktop"} {
+		got, err := RenderLayout(f, "trip.timeline", ff)
+		require.NoError(t, err)
+		svg, err := Render(f, "trip.timeline", ff)
+		require.NoError(t, err)
+		assert.Equal(t, svg, got.SVG, ff)
+		size := config.DefaultFormFactors[ff]
+		assert.Equal(t, float64(size.Width)+48, got.Width, ff)
+		assert.Equal(t, float64(size.Height)+48, got.Height, ff)
+		assert.Equal(t, timeline.LayoutPath(ff), got.Root.Path, ff)
+		require.NotEmpty(t, got.Regions, ff)
+		assert.Equal(t, timeline.LayoutPath(ff)+"[0]", got.Regions[0].Path, ff)
+	}
+	// No form factor is the screen's first, as Render chooses.
+	def, err := RenderLayout(f, "trip.timeline", "")
+	require.NoError(t, err)
+	phone, err := RenderLayout(f, "trip.timeline", "phone")
+	require.NoError(t, err)
+	assert.Equal(t, phone, def)
+	var keys map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal([]byte(marshal(t, phone)), &keys))
+	for _, k := range []string{"svg", "width", "height", "root", "regions"} {
+		assert.Contains(t, keys, k)
+	}
+}
+
+func TestRenderLayoutErrors(t *testing.T) {
+	f := trip(t)
+	_, err := RenderLayout(f, "nope.screen", "phone")
+	require.ErrorIs(t, err, ErrUnknownScreen)
+	_, err = RenderLayout(f, "trip.timeline", "watch")
+	require.ErrorIs(t, err, ErrUnknownFormFactor)
+}
+
 // RenderMany draws what Render draws, in request order, from one load.
 func TestRenderManyMatchesRender(t *testing.T) {
 	f := trip(t)
