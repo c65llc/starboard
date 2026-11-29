@@ -96,32 +96,47 @@ export class EditLog {
     this.written = [];
   }
 
-  private match(changes: Readonly<Record<string, string | null>>): { pool: Result[]; at: number } | undefined {
+  /**
+   * match is the newest admitted change equal to changes exactly (the same
+   * paths, the same text, null as null) whose base ok accepts. Two may
+   * write the same texts onto different files: undoing an edit writes back
+   * what the edit before it wrote, onto other text.
+   */
+  private match(
+    changes: Readonly<Record<string, string | null>>,
+    ok: (base: Files) => boolean,
+  ): { pool: Result[]; at: number } | undefined {
     if (Object.keys(changes).length === 0) return undefined;
-    for (const pool of [this.results, this.written]) {
-      const at = pool.findIndex((r) => sameChanges(r.changes, changes));
-      if (at >= 0) return { pool, at };
+    for (const pool of [this.written, this.results]) {
+      for (let at = pool.length - 1; at >= 0; at--) {
+        const r = pool[at];
+        if (r && sameChanges(r.changes, changes) && ok(r.base)) return { pool, at };
+      }
     }
     return undefined;
   }
 
-  /** find is the files a write of changes must find, when changes equals an admitted change exactly (the same paths, the same text, null as null), else undefined. */
-  find(changes: Readonly<Record<string, string | null>>): Files | undefined {
-    const m = this.match(changes);
+  /**
+   * find is the files a write of changes must find, when changes equals an
+   * admitted change exactly, else undefined; of several, the newest whose
+   * files holds accepts (the files as they are now).
+   */
+  find(changes: Readonly<Record<string, string | null>>, holds: (base: Files) => boolean = () => true): Files | undefined {
+    const m = this.match(changes, holds);
     return m ? m.pool[m.at]?.base : undefined;
   }
 
   /**
-   * wrote records that changes, which find admitted, was written: it is
+   * wrote records that changes, admitted with base, was written: it is
    * taken, and its exact inverse and itself become writable (undo, redo).
    * A write that failed is not recorded, and keeps what it matched.
    */
-  wrote(changes: Readonly<Record<string, string | null>>): void {
-    const m = this.match(changes);
+  wrote(changes: Readonly<Record<string, string | null>>, base: Files): void {
+    const paths = Object.keys(changes);
+    const m = this.match(changes, (b) => sameBase(b, base, paths));
     if (!m) return;
     const [done] = m.pool.splice(m.at, 1);
     if (!done) return;
-    const paths = Object.keys(done.changes);
     const inverse: Record<string, string | null> = {};
     const after: Files = {};
     for (const p of paths) {
@@ -447,10 +462,17 @@ class Panel {
         this.readable(req.path);
         return stampOf(this.uri(req.path));
       case "write": {
-        const base = this.edits.find(req.changes);
-        if (base === undefined) throw new PanelRefusal("the write is not a change core worked out for this panel, so nothing was written.");
+        if (this.edits.find(req.changes) === undefined) {
+          throw new PanelRefusal("the write is not a change core worked out for this panel, so nothing was written.");
+        }
+        // Of the admitted changes alike, the one worked out from the text there now.
+        const paths = Object.keys(req.changes);
+        const now = new Map<string, string | undefined>();
+        for (const path of paths) now.set(path, await currentText(this.uri(path)));
+        const holds = (b: Files) => paths.every((p) => (Object.hasOwn(b, p) ? b[p] : undefined) === now.get(p));
+        const base = this.edits.find(req.changes, holds) ?? (this.edits.find(req.changes) as Files);
         await applyCoreResult(this.project, req.changes, base);
-        this.edits.wrote(req.changes);
+        this.edits.wrote(req.changes, base);
         for (const [path, text] of Object.entries(req.changes)) {
           this.known.add(path);
           if (text === null) this.held?.delete(path);
