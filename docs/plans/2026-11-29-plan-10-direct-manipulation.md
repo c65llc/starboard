@@ -141,8 +141,9 @@
   - `before` is each changed path's text in `files.value` at the moment `make` ran, or `null` when absent. `after` is the changes.
   - `onChange` is called only when the outcome is `"saved"` or `"pending"`.
 - `history.ts`:
-  - `edit(ops: EditOp[], select?: Selection): Promise<EditOutcome>` runs `ops` through `app.applyEdit` (under `editor.ts`'s `run`, so the status line works as today) and records a step: `{ change: FileChange; selectBefore: Selection; selectAfter: Selection }`.
-  - `selectAfter` is `select ?? app.selection.value` after the edit. Recording a step clears the redo stack.
+  - `edit(ops: EditOp[], sel?: { before?: Selection; after?: Selection }): Promise<EditOutcome>` runs `ops` through `app.applyEdit` (under `editor.ts`'s `run`, so the status line works as today) and records a step: `{ change: FileChange; selectBefore: Selection; selectAfter: Selection }`.
+  - `selectBefore` is `sel.before ?? app.selection.value` at the call. `selectAfter` is `sel.after ?? app.selection.value` after the edit. Recording a step clears the redo stack.
+  - A caller that changes the selection *before* calling `edit` must pass the selection it started from as `sel.before`, or undo restores the wrong one.
   - `undo(): Promise<EditOutcome | null>` and `redo(): Promise<EditOutcome | null>`.
     - Each applies the step's `before` (or `after`) with `app.applyChanges` and restores its selection.
     - It returns `null` when there is nothing to undo or redo.
@@ -157,11 +158,15 @@
     - Mod is `metaKey` or `ctrlKey`;
     - it gives `null` when the target is an `input`, a `textarea`, a `select` or inside `[contenteditable]`, so text fields and the Source tab keep their own undo.
 - `editor.ts`'s exported `edit(ops)` becomes history's `edit`, so the tree, the inspector, "+ Region", "Remove" and "Make a layout override" all record steps.
+- Two existing callers in `Screens.tsx` change the selection before they edit, and must pass what it was:
+  - `keepSelectionUnlessSaved` selects the destination first, so it passes the `before` it already captures as `sel.before`, and the destination as `sel.after`;
+  - `remove` clears the region selection first, so it captures the selection beforehand and passes it as `sel.before`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `state.test.ts`: `onChange` gets the right `before` and `after` for a saved edit, and is not called for `"failed"` or `"discarded"`.
   - `history.test.ts`, with a fake `app` as the existing state tests build one:
     - edit, undo, redo round-trips the file text and the selection;
+    - `sel.before` wins over the selection at the call: undo restores it, not the selection the caller had already moved to;
     - a new edit after an undo clears redo;
     - **stale**: a file changed between the edit and the undo means undo writes nothing and clears both stacks;
     - the 101st step drops the first;
@@ -173,7 +178,10 @@
   - Undo and Redo buttons go beside the form factor controls, labelled "Undo" and "Redo" and disabled by `canUndo` and `canRedo`.
   - A `keydown` handler on the Screens view root calls `undoKey`, then `preventDefault` and `undo()`/`redo()`.
 - [ ] **Step 5: Run** the unit tests, then `make ci web-test`. Expected: PASS.
-- [ ] **Step 6: E2E.** In `screens.spec.ts`, rename a region in the inspector, press Mod+Z, and see the old label in the tree. Press Mod+Shift+Z and see the new one. Do the same with the buttons.
+- [ ] **Step 6: E2E.** In `screens.spec.ts`:
+  - rename a region in the inspector, press Mod+Z, and see the old label in the tree. Press Mod+Shift+Z and see the new one. Do the same with the buttons;
+  - Alt+Down moves a region in the tree; Mod+Z puts it back, and the moved region (not whatever now sits at its destination) is selected again;
+  - "Remove" a region; Mod+Z restores it, and it is selected again.
   - Run `CI=1 corepack pnpm -F app exec playwright test e2e/screens.spec.ts`. Expected: PASS.
 - [ ] **Step 7: Commit** `feat(app): undo and redo for screen edits`.
 
@@ -237,7 +245,7 @@
 - Modify: `Canvas.tsx`, `canvas.css` and `canvas.spec.ts`.
 
 **Interfaces** (all in `screens/canvas.ts`, pure):
-- `Slot { into: string; index: number; path: string; line: { x1: number; y1: number; x2: number; y2: number }; label: string }`.
+- `Slot { into: string; index: number; path: string; line: { x1: number; y1: number; x2: number; y2: number }; label: string; inside: boolean }`.
   - `into` follows `moveRegionTo`'s `To` convention.
   - `path` is where a region dropped here ends up.
   - `line` is the drop indicator, in SVG units.
@@ -245,7 +253,7 @@
 - `childPath(into: string, root: string, index: number): string` is `layout[i]` or `layouts.<ff>[i]` at the top, and `<into>.children[i]` otherwise. `insertAt` in `logic.ts` switches to it.
 - `slots(drawn: RenderLayout, layout: Region[], root: string, moving?: string): Slot[]`.
   - It covers every position in the root's list and in each shown container's children, in tree order.
-  - With `moving` set, it leaves out positions inside `moving`'s subtree and the one position that leaves `moving` where it is.
+  - With `moving` set, it leaves out the one position that leaves `moving` where it is. Positions inside `moving`'s subtree stay, with `inside: true`, so a drag over its own child still finds a slot there and can show core's refusal. Every other slot has `inside: false`.
   - The indicator is a line across the container between two children (midway in the gap), or across the middle when the container is empty.
   - For `axis: "column"` the line runs horizontally; for `axis: "row"` it runs vertically.
 - `slotAt(drawn: RenderLayout, slots: Slot[], x: number, y: number): Slot | null`, for `x`/`y` in SVG units.
@@ -265,7 +273,7 @@ Canvas behaviour:
   - The cache clears when `files` change.
 - **Keyboard move mode:**
   - `M` on the focused option, or a "Move" button under the canvas (enabled when a movable region is selected), enters move mode on the selected region. The live region says `Moving <name>. Arrow keys choose a place, Enter moves it here, Escape cancels.`
-  - Arrow keys step through `slots(...)` in order, showing the indicator and announcing `slot.label`. Each slot is checked as in a drag, and a refused one adds `— can't move here: <message>`.
+  - Arrow keys step through the slots with `inside: false`, in order, showing the indicator and announcing `slot.label`. Each slot is checked as in a drag, and a refused one adds `— can't move here: <message>`.
   - Enter on an accepted slot moves it, as a drop does. Escape leaves with no change.
   - A list's item is not movable, as in the tree (`TreeRow.movable`).
 
@@ -274,7 +282,7 @@ Canvas behaviour:
   - `pathAfterMove`: the example above; a move later in the same list; a move earlier; and "override", within `layouts.tablet`.
   - `slots`:
     - an empty container gets one slot;
-    - with `moving`, its own subtree and its no-op slot are left out;
+    - with `moving`, its no-op slot is left out, and its own subtree's slots are kept with `inside: true`;
     - a row container's lines are vertical;
     - "override": the root slots' `into` is `layouts.tablet`, and their `path` is `layouts.tablet[i]`.
   - `slotAt`: points in each half of a leaf and inside an empty container.
@@ -284,7 +292,7 @@ Canvas behaviour:
 - [ ] **Step 4: Add drag and move mode** to `Canvas.tsx`.
 - [ ] **Step 5: Extend `canvas.spec.ts`.**
   - Drag a region into a `row` container: the tree shows it there, the Source tab shows the YAML moved, and Mod+Z puts it back.
-  - Drag a container onto its own child: the indicator shows invalid during the drag, and nothing changes on drop.
+  - Drag a container onto its own child: `slotAt` gives an `inside` slot, the dry-run is refused, the indicator shows invalid during the drag, and nothing changes on drop.
   - Keyboard: select, `M`, arrows until the announced label names the target, Enter. The tree shows the move.
   - axe in move mode, in both themes.
   - Use `page.mouse` with explicit steps, so the drag is deterministic in all three browsers.
