@@ -619,6 +619,44 @@ test("a palette drag Escape cancels, and one released off the canvas adds nothin
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
 });
 
+test("a palette drag released back at the press point adds nothing: the click after it is swallowed", async ({ page }) => {
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const hollow = await option(page, /^hollow /).boundingBox();
+  if (!hollow) throw new Error("no hollow");
+  const from = await centre(kind(page, "text"));
+  await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await page.mouse.move(from.x, from.y, { steps: 12 });
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not added");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
+});
+
+test("a palette drag cancelled with Escape and released at the press point adds nothing; Enter then still adds", async ({ page }) => {
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const hollow = await option(page, /^hollow /).boundingBox();
+  if (!hollow) throw new Error("no hollow");
+  const from = await centre(kind(page, "text"));
+  await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+  await expect(page.locator(".canvas__drop")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await page.mouse.move(from.x, from.y, { steps: 12 });
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not added");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
+
+  // The swallowed click does not outlive its press: Enter on the same button adds.
+  await kind(page, "text").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Added text");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+});
+
 test("a screen with no regions draws an empty canvas, and the palette adds a region into it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

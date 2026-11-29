@@ -21,8 +21,11 @@ const DRAG_PX = 4;
 export function Palette({ kinds, onInsert, onDragStart }: Props) {
   const [at, setAt] = useState(0);
   const bar = useRef<HTMLDivElement>(null);
-  // A press that was dragged ends in a click on the button (it holds the pointer): that click adds nothing.
+  // A press that ever travelled past the threshold was a drag, wherever it was released (back at the press
+  // point, or after Escape): the click that ends it adds nothing. The latch lives for that click only.
   const dragged = useRef(false);
+  // Whether a press is in progress: a key during one (Escape cancelling the drag) must not clear the latch.
+  const pressed = useRef(false);
   const current = Math.min(at, kinds.length - 1);
 
   const go = (to: number) => {
@@ -38,6 +41,8 @@ export function Palette({ kinds, onInsert, onDragStart }: Props) {
       aria-label="Add a region"
       ref={bar}
       onKeyDown={(e) => {
+        // No click is coming from a press that is over: a key now is a new activation, never the drag's click.
+        if (!pressed.current) dragged.current = false;
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.key === "ArrowRight") go(current + 1);
         else if (e.key === "ArrowLeft") go(current - 1);
@@ -56,17 +61,27 @@ export function Palette({ kinds, onInsert, onDragStart }: Props) {
           onFocus={() => setAt(i)}
           onPointerDown={(e) => {
             dragged.current = false;
+            pressed.current = false;
             if (e.button !== 0) return;
+            pressed.current = true;
             const x = e.clientX;
             const y = e.clientY;
-            const up = (ev: PointerEvent) => {
+            const move = (ev: PointerEvent) => {
               if (!ev.isPrimary) return;
-              window.removeEventListener("pointerup", up);
-              window.removeEventListener("pointercancel", up);
-              dragged.current = Math.hypot(ev.clientX - x, ev.clientY - y) > DRAG_PX;
+              if (Math.hypot(ev.clientX - x, ev.clientY - y) > DRAG_PX) dragged.current = true;
             };
-            window.addEventListener("pointerup", up);
-            window.addEventListener("pointercancel", up);
+            const end = (ev: PointerEvent) => {
+              if (!ev.isPrimary) return;
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", end);
+              window.removeEventListener("pointercancel", end);
+              pressed.current = false;
+              // A cancelled press ends in no click, so nothing is left to swallow.
+              if (ev.type === "pointercancel") dragged.current = false;
+            };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", end);
+            window.addEventListener("pointercancel", end);
             onDragStart(kind, e);
           }}
           onClick={() => {
