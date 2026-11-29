@@ -369,6 +369,101 @@ test("keyboard: the Move button enters move mode and Escape leaves it", async ({
   await expect(move).toBeEnabled();
 });
 
+/**
+ * holdEdits lets core's edit calls go out but keeps their replies from the
+ * page until release() is called, so a dry run stays pending exactly as long
+ * as the spec says. held() counts the replies kept.
+ */
+async function holdEdits(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    type Hold = { on: boolean; ids: Set<number>; edits: Set<number>; kept: Array<() => void>; sent: number; got: number; release(): void };
+    const g = globalThis as unknown as { __hold: Hold; Worker: typeof Worker };
+    g.__hold = {
+      on: false,
+      ids: new Set(),
+      edits: new Set(),
+      kept: [],
+      sent: 0,
+      got: 0,
+      release() {
+        this.on = false;
+        const run = this.kept.splice(0);
+        for (const f of run) f();
+      },
+    };
+    const Base = g.Worker;
+    g.Worker = class extends Base {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        const post = this.postMessage.bind(this) as (...args: unknown[]) => void;
+        this.postMessage = ((...args: unknown[]) => {
+          const m = args[0] as { type?: string; fn?: string; id?: number } | undefined;
+          if (m?.type === "call" && m.fn === "edit" && m.id !== undefined) {
+            g.__hold.sent++;
+            g.__hold.edits.add(m.id);
+            if (g.__hold.on) g.__hold.ids.add(m.id);
+          }
+          post(...args);
+        }) as Worker["postMessage"];
+      }
+      override addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void {
+        if (type !== "message" || typeof listener !== "function") return super.addEventListener(type, listener, options);
+        super.addEventListener(
+          type,
+          (ev: Event) => {
+            const d = (ev as MessageEvent).data as { type?: string; id?: number } | undefined;
+            if (d?.type === "reply" && d.id !== undefined && g.__hold.ids.has(d.id)) {
+              g.__hold.ids.delete(d.id);
+              g.__hold.kept.push(() => {
+                g.__hold.got++;
+                listener.call(this, ev);
+              });
+              return;
+            }
+            if (d?.type === "reply" && d.id !== undefined && g.__hold.edits.has(d.id)) g.__hold.got++;
+            listener.call(this, ev);
+          },
+          options,
+        );
+      }
+    } as typeof Worker;
+  });
+}
+const hold = (page: Page, on: boolean) => page.evaluate((v) => void ((globalThis as unknown as { __hold: { on: boolean } }).__hold.on = v), on);
+const heldCount = (page: Page) => page.evaluate(() => (globalThis as unknown as { __hold: { kept: unknown[] } }).__hold.kept.length);
+/** Every edit call asked of core has been answered, and none is held: what a late answer could have started has started. */
+const edited = (page: Page) =>
+  page.evaluate(() => {
+    const h = (globalThis as unknown as { __hold: { sent: number; got: number; kept: unknown[] } }).__hold;
+    return h.sent > 0 && h.sent === h.got && h.kept.length === 0;
+  });
+const releaseHeld = (page: Page) => page.evaluate(() => (globalThis as unknown as { __hold: { release(): void } }).__hold.release());
+
+test("keyboard: Escape while Enter waits on core's answer cancels the move; the late ok saves nothing", async ({ page }) => {
+  await holdEdits(page);
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^outro /).click();
+  await page.keyboard.press("m");
+  await expect(status(page)).toHaveText(/^Moving outro\./);
+  await hold(page, true);
+  await arrowTo(page, /^Into bar, position 2 of 3$/);
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+  await page.keyboard.press("Enter");
+  // Core's answer for this place is on its way and held: the drop is waiting on it.
+  await expect.poll(() => heldCount(page)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(status(page)).toHaveText("Not moved");
+  await hold(page, false);
+  await releaseHeld(page);
+  // Every answer is in, the one the drop waited on and what it asked next; the frames after are where a save, if there were one, would show.
+  await expect.poll(() => edited(page)).toBe(true);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+  await expect(status(page)).toHaveText("Not moved");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1]");
+});
+
 test("keyboard: after a move, Mod+Z and Mod+Shift+Z keep focus on the canvas, on the region they select", async ({ page }) => {
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];

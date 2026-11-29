@@ -90,6 +90,9 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const [, setVerdicts] = useState(0);
   // The move as the window's pointer handlers see it, which outlive a render.
   const moving = useRef<Move | null>(null);
+  // Which move or drop is current. A drop waiting on core's answer saves only if
+  // this is still the number it took: ending, cancelling or replacing a move changes it.
+  const turn = useRef(0);
   // Core's answers for this move, by place; a new set starts each move and when the files change.
   const runs = useMemo(
     () =>
@@ -171,6 +174,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const fresh = () => runs.reset();
   /** endMove leaves the move, and says how it ended. */
   const endMove = (said: string, at: string | undefined = ctx.current.selected) => {
+    turn.current++;
     put(null);
     setNote({ text: said, at });
   };
@@ -230,7 +234,10 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   /** drop moves path to slot if core allows it, and otherwise leaves everything as it is. */
   const drop = async (m: Move, slot: Slot) => {
     const files0 = ctx.current.files;
+    const mine = ++turn.current;
     const verdict = await check(m, slot);
+    // Cancelled, ended or replaced while core was answering: a late answer changes nothing and says nothing.
+    if (turn.current !== mine) return;
     if (verdict.state !== "ok" || ctx.current.files !== files0) {
       endMove(m.kind !== undefined ? "Not added" : "Not moved");
       return;
@@ -283,6 +290,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     const c = ctx.current;
     if (path === undefined || c.stale || c.editing !== undefined || !c.movable.has(path) || !c.drawn || !("boxes" in c.drawn)) return;
     fresh();
+    turn.current++;
     setNote(null);
     setFocused(path);
     onSelect(path);
@@ -334,6 +342,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
           // The pointer is gone: the window's own events still end the drag.
         }
         fresh();
+        turn.current++;
         setNote(null);
         if (kind === undefined) onSelect(path);
         const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
