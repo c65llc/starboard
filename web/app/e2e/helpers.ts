@@ -29,7 +29,26 @@ export function cspViolations(page: Page): string[] {
   return seen;
 }
 
+/**
+ * settleAnimations waits for every finite CSS transition/animation to finish.
+ * axe's color-contrast rule samples computed colours, which are wrong
+ * mid-transition (e.g. a theme-switched button whose background is still
+ * fading while its text colour has already flipped). Infinite animations are
+ * skipped so the wait cannot hang.
+ */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 export async function expectNoAxeViolations(page: Page): Promise<void> {
+  await settleAnimations(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.failureSummary ?? ""})`).join(", ")}`),
