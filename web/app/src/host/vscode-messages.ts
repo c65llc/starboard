@@ -26,10 +26,12 @@ import { checkPath } from "./host.ts";
 /**
  * The core calls the page may make: those web/app makes (state.ts's model,
  * lint, edit and fix; the wireframes' render; the gallery's thumbnails,
- * renderMany; the screen editor's renderLayout; the walkthrough; and the
- * screen editor's scope, which finds screens.yaml). No other.
+ * renderMany; the screen editor's renderLayout; the walkthrough; the
+ * screen editor's scope, which finds screens.yaml; and the canvas's
+ * dryEdit, an edit asked only to learn whether core allows it, whose
+ * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "fix", "render", "renderMany", "renderLayout", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -77,7 +79,7 @@ export type ToExtension =
    * the flows the page's model holds, as the flow list shows them.
    */
   | { type: "rendered"; heading: string; tabs: string[]; nodes: number; thumbs: number; notice: string; flows: string[] }
-  /** Test-only: the outcome of a test-apply, a test-fix or a test-lint. */
+  /** Test-only: the outcome of a test-apply, a test-fix, a test-lint or a test-history ("nothing" for an undo or redo with none to do). */
   | { type: "applied"; outcome: string };
 
 // ---------------------------------------------------------------------
@@ -106,7 +108,9 @@ export type FromExtension =
   /** Test-only: run Fix through the app's state, as the lint panel's Fix button does. */
   | { type: "test-fix" }
   /** Test-only: lint flow's editor holding body, unsaved, as the flow editor does as it is typed in. */
-  | { type: "test-lint"; flow: string; body: string };
+  | { type: "test-lint"; flow: string; body: string }
+  /** Test-only: the screen editor's history: an edit of ops it records, as the canvas's are, or its Undo or Redo. */
+  | { type: "test-history"; action: "edit" | "undo" | "redo"; ops?: Record<string, unknown>[] };
 
 /** What readAll answers: the files, the content root, and the paths listed by name only. */
 export interface ReadAllResult {
@@ -180,7 +184,8 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
     case "lint":
       return rest.length === 0 || (rest.length === 1 && typeof rest[0] === "boolean") ? undefined : "lint takes the files and strict";
     case "edit":
-      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : "edit takes the files and a list of ops";
+    case "dryEdit":
+      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : `${fn} takes the files and a list of ops`;
     case "render":
       return (rest.length === 2 || rest.length === 3) && rest.every(isString)
         ? undefined
@@ -278,6 +283,14 @@ export function checkFromExtension(msg: unknown): Checked<FromExtension> {
       return Array.isArray(msg["ops"]) && msg["ops"].every(isObject)
         ? { ok: true, value: msg as unknown as FromExtension }
         : refuse("test-apply carries ops");
+    case "test-history": {
+      const action = msg["action"];
+      const ops = msg["ops"];
+      if (action === "undo" || action === "redo") return { ok: true, value: { type: "test-history", action } };
+      return action === "edit" && Array.isArray(ops) && ops.every(isObject)
+        ? { ok: true, value: { type: "test-history", action, ops } }
+        : refuse("test-history carries edit and ops, undo or redo");
+    }
     default:
       return refuse(`unknown message type ${JSON.stringify(msg["type"])}`);
   }

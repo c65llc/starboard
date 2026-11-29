@@ -43,6 +43,11 @@ export function proxyCore(channel: Channel): StarboardCore {
   };
 }
 
+/** dryEdit asks the extension's core whether ops are allowed; the extension never lets the page write its result. */
+export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
+  return call<EditResult>(getChannel(), "dryEdit", [files, ops]);
+}
+
 let core: StarboardCore | undefined;
 
 /** getCore is the panel's one core, over the page's channel to the extension. */
