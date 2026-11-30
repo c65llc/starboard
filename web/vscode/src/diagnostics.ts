@@ -18,7 +18,8 @@ import * as vscode from "vscode";
 
 import type { Diagnostic as Finding } from "@c65llc/starboard-core";
 
-import type { Project, Projects } from "./projects.ts";
+import { lintsOnChange } from "./unwatched.ts";
+import { designFilesOf, type Project, type Projects } from "./projects.ts";
 
 /** How lint severities map to the editor's. Core says "warn"; "warning" and "info" are taken too. */
 const SEVERITY: Record<string, vscode.DiagnosticSeverity> = {
@@ -30,27 +31,6 @@ const SEVERITY: Record<string, vscode.DiagnosticSeverity> = {
 
 /** A finding with no file is about the project, so it goes on starboard.yaml. */
 const PROJECT_FILE = "starboard.yaml";
-
-/**
- * Folders whose changes on disk never re-lint: version control, installed
- * packages, and common build output, which a build rewrites by the
- * thousand and no project reads.
- */
-export const UNWATCHED_DIRS: ReadonlySet<string> = new Set([
-  ".git",
-  "node_modules",
-  "dist",
-  "target",
-  "build",
-  "out",
-  ".next",
-  "coverage",
-]);
-
-/** unwatched reports whether the project-relative path lies under an UNWATCHED_DIRS folder. */
-export function unwatched(path: string): boolean {
-  return path.split("/").slice(0, -1).some((part) => UNWATCHED_DIRS.has(part));
-}
 
 interface State {
   timer?: ReturnType<typeof setTimeout> | undefined;
@@ -170,10 +150,16 @@ export class Diagnostics implements vscode.Disposable {
     return ps;
   }
 
-  /** changedOnDisk lints each project above a file that changed on disk, unless it is under UNWATCHED_DIRS. */
+  /**
+   * changedOnDisk lints each project above a file that changed on disk,
+   * unless it is under UNWATCHED_DIRS: except the project's own design
+   * files (its linked contract, which a token build rewrites under build/
+   * or dist/, and its airframe.yaml), which are matched by exact path.
+   */
   private changedOnDisk(uri: vscode.Uri): void {
     for (const p of this.projects.projectsFor(uri)) {
-      if (!unwatched(this.projects.relativePath(p, uri))) this.lintSoon(p, this.opts.debounceMs());
+      const rel = this.projects.relativePath(p, uri);
+      if (lintsOnChange(rel, designFilesOf(p))) this.lintSoon(p, this.opts.debounceMs());
     }
   }
 
