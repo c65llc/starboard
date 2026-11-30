@@ -19,7 +19,7 @@ import * as vscode from "vscode";
 import type { Diagnostic as Finding } from "@c65llc/starboard-core";
 
 import { lintsOnChange } from "./unwatched.ts";
-import { designFilesOf, type Project, type Projects } from "./projects.ts";
+import { designFilesOf, learnDesign, type Project, type Projects } from "./projects.ts";
 
 /** How lint severities map to the editor's. Core says "warn"; "warning" and "info" are taken too. */
 const SEVERITY: Record<string, vscode.DiagnosticSeverity> = {
@@ -202,6 +202,7 @@ export class Diagnostics implements vscode.Disposable {
     try {
       const { files } = await p.host.readAll();
       findings = (await p.core.lint(files)).diagnostics;
+      await learnDesign(p, files);
     } catch (err) {
       // A project removed mid-run had its session closed under it: no news.
       if (this.live(p, s)) {

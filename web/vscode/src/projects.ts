@@ -46,6 +46,24 @@ export function designFilesOf(p: Project): ReadonlySet<string> {
   return designFiles.get(p) ?? new Set();
 }
 
+/**
+ * learnDesign records p's design files from the files a lint just read, so
+ * a project nobody asked a model of (no editor, no panel) still knows its
+ * contract. One model call, on the files already read, and only when
+ * starboard.yaml links a design; a failure is no news here (lint reports).
+ */
+export async function learnDesign(p: Project, files: Record<string, string>): Promise<void> {
+  if (!/^design:/m.test(files["starboard.yaml"] ?? "")) {
+    designFiles.delete(p);
+    return;
+  }
+  try {
+    noteDesign(p, await p.core.model(files));
+  } catch {
+    // Keep what was known.
+  }
+}
+
 /** noteDesign records which files model's design names, for designFilesOf. */
 function noteDesign(p: Project, model: Model): void {
   const d = model.design;

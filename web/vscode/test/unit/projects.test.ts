@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { StarboardCore } from "@c65llc/starboard-core";
 
 import { lintsOnChange } from "../../src/unwatched.ts";
-import { designFilesOf, Projects, serial } from "../../src/projects.ts";
+import { designFilesOf, learnDesign, Projects, serial } from "../../src/projects.ts";
 import { Uri } from "vscode";
 
 import { disk, findFilesCalls, findFilesDelays } from "./vscode-stub.ts";
@@ -236,6 +236,20 @@ describe("a project's design files", () => {
     await p.model();
     expect(lintsOnChange("build/brand/tokens.json", designFilesOf(p))).toBe(true);
     expect(lintsOnChange("build/x.js", designFilesOf(p))).toBe(false);
+    projects.dispose();
+  });
+
+  it("are learned from the files a background lint read, with no model consumer", async () => {
+    disk.clear();
+    disk.set("/w/starboard.yaml", yaml);
+    projects = new Projects(() => ({ close: () => {}, scope: () => ({}), model: () => ({ design: { ...design, ok: false } }) }) as unknown as StarboardCore);
+    await projects.refresh();
+    const [p] = projects.all();
+    if (!p) throw new Error("no project");
+    await learnDesign(p, { "starboard.yaml": "version: 1\n" });
+    expect(lintsOnChange("build/brand/tokens.json", designFilesOf(p))).toBe(false); // no design linked
+    await learnDesign(p, { "starboard.yaml": "version: 1\ndesign:\n  path: brand\n" });
+    expect(lintsOnChange("build/brand/tokens.json", designFilesOf(p))).toBe(true);
     projects.dispose();
   });
 
