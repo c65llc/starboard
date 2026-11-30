@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/registry"
 )
@@ -339,4 +340,49 @@ func TestZeroSpacingAndRadiusApply(t *testing.T) {
 	}
 	bar, next := byPath["layout[0]"], byPath["layout[1]"]
 	assert.InDelta(t, bar.Y+bar.H, next.Y, 0.01)
+}
+
+// fixtureContract is the design package's fixture contract.
+func fixtureContract(t testing.TB) *design.Contract {
+	t.Helper()
+	data, err := os.ReadFile("../design/testdata/design-system/generated/json/tokens.json")
+	require.NoError(t, err)
+	c, err := design.Parse(data)
+	require.NoError(t, err)
+	return c
+}
+
+// ForDesign is the one place the CLI and core turn a linked design system
+// and chosen modes into a style (#48): what it cannot use it reports, and
+// it still answers what a lenient caller draws.
+func TestForDesign(t *testing.T) {
+	c := fixtureContract(t)
+	d := &config.Design{Path: "brand"}
+
+	st, err := ForDesign(nil, c, nil)
+	require.ErrorIs(t, err, ErrNoDesign)
+	assert.Equal(t, NeutralStyle(), st)
+
+	st, err = ForDesign(d, nil, map[string]string{"appearance": "dark"})
+	require.ErrorIs(t, err, ErrNoContract)
+	assert.Equal(t, NeutralStyle(), st)
+
+	dark := map[string]string{"appearance": "dark"}
+	st, err = ForDesign(d, c, dark)
+	require.NoError(t, err)
+	assert.Equal(t, FromTheme(fixtureTheme(t, dark)), st)
+
+	// A mode the contract lacks is reported, and the style takes its base.
+	var me *design.ModeError
+	st, err = ForDesign(d, c, map[string]string{"appearance": "sepia"})
+	require.ErrorAs(t, err, &me)
+	assert.Equal(t, "appearance", me.Axis)
+	assert.Equal(t, FromTheme(fixtureTheme(t, nil)), st)
+
+	// The project's own role tokens are read.
+	d.Tokens = map[string]string{"accent": "ink"}
+	st, err = ForDesign(d, c, nil)
+	require.NoError(t, err)
+	th := fixtureTheme(t, nil)
+	assert.Equal(t, th.Text, st.Outline)
 }

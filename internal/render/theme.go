@@ -4,12 +4,43 @@
 package render
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
 )
+
+// The reasons ForDesign gives for drawing neutral.
+var (
+	// ErrNoDesign: the project links no design system.
+	ErrNoDesign = errors.New("no design system linked")
+	// ErrNoContract: the linked design system has no usable token contract.
+	ErrNoContract = errors.New("the design system has no usable token contract")
+)
+
+// ForDesign is the style for design system d, whose parsed token contract is
+// c (nil when it cannot be used), in the chosen modes, with d's role tokens.
+// It is the one place the CLI and core turn a design system into a style, so
+// the two cannot drift; each applies its own policy to the error.
+//
+// It returns the neutral style and ErrNoDesign when d is nil, or ErrNoContract
+// when c is nil. When a chosen mode is one c lacks, it returns a
+// *design.ModeError with the style that mode's base gives, which is what an
+// app's stale choice draws; a caller that must refuse it, as the CLI's --mode
+// does, uses only the error.
+func ForDesign(d *config.Design, c *design.Contract, modes map[string]string) (Style, error) {
+	if d == nil {
+		return NeutralStyle(), ErrNoDesign
+	}
+	if c == nil {
+		return NeutralStyle(), ErrNoContract
+	}
+	th, _ := design.Resolve(c, d.Tokens, modes) // a role it cannot give stays neutral; lint says why
+	return FromTheme(th), design.CheckModes(c, modes)
+}
 
 // The shares a theme derives its other colours and sizes from.
 const (

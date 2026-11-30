@@ -225,12 +225,10 @@ func style(p *project.Project, theme *Theme) render.Style {
 		return render.NeutralStyle()
 	}
 	d := p.Config.Design
-	c := design.Open(p.FS, *d).Contract
-	if c == nil {
-		return render.NeutralStyle()
-	}
-	th, _ := design.Resolve(c, d.Tokens, theme.Modes)
-	return render.FromTheme(th)
+	// Unlike the CLI's --mode, a mode the contract lacks is an app's stale
+	// choice: it falls back to the axis's base, so the error is not used.
+	st, _ := render.ForDesign(d, design.Open(p.FS, *d).Contract, theme.Modes)
+	return st
 }
 
 // Render returns the SVG wireframe of the screen screenID on formFactor,

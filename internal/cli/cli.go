@@ -777,31 +777,26 @@ func (inv *invocation) renderStyle(p *project.Project) (render.Style, int) {
 		return render.NeutralStyle(), ExitOK
 	}
 	d := p.Config.Design
-	if d == nil {
+	var c *design.Contract
+	if d != nil {
+		c = design.Open(p.FS, *d).Contract
+	}
+	st, err := render.ForDesign(d, c, modes)
+	var me *design.ModeError
+	switch {
+	case errors.Is(err, render.ErrNoDesign):
 		return render.Style{}, inv.renderError("no design system linked; add design.path to starboard.yaml")
-	}
-	c := design.Open(p.FS, *d).Contract
-	if c == nil {
+	case errors.Is(err, render.ErrNoContract):
 		return render.Style{}, inv.renderError("the design system at %s has no usable token contract; run starboard lint", d.Path)
+	case !errors.As(err, &me): // ForDesign's only other error is a *design.ModeError
+		return st, ExitOK
+	case me.UnknownAxis && len(me.Choices) == 0:
+		return render.Style{}, inv.renderError("unknown mode axis %s; the design system has no modes", me.Axis)
+	case me.UnknownAxis:
+		return render.Style{}, inv.renderError("unknown mode axis %s; use %s", me.Axis, orList(me.Choices))
+	default:
+		return render.Style{}, inv.renderError("unknown value %s for mode axis %s; use %s", me.Value, me.Axis, orList(me.Choices))
 	}
-	for _, axis := range slices.Sorted(maps.Keys(modes)) {
-		i := slices.IndexFunc(c.Axes, func(a design.Axis) bool { return a.Name == axis })
-		if i < 0 {
-			names := make([]string, len(c.Axes))
-			for j, a := range c.Axes {
-				names[j] = a.Name
-			}
-			if len(names) == 0 {
-				return render.Style{}, inv.renderError("unknown mode axis %s; the design system has no modes", axis)
-			}
-			return render.Style{}, inv.renderError("unknown mode axis %s; use %s", axis, orList(names))
-		}
-		if !slices.Contains(c.Axes[i].Values, modes[axis]) {
-			return render.Style{}, inv.renderError("unknown value %s for mode axis %s; use %s", modes[axis], axis, orList(c.Axes[i].Values))
-		}
-	}
-	th, _ := design.Resolve(c, d.Tokens, modes)
-	return render.FromTheme(th), ExitOK
 }
 
 func runRender(inv *invocation) int {
