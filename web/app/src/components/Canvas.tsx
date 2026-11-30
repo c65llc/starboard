@@ -7,7 +7,8 @@
 // the page's own and a selection change draws nothing again. Selection is by
 // path. The layer is a roving-tabindex listbox, one Tab stop; Enter or a
 // double-click edits the region's label in place. A region moves by dragging
-// it, or in a keyboard move mode (M, or the Move button): both ask core, as a
+// it (by touch, once held still: a touch that moves at once scrolls the
+// page), or in a keyboard move mode (M, or the Move button): both ask core, as a
 // dry run, whether a place is allowed before showing it so, and move it with
 // one history edit. Where a drop can land is screens/canvas.ts's. A kind
 // dragged from the palette (above the canvas) is the same drag: it lands in
@@ -77,14 +78,40 @@ const isRegion = (start: { name: string; kind: string; label: string }, region: 
 /** How far a pointer travels before a press on a region is a drag. */
 const DRAG_PX = 4;
 
+/**
+ * How long a touch holds still on a region before it picks the region up.
+ * Until then the page is the browser's to scroll: a touch that travels more
+ * than TOUCH_SLOP_PX first is a scroll, and the region stays where it is.
+ */
+const LONG_PRESS_MS = 400;
+const TOUCH_SLOP_PX = 8;
+
+/** The label field's least size: a narrow region's field is this wide, kept inside the stage. */
+const LABEL_MIN_W = "96px";
+const LABEL_MIN_H = "28px";
+
 /** The answers for a place, by key: an insert's apart from a move's. */
 const slotKey = (m: { kind?: string | undefined }, s: Slot) => `${m.kind !== undefined ? "insert" : "move"}|${s.into}|${s.index}`;
+
+/** The page's ground, under the stage, as tokens.css has it for the colour scheme showing: a translucent surface is judged over it. */
+function useChrome(): string {
+  const read = () => getComputedStyle(document.documentElement).getPropertyValue("--color-ground").trim() || "#ffffff";
+  const [chrome, setChrome] = useState(read);
+  useEffect(() => {
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const change = () => setChrome(read());
+    scheme.addEventListener("change", change);
+    return () => scheme.removeEventListener("change", change);
+  }, []);
+  return chrome;
+}
 
 export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect, kinds }: Props) {
   const key = `${screen.id}\u0000${formFactor}`;
   const title = screen.title || screen.id;
   const alt = `Wireframe of ${screen.id} on ${formFactor}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
+  const chrome = useChrome();
   // The wireframe theme this is drawn in; themeKey changes when, and only when, it does. A new theme
   // moves the boxes (padding and type size change), so it outdates a drawing as new files do.
   const themeKey = wireframeTheme.key.value;
@@ -110,6 +137,10 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     [],
   );
   const drag = useRef<{ path: string; kind?: string; x: number; y: number; id: number; el: HTMLElement; started: boolean; cancelled: boolean; off(): void } | null>(null);
+  // Palette kinds asked for while the drawing is stale or an add is still saving: each is added in
+  // turn once the one before it is drawn, so it lands after it, selected, with a name of its own.
+  const queued = useRef<string[]>([]);
+  const adding = useRef(false);
   const suppressClick = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
   const refocus = useRef<string | undefined>(undefined);
@@ -172,10 +203,12 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   useEffect(() => {
     setEditing(undefined);
     setFocused(undefined);
+    queued.current = [];
   }, [key]);
 
   const put = (m: Move | null) => {
     moving.current = m;
+    if (m) queued.current = []; // a move is a new thing asked for: what was waiting is not added after it
     setMove(m);
   };
   const fresh = () => runs.reset();
@@ -287,19 +320,39 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     if (turn.current !== own || project !== app.reads.value) return;
     if (outcome === "saved" || outcome === "pending") setNote({ text: `Added ${name}`, at: path });
     else {
+      queued.current = []; // the next would not land where it was asked for
       onSelect(c.selected);
       setNote({ text: "Not added", at: c.selected });
     }
   };
 
-  /** addKind is the palette's button: a region of kind goes where "+ Region" puts one. */
+  /**
+   * addKind is the palette's button: a region of kind goes where "+ Region"
+   * puts one. Pressed again before the last add is saved and drawn (two
+   * quick clicks), it is queued, not dropped: the user asked for two.
+   */
   const addKind = (kind: string) => {
     const c = ctx.current;
-    if (c.stale || c.editing !== undefined || moving.current) return;
+    if (c.editing !== undefined || moving.current) return;
+    if (c.stale || adding.current) {
+      queued.current.push(kind);
+      return;
+    }
     const rows = treeRows(c.layout);
     const at = insertAt(rows, rows.find((r) => r.region.path === c.selected), c.root, c.layout.length);
-    void insert(kind, at.into, at.index, at.path);
+    adding.current = true;
+    void insert(kind, at.into, at.index, at.path).finally(() => {
+      adding.current = false;
+      setVerdicts((n) => n + 1); // draw again, so a queued add goes on once this one is drawn
+    });
   };
+  // The next queued add, once the last is saved and drawn.
+  useEffect(() => {
+    const next = queued.current[0];
+    if (next === undefined || stale || adding.current || moving.current || editing !== undefined) return;
+    queued.current = queued.current.slice(1);
+    addKind(next);
+  });
 
   const enterMove = (path: string | undefined) => {
     const c = ctx.current;
@@ -337,37 +390,59 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   /**
    * beginDrag arms a press on a region (or a palette's kind): past DRAG_PX it
-   * is a drag, which ends where the pointer is released.
+   * is a drag, which ends where the pointer is released. A touch on a region
+   * is a drag only once held still for LONG_PRESS_MS: before that the page
+   * scrolls as it would anywhere else. Once it is, the touch's moves are kept
+   * from scrolling (touch-action is fixed when a touch begins, so the
+   * stylesheet's touch-action: none while moving holds only for later ones).
    */
   const beginDrag = (e: PointerEvent, what: { path: string; kind?: string }) => {
     const { path, kind } = what;
     const c = ctx.current;
     if (e.button !== 0 || !e.isPrimary || c.stale || c.editing !== undefined || moving.current || drag.current) return;
+    const touch = e.pointerType === "touch" && kind === undefined;
     const d = { path, x: e.clientX, y: e.clientY, id: e.pointerId, el: e.currentTarget as HTMLElement, started: false, cancelled: false, off: () => {} };
+    /** start begins the drag, if the drawing still answers; false when it does not. */
+    const start = (): boolean => {
+      const now = ctx.current;
+      if (now.stale || !now.drawn || !("boxes" in now.drawn)) return false;
+      d.started = true;
+      suppressClick.current = kind === undefined;
+      try {
+        d.el.setPointerCapture(d.id);
+      } catch {
+        // The pointer is gone: the window's own events still end the drag.
+      }
+      fresh();
+      turn.current++;
+      setNote(null);
+      if (kind === undefined) onSelect(path);
+      const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
+      put({
+        mode: "drag",
+        path,
+        ...(kind !== undefined ? { kind } : {}),
+        slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
+        hover: -1,
+      });
+      return true;
+    };
+    /** forget lets go of a press that never became a drag. */
+    const forget = () => {
+      d.off();
+      if (drag.current === d) drag.current = null;
+    };
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== d.id || d.cancelled) return;
       const now = ctx.current;
       if (!d.started) {
-        if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) <= DRAG_PX || now.stale || !now.drawn || !("boxes" in now.drawn)) return;
-        d.started = true;
-        suppressClick.current = kind === undefined;
-        try {
-          d.el.setPointerCapture(d.id);
-        } catch {
-          // The pointer is gone: the window's own events still end the drag.
+        const far = Math.hypot(ev.clientX - d.x, ev.clientY - d.y);
+        if (touch) {
+          // Moved before the long press: a scroll, the browser's.
+          if (far > TOUCH_SLOP_PX) forget();
+          return;
         }
-        fresh();
-        turn.current++;
-        setNote(null);
-        if (kind === undefined) onSelect(path);
-        const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
-        put({
-          mode: "drag",
-          path,
-          ...(kind !== undefined ? { kind } : {}),
-          slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
-          hover: -1,
-        });
+        if (far <= DRAG_PX || !start()) return;
       }
       const m = moving.current;
       const rect = layer.current?.getBoundingClientRect();
@@ -399,15 +474,28 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       d.cancelled = true;
       endMove(kind !== undefined ? "Not added" : "Not moved");
     };
+    // A touch drag's moves are the drag's, not a scroll; nor is its long press a context menu.
+    const onTouchMove = (ev: TouchEvent) => {
+      if (d.started && ev.cancelable) ev.preventDefault();
+    };
+    const onMenu = (ev: Event) => ev.preventDefault();
+    const timer = touch ? window.setTimeout(() => drag.current === d && !d.started && start(), LONG_PRESS_MS) : undefined;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
     window.addEventListener("pointercancel", onEnd);
     window.addEventListener("keydown", onKey, true);
+    if (touch) {
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("contextmenu", onMenu, true);
+    }
     d.off = () => {
+      window.clearTimeout(timer);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("contextmenu", onMenu, true);
     };
     drag.current = d;
   };
@@ -493,6 +581,11 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const hoveredVerdict = verdictOf(hovered);
   const refusal = hoveredVerdict?.state === "refused" ? hoveredVerdict.message : "";
   const moved = move ? byPath.get(move.path) : undefined;
+  /** named is how a region is said: with its place among the regions of its name, when it shares it, so selecting one after another is news. */
+  const named = (region: Region, path: string) => {
+    const same = [...byPath].filter(([, r]) => regionName(r) === regionName(region)).map(([p]) => p);
+    return same.length > 1 ? `${regionName(region)} (${same.indexOf(path) + 1} of ${same.length})` : regionName(region);
+  };
   // What a screen reader is told as the mode changes.
   const said = move
     ? move.mode === "drag"
@@ -508,8 +601,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       ? note.text
       : editingRegion
         ? `Editing the label of ${regionName(editingRegion)}`
-        : selectedRegion
-          ? `Selected ${regionName(selectedRegion)}`
+        : selectedRegion && selected !== undefined
+          ? `Selected ${named(selectedRegion, selected)}`
           : "";
   const canMove = !stale && !move && editing === undefined && selected !== undefined && has(selected) && movable.has(selected);
 
@@ -521,7 +614,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
           class="canvas__stage"
           inert={other}
           aria-busy={stale ? "true" : undefined}
-          data-surface={isDark(drawn.surface) ? "dark" : "light"}
+          data-surface={isDark(drawn.surface, chrome) ? "dark" : "light"}
           style={{ ...inkVars, backgroundColor: drawn.surface }}
         >
           <img class="canvas__image" src={drawn.src} alt={drawn.alt} />
@@ -600,12 +693,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
               key={editingBox.path}
               name={regionName(editingRegion)}
               value={editingRegion.label || ""}
-              style={{
-                left: percent(editingBox.x, drawn.width),
-                top: percent(editingBox.y, drawn.height),
-                width: percent(editingBox.w, drawn.width),
-                height: percent(editingBox.h, drawn.height),
-              }}
+              style={labelBox(editingBox, drawn)}
               onDone={(text, refocus) => finish(editingBox.path, text, refocus)}
             />
           ) : null}
@@ -624,6 +712,22 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       </button>
     </figure>
   );
+}
+
+/**
+ * labelBox places the label field over box, at least LABEL_MIN_W by
+ * LABEL_MIN_H, and moved left (or up) as far as it takes to stay inside the
+ * stage: a narrow region at the right edge has its field end at that edge.
+ */
+function labelBox(box: RegionBox, of: { width: number; height: number }): Record<string, string> {
+  const w = `min(100%, max(${percent(box.w, of.width)}, ${LABEL_MIN_W}))`;
+  const h = `min(100%, max(${percent(box.h, of.height)}, ${LABEL_MIN_H}))`;
+  return {
+    left: `max(0px, min(${percent(box.x, of.width)}, 100% - ${w}))`,
+    top: `max(0px, min(${percent(box.y, of.height)}, 100% - ${h}))`,
+    width: w,
+    height: h,
+  };
 }
 
 interface LabelInputProps {
