@@ -199,9 +199,9 @@ desktop-app: wasm web-install ## Build web/app's desktop bundle into web/app/dis
 	cd web && pnpm --filter "@c65llc/starboard-app^..." build
 	cd web && pnpm --filter @c65llc/starboard-app run build:desktop
 
-desktop-test: desktop-app ## Test the desktop app: cargo test in web/desktop/src-tauri, then the tauri host's Vitest in web/app
+desktop-test: desktop-app ## Test the desktop app: cargo test in web/desktop/src-tauri, then the tauri host's and its undo routing's Vitest in web/app
 	cargo test --locked --manifest-path $(DESKTOP_CRATE)
-	cd web/app && pnpm exec vitest run test/unit/host-tauri.test.ts
+	cd web/app && pnpm exec vitest run test/unit/host-tauri.test.ts test/unit/desktop-edit.test.ts
 
 desktop-build: desktop-app ## Build the desktop app and its bundles for this OS (tauri build), unsigned
 	cd web/desktop && pnpm tauri build

@@ -7,7 +7,9 @@
 // folder dialog and recent projects, both from Rust (store.ts
 // nativeOpener), and a folder the app was started with opens at once; the
 // app's menu (File → Open Folder…, Open Recent) opens through the same
-// actions (menu-open). A change on disk to the open project reloads it
+// actions (menu-open), and its Edit → Undo and Redo reach the canvas or
+// the focused text field (menu-undo, menu-redo; host/desktop-edit.ts), as
+// Cmd/Ctrl+Z does, each press once. A change on disk to the open project reloads it
 // (files-changed), a file made or deleted included; Rust watches a project
 // once it shows here (followOpened). The window never leaves the app, so
 // the footer gives its addresses as text (D16). No
@@ -25,6 +27,7 @@ import { answerFilesChanged, desktopOpener, followDesign, followOpened, followPr
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
+import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 
 startRouter();
 nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(files));
@@ -59,6 +62,18 @@ followDesign(app.host, app.model, (err: unknown) => {
 // failed open with a project open is the notice (fromMenu).
 onMenuOpen(events, { folder: fromMenu(openNativeFolder), recent: fromMenu(openNativeRecent) }).catch((err: unknown) => {
   console.warn("Starboard could not follow the app's menu; open projects from the start screen instead.", err);
+});
+
+// Edit → Undo and Redo, and the undo keys: the page's own handlers, each press once (#32).
+const edits = new DesktopEdits({
+  execCommand: (step) => void document.execCommand(step),
+  now: () => performance.now(),
+  // CodeMirror's own test for which modifier Mod is.
+  mac: /Mac/.test(navigator.platform),
+});
+edits.listen(window);
+onMenuEdit(events, edits, document).catch((err: unknown) => {
+  console.warn("Starboard could not follow the app's Edit menu; use the toolbar's Undo and Redo instead.", err);
 });
 
 const root = document.getElementById("app");

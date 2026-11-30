@@ -2,8 +2,8 @@
 // Copyright 2026 C65 LLC
 
 //! The app's native menu (D13): Tauri's standard one (Menu::default), whose
-//! Edit menu keeps copy and paste working (undo and redo too, except on
-//! Linux, where GTK 3 has no such items) and whose Window menu has the
+//! Edit menu keeps copy and paste working (with Undo and Redo of the app's
+//! own, below) and whose Window menu has the
 //! window commands (none on Linux), with two entries at the top of File (a
 //! File menu of their own on Linux, where Tauri's has none):
 //!
@@ -15,6 +15,15 @@
 //! buttons do: open_dialog, or open_recent, which refuses a path the recent
 //! list does not hold and drops one that has moved. The menu is rebuilt
 //! (refresh) whenever the recent list may have changed.
+//!
+//! Edit's **Undo** (Cmd/Ctrl+Z) and **Redo** (Shift+Cmd+Z on macOS,
+//! Ctrl+Y on Windows, Shift+Ctrl+Z on Linux) are the app's own items in
+//! place of Tauri's predefined ones (#32), and send the page `menu-undo` and
+//! `menu-redo`. The predefined items do the OS's own undo (on macOS the
+//! `undo:` action, which the page never sees as a key press), so the
+//! canvas's undo could not be reached from them, and GTK 3 has none at
+//! all. The page decides what each does: the focused text field's own undo,
+//! or the canvas's (web/app src/host/desktop-edit.ts).
 
 use serde::Serialize;
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -26,6 +35,10 @@ use crate::Desktop;
 /// The event a menu entry sends the page.
 pub const MENU_OPEN: &str = "menu-open";
 
+/// The events Edit → Undo and Redo send the page.
+pub const MENU_UNDO: &str = "menu-undo";
+pub const MENU_REDO: &str = "menu-redo";
+
 /// The window the page is in.
 const MAIN_WINDOW: &str = "main";
 
@@ -33,6 +46,11 @@ const ID_OPEN_FOLDER: &str = "open-folder";
 const ID_OPEN_RECENT: &str = "open-recent";
 const ID_NO_RECENT: &str = "no-recent";
 const ID_RECENT: &str = "recent:";
+const ID_UNDO: &str = "edit-undo";
+const ID_REDO: &str = "edit-redo";
+
+/// The labels of Tauri's predefined Edit items that edit_entries replace.
+const PREDEFINED_EDIT: [&str; 2] = ["Undo", "Redo"];
 
 /// The most characters of a recent project's name shown in the menu.
 const LABEL_MAX: usize = 48;
@@ -113,6 +131,36 @@ pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
     ]
 }
 
+/// edit_entries is what the menu puts at the top of Edit on os (as
+/// std::env::consts::OS names it): Undo, then Redo with that OS's own key.
+pub fn edit_entries(os: &str) -> Vec<Entry> {
+    let redo = if os == "windows" {
+        "Ctrl+Y"
+    } else {
+        "Shift+CmdOrCtrl+Z"
+    };
+    vec![
+        item(ID_UNDO, "Undo", true, Some("CmdOrCtrl+Z")),
+        item(ID_REDO, "Redo", true, Some(redo)),
+    ]
+}
+
+/// edit_event is the event the menu entry of id sends the page, if it is
+/// Undo or Redo.
+pub fn edit_event(id: &str) -> Option<&'static str> {
+    match id {
+        ID_UNDO => Some(MENU_UNDO),
+        ID_REDO => Some(MENU_REDO),
+        _ => None,
+    }
+}
+
+/// is_predefined_edit reports whether a predefined item labelled text is
+/// one edit_entries replace.
+pub fn is_predefined_edit(text: &str) -> bool {
+    PREDEFINED_EDIT.contains(&text)
+}
+
 /// action is what the menu entry of id asks the page to open, if anything.
 pub fn action(id: &str) -> Option<MenuOpen> {
     if id == ID_OPEN_FOLDER {
@@ -151,9 +199,38 @@ fn make<R: Runtime>(app: &AppHandle<R>, entry: &Entry) -> tauri::Result<Box<dyn 
     })
 }
 
-/// build is Tauri's standard menu with file_entries at the top of File.
+/// with_own_undo puts edit_entries at the top of the menu's Edit, in place
+/// of Tauri's predefined Undo and Redo (an Edit of their own if it has none).
+fn with_own_undo<R: Runtime>(app: &AppHandle<R>, menu: &Menu<R>) -> tauri::Result<()> {
+    let made = edit_entries(std::env::consts::OS)
+        .iter()
+        .map(|e| make(app, e))
+        .collect::<tauri::Result<Vec<_>>>()?;
+    let ours: Vec<&dyn IsMenuItem<R>> = made.iter().map(|b| b.as_ref()).collect();
+    for kind in menu.items()? {
+        let Some(edit) = kind.as_submenu() else {
+            continue;
+        };
+        if edit.text()? != "Edit" {
+            continue;
+        }
+        for item in edit.items()? {
+            if let Some(predefined) = item.as_predefined_menuitem() {
+                if is_predefined_edit(&predefined.text()?) {
+                    edit.remove(predefined)?;
+                }
+            }
+        }
+        return edit.insert_items(&ours, 0);
+    }
+    menu.append(&Submenu::with_items(app, "Edit", true, &ours)?)
+}
+
+/// build is Tauri's standard menu with file_entries at the top of File, and
+/// edit_entries in place of its Undo and Redo.
 pub fn build<R: Runtime>(app: &AppHandle<R>, recents: &[Recent]) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
+    with_own_undo(app, &menu)?;
     let made = file_entries(recents)
         .iter()
         .map(|e| make(app, e))
@@ -199,8 +276,15 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// on_event sends the page what a chosen menu entry asks it to open.
+/// on_event sends the page what a chosen menu entry asks it to open, or
+/// menu-undo or menu-redo.
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    if let Some(event) = edit_event(id) {
+        if let Err(e) = app.emit_to(MAIN_WINDOW, event, ()) {
+            eprintln!("starboard: could not send {event}: {e}");
+        }
+        return;
+    }
     if let Some(open) = action(id) {
         if let Err(e) = app.emit_to(MAIN_WINDOW, MENU_OPEN, open) {
             eprintln!("starboard: could not send {MENU_OPEN}: {e}");
@@ -300,6 +384,46 @@ mod tests {
         assert_eq!(menu_label("a\nb"), "a b");
         assert_eq!(menu_label(&"n".repeat(100)).chars().count(), LABEL_MAX);
         assert_eq!(menu_label("  "), "(unnamed)");
+    }
+
+    /// #32: Edit's Undo and Redo are the app's own, so they reach the page
+    /// (menu-undo, menu-redo) whatever has focus, each with its OS's key.
+    #[test]
+    fn edit_undoes_and_redoes_with_each_oss_own_keys() {
+        for os in ["macos", "linux", "windows"] {
+            let entries = edit_entries(os);
+            assert_eq!(
+                entries[0],
+                item(ID_UNDO, "Undo", true, Some("CmdOrCtrl+Z")),
+                "{os}"
+            );
+            let redo = if os == "windows" {
+                "Ctrl+Y"
+            } else {
+                "Shift+CmdOrCtrl+Z"
+            };
+            assert_eq!(entries[1], item(ID_REDO, "Redo", true, Some(redo)), "{os}");
+            assert_eq!(entries.len(), 2);
+        }
+        assert_eq!(edit_event(ID_UNDO), Some("menu-undo"));
+        assert_eq!(edit_event(ID_REDO), Some("menu-redo"));
+        for none in [ID_OPEN_FOLDER, "undo", "redo", "recent:/p", ""] {
+            assert_eq!(edit_event(none), None, "{none}");
+        }
+        // Undo and Redo open nothing.
+        assert_eq!(action(ID_UNDO), None);
+        assert_eq!(action(ID_REDO), None);
+    }
+
+    /// Only Tauri's own Undo and Redo give way; Cut, Copy, Paste and Select
+    /// All stay the OS's.
+    #[test]
+    fn only_the_predefined_undo_and_redo_are_replaced() {
+        assert!(is_predefined_edit("Undo"));
+        assert!(is_predefined_edit("Redo"));
+        for kept in ["Cut", "Copy", "Paste", "Select All", "", "undo"] {
+            assert!(!is_predefined_edit(kept), "{kept}");
+        }
     }
 
     #[test]

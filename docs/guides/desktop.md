@@ -74,11 +74,11 @@ says so and removes it from the list; it never opens a different folder.
 
 The menu does the same from anywhere in the app: **File → Open Folder…**
 (Cmd+O on macOS, Ctrl+O elsewhere) and **File → Open Recent**, which
-lists the same recent projects. The standard **Edit** menu is there too,
-so copy and paste work as in any app: Undo, Redo, Cut, Copy, Paste and
-Select All on macOS and Windows, and Cut, Copy, Paste and Select All on
-Linux, whose menus have no Undo or Redo (Ctrl+Z and Ctrl+Shift+Z still
-work in an editor). The **Window** menu has Minimize, Maximize and Close
+lists the same recent projects. The **Edit** menu has Undo and Redo on
+every platform: in a text field they undo your typing, and anywhere else
+they undo your last change to the screens, as the shortcuts below do.
+Cut, Copy, Paste and Select All are the standard ones, so copy and paste
+work as in any app. The **Window** menu has Minimize, Maximize and Close
 Window on macOS and Windows, and nothing on Linux, where the window's own
 title bar does those; macOS also has **View → Enter Full Screen**.
 
@@ -138,9 +138,8 @@ the formatter, as every edit is.
   (**Cmd+Shift+Z**, or **Ctrl+Y**) redoes it. The **Undo** and **Redo**
   buttons above the canvas do the same. In a text field (a label being
   edited, the inspector's fields) undo stays the field's own: the canvas's
-  undo is for what you did to the layout. If the shortcut does nothing
-  outside a text field on your system, the **Undo** and **Redo** buttons
-  work.
+  undo is for what you did to the layout. **Edit → Undo** and **Edit →
+  Redo** do the same as the shortcuts.
 
 ## Wireframe theme
 
