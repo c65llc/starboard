@@ -59,7 +59,7 @@ func All(p *project.Project) map[string][]byte {
 	out[path.Join(dir, "screens.md")] = []byte(g.screens(dir))
 	for _, s := range g.ordered {
 		for _, ff := range FormFactors(p, s) {
-			out[path.Join(dir, "wireframes", wireframe(s.ID, ff))] = render.Wireframe(s, ff, p.Config.FormFactors[ff], render.NeutralStyle)
+			out[path.Join(dir, "wireframes", wireframe(s.ID, ff))] = render.Wireframe(s, ff, p.Config.FormFactors[ff], render.NeutralStyle())
 		}
 	}
 	return out

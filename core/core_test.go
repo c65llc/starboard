@@ -215,7 +215,7 @@ func TestRender(t *testing.T) {
 	for _, ff := range []string{"phone", "web-wide", "desktop"} {
 		got, err := Render(f, "trip.timeline", ff, nil)
 		require.NoError(t, err)
-		assert.Equal(t, string(render.Wireframe(timeline, ff, config.DefaultFormFactors[ff], render.NeutralStyle)), got, ff)
+		assert.Equal(t, string(render.Wireframe(timeline, ff, config.DefaultFormFactors[ff], render.NeutralStyle())), got, ff)
 	}
 	// No form factor is the screen's first, as the CLI chooses.
 	def, err := Render(f, "trip.timeline", "", nil)
@@ -332,7 +332,7 @@ func TestRenderHighlighted(t *testing.T) {
 	timeline := screen(t, f, "trip.timeline")
 	got, err := RenderHighlighted(f, "trip.timeline", "phone", "add-activity", nil)
 	require.NoError(t, err)
-	assert.Equal(t, string(render.WireframeHighlighted(timeline, "phone", config.DefaultFormFactors["phone"], "add-activity", 0, render.NeutralStyle)), got)
+	assert.Equal(t, string(render.WireframeHighlighted(timeline, "phone", config.DefaultFormFactors["phone"], "add-activity", 0, render.NeutralStyle())), got)
 	assert.Contains(t, got, `class="highlight"`)
 	assert.NotContains(t, got, `class="badge"`)
 	plain, err := RenderHighlighted(f, "trip.timeline", "", "", nil)
@@ -652,7 +652,7 @@ func TestRenderNilThemeIsTodaysBytes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, neutral, linked)
 	assert.Equal(t, neutral, string(render.Wireframe(screen(t, trip(t), "trip.timeline"), "phone",
-		config.DefaultFormFactors["phone"], render.NeutralStyle)))
+		config.DefaultFormFactors["phone"], render.NeutralStyle())))
 }
 
 func TestRenderThemeWithoutAUsableDesignIsNeutral(t *testing.T) {
@@ -687,7 +687,7 @@ func TestRenderThemeWithoutAUsableDesignIsNeutral(t *testing.T) {
 		l, err := RenderLayout(f, "trip.timeline", "phone", dark())
 		require.NoError(t, err, name)
 		assert.Equal(t, neutral, l.SVG, name)
-		assert.Equal(t, "#FFFFFF", l.Surface, name)
+		assert.Equal(t, "#ffffff", l.Surface, name)
 	}
 }
 
@@ -715,7 +715,7 @@ func TestRenderLayoutThemed(t *testing.T) {
 	f := withDesign(t, "")
 	plain, err := RenderLayout(f, "trip.timeline", "phone", nil)
 	require.NoError(t, err)
-	assert.Equal(t, "#FFFFFF", plain.Surface)
+	assert.Equal(t, "#ffffff", plain.Surface)
 
 	light, err := RenderLayout(f, "trip.timeline", "phone", &Theme{})
 	require.NoError(t, err)
@@ -748,4 +748,28 @@ func TestRenderManyThemed(t *testing.T) {
 	plain, err := RenderMany(f, reqs, nil)
 	require.NoError(t, err)
 	assert.NotEqual(t, plain[0].SVG, got[0].SVG)
+}
+
+// A design whose radius and spacing tokens are 0 draws square corners and no
+// gaps; 0 is a value, not "no token".
+func TestRenderThemeAppliesZeroTokens(t *testing.T) {
+	f := withDesign(t, "")
+	var c map[string]any
+	require.NoError(t, json.Unmarshal([]byte(f["brand/design-system/generated/json/tokens.json"]), &c))
+	toks := c["tokens"].(map[string]any)
+	zero := map[string]any{"type": "dimension", "value": map[string]any{"value": 0, "unit": "px"}}
+	toks["radius-sm"], toks["gap-sm"] = zero, zero
+	b, err := json.Marshal(c)
+	require.NoError(t, err)
+	f["brand/design-system/generated/json/tokens.json"] = string(b)
+
+	svg, err := Render(f, "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	assert.NotContains(t, svg, `rx="4"`)
+	assert.Contains(t, svg, `rx="0"`)
+	l, err := RenderLayout(f, "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	assert.Equal(t, strings.ToLower(l.Surface), l.Surface)
+	// No gap between the pinned bar and the next region.
+	assert.InDelta(t, l.Regions[0].Y+l.Regions[0].H, l.Regions[2].Y, 0.01)
 }

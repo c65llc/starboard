@@ -296,7 +296,7 @@ func TestAll_richPaths(t *testing.T) {
 		"ref/generated/wireframes/trip.timeline.web-wide.svg",
 	}, slices.Sorted(maps.Keys(got)))
 	s := p.Registry.Screens["trip.timeline"]
-	assert.Equal(t, string(render.Wireframe(s, "tablet", p.Config.FormFactors["tablet"], render.NeutralStyle)),
+	assert.Equal(t, string(render.Wireframe(s, "tablet", p.Config.FormFactors["tablet"], render.NeutralStyle())),
 		string(got["ref/generated/wireframes/trip.timeline.tablet.svg"]))
 }
 

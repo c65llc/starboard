@@ -4,9 +4,14 @@
 package render
 
 import (
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"io"
 	"os"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -29,23 +34,23 @@ func fixtureTheme(t testing.TB, modes map[string]string) design.Theme {
 	return th
 }
 
-// TestNeutralStyleIsToday: with NeutralStyle every existing golden is
+// TestNeutralStyleIsToday: with NeutralStyle() every existing golden is
 // unchanged. It compares and never rewrites, so -update cannot hide a change.
 func TestNeutralStyleIsToday(t *testing.T) {
 	for _, f := range fixtures {
 		want, err := os.ReadFile(path.Join("testdata", f.name+".svg"))
 		require.NoError(t, err)
-		assert.Equal(t, string(want), string(Wireframe(f.screen, f.ff, formFactor(t, f.ff), NeutralStyle)), f.name)
+		assert.Equal(t, string(want), string(Wireframe(f.screen, f.ff, formFactor(t, f.ff), NeutralStyle())), f.name)
 	}
 	want, err := os.ReadFile("testdata/tab-phone-highlight-add-activity.svg")
 	require.NoError(t, err)
-	got := WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 3, NeutralStyle)
+	got := WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 3, NeutralStyle())
 	assert.Equal(t, string(want), string(got))
 }
 
-// neutralColours are every colour NeutralStyle draws with, in lower case.
+// neutralColours are every colour NeutralStyle() draws with, in lower case.
 func neutralColours() []string {
-	st := NeutralStyle
+	st := NeutralStyle()
 	var out []string
 	for _, c := range []string{st.Surface, st.Fill, st.StrongFill, st.Stroke, st.NameFill, st.LabelFill, st.ScrimFill, st.Outline} {
 		out = append(out, strings.ToLower(c))
@@ -92,9 +97,9 @@ func TestThemedGolden(t *testing.T) {
 
 			// The shapes are the neutral render's: the same elements in the
 			// same order, and every region at the same path.
-			neutral := Wireframe(s, "phone", ff, NeutralStyle)
+			neutral := Wireframe(s, "phone", ff, NeutralStyle())
 			assert.Equal(t, classes(neutral), classes(got))
-			_, _, nb := WireframeBoxes(s, "phone", ff, NeutralStyle)
+			_, _, nb := WireframeBoxes(s, "phone", ff, NeutralStyle())
 			_, _, tb := WireframeBoxes(s, "phone", ff, FromTheme(th))
 			require.Len(t, tb, len(nb))
 			for i := range nb {
@@ -121,7 +126,7 @@ func TestThemedFramesAndHighlight(t *testing.T) {
 	frame := `<rect class="frame" x="24" y="24" width="390" height="844" rx="28" fill="none" stroke="` + th.Border + `" stroke-width="2"/>`
 	assert.Contains(t, got, frame)
 	d := string(Wireframe(dialogScreen(), "phone", ff, st))
-	assert.Contains(t, d, `fill="`+NeutralStyle.ScrimFill+`" fill-opacity="0.4"`)
+	assert.Contains(t, d, `fill="`+NeutralStyle().ScrimFill+`" fill-opacity="0.4"`)
 	assert.Contains(t, d, `class="panel"`)
 	assert.Contains(t, d, `stroke="`+th.Border+`" stroke-width="2"`)
 }
@@ -149,21 +154,21 @@ func TestThemeKeepsBoxesInRoot(t *testing.T) {
 }
 
 func TestFromThemeKeepsWhatIsEmpty(t *testing.T) {
-	assert.Equal(t, NeutralStyle, FromTheme(design.Theme{}))
+	assert.Equal(t, NeutralStyle(), FromTheme(design.Theme{}))
 
 	// A colour alone changes its own role and what derives from it.
 	st := FromTheme(design.Theme{Accent: "#112233"})
-	want := NeutralStyle
+	want := NeutralStyle()
 	want.Outline = "#112233"
 	assert.Equal(t, want, st)
 
 	st = FromTheme(design.Theme{Border: "#445566"})
-	want = NeutralStyle
+	want = NeutralStyle()
 	want.Stroke = "#445566"
 	assert.Equal(t, want, st)
 
 	st = FromTheme(design.Theme{Font: "Inter, sans-serif"})
-	want = NeutralStyle
+	want = NeutralStyle()
 	want.LabelFont = "Inter, sans-serif"
 	assert.Equal(t, want, st)
 }
@@ -194,12 +199,12 @@ func TestFromThemeDerivations(t *testing.T) {
 	assert.InDelta(t, 11, st.NameSize, 0) // round(0.75 * 15) = round(11.25)
 	assert.InDelta(t, 19, st.Caption, 0)
 	assert.Equal(t, "Inter", st.LabelFont)
-	assert.Equal(t, NeutralStyle.NameFont, st.NameFont)
-	assert.Equal(t, NeutralStyle.ScrimFill, st.ScrimFill)
+	assert.Equal(t, NeutralStyle().NameFont, st.NameFont)
+	assert.Equal(t, NeutralStyle().ScrimFill, st.ScrimFill)
 
 	// Neutral is what those derivations give at the neutral inputs.
 	n := FromTheme(design.Theme{Spacing: 8, Radius: 4, TextSize: 12})
-	assert.Equal(t, NeutralStyle, n)
+	assert.Equal(t, NeutralStyle(), n)
 }
 
 func TestFromThemeClamps(t *testing.T) {
@@ -230,4 +235,109 @@ func dialogScreen() *registry.Screen {
 		}
 	}
 	panic("no dialog fixture")
+}
+
+// numericAttrs are the attributes that must never be negative.
+var numericAttrs = map[string]bool{"width": true, "height": true, "r": true, "rx": true, "ry": true}
+
+func assertNoNegativeSizes(t *testing.T, svg []byte, label string) {
+	t.Helper()
+	d := xml.NewDecoder(bytes.NewReader(svg))
+	for {
+		tok, err := d.Token()
+		if err == io.EOF {
+			return
+		}
+		require.NoError(t, err, label)
+		e, ok := tok.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		for _, a := range e.Attr {
+			if !numericAttrs[a.Name.Local] {
+				continue
+			}
+			v, err := strconv.ParseFloat(a.Value, 64)
+			require.NoError(t, err, "%s <%s %s=%q>", label, e.Name.Local, a.Name.Local, a.Value)
+			assert.GreaterOrEqual(t, v, 0.0, "%s <%s %s=%q>", label, e.Name.Local, a.Name.Local, a.Value)
+		}
+	}
+}
+
+// Themed text and spacing anywhere in the clamp ranges give a valid SVG: no
+// negative width, height or radius, and every box inside the root.
+func TestThemeExtremesStayValid(t *testing.T) {
+	const e = 0.01
+	for _, size := range []float64{8, 32} {
+		for _, spacing := range []float64{0, 48} {
+			for _, radius := range []float64{0, 24} {
+				st := FromTheme(design.Theme{
+					TextSize: size, Spacing: spacing, Radius: radius,
+					ZeroSpacing: spacing == 0, ZeroRadius: radius == 0,
+				})
+				for _, f := range fixtures {
+					label := fmt.Sprintf("%s text %v spacing %v radius %v", f.name, size, spacing, radius)
+					ff := formFactor(t, f.ff)
+					svg, root, boxes := WireframeBoxes(f.screen, f.ff, ff, st)
+					assertWellFormed(t, svg)
+					assertNoNegativeSizes(t, svg, label)
+					for _, b := range boxes {
+						assert.GreaterOrEqual(t, b.W, 0.0, label+" "+b.Path)
+						assert.GreaterOrEqual(t, b.H, 0.0, label+" "+b.Path)
+						if !b.Shown {
+							continue
+						}
+						assert.GreaterOrEqual(t, b.X, root.X-e, label+" "+b.Path)
+						assert.GreaterOrEqual(t, b.Y, root.Y-e, label+" "+b.Path)
+						assert.LessOrEqual(t, b.X+b.W, root.X+root.W+e, label+" "+b.Path)
+						assert.LessOrEqual(t, b.Y+b.H, root.Y+root.H+e, label+" "+b.Path)
+					}
+				}
+			}
+		}
+	}
+}
+
+// A theme that only recolours changes no size: every box is the neutral one.
+func TestColourOnlyThemeKeepsEveryBox(t *testing.T) {
+	st := FromTheme(design.Theme{Surface: "#101820", Text: "#f0f0f0", Border: "#445566", Accent: "#33aa88", Font: "Inter"})
+	assert.False(t, st.sized())
+	for _, f := range fixtures {
+		ff := formFactor(t, f.ff)
+		_, nr, nb := WireframeBoxes(f.screen, f.ff, ff, NeutralStyle())
+		_, tr, tb := WireframeBoxes(f.screen, f.ff, ff, st)
+		assert.Equal(t, nr, tr, f.name)
+		assert.Equal(t, nb, tb, f.name)
+	}
+}
+
+func TestNeutralStyleIsACopy(t *testing.T) {
+	s := NeutralStyle()
+	s.Gap, s.Surface = 99, "#000000"
+	assert.Equal(t, NeutralStyle(), NeutralStyle())
+	assert.InDelta(t, 8, NeutralStyle().Gap, 0)
+	assert.Equal(t, "#FFFFFF", NeutralStyle().Surface)
+}
+
+func TestZeroSpacingAndRadiusApply(t *testing.T) {
+	st := FromTheme(design.Theme{Spacing: 0, ZeroSpacing: true, Radius: 0, ZeroRadius: true})
+	assert.Zero(t, st.Gap)
+	assert.Zero(t, st.Pad)
+	assert.Zero(t, st.Radius)
+	assert.Zero(t, st.DialogR)
+	// Unset stays neutral.
+	assert.Equal(t, NeutralStyle(), FromTheme(design.Theme{}))
+
+	svg := string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone"), st))
+	assert.NotContains(t, svg, `rx="4"`)
+	assert.Contains(t, svg, `class="region" x="`)
+	assert.Contains(t, svg, `rx="0"`)
+	_, _, boxes := WireframeBoxes(timeline("tab"), "phone", formFactor(t, "phone"), st)
+	// Siblings touch: nothing separates the pinned bar from the next region.
+	byPath := map[string]Box{}
+	for _, b := range boxes {
+		byPath[b.Path] = b
+	}
+	bar, next := byPath["layout[0]"], byPath["layout[1]"]
+	assert.InDelta(t, bar.Y+bar.H, next.Y, 0.01)
 }

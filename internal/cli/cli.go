@@ -774,7 +774,7 @@ func (inv *invocation) renderStyle(p *project.Project) (render.Style, int) {
 		modes[axis] = value
 	}
 	if !*inv.bools["theme"] && len(modes) == 0 {
-		return render.NeutralStyle, ExitOK
+		return render.NeutralStyle(), ExitOK
 	}
 	d := p.Config.Design
 	if d == nil {

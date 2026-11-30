@@ -25,7 +25,8 @@ const (
 
 // FromTheme is the style for a design system's theme t. A field of t left at
 // its zero value keeps the neutral value, and so does whatever is derived
-// from it alone.
+// from it alone; a spacing or radius token that is 0 is applied as 0
+// (t.ZeroSpacing, t.ZeroRadius).
 //
 // What the roles do not cover is derived from them: a region's fill is the
 // surface mixed 8% toward the text, a primary action's 22%, a name is the text
@@ -40,7 +41,7 @@ const (
 // least 6 px and a dialog's corner radius at most 32. The caption strip is
 // always the label size plus 4, so it holds a label and a name.
 func FromTheme(t design.Theme) Style {
-	st := NeutralStyle
+	st := NeutralStyle()
 	if t.Surface != "" {
 		st.Surface = t.Surface
 	}
@@ -58,12 +59,12 @@ func FromTheme(t design.Theme) Style {
 		st.Fill = mixed(st.Surface, st.LabelFill, fillShare, st.Fill)
 		st.StrongFill = mixed(st.Surface, st.LabelFill, strongShare, st.StrongFill)
 	}
-	if t.Spacing > 0 {
-		st.Gap = math.Min(t.Spacing, 48)
+	if t.Spacing > 0 || t.ZeroSpacing {
+		st.Gap = math.Min(math.Max(t.Spacing, 0), 48)
 		st.Pad = math.Round(st.Gap / 2)
 	}
-	if t.Radius > 0 {
-		st.Radius = math.Min(t.Radius, 24)
+	if t.Radius > 0 || t.ZeroRadius {
+		st.Radius = math.Min(math.Max(t.Radius, 0), 24)
 		st.DialogR = math.Min(dialogRadiusMul*st.Radius, dialogRadiusMax)
 	}
 	if t.TextSize > 0 {

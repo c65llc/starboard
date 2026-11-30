@@ -58,7 +58,7 @@ func Walkthrough(f Files, flowID, formFactor string) (Walk, error) {
 		}
 		if s, ok := p.Registry.Screens[st.Screen]; ok {
 			ws.Presentation = s.Presentation
-			ws.SVG = string(render.WireframeHighlighted(s, formFactor, size, st.Region, st.Number, render.NeutralStyle))
+			ws.SVG = string(render.WireframeHighlighted(s, formFactor, size, st.Region, st.Number, render.NeutralStyle()))
 		}
 		w.Steps = append(w.Steps, ws)
 	}

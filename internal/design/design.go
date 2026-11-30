@@ -69,6 +69,10 @@ type Theme struct {
 	Surface, Text, Border, Accent string
 	Spacing, Radius, TextSize     float64
 	Font                          string
+
+	// ZeroSpacing and ZeroRadius tell a token that is 0 from one that is not
+	// there: Spacing and Radius are 0 in both, and only a 0 token sets these.
+	ZeroSpacing, ZeroRadius bool
 }
 
 // Problem is a role that could not be resolved, so it stays neutral. Kind is
@@ -373,8 +377,10 @@ func (th *Theme) set(role string, raw json.RawMessage) error {
 		switch role {
 		case "spacing":
 			th.Spacing = clamp(px, 0, 48)
+			th.ZeroSpacing = th.Spacing == 0
 		case "radius":
 			th.Radius = clamp(px, 0, 24)
+			th.ZeroRadius = th.Radius == 0
 		default:
 			th.TextSize = clamp(px, 8, 32)
 		}

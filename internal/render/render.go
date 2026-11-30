@@ -63,8 +63,8 @@ type Style struct {
 	Radius     float64 // a region's corner radius
 }
 
-// NeutralStyle is the grey-box style a wireframe has without a theme.
-var NeutralStyle = Style{
+// neutral is the grey-box style a wireframe has without a theme.
+var neutral = Style{
 	Surface:    "#FFFFFF",
 	Fill:       "#ECECE6",
 	StrongFill: "#C9C9C1",
@@ -83,6 +83,40 @@ var NeutralStyle = Style{
 	DialogR:    12,
 	Radius:     4,
 }
+
+// NeutralStyle returns the grey-box style a wireframe has without a theme. It
+// is a copy, so a caller can change it without changing the next caller's.
+func NeutralStyle() Style { return neutral }
+
+// sized reports whether st's geometry differs from the neutral one's: its
+// gap, padding, caption strip or font sizes. A style that only recolours
+// never changes a size, so the rules that keep a themed layout valid apply
+// only when this is true.
+func (st Style) sized() bool {
+	return st.Gap != neutral.Gap || st.Pad != neutral.Pad || st.Caption != neutral.Caption ||
+		st.LabelSize != neutral.LabelSize || st.NameSize != neutral.NameSize
+}
+
+// extra is how much taller than the neutral wireframe a captioned region of
+// fixed height must be to hold its caption and padding: what st's caption
+// and padding add to the neutral ones, never less than 0.
+func (st Style) extra() float64 {
+	return math.Max((st.Caption-neutral.Caption)+(st.Pad-neutral.Pad), 0)
+}
+
+// height is the fixed height of kind, which grows by extra for a captioned
+// one, whose caption and padding come out of it.
+func (st Style) height(kind string) (float64, bool) {
+	h, ok := heights[kind]
+	if ok && captioned[kind] {
+		h += st.extra()
+	}
+	return h, ok
+}
+
+// minHeight is the least a fill-the-rest region gets, and an unknown kind's
+// height: minFlex, plus extra, since the caption comes out of it.
+func (st Style) minHeight() float64 { return minFlex + st.extra() }
 
 // heights are the fixed-height kinds.
 var heights = map[string]float64{
@@ -114,8 +148,13 @@ func (a rect) right() float64  { return a.x + a.w }
 func (a rect) shrink(d float64) rect { return rect{a.x + d, a.y + d, a.w - 2*d, a.h - 2*d} }
 
 // inner is the area a captioned region a gives its children or items.
+// A sized style never gives a negative width or height.
 func (st Style) inner(a rect) rect {
-	return rect{a.x + st.Pad, a.y + st.Caption, a.w - 2*st.Pad, a.h - st.Caption - st.Pad}
+	in := rect{a.x + st.Pad, a.y + st.Caption, a.w - 2*st.Pad, a.h - st.Caption - st.Pad}
+	if st.sized() {
+		in.w, in.h = math.Max(in.w, 0), math.Max(in.h, 0)
+	}
+	return in
 }
 
 type renderer struct {
@@ -323,13 +362,14 @@ func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	}
 	b := a
 	if first != nil {
-		h := heights["bar"]
+		h, _ := r.st.height("bar")
 		r.region(first, rect{a.x, a.y, a.w, h}, true, path+"[0]")
 		b.y += h + r.st.Gap
 		b.h -= h + r.st.Gap
 	}
 	if last != nil {
-		b.h -= heights["tabs"] + r.st.Gap
+		tabsH, _ := r.st.height("tabs")
+		b.h -= tabsH + r.st.Gap
 	}
 	b.h = math.Max(b.h, 0)
 
@@ -342,7 +382,7 @@ func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	r.b.WriteString("</g>\n")
 
 	if last != nil {
-		h := heights["tabs"]
+		h, _ := r.st.height("tabs")
 		r.region(last, rect{a.x, a.bottom() - h, a.w, h}, true, fmt.Sprintf("%s[%d]", path, len(layout)-1))
 	}
 }
@@ -384,7 +424,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 	}
 	share := 0.0
 	if flexes > 0 {
-		share = math.Max((a.h-fixed-r.st.Gap*float64(len(rs)-1))/float64(flexes), minFlex)
+		share = math.Max((a.h-fixed-r.st.Gap*float64(len(rs)-1))/float64(flexes), r.st.minHeight())
 	}
 	y := a.y
 	for i, rg := range rs {
@@ -403,6 +443,9 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 // its label needs (menuButtonWidth).
 func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) {
 	avail := a.w - r.st.Gap*float64(len(rs)-1)
+	if r.st.sized() {
+		avail = math.Max(avail, 0)
+	}
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
 	for i, rg := range rs {
@@ -420,7 +463,7 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		}
 		used += widths[i]
 	}
-	if r.st != NeutralStyle && inBar {
+	if r.st.sized() && inBar {
 		used = r.fitMenus(rs, widths, used, avail)
 	}
 	rest := 0.0
@@ -525,7 +568,7 @@ func (st Style) menuButtonWidth(rg *registry.Region) float64 {
 
 // natural is a region's height when nothing constrains it.
 func (st Style) natural(rg *registry.Region) float64 {
-	if h, ok := heights[rg.Kind]; ok {
+	if h, ok := st.height(rg.Kind); ok {
 		return h
 	}
 	switch rg.Kind {
@@ -537,7 +580,7 @@ func (st Style) natural(rg *registry.Region) float64 {
 		return st.Caption + 3*item + 2*st.Gap + st.Pad
 	case "column", "section":
 		if len(rg.Children) == 0 {
-			return minFlex
+			return st.minHeight()
 		}
 		return st.Caption + st.naturalStack(rg.Children) + st.Pad
 	case "row":
@@ -545,11 +588,11 @@ func (st Style) natural(rg *registry.Region) float64 {
 		for _, c := range rg.Children {
 			tallest = math.Max(tallest, st.natural(c))
 		}
-		return math.Max(st.Caption+tallest+st.Pad, minFlex)
+		return math.Max(st.Caption+tallest+st.Pad, st.minHeight())
 	case "nav":
 		n := float64(len(rg.Items))
 		if n == 0 {
-			return minFlex
+			return st.minHeight()
 		}
 		return st.Caption + n*navItemH + (n-1)*st.Gap + st.Pad
 	case "form":
@@ -646,6 +689,9 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 		in := r.st.inner(a)
 		n := float64(len(rg.Items))
 		w := (in.w - r.st.Gap*(n-1)) / n
+		if r.st.sized() {
+			w = math.Max(w, 0)
+		}
 		for i, it := range rg.Items {
 			r.item(it, rect{in.x + float64(i)*(w+r.st.Gap), in.y, w, in.h})
 		}

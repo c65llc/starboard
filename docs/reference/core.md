@@ -57,7 +57,7 @@ errors, and an empty `formFactor` is the screen's first.
 The result is `{svg, width, height, root, regions, surface}`. `svg` is
 byte-for-byte what `render` returns for the same theme, and `width` and
 `height` are its size. `surface` is the colour the wireframe is filled with
-(`#FFFFFF` when neutral), for a canvas drawn over it to choose colours that
+(`#ffffff` when neutral; always lower case), for a canvas drawn over it to choose colours that
 show.
 `root` is the area the layout is laid out in, and `regions` has one box per
 region, in the layout's tree order (a region before its children). A box is

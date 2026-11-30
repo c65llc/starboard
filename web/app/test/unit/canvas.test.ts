@@ -51,7 +51,7 @@ function fixture(base = "layout") {
   ];
   const drawn: RenderLayout = {
     svg: "",
-    surface: "#FFFFFF",
+    surface: "#ffffff",
     width: 100,
     height: 200,
     root: box(root, 0, 0, 100, 200, "column"),

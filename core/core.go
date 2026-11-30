@@ -222,12 +222,12 @@ type Theme struct {
 // neutral; lint reports why.
 func style(p *project.Project, theme *Theme) render.Style {
 	if theme == nil || p.Config.Design == nil {
-		return render.NeutralStyle
+		return render.NeutralStyle()
 	}
 	d := p.Config.Design
 	c := design.Open(p.FS, *d).Contract
 	if c == nil {
-		return render.NeutralStyle
+		return render.NeutralStyle()
 	}
 	th, _ := design.Resolve(c, d.Tokens, theme.Modes)
 	return render.FromTheme(th)
@@ -295,8 +295,9 @@ type Layout struct {
 	Height  float64      `json:"height"`
 	Root    render.Box   `json:"root"`
 	Regions []render.Box `json:"regions"`
-	// Surface is the colour the wireframe is filled with, #RRGGBB or
-	// #RRGGBBAA, for a canvas drawn over it to pick colours that show.
+	// Surface is the colour the wireframe is filled with, in lower case:
+	// #rrggbb or #rrggbbaa, for a canvas drawn over it to pick colours that
+	// show. The SVG writes the neutral white as #FFFFFF; Surface is #ffffff.
 	Surface string `json:"surface"`
 }
 
@@ -315,7 +316,7 @@ func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, e
 	svg, root, regions := render.WireframeBoxes(s, formFactor, size, st)
 	return Layout{
 		SVG: string(svg), Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin,
-		Root: root, Regions: regions, Surface: st.Surface,
+		Root: root, Regions: regions, Surface: strings.ToLower(st.Surface),
 	}, nil
 }
 

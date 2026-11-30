@@ -772,6 +772,13 @@ func TestLintFixErrors(t *testing.T) {
 	}
 }
 
+// themedScreens has a screen with regions, so that a theme's gaps, sizes and
+// colours show in what it draws.
+const themedScreens = "screens:\n  home.main:\n    title: Home\n    area: home\n    presentation: root\n" +
+	"    layout:\n      - region: app-bar\n        kind: bar\n        children:\n          - {region: title, kind: text, label: Home}\n" +
+	"      - region: body\n        kind: column\n        children:\n          - {region: one, kind: card, label: One}\n          - {region: two, kind: card, label: Two}\n" +
+	"      - {region: go, kind: primary-action, label: Go}\n"
+
 // themedProject is renderConfig with the design package's fixture linked
 // under brand/.
 func themedProject(t *testing.T) string {
@@ -779,7 +786,7 @@ func themedProject(t *testing.T) string {
 	dir := t.TempDir()
 	files := map[string]string{
 		"starboard.yaml":          renderConfig + "design:\n  path: brand\n",
-		"docs/flows/screens.yaml": renderScreens,
+		"docs/flows/screens.yaml": themedScreens,
 	}
 	for name, src := range map[string]string{
 		"brand/airframe.yaml":                            "airframe.yaml",
@@ -804,7 +811,7 @@ func TestRenderTheme(t *testing.T) {
 	require.Equal(t, 0, code, errOut)
 	assert.Equal(t, read(t, dir, "docs/flows/generated/wireframes/home.main.phone.svg"), plain)
 	bare := t.TempDir()
-	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": renderScreens})
+	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": themedScreens})
 	code, nodesign, _ := run("--dir", bare, "render", "home.main")
 	assert.Equal(t, 0, code)
 	assert.Equal(t, nodesign, plain, "a linked design changes nothing until asked for")
@@ -821,9 +828,16 @@ func TestRenderTheme(t *testing.T) {
 	assert.Contains(t, night, `fill="#121212"`)
 
 	// --mode implies --theme: an axis it omits takes its base.
+	code, same, errOut := run("--dir", dir, "render", "home.main", "--theme", "--mode", "appearance=dark")
+	require.Equal(t, 0, code, errOut)
+	assert.Equal(t, night, same)
 	code, both, errOut := run("--dir", dir, "render", "home.main", "--theme", "--mode", "appearance=dark", "--mode", "density=compact")
 	require.Equal(t, 0, code, errOut)
-	assert.Equal(t, night, both, "an empty screen has no gap for density to change")
+	assert.NotEqual(t, night, both, "density compact changes the gap")
+	code, relaxed, errOut := run("--dir", dir, "render", "home.main", "--mode", "density=relaxed")
+	require.Equal(t, 0, code, errOut)
+	assert.NotEqual(t, themed, relaxed)
+	assert.NotEqual(t, both, relaxed)
 	code, again, _ := run("--dir", dir, "render", "home.main", "--mode", "density=compact", "--mode", "appearance=dark")
 	assert.Equal(t, 0, code)
 	assert.Equal(t, both, again, "the order of --mode does not matter")
@@ -855,7 +869,7 @@ func TestRenderThemeErrors(t *testing.T) {
 	}
 
 	bare := t.TempDir()
-	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": renderScreens})
+	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": themedScreens})
 	for _, args := range [][]string{{"--theme"}, {"--mode", "appearance=dark"}} {
 		code, out, errOut := run(append([]string{"--dir", bare, "render", "home.main"}, args...)...)
 		assert.Equal(t, 2, code)

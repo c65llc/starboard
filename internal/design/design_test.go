@@ -415,3 +415,25 @@ func TestOpenReadsAsFarAsItCan(t *testing.T) {
 	assert.NotNil(t, o.Data, "an empty file was read")
 	assert.Nil(t, o.Contract)
 }
+
+// A 0 token is set to 0, which is not the same as no token: the flags tell
+// them apart, because Spacing and Radius are 0 in both.
+func TestResolveZeroIsNotUnset(t *testing.T) {
+	th, ps := resolveOne(t, "spacing", "dimension", `{"value": 0, "unit": "px"}`)
+	assert.Empty(t, ps)
+	assert.True(t, th.ZeroSpacing)
+	assert.False(t, th.ZeroRadius)
+	th, _ = resolveOne(t, "spacing", "dimension", `{"value": -4, "unit": "px"}`)
+	assert.True(t, th.ZeroSpacing, "clamped to 0")
+	th, _ = resolveOne(t, "spacing", "dimension", `{"value": 4, "unit": "px"}`)
+	assert.False(t, th.ZeroSpacing)
+
+	th, ps = resolveOne(t, "radius", "dimension", `{"value": 0, "unit": "rem"}`)
+	assert.Empty(t, ps)
+	assert.True(t, th.ZeroRadius)
+	assert.False(t, th.ZeroSpacing)
+
+	// No token for either: neither flag.
+	th, _ = resolveOne(t, "accent", "color", `{"colorSpace":"srgb","components":[0,0,0]}`)
+	assert.False(t, th.ZeroSpacing || th.ZeroRadius)
+}
