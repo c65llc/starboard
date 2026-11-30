@@ -1,0 +1,2 @@
+import{d as e,m as t,p as n,u as r}from"./index-Cn6-cVVK.js";function i(){globalThis.__starboardE2E={open:(t,n)=>e(t,n),files:async()=>{let e=r.host.value;return e instanceof n?e.readAll():null},format:e=>t().format(e),put:(e,t)=>{let i=r.host.value;return i instanceof n?(i.put(e,t),Promise.resolve()):Promise.reject(Error(`put changes only a memory host's files`))}}}export{i as install};
+//# sourceMappingURL=e2e-hook-DWE9QQJH.js.map
