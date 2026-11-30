@@ -732,11 +732,17 @@ mod tests {
         let shown = canonical.to_string_lossy().into_owned();
         assert!(shown.starts_with(r"\\?\"), "{shown}");
         let plain = PathBuf::from(shown.trim_start_matches(r"\\?\"));
-        assert!(is_extra(&[canonical.clone()], &plain));
-        assert!(is_extra(&[plain.clone()], &canonical));
+        assert!(is_extra(std::slice::from_ref(&canonical), &plain));
+        assert!(is_extra(std::slice::from_ref(&plain), &canonical));
         // A folder above the named file, in the other spelling, holds it.
-        assert!(holds(&[canonical.clone()], plain.parent().unwrap()));
-        assert!(holds(&[plain.clone()], canonical.parent().unwrap()));
+        assert!(holds(
+            std::slice::from_ref(&canonical),
+            plain.parent().unwrap()
+        ));
+        assert!(holds(
+            std::slice::from_ref(&plain),
+            canonical.parent().unwrap()
+        ));
         assert!(!holds(&[plain], &d.path().join("proj/dist")));
     }
 

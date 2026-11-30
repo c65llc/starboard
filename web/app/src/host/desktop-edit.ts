@@ -21,7 +21,8 @@
 //   press is prevented, which on macOS keeps it from the menu too.
 // - A menu-undo or menu-redo with no such press (a click on the menu, or
 //   an accelerator the page never saw as a key) is pressed for the page: a
-//   synthetic Cmd/Ctrl+Z (or redo key) at the focused element runs the same
+//   synthetic Cmd/Ctrl+Z (or redo key) at the focused element (inside the
+//   Source tab's shadow root, where CodeMirror lives) runs the same
 //   handlers a real press would, focus restoring included, and a text field
 //   none of them handled gets execCommand.
 // - One press seen both ways counts once: a menu event within SAME_PRESS_MS
@@ -57,6 +58,18 @@ export function isTextField(el: unknown): boolean {
   if (el instanceof HTMLTextAreaElement) return true;
   if (el instanceof HTMLInputElement) return TEXT_INPUTS.has(el.type);
   return el.closest('[contenteditable]:not([contenteditable="false"])') !== null;
+}
+
+/**
+ * deepestFocus is the element with focus, inside any open shadow roots: the
+ * Source tab's CodeMirror lives in one (screens/codemirror.ts mount), where
+ * the document's activeElement is only the host. The body when nothing has
+ * focus.
+ */
+export function deepestFocus(doc: Document): Element {
+  let el: Element = doc.activeElement ?? doc.body;
+  while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el;
 }
 
 /** editShortcut says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y redo (history.ts undoKey's keys, whatever has focus). */
@@ -131,7 +144,8 @@ export class DesktopEdits {
     if (this.#made.has(e)) return;
     const step = editShortcut(e);
     if (!step) return;
-    if (!e.defaultPrevented && isTextField(e.target)) this.#deps.execCommand(step);
+    // The element pressed in, inside a shadow root too (the event's target is retargeted to its host).
+    if (!e.defaultPrevented && isTextField(e.composedPath()[0] ?? e.target)) this.#deps.execCommand(step);
     e.preventDefault();
   }
 
@@ -141,7 +155,7 @@ export class DesktopEdits {
     this.#prune(now);
     if (take(this.#pressed, step)) return;
     this.#menued.push({ step, at: now });
-    const target = doc.activeElement ?? doc.body;
+    const target = deepestFocus(doc);
     const press = this.#press(step);
     this.#made.add(press);
     const handled = !target.dispatchEvent(press);
@@ -152,7 +166,7 @@ export class DesktopEdits {
   #press(step: EditStep): KeyboardEvent {
     const mac = this.#deps.mac;
     const [key, keyCode, shiftKey] = step === "undo" ? ["z", 90, false] : mac ? ["Z", 90, true] : ["y", 89, false];
-    const press = new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, metaKey: mac, ctrlKey: !mac, shiftKey, bubbles: true, cancelable: true });
+    const press = new KeyboardEvent("keydown", { key, code: `Key${key.toUpperCase()}`, metaKey: mac, ctrlKey: !mac, shiftKey, bubbles: true, cancelable: true, composed: true });
     Object.defineProperty(press, "keyCode", { value: keyCode });
     return press;
   }

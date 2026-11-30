@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { DesktopEdits, editShortcut, isTextField, MENU_REDO, MENU_UNDO, onMenuEdit, SAME_PRESS_MS } from "../../src/host/desktop-edit.ts";
+import { deepestFocus, DesktopEdits, editShortcut, isTextField, MENU_REDO, MENU_UNDO, onMenuEdit, SAME_PRESS_MS } from "../../src/host/desktop-edit.ts";
 import type { EditStep } from "../../src/host/desktop-edit.ts";
 import type { Events } from "../../src/host/tauri.ts";
 
@@ -77,7 +77,7 @@ afterEach(() => {
 /** press is a real key press at el: Mod+Z, or Mod+Shift+Z for redo. It returns the event, to see whether it was prevented. */
 function press(el: HTMLElement, step: EditStep, opts: { repeat?: boolean } = {}): KeyboardEvent {
   el.focus();
-  const e = new KeyboardEvent("keydown", { key: step === "undo" ? "z" : "Z", metaKey: true, shiftKey: step === "redo", repeat: opts.repeat ?? false, bubbles: true, cancelable: true });
+  const e = new KeyboardEvent("keydown", { key: step === "undo" ? "z" : "Z", metaKey: true, shiftKey: step === "redo", repeat: opts.repeat ?? false, bubbles: true, cancelable: true, composed: true });
   el.dispatchEvent(e);
   return e;
 }
@@ -193,6 +193,66 @@ describe("the menu's Undo and Redo in the desktop app", () => {
     edits.menu("redo", document);
     expect(p.editor).toEqual(["undo", "redo"]);
     expect(fieldSteps).toEqual([]);
+  });
+
+  /**
+   * The Source tab mounts CodeMirror in an open shadow root on a host div
+   * (screens/codemirror.ts mount): the document's activeElement is the host,
+   * and a press there reaches the screen view retargeted to the host.
+   */
+  function shadowEditor(p: ReturnType<typeof page>) {
+    const host = document.createElement("div");
+    host.className = "source-editor";
+    document.querySelector(".screens")?.append(host);
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = '<div class="cm-editor"><div class="cm-content" contenteditable="true" tabindex="0"><span>line</span></div></div>';
+    const content = root.querySelector<HTMLElement>(".cm-content") as HTMLElement;
+    content.addEventListener("keydown", (e) => {
+      const step = editShortcut(e);
+      if (!step) return;
+      e.preventDefault();
+      p.editor.push(step);
+    });
+    return { host, content };
+  }
+
+  it("with the Source tab's CodeMirror focused (in a shadow root), the menu's press reaches CodeMirror, not the view", () => {
+    const p = page();
+    const { host, content } = shadowEditor(p);
+    content.focus();
+    expect(document.activeElement).toBe(host);
+    expect(deepestFocus(document)).toBe(content);
+    edits.menu("undo", document);
+    edits.menu("redo", document);
+    expect(p.editor).toEqual(["undo", "redo"]);
+    expect(p.view).toEqual([]);
+    expect(fieldSteps).toEqual([]);
+  });
+
+  it("a press in the shadow-root editor is CodeMirror's alone, and its menu event adds nothing", () => {
+    const p = page();
+    const { content } = shadowEditor(p);
+    const e = press(content, "undo");
+    expect(e.defaultPrevented).toBe(true);
+    clock += 20;
+    edits.menu("undo", document);
+    expect(p.editor).toEqual(["undo"]);
+    expect(p.view).toEqual([]);
+    expect(fieldSteps).toEqual([]);
+  });
+
+  it("a text field in a shadow root gets its own undo from the keys and the menu", () => {
+    page();
+    const host = document.createElement("div");
+    document.body.append(host);
+    const input = document.createElement("input");
+    host.attachShadow({ mode: "open" }).append(input);
+    press(input, "undo");
+    expect(fieldSteps).toEqual(["undo"]);
+    clock += 1000;
+    input.focus();
+    edits.menu("redo", document);
+    expect(fieldSteps).toEqual(["undo", "redo"]);
   });
 
   it("with a dialog's button focused, the menu undoes nothing, as the keys do there", () => {
