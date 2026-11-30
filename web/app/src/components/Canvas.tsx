@@ -7,30 +7,25 @@
 // the page's own and a selection change draws nothing again. Selection is by
 // path. The layer is a roving-tabindex listbox, one Tab stop; Enter or a
 // double-click edits the region's label in place. A region moves by dragging
-// it (by touch, once held still: a touch that moves at once scrolls the
-// page), or in a keyboard move mode (M, or the Move button): both ask core, as a
-// dry run, whether a place is allowed before showing it so, and move it with
-// one history edit. Where a drop can land is screens/canvas.ts's. A kind
-// dragged from the palette (above the canvas) is the same drag: it lands in
-// the same places, is asked of core the same way (as an insert) and is added
-// with one history edit; the palette's buttons add a region where "+ Region"
-// does.
+// it or in a keyboard move mode (M, or the Move button): useMove.ts has both.
+// A kind dragged from the palette (above the canvas) is the same drag, added
+// here with one history edit; the palette's buttons add a region where
+// "+ Region" does.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { EditOp, Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
+import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 
 import { dryEdit, getCore } from "../core.ts";
-import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
-import type { Slot } from "../screens/canvas.ts";
-import { dryRuns } from "../screens/dryrun.ts";
 import { canvasFocus } from "../screens/editor.ts";
 import { inkVars } from "../screens/inks.ts";
 import { isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
-import { insertAt, regionName, treeRows, uniqueName } from "../screens/logic.ts";
+import { insertAt, regionName, treeRows } from "../screens/logic.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import { Palette } from "./Palette.tsx";
+import { newRegionName, useMove } from "./useMove.ts";
+import type { Note } from "./useMove.ts";
 import { dataUrl } from "./Wireframe.tsx";
 
 interface Props {
@@ -55,19 +50,6 @@ type Drawn =
 /** percent is v/of as a CSS percentage. */
 const percent = (v: number, of: number) => `${(v / of) * 100}%`;
 
-/**
- * A move in progress, by pointer or keyboard: the slots it can go to and the
- * one chosen (-1: none). A kind dragged from the palette is a move with a
- * kind and no path: it adds a region instead.
- */
-interface Move {
-  mode: "drag" | "key";
-  path: string;
-  kind?: string;
-  slots: Slot[];
-  hover: number;
-}
-
 /** What is said when a label edit ends because its region changed under it. */
 const LABEL_GONE = "Label not changed: the region changed in the files while you were editing it";
 
@@ -75,23 +57,9 @@ const LABEL_GONE = "Label not changed: the region changed in the files while you
 const isRegion = (start: { name: string; kind: string; label: string }, region: Region) =>
   region.name === start.name && region.kind === start.kind && region.label === start.label;
 
-/** How far a pointer travels before a press on a region is a drag. */
-const DRAG_PX = 4;
-
-/**
- * How long a touch holds still on a region before it picks the region up.
- * Until then the page is the browser's to scroll: a touch that travels more
- * than TOUCH_SLOP_PX first is a scroll, and the region stays where it is.
- */
-const LONG_PRESS_MS = 400;
-const TOUCH_SLOP_PX = 8;
-
 /** The label field's least size: a narrow region's field is this wide, kept inside the stage. */
 const LABEL_MIN_W = "96px";
 const LABEL_MIN_H = "28px";
-
-/** The answers for a place, by key: an insert's apart from a move's. */
-const slotKey = (m: { kind?: string | undefined }, s: Slot) => `${m.kind !== undefined ? "insert" : "move"}|${s.into}|${s.index}`;
 
 /** The page's ground, under the stage, as tokens.css has it for the colour scheme showing: a translucent surface is judged over it. */
 function useChrome(): string {
@@ -118,30 +86,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const layer = useRef<HTMLDivElement>(null);
-  const [move, setMove] = useState<Move | null>(null);
   // What a move ended in, said while the selection it is about is the one selected.
-  const [note, setNote] = useState<{ text: string; at: string | undefined } | null>(null);
-  const [, setVerdicts] = useState(0);
-  // The move as the window's pointer handlers see it, which outlive a render.
-  const moving = useRef<Move | null>(null);
-  // Which move or drop is current. A drop waiting on core's answer saves only if
-  // this is still the number it took: ending, cancelling or replacing a move changes it.
-  const turn = useRef(0);
-  // Core's answers for this move, by place; a new set starts each move and when the files change.
-  const runs = useMemo(
-    () =>
-      dryRuns<EditOp>(
-        (op) => dryEdit(ctx.current.files, [op]),
-        () => setVerdicts((n) => n + 1),
-      ),
-    [],
-  );
-  const drag = useRef<{ path: string; kind?: string; x: number; y: number; id: number; el: HTMLElement; started: boolean; cancelled: boolean; off(): void } | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [, redraw] = useState(0);
   // Palette kinds asked for while the drawing is stale or an add is still saving: each is added in
   // turn once the one before it is drawn, so it lands after it, selected, with a name of its own.
   const queued = useRef<string[]>([]);
   const adding = useRef(false);
-  const suppressClick = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
   const refocus = useRef<string | undefined>(undefined);
   // The region whose label is being edited, as it was when the edit began.
@@ -178,8 +129,9 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   }, [drawn, other, byPath]);
 
   const movable = useMemo(() => new Set(treeRows(layout).filter((r) => r.movable).map((r) => r.region.path)), [layout]);
-  const ctx = useRef({ files, screen, root, drawn, layout, stale, byPath, movable, editing, selected });
-  ctx.current = { files, screen, root, drawn, layout, stale, byPath, movable, editing, selected };
+  // What the handlers below see, which outlive a render.
+  const ctx = useRef({ files, screen, root, layout, stale, byPath, movable, editing, selected });
+  ctx.current = { files, screen, root, layout, stale, byPath, movable, editing, selected };
 
   const has = (p: string | undefined) => p !== undefined && options.some((o) => o.box.path === p);
   const active = has(focused) ? focused : has(selected) ? selected : options[0]?.box.path;
@@ -206,23 +158,39 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     queued.current = [];
   }, [key]);
 
-  const put = (m: Move | null) => {
-    moving.current = m;
-    if (m) queued.current = []; // a move is a new thing asked for: what was waiting is not added after it
-    setMove(m);
-  };
-  const fresh = () => runs.reset();
-  /** endMove leaves the move, and says how it ended. */
-  const endMove = (said: string, at: string | undefined = ctx.current.selected) => {
-    turn.current++;
-    put(null);
-    setNote({ text: said, at });
-  };
-  // What the move was about is gone with the files it was asked of, and with the screen.
-  useEffect(() => {
-    fresh();
-    if (moving.current) endMove("Not moved");
-  }, [files, key, themeKey]);
+  const { move, moving, turn, suppressClick, verdict, enterMove, onMoveKey, beginDrag, endMove } = useMove({
+    context: {
+      files,
+      screen,
+      root,
+      layout,
+      drawing: drawn && "boxes" in drawn ? drawn : null,
+      stale,
+      byPath,
+      movable,
+      editing,
+      selected,
+    },
+    scope: `${key}\u0000${themeKey}`,
+    layer,
+    dryRun: (op) => dryEdit(ctx.current.files, [op]),
+    save: edit,
+    project: () => app.reads.value,
+    select: onSelect,
+    say: setNote,
+    focus: (path) => {
+      setFocused(path);
+      focusOption(path);
+    },
+    // A move is a new thing asked for: what was waiting is not added after it.
+    began: () => {
+      queued.current = [];
+    },
+    moved: (path) => {
+      refocus.current = path;
+    },
+    insert: (kind, slot, project) => void insert(kind, slot.into, slot.index, slot.path, project),
+  });
 
   // A moved region takes focus at its new place once it is drawn.
   useEffect(() => {
@@ -252,63 +220,11 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   useEffect(() => setNote(null), [steps]);
   useEffect(() => setNote((n) => (n && n.at !== selected ? null : n)), [selected]);
 
-  /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the palette's kind added. */
-  const opFor = (m: { path: string; kind?: string | undefined }, slot: Slot): EditOp => {
-    const c = ctx.current;
-    if (m.kind === undefined) return { op: "moveRegionTo", screen: c.screen.id, path: m.path, to: slot.into, index: slot.index };
-    return { op: "insertRegion", screen: c.screen.id, path: slot.into, index: slot.index, value: { region: nameFor(m.kind), kind: m.kind } };
-  };
-  /** nameFor is a name for a new region of kind that no region of the screen's layouts has. */
-  const nameFor = (kind: string) => uniqueName([ctx.current.screen.layout, ...Object.values(ctx.current.screen.layouts)], kind);
-
-  /** check asks core, without saving, whether m may go to slot; each place is asked once a move. */
-  const check = (m: Move, slot: Slot) => runs.check(slotKey(m, slot), opFor(m, slot));
-
-  /** choose points a move at one of its slots, and asks core about it. */
-  const choose = (m: Move, hover: number) => {
-    put({ ...m, hover });
-    const slot = m.slots[hover];
-    if (slot) void check(m, slot);
-  };
-
-  /** drop moves path to slot if core allows it, and otherwise leaves everything as it is. */
-  const drop = async (m: Move, slot: Slot) => {
-    const files0 = ctx.current.files;
-    const project = app.reads.value;
-    const mine = ++turn.current;
-    const verdict = await check(m, slot);
-    // Cancelled, ended or replaced while core was answering (or the canvas left, or another
-    // project opened): a late answer changes nothing and says nothing.
-    if (turn.current !== mine || project !== app.reads.value) return;
-    if (verdict.state !== "ok" || ctx.current.files !== files0) {
-      endMove(m.kind !== undefined ? "Not added" : "Not moved");
-      return;
-    }
-    const c = ctx.current;
-    if (m.kind !== undefined) {
-      put(null);
-      void insert(m.kind, slot.into, slot.index, slot.path, project);
-      return;
-    }
-    const path = m.path;
-    const after = pathAfterMove(path, slot.into, slot.index, c.root);
-    endMove(`Moved ${c.byPath.get(path) ? regionName(c.byPath.get(path) as Region) : "the region"}`, after);
-    const own = turn.current;
-    // As the tree's moves do: select the new path first, and take it back if nothing was saved.
-    const before = { screen: c.screen.id, region: path };
-    onSelect(after);
-    const outcome = await edit([opFor(m, slot)], { before, after: { screen: c.screen.id, region: after } });
-    // Left, or begun another move, or another project opened meanwhile: the selection is not ours to restore.
-    if (turn.current !== own || project !== app.reads.value) return;
-    if (outcome === "saved" || outcome === "pending") refocus.current = after;
-    else onSelect(path);
-  };
-
   /** insert adds a region of kind at path (index of into's children), selects it, and says so once it is saved. */
   const insert = async (kind: string, into: string, index: number, path: string, project = app.reads.value) => {
     const c = ctx.current;
     const own = ++turn.current;
-    const name = nameFor(kind);
+    const name = newRegionName(c.screen, kind);
     const before = { screen: c.screen.id, ...(c.selected !== undefined ? { region: c.selected } : {}) };
     setNote(null);
     onSelect(path);
@@ -343,7 +259,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     adding.current = true;
     void insert(kind, at.into, at.index, at.path).finally(() => {
       adding.current = false;
-      setVerdicts((n) => n + 1); // draw again, so a queued add goes on once this one is drawn
+      redraw((n) => n + 1); // draw again, so a queued add goes on once this one is drawn
     });
   };
   // The next queued add, once the last is saved and drawn.
@@ -354,31 +270,6 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     addKind(next);
   });
 
-  const enterMove = (path: string | undefined) => {
-    const c = ctx.current;
-    if (path === undefined || c.stale || c.editing !== undefined || !c.movable.has(path) || !c.drawn || !("boxes" in c.drawn)) return;
-    fresh();
-    turn.current++;
-    setNote(null);
-    setFocused(path);
-    onSelect(path);
-    put({ mode: "key", path, slots: slots({ root: c.drawn.root, regions: c.drawn.boxes }, c.layout, c.root, path).filter((s) => !s.inside), hover: -1 });
-    focusOption(path);
-  };
-
-  const onMoveKey = (e: KeyboardEvent, m: Move) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const last = m.slots.length - 1;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") choose(m, Math.min(last, m.hover + 1));
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") choose(m, Math.max(0, m.hover - 1));
-    else if (e.key === "Escape") endMove("Not moved");
-    else if (e.key === "Enter") {
-      const slot = m.slots[m.hover];
-      if (slot) void drop(m, slot);
-    } else if (e.key === "Tab") return;
-    e.preventDefault();
-  };
-
   const onPointerDown = (e: PointerEvent, path: string) => {
     suppressClick.current = false;
     if (!ctx.current.movable.has(path)) return;
@@ -387,128 +278,6 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   /** A kind of the palette pressed: dragged onto the canvas, it adds a region there. */
   const onPaletteDown = (kind: string, e: PointerEvent) => beginDrag(e, { path: "", kind });
-
-  /**
-   * beginDrag arms a press on a region (or a palette's kind): past DRAG_PX it
-   * is a drag, which ends where the pointer is released. A touch on a region
-   * is a drag only once held still for LONG_PRESS_MS: before that the page
-   * scrolls as it would anywhere else. Once it is, the touch's moves are kept
-   * from scrolling (touch-action is fixed when a touch begins, so the
-   * stylesheet's touch-action: none while moving holds only for later ones).
-   */
-  const beginDrag = (e: PointerEvent, what: { path: string; kind?: string }) => {
-    const { path, kind } = what;
-    const c = ctx.current;
-    if (e.button !== 0 || !e.isPrimary || c.stale || c.editing !== undefined || moving.current || drag.current) return;
-    const touch = e.pointerType === "touch" && kind === undefined;
-    const d = { path, x: e.clientX, y: e.clientY, id: e.pointerId, el: e.currentTarget as HTMLElement, started: false, cancelled: false, off: () => {} };
-    /** start begins the drag, if the drawing still answers; false when it does not. */
-    const start = (): boolean => {
-      const now = ctx.current;
-      if (now.stale || !now.drawn || !("boxes" in now.drawn)) return false;
-      d.started = true;
-      suppressClick.current = kind === undefined;
-      try {
-        d.el.setPointerCapture(d.id);
-      } catch {
-        // The pointer is gone: the window's own events still end the drag.
-      }
-      fresh();
-      turn.current++;
-      setNote(null);
-      if (kind === undefined) onSelect(path);
-      const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
-      put({
-        mode: "drag",
-        path,
-        ...(kind !== undefined ? { kind } : {}),
-        slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
-        hover: -1,
-      });
-      return true;
-    };
-    /** forget lets go of a press that never became a drag. */
-    const forget = () => {
-      d.off();
-      if (drag.current === d) drag.current = null;
-    };
-    const onMove = (ev: PointerEvent) => {
-      if (ev.pointerId !== d.id || d.cancelled) return;
-      const now = ctx.current;
-      if (!d.started) {
-        const far = Math.hypot(ev.clientX - d.x, ev.clientY - d.y);
-        if (touch) {
-          // Moved before the long press: a scroll, the browser's.
-          if (far > TOUCH_SLOP_PX) forget();
-          return;
-        }
-        if (far <= DRAG_PX || !start()) return;
-      }
-      const m = moving.current;
-      const rect = layer.current?.getBoundingClientRect();
-      if (!m || !rect || rect.width === 0 || rect.height === 0 || !now.drawn || !("boxes" in now.drawn)) return;
-      const geometry = { root: now.drawn.root, regions: now.drawn.boxes };
-      const slot = slotAt(geometry, m.slots, ((ev.clientX - rect.left) / rect.width) * now.drawn.width, ((ev.clientY - rect.top) / rect.height) * now.drawn.height);
-      const hover = slot ? m.slots.indexOf(slot) : -1;
-      if (hover !== m.hover) choose(m, hover);
-    };
-    const onEnd = (ev: PointerEvent) => {
-      if (ev.pointerId !== d.id) return;
-      d.off();
-      drag.current = null;
-      try {
-        d.el.releasePointerCapture(d.id);
-      } catch {
-        // Already released.
-      }
-      if (!d.started || d.cancelled) return;
-      const m = moving.current;
-      const slot = m?.slots[m.hover];
-      if (m && slot && ev.type === "pointerup") void drop(m, slot);
-      else endMove(kind !== undefined ? "Not added" : "Not moved");
-    };
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || !d.started || d.cancelled) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      d.cancelled = true;
-      endMove(kind !== undefined ? "Not added" : "Not moved");
-    };
-    // A touch drag's moves are the drag's, not a scroll; nor is its long press a context menu.
-    const onTouchMove = (ev: TouchEvent) => {
-      if (d.started && ev.cancelable) ev.preventDefault();
-    };
-    const onMenu = (ev: Event) => ev.preventDefault();
-    const timer = touch ? window.setTimeout(() => drag.current === d && !d.started && start(), LONG_PRESS_MS) : undefined;
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onEnd);
-    window.addEventListener("pointercancel", onEnd);
-    window.addEventListener("keydown", onKey, true);
-    if (touch) {
-      window.addEventListener("touchmove", onTouchMove, { passive: false });
-      window.addEventListener("contextmenu", onMenu, true);
-    }
-    d.off = () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onEnd);
-      window.removeEventListener("pointercancel", onEnd);
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("contextmenu", onMenu, true);
-    };
-    drag.current = d;
-  };
-  // Leaving the canvas ends a drag begun on it, and every move, drop or add still waiting on
-  // core: each saves only if its turn is still current, so a late answer finds it is not.
-  useEffect(
-    () => () => {
-      drag.current?.off();
-      turn.current++;
-      runs.reset();
-    },
-    [runs],
-  );
 
   const focusOption = (path: string) =>
     layer.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();
@@ -523,7 +292,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   };
 
   const onKeyDown = (e: KeyboardEvent, at: number) => {
-    if (moving.current?.mode === "key") return onMoveKey(e, moving.current);
+    if (moving.current?.mode === "key") return onMoveKey(e);
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     let handled = true;
     if (e.key === "ArrowUp" || e.key === "ArrowLeft") go(at - 1);
@@ -576,9 +345,8 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const selectedRegion = selected ? byPath.get(selected) : undefined;
   const editingRegion = editing !== undefined ? byPath.get(editing) : undefined;
   const editingBox = options.find((o) => o.box.path === editing)?.box;
-  const verdictOf = (s: Slot | undefined) => (s && move ? runs.verdict(slotKey(move, s)) : undefined);
-  const hovered = move?.slots[move.hover];
-  const hoveredVerdict = verdictOf(hovered);
+    const hovered = move?.slots[move.hover];
+  const hoveredVerdict = verdict(hovered);
   const refusal = hoveredVerdict?.state === "refused" ? hoveredVerdict.message : "";
   const moved = move ? byPath.get(move.path) : undefined;
   /** named is how a region is said: with its place among the regions of its name, when it shares it, so selecting one after another is news. */

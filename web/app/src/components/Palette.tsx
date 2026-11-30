@@ -9,14 +9,13 @@
 
 import { useRef, useState } from "preact/hooks";
 
+import { DRAG_PX } from "./useMove.ts";
+
 interface Props {
   kinds: string[];
   onInsert(kind: string): void;
   onDragStart(kind: string, e: PointerEvent): void;
 }
-
-/** How far a press travels before it was a drag and not a click (as the canvas's). */
-const DRAG_PX = 4;
 
 export function Palette({ kinds, onInsert, onDragStart }: Props) {
   const [at, setAt] = useState(0);
