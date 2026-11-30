@@ -17,7 +17,10 @@
 //! (WatchMode). A folder's own modification is not news either (Windows
 //! reports one on a folder whenever an entry is added or removed): what
 //! changed in it comes as its own event. A change under a skipped folder to
-//! a file the app has read shows on the next window focus.
+//! a file the app has read shows on the next window focus, except the files
+//! the page names (ProjectWatch::watch_also): the design contract usually
+//! lives in build/ or dist/, and those are news, while the rest of the
+//! folder is not.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -102,6 +105,13 @@ pub fn is_news_change(
     let own_modification =
         matches!(kind, EventKind::Modify(k) if !matches!(k, ModifyKind::Name(_)));
     is_news(root, path) && !(own_modification && is_dir(path))
+}
+
+/// is_extra reports whether path is one of the files the page asked to be
+/// watched even under a skipped folder (extra, as confine resolved them
+/// under the canonical root, the spelling the OS reports its events in).
+pub fn is_extra(_root: &Path, extra: &[PathBuf], path: &Path) -> bool {
+    extra.iter().any(|e| e == path)
 }
 
 /// is_folder reports whether path is a folder on disk, not following a link.
@@ -208,6 +218,32 @@ pub struct ProjectWatch {
     /// Set when the watch stops; the thread sends only while holding it unset.
     stopped: Arc<Mutex<bool>>,
     _watcher: Arc<Mutex<notify::RecommendedWatcher>>,
+    /// The files named to be news under a skipped folder (watch_also).
+    extra: Arc<Mutex<Vec<PathBuf>>>,
+    mode: WatchMode,
+}
+
+impl ProjectWatch {
+    /// watch_also names the files whose changes are news even under a
+    /// skipped folder (the design contract in build/), replacing the last
+    /// list. Where the OS watches folder by folder, each file's folder is
+    /// registered, without recursion; that folder must exist (one not yet
+    /// made is not followed, and the window-focus check still sees it).
+    /// The paths are the ones `confine` gave: inside the root.
+    pub fn watch_also(&self, paths: Vec<PathBuf>) {
+        if self.mode == WatchMode::PerFolder {
+            let mut watcher = self._watcher.lock().unwrap_or_else(|e| e.into_inner());
+            for dir in paths.iter().filter_map(|p| p.parent()) {
+                if is_folder(dir) {
+                    // Already watched is fine: notify keeps one watch per folder.
+                    if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
+                        eprintln!("starboard: could not watch {}: {e}", dir.display());
+                    }
+                }
+            }
+        }
+        *self.extra.lock().unwrap_or_else(|e| e.into_inner()) = paths;
+    }
 }
 
 impl Drop for ProjectWatch {
@@ -250,6 +286,8 @@ pub fn watch_project_in(
     let weak = Arc::downgrade(&watcher);
     let stopped = Arc::new(Mutex::new(false));
     let thread_stopped = stopped.clone();
+    let extra: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let thread_extra = extra.clone();
     std::thread::Builder::new()
         .name("starboard-watch".into())
         .spawn(move || {
@@ -263,11 +301,14 @@ pub fn watch_project_in(
                         if matches!(event.kind, EventKind::Access(_)) {
                             continue;
                         }
-                        if event
-                            .paths
-                            .iter()
-                            .any(|p| is_news_change(&root, &event.kind, p, is_folder))
-                        {
+                        let named = thread_extra
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .clone();
+                        if event.paths.iter().any(|p| {
+                            is_news_change(&root, &event.kind, p, is_folder)
+                                || is_extra(&root, &named, p)
+                        }) {
                             debounce.news(Instant::now());
                         }
                         // A folder made, or moved in (a rename's new name),
@@ -301,6 +342,8 @@ pub fn watch_project_in(
     Ok(ProjectWatch {
         stopped,
         _watcher: watcher,
+        extra,
+        mode,
     })
 }
 
@@ -418,6 +461,28 @@ mod tests {
         assert!(news(Path::new(
             r"C:\Users\runner\AppData\Local\Temp\t\proj\docs\x.md"
         )));
+    }
+
+    /// Ruling C: the design contract sits under build/ (a skipped folder),
+    /// and the page names it, so a change to that one file is news while the
+    /// rest of build/ is not.
+    #[test]
+    fn a_named_file_under_a_skipped_folder_is_news_and_its_neighbours_are_not() {
+        let root = Path::new("/p/proj");
+        let extra = vec![root.join("brand/build/tokens.json")];
+        let news = |p: &str| is_extra(root, &extra, Path::new(p));
+        assert!(news("/p/proj/brand/build/tokens.json"));
+        assert!(!news("/p/proj/brand/build/other.json"));
+        assert!(!news("/p/proj/brand/build/tokens.json.tmp"));
+        assert!(!news("/p/proj/brand/build/deep/tokens.json"));
+        assert!(!news("/p/proj/tokens.json"));
+        assert!(!is_extra(
+            root,
+            &[],
+            Path::new("/p/proj/brand/build/tokens.json")
+        ));
+        // Naming a file never makes the rest of the skipped folder news.
+        assert!(!is_news(root, Path::new("/p/proj/brand/build/other.json")));
     }
 
     #[test]
@@ -618,6 +683,25 @@ mod tests {
 
     /// A folder moved into the project from outside it is followed: PerFolder
     /// registers it on the rename, as it registers a folder made there.
+    #[test]
+    fn a_named_file_under_a_skipped_folder_sends_and_the_rest_of_it_sends_none() {
+        let w = watched();
+        let named = w.root.join("build/tokens.json");
+        w.watch.as_ref().unwrap().watch_also(vec![named]);
+        w.write("build/other.txt", "x\n");
+        w.write("build/deep/new/a.txt", "x\n");
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+        w.write("build/tokens.json", "{}\n");
+        assert!(w.wait_for(1) >= 1);
+        // Cleared, it is skipped again.
+        w.watch.as_ref().unwrap().watch_also(Vec::new());
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/tokens.json", "{\"a\":1}\n");
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+    }
+
     #[test]
     fn a_folder_moved_in_is_followed() {
         let w = watched();

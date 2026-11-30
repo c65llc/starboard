@@ -118,7 +118,15 @@ type StartWatch =
 struct Watching {
     request: u64,
     current: Option<(PathBuf, watch::ProjectWatch)>,
+    /// The files the page named to be news under a skipped folder
+    /// (watch_also), with the root they were named under: kept apart from
+    /// `current`, as the page may name them before the watch has started.
+    extra: Option<(PathBuf, Vec<PathBuf>)>,
 }
+
+/// The most files the page may name to be watched under a skipped folder: a
+/// design system has one contract.
+const MAX_WATCH_ALSO: usize = 4;
 
 fn lock_watching(watching: &Mutex<Watching>) -> MutexGuard<'_, Watching> {
     // Each change to it is one field, so a panic elsewhere leaves it whole.
@@ -256,6 +264,11 @@ impl Desktop {
                 };
                 let mut now = lock_watching(&watching);
                 if now.request == request {
+                    if let Some((named_under, paths)) = &now.extra {
+                        if *named_under == root {
+                            made.watch_also(paths.clone());
+                        }
+                    }
                     now.current = Some((root, made));
                 } else {
                     // Overtaken: dropped once the lock is let go.
@@ -266,6 +279,34 @@ impl Desktop {
         if let Err(e) = spawned {
             eprintln!("starboard: could not start watching the project: {e}");
         }
+        Ok(())
+    }
+
+    /// watch_also names the files (project paths) of root id whose changes
+    /// are news even under a skipped folder, in place of the last ones: the
+    /// design contract, which lives in build/ or dist/. Each path goes
+    /// through confine, so none reaches outside the root or into `.git`;
+    /// one refused refuses the call and changes nothing. Applied at once
+    /// to the watch on that root, or when it starts.
+    fn watch_also(&self, id: u32, paths: &[String]) -> Result<(), Refusal> {
+        let root = self.root(id)?;
+        if paths.len() > MAX_WATCH_ALSO {
+            return Err(Refusal::new(
+                "TooManyPathsError",
+                format!("At most {MAX_WATCH_ALSO} files can be watched under a skipped folder."),
+            ));
+        }
+        let confined = paths
+            .iter()
+            .map(|p| confine::confine(&root, p))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut watching = lock_watching(&self.watching);
+        if let Some((current, w)) = &watching.current {
+            if *current == root {
+                w.watch_also(confined.clone());
+            }
+        }
+        watching.extra = Some((root, confined));
         Ok(())
     }
 
@@ -386,6 +427,17 @@ async fn follow<R: tauri::Runtime>(
     desktop.follow(root_id, &sink(&app))
 }
 
+/// watch_also names the files of root_id the watcher reports even under a
+/// skipped folder (the design contract), in place of the last ones.
+#[tauri::command]
+async fn watch_also(
+    desktop: tauri::State<'_, Desktop>,
+    root_id: u32,
+    paths: Vec<String>,
+) -> Reply<()> {
+    desktop.watch_also(root_id, &paths)
+}
+
 #[tauri::command]
 async fn recents(desktop: tauri::State<'_, Desktop>) -> Reply<Vec<Recent>> {
     Ok(desktop.recents())
@@ -469,6 +521,7 @@ fn main() {
             open_recent,
             open_arg,
             follow,
+            watch_also,
             recents,
             list,
             read_text,
@@ -1105,5 +1158,102 @@ mod tests {
         assert_eq!(desk.watched_root(), Some(alpha));
         desk.follow(b, &sink).unwrap();
         wait_for(&beta);
+    }
+
+    /// Ruling C: the page names the design contract, which lives under a
+    /// skipped folder; every path goes through confine.
+    #[test]
+    fn watch_also_confines_every_path_and_only_on_an_opened_root() {
+        let d = TestDir::new();
+        let desk = Desktop::new(None, None);
+        let id = desk.open(&project(&d, "alpha")).unwrap().root_id;
+        let ok = |paths: &[&str]| {
+            desk.watch_also(id, &paths.iter().map(|p| p.to_string()).collect::<Vec<_>>())
+        };
+        // A file not made yet (build output) is fine, and so is none.
+        ok(&["brand/build/tokens.json"]).unwrap();
+        ok(&[]).unwrap();
+        for bad in [
+            "../x.json",
+            "/etc/passwd",
+            "a\\b",
+            ".git/config",
+            "a/../b",
+            "",
+        ] {
+            assert!(ok(&[bad]).is_err(), "{bad}");
+        }
+        // One bad path refuses the call and leaves the last list as it was.
+        ok(&["a/build/t.json"]).unwrap();
+        assert!(ok(&["b/build/t.json", "../x"]).is_err());
+        let kept = desk.watching.lock().unwrap().extra.clone().unwrap().1;
+        assert_eq!(kept.len(), 1);
+        assert!(kept[0].ends_with("a/build/t.json"));
+        let many: Vec<&str> = vec!["a/b.json"; MAX_WATCH_ALSO + 1];
+        assert_eq!(ok(&many).unwrap_err().name, "TooManyPathsError");
+        let refused = desk.watch_also(id + 7, &[]).unwrap_err();
+        assert_eq!(refused.name, "UnknownRootError");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn watch_also_refuses_a_link_that_leaves_the_root() {
+        let d = TestDir::new();
+        let desk = Desktop::new(None, None);
+        let outside = TestDir::new();
+        outside.write("secret/tokens.json", "{}\n");
+        let proj = project(&d, "alpha");
+        std::os::unix::fs::symlink(outside.path().join("secret"), proj.join("build")).unwrap();
+        let id = desk.open(&proj).unwrap().root_id;
+        let refused = desk
+            .watch_also(id, &["build/tokens.json".to_string()])
+            .unwrap_err();
+        assert_eq!(refused.name, "OutsideRootError");
+    }
+
+    /// The page may name the contract before the watch has started, or
+    /// after: a change to it is sent either way, and the rest of build/ is not.
+    #[test]
+    fn a_contract_named_before_or_after_the_watch_starts_is_news() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::time::{Duration, Instant};
+        for before in [true, false] {
+            let d = TestDir::new();
+            let desk = Desktop::new(None, None);
+            let proj = project(&d, "alpha");
+            d.write("alpha/brand/build/old.json", "{}\n");
+            let root = std::fs::canonicalize(&proj).unwrap();
+            let id = desk.open(&proj).unwrap().root_id;
+            let count = Arc::new(AtomicUsize::new(0));
+            let c = count.clone();
+            let sink: watch::Sink = Arc::new(move || {
+                c.fetch_add(1, Ordering::SeqCst);
+            });
+            let named = ["brand/build/tokens.json".to_string()];
+            if before {
+                desk.watch_also(id, &named).unwrap();
+            }
+            desk.follow(id, &sink).unwrap();
+            let start = Instant::now();
+            while desk.watched_root().is_none() && start.elapsed().as_secs() < 10 {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            assert_eq!(desk.watched_root(), Some(root));
+            if !before {
+                desk.watch_also(id, &named).unwrap();
+            }
+            // Let FSEvents' delivery of the setup writes pass, then forget them.
+            std::thread::sleep(Duration::from_millis(1500));
+            count.store(0, Ordering::SeqCst);
+            d.write("alpha/brand/build/other.json", "{}\n");
+            std::thread::sleep(Duration::from_millis(1200));
+            assert_eq!(count.load(Ordering::SeqCst), 0, "before: {before}");
+            d.write("alpha/brand/build/tokens.json", "{}\n");
+            let start = Instant::now();
+            while count.load(Ordering::SeqCst) == 0 && start.elapsed().as_secs() < 10 {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            assert!(count.load(Ordering::SeqCst) >= 1, "before: {before}");
+        }
     }
 }

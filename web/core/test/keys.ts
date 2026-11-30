@@ -6,7 +6,7 @@
 // type's keys, so tsc fails when a field is added to or removed from a type
 // without this file; the test fails when Go marshals a field the type lacks.
 
-import type { Diagnostic, Flow, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, Screen, ScopeResult, WalkStep } from "../src/types.ts";
+import type { DesignAxis, DesignInfo, Diagnostic, Flow, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, Screen, ScopeResult, WalkStep } from "../src/types.ts";
 
 /** fields lists T's keys; `true` marks a field Go always sends, `false` one it may omit (omitempty). */
 type Fields<T> = Record<keyof T, boolean>;
@@ -21,7 +21,12 @@ export const MODEL: Fields<Model> = {
   flowKeys: true,
   kinds: true,
   presentations: true,
+  design: false,
 };
+
+export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, hash: true, axes: true, ok: true };
+
+export const DESIGN_AXIS: Fields<DesignAxis> = { name: true, values: true, base: true };
 
 export const SCREEN: Fields<Screen> = {
   id: true,

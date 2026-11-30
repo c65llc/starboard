@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
+import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -207,6 +207,36 @@ describe("starboard.wasm", () => {
     expect(first?.shown).toBe(true);
     expect(layout.width).toBeGreaterThan(0);
     expect(layout.height).toBeGreaterThan(0);
+  });
+
+  it("draws in a design system's tokens when given a theme, and plainly otherwise", async () => {
+    const designDir = join(repo, "internal", "design", "testdata");
+    const themed: Files = {
+      ...files,
+      "starboard.yaml": `${files["starboard.yaml"]}design:\n  path: brand\n`,
+      "brand/airframe.yaml": readFileSync(join(designDir, "airframe.yaml"), "utf8"),
+      "brand/design-system/generated/json/tokens.json": readFileSync(join(designDir, "design-system/generated/json/tokens.json"), "utf8"),
+    };
+    const model = await core.model(themed);
+    expect(keysMatch(model.design ?? {}, DESIGN_INFO)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(at(model.design?.axes ?? [], 0), DESIGN_AXIS)).toEqual({ unknown: [], missing: [] });
+    expect(model.design?.ok).toBe(true);
+    expect((await core.model(files)).design).toBeUndefined();
+
+    const plain = await core.renderLayout(themed, "trip.timeline", "phone");
+    const light = await core.renderLayout(themed, "trip.timeline", "phone", { modes: {} });
+    const night = await core.renderLayout(themed, "trip.timeline", "phone", { modes: { appearance: "dark" } });
+    expect(plain.surface).toBe("#ffffff");
+    expect(light.surface).toBe("#fcfcfc");
+    expect(night.surface).toBe("#121212");
+    expect(night.svg).toBe(await core.render(themed, "trip.timeline", "phone", undefined, { modes: { appearance: "dark" } }));
+    expect(plain.svg).toBe(await core.render(themed, "trip.timeline", "phone"));
+    const many = await core.renderMany(themed, [{ screen: "trip.timeline", formFactor: "phone" }], { modes: { appearance: "dark" } });
+    expect(at(many, 0).svg).toBe(night.svg);
+    // Anything but {modes} is refused by the bridge.
+    await expect(
+      core.renderLayout(themed, "trip.timeline", "phone", { modes: {}, extra: 1 } as unknown as { modes: Record<string, string> }),
+    ).rejects.toThrow();
   });
 
   it("returns the other results in their documented shapes", async () => {

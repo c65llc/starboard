@@ -9,7 +9,7 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, StarboardCore, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, StarboardCore, Theme, Walk } from "@c65llc/starboard-core";
 
 import { getChannel, PanelError } from "./host/vscode.ts";
 import type { Channel } from "./host/vscode.ts";
@@ -30,13 +30,19 @@ export function proxyCore(channel: Channel): StarboardCore {
     lint: (files: Files, strict?: boolean) => call<LintResult>(channel, "lint", strict === undefined ? [files] : [files, strict]),
     edit: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
     fix: (files: Files) => call<FixResult>(channel, "fix", [files]),
-    render: (files: Files, screen: string, formFactor: string, region?: string) =>
-      call<string>(channel, "render", region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region]),
+    // The theme is last, so a render with one and no region sends "" for the region (core reads "" as none).
+    render: (files: Files, screen: string, formFactor: string, region?: string, theme?: Theme) =>
+      call<string>(
+        channel,
+        "render",
+        theme !== undefined ? [files, screen, formFactor, region ?? "", theme] : region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region],
+      ),
     walkthrough: (files: Files, flow: string, formFactor: string) => call<Walk>(channel, "walkthrough", [files, flow, formFactor]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
-    renderMany: (files: Files, reqs: RenderReq[]) => call<RenderResult[]>(channel, "renderMany", [files, reqs]),
-    renderLayout: (files: Files, screen: string, formFactor: string) =>
-      call<RenderLayout>(channel, "renderLayout", [files, screen, formFactor]),
+    renderMany: (files: Files, reqs: RenderReq[], theme?: Theme) =>
+      call<RenderResult[]>(channel, "renderMany", theme === undefined ? [files, reqs] : [files, reqs, theme]),
+    renderLayout: (files: Files, screen: string, formFactor: string, theme?: Theme) =>
+      call<RenderLayout>(channel, "renderLayout", theme === undefined ? [files, screen, formFactor] : [files, screen, formFactor, theme]),
     format: () => unavailable("format"),
     generate: () => unavailable("generate"),
     close: () => undefined,
