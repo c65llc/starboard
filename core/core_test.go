@@ -8,7 +8,9 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -225,6 +227,14 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, phone, def)
 }
 
+// atof is s as a number, failing t when it is not one.
+func atof(t *testing.T, s string) float64 {
+	t.Helper()
+	v, err := strconv.ParseFloat(s, 64)
+	require.NoError(t, err)
+	return v
+}
+
 func TestRenderLayout(t *testing.T) {
 	f := trip(t)
 	timeline := screen(t, f, "trip.timeline")
@@ -234,9 +244,22 @@ func TestRenderLayout(t *testing.T) {
 		svg, err := Render(f, "trip.timeline", ff, nil)
 		require.NoError(t, err)
 		assert.Equal(t, svg, got.SVG, ff)
+		// The margin is read off the drawing, the frame's offset, not taken
+		// from the constant the code under test uses too (#38).
+		frame := regexp.MustCompile(`<rect class="frame" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"`).FindStringSubmatch(got.SVG)
+		require.NotNil(t, frame, ff)
+		x, y, w, h := atof(t, frame[1]), atof(t, frame[2]), atof(t, frame[3]), atof(t, frame[4])
 		size := config.DefaultFormFactors[ff]
-		assert.Equal(t, float64(size.Width)+2*render.Margin, got.Width, ff)
-		assert.Equal(t, float64(size.Height)+2*render.Margin, got.Height, ff)
+		assert.Equal(t, float64(size.Width), w, ff)
+		assert.Equal(t, float64(size.Height), h, ff)
+		assert.Equal(t, x, y, "the same margin on every side")
+		assert.Positive(t, x, ff)
+		assert.Equal(t, w+2*x, got.Width, ff)
+		assert.Equal(t, h+2*y, got.Height, ff)
+		svgSize := regexp.MustCompile(`^<svg [^>]*width="([\d.]+)" height="([\d.]+)"`).FindStringSubmatch(got.SVG)
+		require.NotNil(t, svgSize, ff)
+		assert.Equal(t, got.Width, atof(t, svgSize[1]), ff)
+		assert.Equal(t, got.Height, atof(t, svgSize[2]), ff)
 		assert.Equal(t, timeline.LayoutPath(ff), got.Root.Path, ff)
 		require.NotEmpty(t, got.Regions, ff)
 		assert.Equal(t, timeline.LayoutPath(ff)+"[0]", got.Regions[0].Path, ff)
