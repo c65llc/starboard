@@ -16,6 +16,8 @@ reference to the whole core API.
 (`Theme{Modes map[string]string}`); TypeScript: a last, optional argument,
 `renderMany(files, reqs, theme?)`, `render(files, screen, formFactor, region?, theme?)`
 and `renderLayout(files, screen, formFactor, theme?)`, where `theme` is `{modes}`.
+`walkthrough` takes the same optional `theme` as its 4th argument:
+`walkthrough(files, flow, formFactor, theme?)`, and in Go a final `theme *Theme`.
 (On the bridge's wire it is a `theme` property beside the other arguments.) Without one (nil, or absent) the wireframe is the neutral
 grey-box one, byte for byte what it always was.
 
