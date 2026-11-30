@@ -408,3 +408,61 @@ describe("thumbNote", () => {
     expect(note.detail).toBe("the worker restarted");
   });
 });
+
+describe("a thumbnail's key and the wireframe theme", () => {
+  const s = screen("a.one");
+
+  it("is, for a project with no design, exactly what it was", () => {
+    expect(thumbKey(s, CONFIG, "phone")).toBe(JSON.stringify(["phone", CONFIG, { ...s, line: undefined }]));
+    expect(thumbKey(s, CONFIG, "phone", null)).toBe(thumbKey(s, CONFIG, "phone"));
+  });
+
+  it("has the theme, its modes sorted, and the contract's hash for a project with a design", () => {
+    const dark = { modes: { density: "compact", appearance: "dark" } };
+    const same = { modes: { appearance: "dark", density: "compact" } };
+    expect(thumbKey(s, CONFIG, "phone", dark, "h1")).toBe(thumbKey(s, CONFIG, "phone", same, "h1"));
+    const keys = [
+      thumbKey(s, CONFIG, "phone"),
+      thumbKey(s, CONFIG, "phone", null, "h1"),
+      thumbKey(s, CONFIG, "phone", dark, "h1"),
+      thumbKey(s, CONFIG, "phone", { modes: { appearance: "light", density: "compact" } }, "h1"),
+      thumbKey(s, CONFIG, "phone", dark, "h2"),
+      thumbKey(s, CONFIG, "phone", dark, ""),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("is drawn by core in the theme sync gave, none for Neutral", async () => {
+    const seen: unknown[] = [];
+    const core = {
+      renderMany(_files: Files, reqs: RenderReq[], theme?: unknown): Promise<RenderResult[]> {
+        seen.push(theme);
+        return Promise.resolve(reqs.map((r) => ({ ...r, svg: "<svg/>", error: "" })));
+      },
+    };
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    const dark = { modes: { appearance: "dark" } };
+    thumbs.sync({}, null, dark);
+    thumbs.want("k1", "a.one", "phone");
+    await f.run();
+    thumbs.sync({}, null, null);
+    thumbs.want("k2", "a.two", "phone");
+    await f.run();
+    expect(seen).toEqual([dark, undefined]);
+  });
+
+  it("drops a drawing that lands for a key the new theme no longer asks for", async () => {
+    let finish: (r: RenderResult[]) => void = () => undefined;
+    const core = { renderMany: () => new Promise<RenderResult[]>((r) => (finish = r)) };
+    const f = frames();
+    const thumbs = createThumbs(core, { schedule: f.schedule });
+    thumbs.sync({}, new Set(["old"]), { modes: { appearance: "light" } });
+    thumbs.want("old", "a.one", "phone");
+    await f.run();
+    thumbs.sync({}, new Set(["new"]), { modes: { appearance: "dark" } });
+    finish([{ screen: "a.one", formFactor: "phone", svg: "<svg/>", error: "" }]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(thumbs.get("old")).toBeUndefined();
+  });
+});

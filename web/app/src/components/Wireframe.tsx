@@ -9,6 +9,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { Files } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
+import { wireframeTheme } from "../state/theme.ts";
 
 interface Props {
   files: Files;
@@ -29,17 +30,19 @@ export function Wireframe({ files, screen, formFactor, region = "" }: Props) {
   const key = `${screen}\u0000${formFactor}`;
   const alt = `Wireframe of ${screen} on ${formFactor}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
+  // The theme the wireframe is drawn in; themeKey changes when, and only when, it does.
+  const themeKey = wireframeTheme.key.value;
 
   useEffect(() => {
     let live = true;
     getCore()
-      .render(files, screen, formFactor, region)
+      .render(files, screen, formFactor, region, wireframeTheme.theme.peek() ?? undefined)
       .then((svg) => live && setDrawn({ key, src: dataUrl(svg), alt }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [files, screen, formFactor, region, key, alt]);
+  }, [files, screen, formFactor, region, key, alt, themeKey]);
 
   // Until the new drawing arrives the last one stays, under its own name.
   return (

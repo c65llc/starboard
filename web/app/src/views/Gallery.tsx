@@ -18,6 +18,7 @@ import type { Flow, Screen } from "@c65llc/starboard-core";
 import { Batch } from "../components/Batch.ts";
 import { NewScreen } from "../components/NewScreen.tsx";
 import { StatusPills } from "../components/StatusPills.tsx";
+import { ThemeSwitcher } from "../components/ThemeSwitcher.tsx";
 import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
@@ -29,6 +30,7 @@ import { neighbour } from "../map/nav.ts";
 import { hrefFor } from "../router.ts";
 import { registryPath } from "../screens/editor.ts";
 import { brokenRegistry, NO_FORM_FACTOR, proposedAnywhere, screensWithErrors } from "../screens/logic.ts";
+import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import "./gallery.css";
 import "./screens.css";
@@ -243,17 +245,23 @@ export function Gallery() {
   const configText = files[CONFIG_FILE] ?? "";
   const config = useMemo(() => configHash(configText), [configText]);
 
+  // A project that links a design system draws in its theme: the theme and the contract's hash are in each key.
+  const design = model?.design;
+  const contractHash = design?.hash;
+  const themeKey = wireframeTheme.key.value;
   const keys = useMemo(() => {
     const out = new Map<string, string>();
+    const theme = wireframeTheme.theme.peek();
     for (const s of screens ?? []) {
       const ff = s.formFactors[0];
-      out.set(s.id, ff ? thumbKey(s, config, ff) : "");
+      out.set(s.id, ff ? thumbKey(s, config, ff, theme, contractHash) : "");
     }
     return out;
-  }, [screens, config]);
-  // Before any card asks for a key, the cache learns the files it draws from and drops every key no card has now.
+    // themeKey stands for the theme: it changes when, and only when, the theme does.
+  }, [screens, config, themeKey, contractHash]);
+  // Before any card asks for a key, the cache learns the files it draws from, and in what theme, and drops every key no card has now.
   useLayoutEffect(() => {
-    thumbs().sync(files, new Set([...keys.values()].filter((k) => k !== "")));
+    thumbs().sync(files, new Set([...keys.values()].filter((k) => k !== "")), wireframeTheme.theme.peek());
   }, [files, keys]);
 
   const rows = useMemo(() => (model ? galleryRows(model, query) : []), [model, query]);
@@ -331,6 +339,7 @@ export function Gallery() {
     <main id="main" class="view gallery">
       <div class="gallery__head">
         <h1>Gallery</h1>
+        <ThemeSwitcher design={design} />
         {model && model.screens.length > 0 ? (
           <label class="field gallery__filter">
             <span>Filter screens</span>

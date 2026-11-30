@@ -12,6 +12,7 @@ import type { Files, Screen } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
 import { hrefFor } from "../router.ts";
+import { wireframeTheme } from "../state/theme.ts";
 import { regionNames } from "../flows/refs.ts";
 import type { Ref } from "../flows/refs.ts";
 import { dataUrl } from "./Wireframe.tsx";
@@ -33,6 +34,7 @@ export function RefChip({ target, screen, files }: Props) {
   const open = (hovered || focused) && !dismissed;
   const formFactor = screen?.formFactors[0] ?? "";
   const unresolved = !screen;
+  const themeKey = wireframeTheme.key.value;
   const missingRegion = Boolean(screen && target.region && !regionNames(screen).includes(target.region));
 
   // Drawn on first showing, and again when the project changes while shown.
@@ -40,13 +42,13 @@ export function RefChip({ target, screen, files }: Props) {
     if (!open || !screen || !formFactor) return;
     let live = true;
     getCore()
-      .render(files, screen.id, formFactor)
+      .render(files, screen.id, formFactor, undefined, wireframeTheme.theme.peek() ?? undefined)
       .then((svg) => live && setPreview({ src: dataUrl(svg), alt: `Wireframe of ${screen.id} on ${formFactor}` }))
       .catch((err: unknown) => live && setPreview({ error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [open, files, screen, formFactor]);
+  }, [open, files, screen, formFactor, themeKey]);
 
   // Listened for the chip's whole life, not only while open: a listener
   // added on opening can miss an Escape pressed before its effect has run.

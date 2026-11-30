@@ -12,6 +12,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { canvasProject, OVERFLOW } from "./fixtures/canvas.ts";
+import { designedLarge } from "./fixtures/designed.ts";
 import { largeProject, SCREENS } from "./fixtures/large-project.ts";
 import { runAtRunnerSpeed } from "./cpu.ts";
 import { openFiles, openFilesGallery } from "./helpers.ts";
@@ -144,6 +145,62 @@ test("the gallery of a 300-screen project opens, scrolls to the bottom and is le
   await page.evaluate(() => history.back());
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gallery");
   await expect(page.getByRole("region", { name: "Screens" }).getByRole("link")).toHaveCount(SCREENS);
+});
+
+test("switching the wireframe theme on the gallery of a 300-screen project draws every card again without a long task of 100 ms", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page.waitForFunction(() => "__starboardE2E" in globalThis);
+  await runAtRunnerSpeed(page, test.info());
+  // As above: driven from inside, found by CSS selector, the roles checked after.
+  await openFilesGallery(page, designedLarge(), "large");
+  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  const cards = page.locator("a.gallery-card");
+  await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
+  const thumbs = page.locator("a.gallery-card img");
+  await expect(thumbs.first()).toBeVisible({ timeout: 60_000 });
+  const srcs = () => thumbs.evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? "").join("\n"));
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = await srcs();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { intervals: [500], timeout: 60_000 })
+    .toBe(true);
+  const before = last;
+  const count = await thumbs.count();
+
+  await watchMainThread(page);
+  const started = Date.now();
+  // Choosing density compact, as the select's own change does.
+  await page.locator(".theme-switcher select").nth(1).evaluate((e) => {
+    (e as HTMLSelectElement).value = "compact";
+    e.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect
+    .poll(async () => {
+      const now = await srcs();
+      return now !== before && (await thumbs.count()) === count && !now.includes("src=\"\"");
+    }, { intervals: [200], timeout: 60_000 })
+    .toBe(true);
+  last = "";
+  await expect
+    .poll(async () => {
+      const now = await srcs();
+      const steady = now === last;
+      last = now;
+      return steady;
+    }, { intervals: [500], timeout: 60_000 })
+    .toBe(true);
+  const redrawnMs = Date.now() - started;
+  const { longTasks, frames } = await mainThread(page);
+  const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
+  test.info().annotations.push({ type: "perf", description: `${count} cards drawn again in ${redrawnMs} ms; long tasks [${said}]` });
+  if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
+  expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+  await expect(page.getByRole("group", { name: "Wireframe theme" }).getByLabel("density", { exact: true })).toHaveValue("compact");
 });
 
 /**

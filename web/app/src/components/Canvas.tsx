@@ -23,8 +23,11 @@ import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
 import type { Slot } from "../screens/canvas.ts";
 import { dryRuns } from "../screens/dryrun.ts";
 import { canvasFocus } from "../screens/editor.ts";
+import { inkVars } from "../screens/inks.ts";
+import { isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
 import { insertAt, regionName, treeRows, uniqueName } from "../screens/logic.ts";
+import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import { Palette } from "./Palette.tsx";
 import { dataUrl } from "./Wireframe.tsx";
@@ -45,7 +48,7 @@ interface Props {
 }
 
 type Drawn =
-  | { key: string; files: Files; src: string; alt: string; width: number; height: number; root: RegionBox; boxes: RegionBox[] }
+  | { key: string; files: Files; theme: string; surface: string; src: string; alt: string; width: number; height: number; root: RegionBox; boxes: RegionBox[] }
   | { key: string; error: string };
 
 /** percent is v/of as a CSS percentage. */
@@ -82,6 +85,9 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const title = screen.title || screen.id;
   const alt = `Wireframe of ${screen.id} on ${formFactor}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
+  // The wireframe theme this is drawn in; themeKey changes when, and only when, it does. A new theme
+  // moves the boxes (padding and type size change), so it outdates a drawing as new files do.
+  const themeKey = wireframeTheme.key.value;
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState<string | undefined>(undefined);
   const layer = useRef<HTMLDivElement>(null);
@@ -113,13 +119,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   useEffect(() => {
     let live = true;
     getCore()
-      .renderLayout(files, screen.id, formFactor)
-      .then((r) => live && setDrawn({ key, files, src: dataUrl(r.svg), alt, width: r.width, height: r.height, root: r.root, boxes: r.regions }))
+      .renderLayout(files, screen.id, formFactor, wireframeTheme.theme.peek() ?? undefined)
+      .then((r) => live && setDrawn({ key, files, theme: themeKey, surface: r.surface, src: dataUrl(r.svg), alt, width: r.width, height: r.height, root: r.root, boxes: r.regions }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [files, screen.id, formFactor, key, alt]);
+  }, [files, screen.id, formFactor, key, alt, themeKey]);
 
   const byPath = useMemo(() => new Map(treeRows(layout).map((r) => [r.region.path, r.region])), [layout]);
   // The regions core drew, in tree order, that the layout still has: until a
@@ -131,7 +137,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   // keeps its options (so focus stays where it is) but they answer nothing
   // until the redraw arrives, as paths may have moved under them.
   const other = !drawn || drawn.key !== key;
-  const stale = other || ("files" in drawn && drawn.files !== files);
+  const stale = other || ("files" in drawn && (drawn.files !== files || drawn.theme !== themeKey));
   const options = useMemo(() => {
     if (!drawn || other || !("boxes" in drawn)) return [];
     return drawn.boxes.flatMap((box) => {
@@ -183,7 +189,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   useEffect(() => {
     fresh();
     if (moving.current) endMove("Not moved");
-  }, [files, key]);
+  }, [files, key, themeKey]);
 
   // A moved region takes focus at its new place once it is drawn.
   useEffect(() => {
@@ -511,7 +517,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root}>
       {kinds && kinds.length > 0 ? <Palette kinds={kinds} onInsert={addKind} onDragStart={onPaletteDown} /> : null}
       {drawn && "src" in drawn ? (
-        <div class="canvas__stage" inert={other} aria-busy={stale ? "true" : undefined}>
+        <div
+          class="canvas__stage"
+          inert={other}
+          aria-busy={stale ? "true" : undefined}
+          data-surface={isDark(drawn.surface) ? "dark" : "light"}
+          style={{ ...inkVars, backgroundColor: drawn.surface }}
+        >
           <img class="canvas__image" src={drawn.src} alt={drawn.alt} />
           <div
             class="canvas__layer"
