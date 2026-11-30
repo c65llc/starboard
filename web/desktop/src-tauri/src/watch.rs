@@ -383,10 +383,14 @@ pub fn watch_project_in(
                         // A folder above a named file made again: watch the
                         // next one down, and say so if the file is already there.
                         // (or renamed into place: a staged folder moved over it).
+                        // A folder above it renamed or removed away takes the
+                        // file with it: that is news too.
                         if mode == WatchMode::PerFolder
                             && matches!(
                                 event.kind,
-                                EventKind::Create(_) | EventKind::Modify(ModifyKind::Name(_))
+                                EventKind::Create(_)
+                                    | EventKind::Remove(_)
+                                    | EventKind::Modify(ModifyKind::Name(_))
                             )
                         {
                             if let Some(w) = weak.upgrade() {
@@ -400,8 +404,22 @@ pub fn watch_project_in(
                                     let mut watcher = w.lock().unwrap_or_else(|e| e.into_inner());
                                     let dirs =
                                         register_extra_dirs(&mut watcher, &root, &extra.paths);
+                                    // A folder renamed away keeps its watch
+                                    // under the new name: let it go.
+                                    for old in &extra.dirs {
+                                        if !dirs.contains(old) {
+                                            let _ = watcher.unwatch(old);
+                                        }
+                                    }
                                     extra.dirs = dirs;
-                                    if extra.paths.iter().any(|e| e.exists()) {
+                                    let gone = !matches!(event.kind, EventKind::Create(_))
+                                        && event.paths.iter().any(|p| {
+                                            extra
+                                                .paths
+                                                .iter()
+                                                .any(|e| e.starts_with(p) && !e.exists())
+                                        });
+                                    if gone || extra.paths.iter().any(|e| e.exists()) {
                                         debounce.news(Instant::now());
                                     }
                                 }
@@ -845,6 +863,22 @@ mod tests {
         std::thread::sleep(Duration::from_millis(1200));
         w.count.store(0, Ordering::SeqCst);
         w.write("build/brand/tokens.json", "{\"a\":1}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// The folder holding the contract is renamed away: the file is gone from
+    /// where it was, and the app must reload to fall back to neutral.
+    #[test]
+    fn a_named_files_folder_renamed_away_is_news() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        std::fs::rename(w.root.join("build/brand"), w.root.join("build/brand-old")).unwrap();
         assert!(w.wait_for(1) >= 1);
     }
 
