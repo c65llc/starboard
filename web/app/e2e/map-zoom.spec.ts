@@ -554,7 +554,6 @@ test("a press released outside the box leaves no drag behind", async ({ page }) 
   const csp = cspViolations(page);
   await openMap(page);
   const start = await background(page);
-  const before = await boxScroll(page);
   const outside = await page.evaluate(() => {
     const b = (document.querySelector(".map__scroll") as HTMLElement).getBoundingClientRect();
     return { x: b.left + b.width / 2, y: b.bottom + 40 };
@@ -564,6 +563,11 @@ test("a press released outside the box leaves no drag behind", async ({ page }) 
   await page.mouse.move(start.x + 2, start.y);
   await page.mouse.move(outside.x, outside.y);
   await page.mouse.up();
+  // Where the box rests once the button is up. WebKit scrolls a box on its own
+  // while a button is held outside it (its drag autoscroll), once per timer
+  // tick, so how far depends on how long the press lasted, which load stretches;
+  // that scroll is not the app's pan. Nothing scrolls it after the release.
+  const before = await boxScroll(page);
   // Hovering back across the box with no button held does not pan.
   await page.mouse.move(start.x + 200, start.y, { steps: 5 });
   await page.mouse.move(start.x - 200, start.y, { steps: 5 });
