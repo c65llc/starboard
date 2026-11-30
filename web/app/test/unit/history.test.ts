@@ -16,7 +16,10 @@ vi.mock("../../src/store.ts", async () => {
   const core: StateCore = {
     edit(_files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
-      for (const op of ops) changed[op.key ?? ""] = String(op.value);
+      for (const op of ops) {
+        if (op.key === "boom") return Promise.reject(new Error("core refused"));
+        changed[op.key ?? ""] = String(op.value);
+      }
       return Promise.resolve({ files: changed, diagnostics: [] });
     },
     lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
@@ -410,6 +413,86 @@ describe("a write that fails during an undo or redo", () => {
     expect(await undo()).toBe("saved");
     expect(await undo()).toBe("saved");
     expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("a failed edit records its step: Save again, then undo, undoes it with earlier steps intact", async () => {
+    const failing = await openFailing();
+    await edit([setOp(A, "two\n")]);
+    failing.on = true;
+    expect(await edit([setOp(A, "three\n")])).toBe("failed");
+    expect(app.files.value[A]).toBe("three\n");
+    expect(canUndo.value).toBe(true);
+    expect(saveStatus.value).toMatch(/^Not saved/);
+    failing.on = false;
+    expect(await app.retrySave()).toBe("saved");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("two\n");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("a failed edit then undo reverts the in-memory change, and the redo clears as for any edit", async () => {
+    const failing = await openFailing();
+    await edit([setOp(A, "two\n")]);
+    await undo();
+    expect(canRedo.value).toBe(true);
+    failing.on = true;
+    expect(await edit([setOp(A, "three\n")])).toBe("failed");
+    expect(canRedo.value).toBe(false);
+    failing.on = false;
+    expect(await undo()).toBe("saved"); // writes the kept text's undo, with the earlier unsaved ones
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+    expect(canRedo.value).toBe(true);
+    expect(await redo()).toBe("saved");
+    expect(app.files.value[A]).toBe("three\n");
+  });
+
+  it("a failure that left memory untouched records no step", async () => {
+    await openFailing();
+    expect(await edit([setOp("boom", "x")])).toBe("failed");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("a second edit while the first's save is still unsaved records its own step; both undo in order", async () => {
+    const failing = await openFailing();
+    failing.on = true;
+    expect(await edit([setOp(A, "two\n")])).toBe("failed");
+    expect(await edit([setOp(A, "three\n")])).toBe("failed");
+    failing.on = false;
+    expect(await edit([setOp("starboard.yaml", "version: 2\n")])).toBe("saved"); // writes the unsaved ones too
+    expect(await undo()).toBe("saved");
+    expect(app.files.value["starboard.yaml"]).toBe("version: 1\n");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("two\n");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("Save again that finds the files changed on disk reloads and clears the history, whatever it held", async () => {
+    const mem = createMemoryHost(project(), { name: "f" });
+    let fail = false;
+    await app.open({
+      kind: "memory",
+      name: "f",
+      canWrite: true,
+      readAll: () => mem.readAll(),
+      stat: (p) => mem.stat(p),
+      write: (c) => (fail ? Promise.reject(new Error("disk full")) : mem.write(c)),
+    });
+    await edit([setOp(A, "two\n")]);
+    fail = true;
+    await edit([setOp(A, "three\n")]);
+    expect(canUndo.value).toBe(true);
+    fail = false;
+    await mem.write({ [A]: "outside\n" });
+    expect(await app.retrySave()).toBe("reloaded");
+    expect(app.files.value[A]).toBe("outside\n");
+    expect(canUndo.value).toBe(false);
+    expect(canRedo.value).toBe(false);
   });
 
   it("a stale refusal leaves the stacks unchanged apart from clearing them as before", async () => {

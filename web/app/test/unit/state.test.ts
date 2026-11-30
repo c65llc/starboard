@@ -669,7 +669,7 @@ describe("onChange", () => {
     expect(heard).toEqual([{ before: { [gen]: "# gen\n" }, after: { [gen]: null } }]);
   });
 
-  it("is not called for a failed or a discarded outcome", async () => {
+  it("is called for a failed save that left the change in memory, not for a discarded one", async () => {
     const mem = createMemoryHost(project, { name: "p" });
     const { host, flags } = flaky(mem);
     const state = createState(fakeCore());
@@ -678,6 +678,9 @@ describe("onChange", () => {
     flags.statFails = true;
     expect(await state.applyEdit([setOp("docs/flows/screens.yaml", "x\n")], (c) => heard.push(c))).toBe("failed");
     flags.statFails = false;
+    expect(state.files.value["docs/flows/screens.yaml"]).toBe("x\n");
+    expect(heard).toEqual([{ before: { "docs/flows/screens.yaml": expect.any(String) }, after: { "docs/flows/screens.yaml": "x\n" } }]);
+    heard.length = 0;
 
     const pending = state.applyEdit([setOp("docs/flows/screens.yaml", "y\n")], (c) => heard.push(c));
     await state.open(createMemoryHost(project, { name: "q" }));

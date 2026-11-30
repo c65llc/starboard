@@ -78,7 +78,8 @@ function viewOf(sel: Selection): Step["view"] {
 
 /**
  * edit runs ops through core, reports the outcome in the status line, and,
- * once they are saved (or kept for download), records a step. A caller that
+ * once they are in memory (saved, kept for download, or kept unsaved after a
+ * failed save, for Save again), records a step. A caller that
  * changes the selection before calling edit passes the one it started from
  * as sel.before, or undo restores the wrong one.
  */

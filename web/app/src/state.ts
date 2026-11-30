@@ -330,7 +330,12 @@ export function createState(core: StateCore) {
         dirty.value = new Set([...dirty.value, ...Object.keys(changes)]);
       });
       const outcome = await save(h, gen, changes);
-      if (onChange && (outcome === "saved" || outcome === "pending")) onChange({ before, after: { ...changes } });
+      // A failed save left the texts in memory (change put them there before
+      // saving), unsaved, for retrySave or download: the change has happened
+      // as far as what the app holds goes, so its listener hears it too, or
+      // a later successful save would persist texts no history describes.
+      // Reloaded and discarded left memory as it was, or replaced it.
+      if (onChange && (outcome === "saved" || outcome === "pending" || outcome === "failed")) onChange({ before, after: { ...changes } });
       return outcome;
     });
   }
@@ -338,7 +343,9 @@ export function createState(core: StateCore) {
   /**
    * applyEdit runs ops through core and saves the files they change, after
    * any save in progress. onChange hears what changed once it is saved (or
-   * kept for download), and not otherwise.
+   * kept for download), or when the save failed and left it in memory,
+   * unsaved; not when nothing changed in memory (core refused, another
+   * project opened, a file changed on disk and was reloaded).
    */
   function applyEdit(ops: EditOp[], onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     return change(async (f) => (await core.edit(f, ops)).files, onChange);
