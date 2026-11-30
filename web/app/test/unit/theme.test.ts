@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/store.ts", () => ({ app: { model: { value: null } } }));
 
-import { createWireframeTheme, load, resolve, said, storageKey } from "../../src/state/theme.ts";
+import { axesOf, createWireframeTheme, load, resolve, said, storageKey } from "../../src/state/theme.ts";
 
 const design = (over: Partial<DesignInfo> = {}): DesignInfo => ({
   path: "brand",
@@ -118,5 +118,26 @@ describe("createWireframeTheme", () => {
     const t = createWireframeTheme(signal<DesignInfo | undefined>(design()));
     expect(t.setMode(design(), "appearance", "dark")).toBe("Wireframe theme: dark, standard");
     expect(t.theme.value).toEqual({ modes: { appearance: "dark", density: "standard" } });
+  });
+});
+
+describe("axesOf", () => {
+  it("treats a missing or null values as empty, and keeps to the limits the VS Code panel holds a theme to", () => {
+    const noValues = { name: "motion", base: "" } as unknown as DesignInfo["axes"][number];
+    const nullValues = { name: "tone", values: null, base: "" } as unknown as DesignInfo["axes"][number];
+    expect(axesOf(design({ axes: [noValues, nullValues, { name: "a", values: ["x"], base: "x" }] })).map((a) => a.name)).toEqual(["a"]);
+    const many = Array.from({ length: 12 }, (_, i) => ({ name: `ax${i}`, values: ["v"], base: "v" }));
+    expect(axesOf(design({ axes: many }))).toHaveLength(8);
+    const long = "x".repeat(65);
+    const odd = [
+      { name: long, values: ["v"], base: "v" },
+      { name: "ok", values: ["v", long], base: "v" },
+    ];
+    expect(axesOf(design({ axes: odd }))).toEqual([{ name: "ok", values: ["v"], base: "v" }]);
+  });
+
+  it("does not throw resolving a design whose axis lacks values", () => {
+    const noValues = { name: "motion", base: "" } as unknown as DesignInfo["axes"][number];
+    expect(resolve(design({ axes: [noValues] }), { neutral: false, modes: {} })).toEqual({ modes: {} });
   });
 });

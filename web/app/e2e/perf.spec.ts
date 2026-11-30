@@ -182,7 +182,7 @@ test("switching the wireframe theme on the gallery of a 300-screen project draws
   await expect
     .poll(async () => {
       const now = await srcs();
-      return now !== before && (await thumbs.count()) === count && !now.includes("src=\"\"");
+      return now !== before && (await thumbs.count()) === count && now.split("\n").every((s) => s !== "");
     }, { intervals: [200], timeout: 60_000 })
     .toBe(true);
   last = "";

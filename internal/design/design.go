@@ -264,6 +264,9 @@ func parseAxes(raw json.RawMessage) ([]Axis, error) {
 			return nil, fmt.Errorf("the token contract's mode %v: %w", key, err)
 		}
 		a.Name = key.(string)
+		if a.Values == nil {
+			a.Values = []string{} // an axis with no values is an empty axis, never null
+		}
 		axes = append(axes, a)
 	}
 	return axes, nil

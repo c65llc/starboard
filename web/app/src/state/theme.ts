@@ -21,6 +21,7 @@ import type { ReadonlySignal } from "@preact/signals";
 import type { DesignAxis, DesignInfo, Theme } from "@c65llc/starboard-core";
 
 import { canonicalTheme } from "../gallery/thumbs.ts";
+import { MAX_THEME_AXES, MAX_THEME_NAME } from "../host/vscode-messages.ts";
 import { app } from "../store.ts";
 
 /** What the viewer chose: Neutral, or a value per axis (those the contract has and the choice names). */
@@ -34,8 +35,19 @@ const BASE: Choice = { neutral: false, modes: {} };
 /** storageKey is where the choice for the design at path is kept. */
 export const storageKey = (path: string) => `starboard.wireframeTheme:${path}`;
 
-/** axesOf is the axes the switcher offers: those with values (a deferred axis has none). */
-export const axesOf = (design: DesignInfo): DesignAxis[] => design.axes.filter((a) => a.values.length > 0);
+/**
+ * axesOf is the axes the switcher offers: those with values (a deferred axis
+ * has none, or its `values` is missing), within the limits the VS Code
+ * panel's validator holds a theme to, so every client sends the same theme.
+ * An axis or value with too long a name is dropped, and no more than
+ * MAX_THEME_AXES axes are offered.
+ */
+export const axesOf = (design: DesignInfo): DesignAxis[] =>
+  design.axes
+    .filter((a) => a.name.length >= 1 && a.name.length <= MAX_THEME_NAME && a.base.length <= MAX_THEME_NAME)
+    .map((a) => ({ ...a, values: (a.values ?? []).filter((v) => v.length <= MAX_THEME_NAME) }))
+    .filter((a) => a.values.length > 0)
+    .slice(0, MAX_THEME_AXES);
 
 /** The browser's storage, or null when it refuses it. */
 function store(): Storage | null {

@@ -580,6 +580,34 @@ func TestModelSummarisesALinkedDesign(t *testing.T) {
 	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"ok":true}`, string(raw["design"]))
 }
 
+func TestModelAnAxisWithoutValuesIsAnEmptyAxis(t *testing.T) {
+	for name, modes := range map[string]string{
+		"missing": `{"motion":{"base":""}}`,
+		"null":    `{"motion":{"values":null,"base":""}}`,
+		"empty":   `{"motion":{"values":[],"base":""}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := withDesign(t, "")
+			f["brand/design-system/generated/json/tokens.json"] = `{"version":1,"modes":` + modes + `,"tokens":{}}`
+			m, err := Model(f)
+			require.NoError(t, err)
+			require.True(t, m.Design.Ok)
+			out, err := json.Marshal(m)
+			require.NoError(t, err)
+			var raw map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(out, &raw))
+			assert.JSONEq(t, `[{"name":"motion","values":[],"base":""}]`, string(mustField(t, raw["design"], "axes")))
+		})
+	}
+}
+
+func mustField(t *testing.T, obj json.RawMessage, key string) json.RawMessage {
+	t.Helper()
+	var m map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(obj, &m))
+	return m[key]
+}
+
 func TestModelOfAnUnusableDesignIsNotOk(t *testing.T) {
 	for name, tc := range map[string]struct {
 		drop string

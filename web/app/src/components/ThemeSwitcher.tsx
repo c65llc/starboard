@@ -26,11 +26,11 @@ export function ThemeSwitcher({ design }: Props) {
   return (
     <fieldset class="theme-switcher">
       <legend class="theme-switcher__title">Wireframe theme</legend>
-      {axesOf(design).map((a) => (
+      {axesOf(design).map((a, i) => (
         <span key={a.name} class="theme-switcher__axis">
-          <label for={`${id}-${a.name}`}>{a.name}</label>
+          <label for={`${id}-${i}`}>{a.name}</label>
           <select
-            id={`${id}-${a.name}`}
+            id={`${id}-${i}`}
             value={view.modes[a.name] ?? a.base}
             disabled={view.neutral}
             onChange={(e) => setSaid(wireframeTheme.setMode(design, a.name, e.currentTarget.value))}
