@@ -54,7 +54,7 @@ function noteDesign(p: Project, model: Model): void {
     return;
   }
   const names = new Set<string>();
-  if (d.ok && d.contract !== "") names.add(d.contract);
+  if (d.contract !== "") names.add(d.contract);
   if (d.path !== "") names.add(d.path === "." ? "airframe.yaml" : `${d.path.replace(/\/$/, "")}/airframe.yaml`);
   designFiles.set(p, names);
 }

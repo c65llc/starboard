@@ -225,6 +225,20 @@ describe("a project's design files", () => {
     projects.dispose();
   });
 
+  it("include a located contract that is not usable yet, so its creation or repair re-lints", async () => {
+    disk.clear();
+    disk.set("/w/starboard.yaml", yaml);
+    const unusable = { ...design, ok: false, hash: "" };
+    projects = new Projects(() => ({ close: () => {}, scope: () => ({ walk: [], named: [], read: [], present: [], content: [] }), model: () => ({ design: unusable }) }) as unknown as StarboardCore);
+    await projects.refresh();
+    const [p] = projects.all();
+    if (!p) throw new Error("no project");
+    await p.model();
+    expect(lintsOnChange("build/brand/tokens.json", designFilesOf(p))).toBe(true);
+    expect(lintsOnChange("build/x.js", designFilesOf(p))).toBe(false);
+    projects.dispose();
+  });
+
   it("re-lint on a change under an unwatched folder only at their exact paths", () => {
     const files = new Set(["build/brand/tokens.json", "brand/airframe.yaml"]);
     expect(lintsOnChange("build/brand/tokens.json", files)).toBe(true);
