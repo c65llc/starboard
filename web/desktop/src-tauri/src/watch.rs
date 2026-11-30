@@ -232,10 +232,13 @@ struct Extra {
     dirs: Vec<PathBuf>,
 }
 
-/// register_extra_dirs watches, for each path, the nearest folder that
-/// exists at or above its parent and inside root, without recursion: a
-/// folder deleted and made again (rm -rf build, then a build) is found
-/// again from the folder above it. It returns the folders it watches.
+/// register_extra_dirs watches, for each path, every folder from the first
+/// skipped one under root down to the nearest that exists, without
+/// recursion: a folder deleted and made again (rm -rf build/brand, then a
+/// build) is seen from the folder above it, which the tree's own watches do
+/// not cover when that folder is itself skipped (build). Folders the tree
+/// watches (outside every skipped folder) are left to it, and the walk
+/// stays inside root and stops at a link. It returns the folders it watches.
 fn register_extra_dirs(
     watcher: &mut notify::RecommendedWatcher,
     root: &Path,
@@ -243,17 +246,27 @@ fn register_extra_dirs(
 ) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     for path in paths {
-        let found = path
+        let mut above: Vec<&Path> = path
             .ancestors()
             .skip(1)
             .take_while(|a| a.starts_with(root) && *a != root)
-            .find(|a| is_folder(a));
-        // The root itself is always watched.
-        let Some(dir) = found else { continue };
-        if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
-            eprintln!("starboard: could not watch {}: {e}", dir.display());
-        } else if !dirs.iter().any(|d| d == dir) {
-            dirs.push(dir.to_path_buf());
+            .collect();
+        // From the one under root down; the root itself is always watched.
+        above.reverse();
+        for dir in above {
+            if !is_folder(dir) {
+                break;
+            }
+            let skipped =
+                relative(root, dir).is_none_or(|names| names.iter().any(|n| is_skipped_dir(n)));
+            if !skipped || dirs.iter().any(|d| d == dir) {
+                continue;
+            }
+            if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
+                eprintln!("starboard: could not watch {}: {e}", dir.display());
+            } else {
+                dirs.push(dir.to_path_buf());
+            }
         }
     }
     dirs
@@ -263,8 +276,9 @@ impl ProjectWatch {
     /// watch_also names the files whose changes are news even under a
     /// skipped folder (the design contract in build/), replacing the last
     /// list. Where the OS watches folder by folder, each file's folder is
-    /// registered, without recursion, or the nearest one that exists; the
-    /// watch thread registers the next one down as each is made.
+    /// registered, without recursion, with each skipped folder above it, down
+    /// to the nearest that exists; the watch thread registers the next one
+    /// down as each is made.
     /// The paths are the ones `confine` gave: inside the root.
     pub fn watch_also(&self, paths: Vec<PathBuf>) {
         let mut extra = self.extra.lock().unwrap_or_else(|e| e.into_inner());
@@ -635,6 +649,10 @@ mod tests {
     /// them after the watch began. It waits for a quiet second (at most
     /// ten), then clears the count.
     fn watched() -> Watched {
+        watched_in(WatchMode::native())
+    }
+
+    fn watched_in(mode: WatchMode) -> Watched {
         let d = TestDir::new();
         d.write("proj/starboard.yaml", "version: 1\n");
         d.write("proj/docs/flows/screens.yaml", "screens: {}\n");
@@ -651,7 +669,7 @@ mod tests {
             s.lock().unwrap().push(Instant::now());
             c.fetch_add(1, Ordering::SeqCst);
         });
-        let watch = watch_project_in(WatchMode::native(), root.clone(), sink).unwrap();
+        let watch = watch_project_in(mode, root.clone(), sink).unwrap();
         let start = Instant::now();
         let (mut seen, mut quiet) = (usize::MAX, Instant::now());
         while start.elapsed() < Duration::from_secs(10) {
@@ -777,6 +795,28 @@ mod tests {
         std::thread::sleep(Duration::from_millis(1200));
         w.count.store(0, Ordering::SeqCst);
         w.write("build/brand/tokens.json", "{}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// The contract's folder already exists when the page names the file
+    /// (the usual case): build/brand is deleted and made again, and it is
+    /// seen from build, which the tree does not watch. Run in PerFolder mode
+    /// on every OS (the mode that needs the ancestor watches).
+    #[test]
+    fn an_existing_named_files_folder_deleted_and_made_again_is_followed() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        std::fs::remove_dir_all(w.root.join("build/brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        std::fs::create_dir(w.root.join("build/brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/brand/tokens.json", "{\"a\":1}\n");
         assert!(w.wait_for(1) >= 1);
     }
 
