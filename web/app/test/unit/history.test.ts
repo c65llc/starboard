@@ -622,3 +622,96 @@ describe("undoKey table", () => {
     expect(key({ key: "z", metaKey: true }, document.createElement("button"))).toBe("undo");
   });
 });
+
+describe("a host still writing, and stale checks with created files (#38)", () => {
+  /** A host whose writes wait, while hold is on, until release(); written() resolves once one is waiting. */
+  async function slowHost() {
+    const mem = createMemoryHost(project(), { name: "slow" });
+    const gate = { hold: false, release: (): void => undefined, waiting: Promise.resolve() };
+    let arrived = (): void => undefined;
+    const arm = () => {
+      gate.hold = true;
+      gate.waiting = new Promise<void>((r) => {
+        arrived = r;
+      });
+    };
+    await app.open({
+      kind: "memory",
+      name: "slow",
+      canWrite: true,
+      readAll: () => mem.readAll(),
+      stat: (p) => mem.stat(p),
+      write: async (c) => {
+        if (gate.hold) {
+          gate.hold = false;
+          await new Promise<void>((r) => {
+            gate.release = r;
+            arrived();
+          });
+        }
+        return mem.write(c);
+      },
+    });
+    return { mem, gate, arm };
+  }
+
+  it("an undo asked for while the host is still writing the edit waits for the write, then undoes it", async () => {
+    const { mem, gate, arm } = await slowHost();
+    await edit([setOp(A, "two\n")]);
+    arm();
+    const editing = edit([setOp(A, "three\n")]);
+    await gate.waiting;
+    expect(editsRunning()).toBe(true);
+    const undoing = undo();
+    // Nothing is undone while the host has not finished: the step is not recorded yet.
+    await Promise.resolve();
+    expect(app.files.value[A]).toBe("three\n");
+    gate.release();
+    expect(await editing).toBe("saved");
+    expect(await undoing).toBe("saved");
+    expect(app.files.value[A]).toBe("two\n");
+    expect((await mem.readAll())[A]).toBe("two\n");
+    expect(canUndo.value).toBe(true);
+    expect(canRedo.value).toBe(true);
+  });
+
+  it("a second undo while the first's write is still with the host does nothing; the first lands", async () => {
+    const { mem, gate, arm } = await slowHost();
+    await edit([setOp(A, "two\n")]);
+    await edit([setOp(A, "three\n")]);
+    arm();
+    const first = undo();
+    await gate.waiting;
+    expect(await undo()).toBeNull();
+    gate.release();
+    expect(await first).toBe("saved");
+    expect((await mem.readAll())[A]).toBe("two\n");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("mixed, with a created file: one path still as the edit left it, another changed since; the created file is not deleted", async () => {
+    const B = "docs/flows/generated/b.md";
+    await edit([setOp(A, "two\n"), setOp(B, "b\n")]);
+    await app.applyChanges({ [A]: "other\n" });
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("other\n");
+    expect(app.files.value[B]).toBe("b\n");
+    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("redo is stale when one path matches and another differs, a deleted file among them", async () => {
+    const B = "docs/flows/generated/b.md";
+    await edit([setOp(A, "two\n"), setOp(B, "b\n")]);
+    expect(await undo()).toBe("saved");
+    expect(Object.hasOwn(app.files.value, B)).toBe(false);
+    // B must be absent for the redo, and is; A must be "one\n", and is not.
+    await app.applyChanges({ [A]: "typed\n" });
+    expect(await redo()).toBeNull();
+    expect(app.files.value[A]).toBe("typed\n");
+    expect(Object.hasOwn(app.files.value, B)).toBe(false);
+    expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
+    expect(canRedo.value).toBe(false);
+  });
+});
