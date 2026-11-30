@@ -11,16 +11,33 @@ import type { StateCore } from "../../src/state.ts";
 // The history module reads the app's one state from store.ts; here that is
 // a state over a fake core, as the state tests build one: {op:"set", key,
 // value} writes value to the file at key.
+// An op on key "held" waits for held.release() and then fails, as a core that
+// refuses an edit after a while.
+const held = vi.hoisted(() => {
+  let release = (): void => undefined;
+  return {
+    wait: () =>
+      new Promise<void>((r) => {
+        release = r;
+      }),
+    release: () => release(),
+  };
+});
+
 vi.mock("../../src/store.ts", async () => {
   const { createState } = await import("../../src/state.ts");
   const core: StateCore = {
-    edit(_files: Files, ops: EditOp[]) {
+    async edit(_files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
       for (const op of ops) {
-        if (op.key === "boom") return Promise.reject(new Error("core refused"));
+        if (op.key === "boom") throw new Error("core refused");
+        if (op.key === "held") {
+          await held.wait();
+          throw new Error("core refused");
+        }
         changed[op.key ?? ""] = String(op.value);
       }
-      return Promise.resolve({ files: changed, diagnostics: [] });
+      return { files: changed, diagnostics: [] };
     },
     lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
     model: (): Promise<Model> =>
@@ -31,7 +48,7 @@ vi.mock("../../src/store.ts", async () => {
 });
 
 import { navigate, route } from "../../src/router.ts";
-import { chosen, saveStatus, screenShown } from "../../src/screens/editor.ts";
+import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
 import { canRedo, canUndo, edit, editsRunning, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
 import { app } from "../../src/store.ts";
 
@@ -55,7 +72,8 @@ describe("undo and redo", () => {
     expect(await undo()).toBe("saved");
     expect(app.files.value[A]).toBe("one\n");
     expect(app.selection.value).toEqual({ screen: "s", region: "0" });
-    expect(saveStatus.value).toBe("Undone");
+    // Nothing showed screen s: the undo went there, and says so.
+    expect(saveStatus.value).toBe("Undone on s");
     expect(canUndo.value).toBe(false);
     expect(canRedo.value).toBe(true);
 
@@ -212,6 +230,39 @@ describe("re-entry and in-flight edits", () => {
     expect(app.files.value[A]).toBe("one\n"); // the edit recorded after the undo started from "one"
   });
 
+  it("an undo that waited for an edit that then fails is dropped: it reverts nothing, and says why", async () => {
+    await edit([setOp(A, "two\n")]);
+    const failing = edit([setOp("held", "x")]);
+    expect(editsRunning()).toBe(true);
+    const undoing = undo();
+    await Promise.resolve();
+    held.release();
+    expect(await failing).toBe("failed");
+    expect(await undoing).toBeNull();
+    // The step before the failed edit is not the one the user asked to undo.
+    expect(app.files.value[A]).toBe("two\n");
+    expect(canUndo.value).toBe(true);
+    expect(canRedo.value).toBe(false);
+    expect(saveStatus.value).toBe("Nothing undone: the last change didn't save.");
+    // The next undo, with nothing in flight, undoes it.
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("a redo that waited for an edit that then fails is dropped too", async () => {
+    await edit([setOp(A, "two\n")]);
+    await undo();
+    const failing = edit([setOp("held", "x")]);
+    const redoing = redo();
+    await Promise.resolve();
+    held.release();
+    expect(await failing).toBe("failed");
+    expect(await redoing).toBeNull();
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canRedo.value).toBe(true);
+    expect(saveStatus.value).toBe("Nothing redone: the last change didn't save.");
+  });
+
   it("records no step for an edit that changes nothing", async () => {
     await edit([setOp(A, "one\n")]);
     expect(canUndo.value).toBe(false);
@@ -244,9 +295,9 @@ describe("an undo or redo goes back to its edit's screen and form factor", () =>
     expect(chosen.value).toEqual({ screen: "s", formFactor: "tablet" });
     expect(app.selection.value).toEqual({ screen: "s", region: "0" });
     expect(stepped.value).toBe(n + 1);
-    // The view showing s, as the navigation makes it, keeps "Undone"; another screen clears it.
+    // The view showing s, as the navigation makes it, keeps what was said; another screen clears it.
     screenShown("s");
-    expect(saveStatus.value).toBe("Undone");
+    expect(saveStatus.value).toBe("Undone on s · tablet");
     screenShown("t");
     expect(saveStatus.value).toBeNull();
 
@@ -255,7 +306,23 @@ describe("an undo or redo goes back to its edit's screen and form factor", () =>
     expect(await redo()).toBe("saved");
     expect(route.value).toEqual({ name: "screens", screen: "s" });
     expect(chosen.value).toEqual({ screen: "s", formFactor: "tablet" });
+    expect(saveStatus.value).toBe("Redone on s · tablet");
+  });
+
+  it("names the form factor when only that changes, and the tab when the Source tab was showing", async () => {
+    navigate({ name: "screens", screen: "s" });
+    chosen.value = { screen: "s", formFactor: "tablet" };
+    await edit([setOp(A, "two\n")]);
+    chosen.value = { screen: "s", formFactor: "phone" };
+    expect(await undo()).toBe("saved");
+    expect(saveStatus.value).toBe("Undone on tablet");
+    // Already there: nothing to name.
+    expect(await redo()).toBe("saved");
     expect(saveStatus.value).toBe("Redone");
+    tab.value = "source";
+    expect(await undo()).toBe("saved");
+    expect(tab.value).toBe("layout");
+    expect(saveStatus.value).toBe("Undone on tablet");
   });
 });
 
@@ -331,6 +398,8 @@ describe("kept-for-download hosts and stale cases", () => {
     expect(await edit([setOp(A, "two\n")])).toBe("pending");
     expect(await undo()).toBe("pending");
     expect(app.files.value[A]).toBe("one\n");
+    // "Undone" does not hide that the change was kept for download: both are said.
+    expect(saveStatus.value).toMatch(/^Undone.*\. Change kept for download$/);
     expect(await redo()).toBe("pending");
     expect(app.files.value[A]).toBe("two\n");
   });
