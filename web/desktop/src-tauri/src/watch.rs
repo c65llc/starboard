@@ -382,8 +382,12 @@ pub fn watch_project_in(
                         }
                         // A folder above a named file made again: watch the
                         // next one down, and say so if the file is already there.
+                        // (or renamed into place: a staged folder moved over it).
                         if mode == WatchMode::PerFolder
-                            && matches!(event.kind, EventKind::Create(_))
+                            && matches!(
+                                event.kind,
+                                EventKind::Create(_) | EventKind::Modify(ModifyKind::Name(_))
+                            )
                         {
                             if let Some(w) = weak.upgrade() {
                                 let mut extra =
@@ -814,6 +818,30 @@ mod tests {
         std::fs::remove_dir_all(w.root.join("build/brand")).unwrap();
         std::thread::sleep(Duration::from_millis(1200));
         std::fs::create_dir(w.root.join("build/brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/brand/tokens.json", "{\"a\":1}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// A build tool stages the contract's folder and renames it into place:
+    /// inotify reports a rename, not a create, and the contract is news.
+    #[test]
+    fn a_named_files_folder_renamed_into_place_is_followed() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand-staged/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        std::fs::rename(
+            w.root.join("build/brand-staged"),
+            w.root.join("build/brand"),
+        )
+        .unwrap();
+        assert!(w.wait_for(1) >= 1);
         std::thread::sleep(Duration::from_millis(1200));
         w.count.store(0, Ordering::SeqCst);
         w.write("build/brand/tokens.json", "{\"a\":1}\n");
