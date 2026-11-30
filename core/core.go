@@ -16,7 +16,6 @@ package core
 import (
 	"errors"
 	"fmt"
-	"hash/fnv"
 	"io/fs"
 	"maps"
 	"path"
@@ -227,7 +226,8 @@ func style(p *project.Project, theme *Theme) render.Style {
 	d := p.Config.Design
 	// Unlike the CLI's --mode, a mode the contract lacks is an app's stale
 	// choice: it falls back to the axis's base, so the error is not used.
-	st, _ := render.ForDesign(d, design.Open(p.FS, *d).Contract, theme.Modes)
+	o, _ := openDesign(p.FS, *d)
+	st, _ := render.ForDesign(d, o.Contract, theme.Modes)
 	return st
 }
 
@@ -546,25 +546,23 @@ func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
 		return nil
 	}
 	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}}
-	o := design.Open(fsys, *d)
-	info.Contract = o.File
-	if o.Data != nil {
-		h := fnv.New64a()
-		_, _ = h.Write(o.Data) // a hash.Hash never fails to write
-		info.Hash = fmt.Sprintf("%016x", h.Sum64())
-	}
+	o, hash := openDesign(fsys, *d)
+	info.Contract, info.Hash = o.File, hash
 	if o.Contract != nil {
-		info.Axes = nonNilAxes(o.Contract.Axes)
+		info.Axes = copyAxes(o.Contract.Axes)
 		info.Ok = true
 	}
 	return info
 }
 
-func nonNilAxes(a []design.Axis) []design.Axis {
-	if a == nil {
-		return []design.Axis{}
+// copyAxes is a deep copy of a cached contract's axes, never nil, so a caller
+// that changes what Model returns cannot change the cache.
+func copyAxes(a []design.Axis) []design.Axis {
+	out := make([]design.Axis, len(a))
+	for i, ax := range a {
+		out[i] = design.Axis{Name: ax.Name, Values: slices.Clone(ax.Values), Base: ax.Base}
 	}
-	return a
+	return out
 }
 
 func screenOf(p *project.Project, s *registry.Screen) Screen {

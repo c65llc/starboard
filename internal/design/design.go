@@ -160,6 +160,19 @@ type Opened struct {
 // An explicit design.contract inside the folder keeps its File even when the
 // folder is missing (Data and Contract stay unset).
 func Open(fsys fs.FS, d config.Design) Opened {
+	o := Read(fsys, d)
+	if o.Data != nil {
+		if c, err := Parse(o.Data); err == nil {
+			o.Contract = c
+		}
+	}
+	return o
+}
+
+// Read is Open without the parse: it sets File and Data, never Contract, for
+// a caller that parses the bytes itself, as one that caches contracts by
+// their bytes does.
+func Read(fsys fs.FS, d config.Design) Opened {
 	var o Opened
 	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
 		return o
@@ -187,9 +200,6 @@ func Open(fsys fs.FS, d config.Design) Opened {
 		data = []byte{} // read, though empty
 	}
 	o.Data = data
-	if c, err := Parse(data); err == nil {
-		o.Contract = c
-	}
 	return o
 }
 
