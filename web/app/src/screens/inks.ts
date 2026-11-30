@@ -4,18 +4,38 @@
 // The canvas's indicator inks, written once. Each indicator (selected,
 // focused, invalid) is drawn in two tones, a dark ink and a light one, one
 // ring inside the other, so that over any surface at least one ring holds
-// 3:1 (WCAG 1.4.11; ruling M). The pairs are dark enough and light enough
-// that their contrast bands overlap: a dark ink of relative luminance about
-// 0.02 holds 3:1 on any surface from about 0.20 up, a light one of about
-// 0.6 or more on any surface up to about 0.25. canvas.css reads them as
-// custom properties set by inkVars on the stage; it declares no colour of
-// its own for them.
+// 3:1 (WCAG 1.4.11; ruling M). canvas.css reads them as custom properties
+// set by inkVars on the stage; it declares no colour of its own for them.
+//
+// Why these (the design pass of #51). Contrast is a matter of luminance
+// alone, so the guarantee fixes how dark and how light the pair must be: a
+// dark ink of luminance d and a light one of luminance l both fall below 3:1
+// on some surface unless (l + 0.05) >= 9 (d + 0.05), and the worst surface
+// (the one between them, near #777777) gets sqrt((l + 0.05) / (d + 0.05)).
+// Every pair here is d = 0.022, l = 0.70, so each holds at least 3.2:1 on
+// the worst surface (before this pass focus fell to 3.1). Within those
+// luminances, each ink is the most chromatic sRGB colour of its hue (OKLCH
+// hue 155 green, 255 blue, 27 red): hue is all that is left to tell them
+// apart by colour, and pushing either luminance toward the middle to buy
+// more of it would break the guarantee. Measured, the better ring of the
+// two (the one that must hold 3:1), selected / focus / invalid:
+//   #ffffff 14.6 / 14.6 / 14.6   (the dark ink, inside)
+//   #777777  3.3 /  3.3 /  3.3   (near the worst case, 3.24 on a grey)
+//   #121212 13.4 / 13.4 / 13.4   (the light ink, inside)
+//   #3b82f6  4.0 /  4.0 /  4.0
+//   #e11d48  3.4 /  3.4 /  3.4
+// The select ink is a vivid mint on dark surfaces and a near-black green
+// with a mint halo on light ones; focus is navy with a pale-blue halo. So
+// selected reads green and focused blue at a glance, and they still differ
+// by geometry (canvas.css; ruling O), never by ink alone. Hover shares the
+// select inks, as a thin dashed ring: a preview of selecting, told apart
+// by its weight and dashes rather than a fourth hue.
 
 export type Kind = "select" | "focus" | "invalid";
 
 /** DARK_INK is what is drawn over a light surface; LIGHT_INK over a dark one. */
-export const DARK_INK: Readonly<Record<Kind, string>> = { select: "#06301f", focus: "#0f2a47", invalid: "#560805" };
-export const LIGHT_INK: Readonly<Record<Kind, string>> = { select: "#8ff0c4", focus: "#b3d4fb", invalid: "#ffc9c3" };
+export const DARK_INK: Readonly<Record<Kind, string>> = { select: "#013018", focus: "#012855", invalid: "#5a0004" };
+export const LIGHT_INK: Readonly<Record<Kind, string>> = { select: "#0ef992", focus: "#c2dcfe", invalid: "#fecfc9" };
 
 export const KINDS: readonly Kind[] = ["select", "focus", "invalid"];
 

@@ -10,7 +10,8 @@ import type { Kind } from "./inks.ts";
 
 /**
  * luminance is the WCAG relative luminance (0 black, 1 white) of hex, a
- * #RRGGBB or #RRGGBBAA colour as core writes one; the alpha is not part of it.
+ * #RRGGBB or #RRGGBBAA colour as core writes one; the alpha is not part of it
+ * (composite it over what is under it first).
  * Anything else is white, the neutral surface.
  */
 export function luminance(hex: string): number {
@@ -34,11 +35,36 @@ export const weakest = (inks: Readonly<Record<Kind, string>>, surface: string): 
   Math.min(...KINDS.map((k) => contrast(inks[k], surface)));
 
 /**
- * isDark reports whether the light ink is the inner ring on this surface:
+ * composite is what shows of hex, a #RRGGBBAA colour, drawn over the opaque
+ * #RRGGBB colour under, as #RRGGBB (sRGB source-over, as the browser blends
+ * the stage's background over the page). An opaque colour is itself; one
+ * that is neither form, or an under that is not #RRGGBB, is left as it is.
+ */
+export function composite(hex: string, under: string): string {
+  const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(hex);
+  const u = /^#([0-9a-f]{6})$/i.exec(under);
+  if (!m || !u) return hex;
+  const top = m[1] ?? "";
+  if (m[2] === undefined) return `#${top.toLowerCase()}`;
+  const a = parseInt(m[2], 16) / 255;
+  const bottom = u[1] ?? "";
+  const channel = (i: number) => {
+    const c = parseInt(top.slice(i, i + 2), 16) * a + parseInt(bottom.slice(i, i + 2), 16) * (1 - a);
+    return Math.round(c).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(2)}${channel(4)}`;
+}
+
+/**
+ * isDark reports whether the light ink is the inner ring on this surface,
+ * as it shows over chrome (the page under the stage; white when not given):
  * the set whose weakest ink has the higher contrast (rulings L and M). The
  * other set is the outer ring, so one of the two always clears 3:1.
  */
-export const isDark = (hex: string): boolean => weakest(LIGHT_INK, hex) > weakest(DARK_INK, hex);
+export const isDark = (hex: string, chrome = "#ffffff"): boolean => {
+  const shown = composite(hex, chrome);
+  return weakest(LIGHT_INK, shown) > weakest(DARK_INK, shown);
+};
 
 /** ring is the better contrast either ring of an indicator of the kind has against the surface. */
 export const ring = (kind: Kind, surface: string): number =>
