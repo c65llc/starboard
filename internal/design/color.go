@@ -58,6 +58,27 @@ func Mix(a, b string, t float64) (string, error) {
 	return hex(lin, aa+(ab-aa)*t), nil
 }
 
+// Contrast is the WCAG 2 contrast ratio of colours a and b, 1 to 21, in
+// either order. They are #RRGGBB or #RRGGBBAA; alpha is ignored, so a
+// translucent colour is judged as if opaque.
+func Contrast(a, b string) (float64, error) {
+	ca, _, err := parseHex(a)
+	if err != nil {
+		return 0, err
+	}
+	cb, _, err := parseHex(b)
+	if err != nil {
+		return 0, err
+	}
+	la, lb := luminance(ca), luminance(cb)
+	return (math.Max(la, lb) + 0.05) / (math.Min(la, lb) + 0.05), nil
+}
+
+// luminance is WCAG's relative luminance of linear sRGB channels.
+func luminance(c [3]float64) float64 {
+	return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]
+}
+
 // hex writes gamma-encoded channels, each clipped to 0..1, as #RRGGBB, with
 // an alpha suffix when alpha is below 1.
 func hex(rgb [3]float64, alpha float64) string {

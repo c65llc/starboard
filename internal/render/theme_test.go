@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/registry"
 )
@@ -301,7 +302,6 @@ func TestThemeExtremesStayValid(t *testing.T) {
 // A theme that only recolours changes no size: every box is the neutral one.
 func TestColourOnlyThemeKeepsEveryBox(t *testing.T) {
 	st := FromTheme(design.Theme{Surface: "#101820", Text: "#f0f0f0", Border: "#445566", Accent: "#33aa88", Font: "Inter"})
-	assert.False(t, st.sized())
 	for _, f := range fixtures {
 		ff := formFactor(t, f.ff)
 		_, nr, nb := WireframeBoxes(f.screen, f.ff, ff, NeutralStyle())
@@ -340,4 +340,94 @@ func TestZeroSpacingAndRadiusApply(t *testing.T) {
 	}
 	bar, next := byPath["layout[0]"], byPath["layout[1]"]
 	assert.InDelta(t, bar.Y+bar.H, next.Y, 0.01)
+}
+
+// fixtureContract is the design package's fixture contract.
+func fixtureContract(t testing.TB) *design.Contract {
+	t.Helper()
+	data, err := os.ReadFile("../design/testdata/design-system/generated/json/tokens.json")
+	require.NoError(t, err)
+	c, err := design.Parse(data)
+	require.NoError(t, err)
+	return c
+}
+
+// ForDesign is the one place the CLI and core turn a linked design system
+// and chosen modes into a style (#48): what it cannot use it reports, and
+// it still answers what a lenient caller draws.
+func TestForDesign(t *testing.T) {
+	c := fixtureContract(t)
+	d := &config.Design{Path: "brand"}
+
+	st, err := ForDesign(nil, c, nil)
+	require.ErrorIs(t, err, ErrNoDesign)
+	assert.Equal(t, NeutralStyle(), st)
+
+	st, err = ForDesign(d, nil, map[string]string{"appearance": "dark"})
+	require.ErrorIs(t, err, ErrNoContract)
+	assert.Equal(t, NeutralStyle(), st)
+
+	dark := map[string]string{"appearance": "dark"}
+	st, err = ForDesign(d, c, dark)
+	require.NoError(t, err)
+	assert.Equal(t, FromTheme(fixtureTheme(t, dark)), st)
+
+	// A mode the contract lacks is reported, and the style takes its base.
+	var me *design.ModeError
+	st, err = ForDesign(d, c, map[string]string{"appearance": "sepia"})
+	require.ErrorAs(t, err, &me)
+	assert.Equal(t, "appearance", me.Axis)
+	assert.Equal(t, FromTheme(fixtureTheme(t, nil)), st)
+
+	// The project's own role tokens are read.
+	d.Tokens = map[string]string{"accent": "ink"}
+	st, err = ForDesign(d, c, nil)
+	require.NoError(t, err)
+	th := fixtureTheme(t, nil)
+	assert.Equal(t, th.Text, st.Outline)
+}
+
+// badgeNumberFill is the fill of the badge's number in svg.
+func badgeNumberFill(t *testing.T, svg string) string {
+	t.Helper()
+	m := regexp.MustCompile(`<text class="badge" [^>]*fill="([^"]+)"`).FindStringSubmatch(svg)
+	require.NotNil(t, m, "a badge number")
+	return m[1]
+}
+
+// The badge's number clears 4.5:1 on the accent fill whatever the theme
+// (#43): the surface when it contrasts enough, else the text colour, else
+// black or white.
+func TestBadgeNumberContrast(t *testing.T) {
+	ff := formFactor(t, "phone")
+	for name, c := range map[string]struct {
+		theme design.Theme
+		want  string
+	}{
+		"neutral keeps the surface":       {design.Theme{}, "#FFFFFF"},
+		"a dark accent keeps the surface": {design.Theme{Surface: "#fcfcfc", Text: "#1a1a1a", Accent: "#0b4f8a"}, "#fcfcfc"},
+		"a light accent takes the text":   {design.Theme{Surface: "#fcfcfc", Text: "#1a1a1a", Accent: "#f2c14e"}, "#1a1a1a"},
+		"neither: black":                  {design.Theme{Surface: "#ffffff", Text: "#eeeeee", Accent: "#f2c14e"}, "#000000"},
+		"neither: white":                  {design.Theme{Surface: "#202020", Text: "#303030", Accent: "#3050c0"}, "#FFFFFF"},
+	} {
+		st := FromTheme(c.theme)
+		svg := string(WireframeHighlighted(timeline("tab"), "phone", ff, "add-activity", 3, st))
+		got := badgeNumberFill(t, svg)
+		assert.Equal(t, c.want, got, name)
+		ratio, err := design.Contrast(got, st.Outline)
+		require.NoError(t, err, name)
+		assert.GreaterOrEqual(t, ratio, 4.5, name)
+	}
+	// The fixture's light theme has an amber accent the light surface cannot sit on.
+	for _, modes := range []map[string]string{nil, {"appearance": "dark"}} {
+		st := FromTheme(fixtureTheme(t, modes))
+		got := badgeNumberFill(t, string(WireframeHighlighted(timeline("tab"), "phone", ff, "add-activity", 3, st)))
+		ratio, err := design.Contrast(got, st.Outline)
+		require.NoError(t, err)
+		assert.GreaterOrEqual(t, ratio, 4.5, modes)
+	}
+	// A colour that cannot be read keeps the surface, as before.
+	st := NeutralStyle()
+	st.Outline = "accent"
+	assert.Equal(t, st.Surface, badgeInk(st))
 }

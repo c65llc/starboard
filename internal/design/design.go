@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"math"
 	"path"
 	"slices"
@@ -159,6 +160,19 @@ type Opened struct {
 // An explicit design.contract inside the folder keeps its File even when the
 // folder is missing (Data and Contract stay unset).
 func Open(fsys fs.FS, d config.Design) Opened {
+	o := Read(fsys, d)
+	if o.Data != nil {
+		if c, err := Parse(o.Data); err == nil {
+			o.Contract = c
+		}
+	}
+	return o
+}
+
+// Read is Open without the parse: it sets File and Data, never Contract, for
+// a caller that parses the bytes itself, as one that caches contracts by
+// their bytes does.
+func Read(fsys fs.FS, d config.Design) Opened {
 	var o Opened
 	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
 		return o
@@ -186,9 +200,6 @@ func Open(fsys fs.FS, d config.Design) Opened {
 		data = []byte{} // read, though empty
 	}
 	o.Data = data
-	if c, err := Parse(data); err == nil {
-		o.Contract = c
-	}
 	return o
 }
 
@@ -318,6 +329,47 @@ func Resolve(c *Contract, tokens map[string]string, modes map[string]string) (Th
 		}
 	}
 	return th, problems
+}
+
+// ModeError is a chosen mode the contract does not have: an axis it lacks
+// (UnknownAxis, with Choices its axes in file order) or a value its axis
+// lacks (Choices that axis's values). Resolve takes the base for either; a
+// caller that must refuse one, as the CLI's --mode does, says why from it.
+type ModeError struct {
+	Axis, Value string
+	UnknownAxis bool
+	Choices     []string
+}
+
+func (e *ModeError) Error() string {
+	if e.UnknownAxis {
+		return "unknown mode axis " + e.Axis
+	}
+	return fmt.Sprintf("unknown value %s for mode axis %s", e.Value, e.Axis)
+}
+
+// CheckModes returns a *ModeError for the first chosen mode, in axis name
+// order, that c does not have, or nil when c has them all. A nil c has no
+// axes.
+func CheckModes(c *Contract, modes map[string]string) error {
+	var axes []Axis
+	if c != nil {
+		axes = c.Axes
+	}
+	for _, name := range slices.Sorted(maps.Keys(modes)) {
+		i := slices.IndexFunc(axes, func(a Axis) bool { return a.Name == name })
+		if i < 0 {
+			names := make([]string, len(axes))
+			for j, a := range axes {
+				names[j] = a.Name
+			}
+			return &ModeError{Axis: name, Value: modes[name], UnknownAxis: true, Choices: names}
+		}
+		if !slices.Contains(axes[i].Values, modes[name]) {
+			return &ModeError{Axis: name, Value: modes[name], Choices: slices.Clone(axes[i].Values)}
+		}
+	}
+	return nil
 }
 
 // activeModes is every axis with its chosen value, or its base.

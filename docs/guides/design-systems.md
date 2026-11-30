@@ -70,7 +70,9 @@ Some things stay neutral, so a wireframe is still recognisably a wireframe:
 - stroke widths, including the frame's outline (its colour follows the
   `border` role);
 - the scrim behind dialogs;
-- the badge's size (its fill follows the `accent` role, and its number is drawn on the `surface` role);
+- the badge's size (its fill follows the `accent` role; its number is the
+  `surface` role, or, when that is under 4.5:1 against the accent, the
+  `text` role, or else black or white, so the number stays readable);
 - the monospace font for region names;
 - the frame's corner radius, which depends only on the form factor.
 
@@ -85,9 +87,8 @@ Code panel show a "Wireframe theme" fieldset. It has one select for each mode
 axis in the contract, such as appearance and density, and a Neutral
 checkbox.
 
-- The thumbnails, the canvas, the gallery, the screen pages and the
-  reference previews follow the choice. The flow walkthrough storyboard
-  stays neutral.
+- The thumbnails, the canvas, the gallery, the screen pages, the
+  reference previews and the flow walkthrough storyboard follow the choice.
 - The app remembers it for each viewer and each design path.
 - If the design is not ok, for example the contract is missing, the
   switcher is hidden and the wireframes draw neutral.

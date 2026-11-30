@@ -20,6 +20,7 @@ import { clampStep, rememberedFormFactor, rememberFormFactor, shownWalk, stepWar
 import type { Answer, Asked } from "../flows/walk.ts";
 import { replaceRoute } from "../router.ts";
 import type { Route } from "../router.ts";
+import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import "./flows.css";
 import "./walk.css";
@@ -48,13 +49,19 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
   const screenIds = useMemo(() => new Set(model.screens.map((s) => s.id)), [model.screens]);
   const diagnostics = app.lint.value?.diagnostics ?? [];
 
-  const asked = useMemo<Asked>(() => ({ flow: flow.id, formFactor, files }), [flow.id, formFactor, files]);
+  // The walkthrough is drawn in the wireframe theme the gallery's switcher chose, as every wireframe is;
+  // themeKey changes when, and only when, that theme does.
+  const themeKey = wireframeTheme.key.value;
+  const asked = useMemo<Asked>(
+    () => ({ flow: flow.id, formFactor, files, theme: wireframeTheme.theme.peek() }),
+    [flow.id, formFactor, files, themeKey],
+  );
   const [answer, setAnswer] = useState<Answer | null>(null);
   useEffect(() => {
     if (!asked.formFactor) return;
     let live = true;
     getCore()
-      .walkthrough(asked.files, asked.flow, asked.formFactor)
+      .walkthrough(asked.files, asked.flow, asked.formFactor, asked.theme ?? undefined)
       .then((walk) => live && setAnswer({ asked, walk }))
       .catch((err: unknown) => live && setAnswer({ asked, error: err instanceof Error ? err.message : String(err) }));
     return () => {

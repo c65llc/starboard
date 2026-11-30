@@ -437,3 +437,28 @@ func TestResolveZeroIsNotUnset(t *testing.T) {
 	th, _ = resolveOne(t, "accent", "color", `{"colorSpace":"srgb","components":[0,0,0]}`)
 	assert.False(t, th.ZeroSpacing || th.ZeroRadius)
 }
+
+func TestCheckModes(t *testing.T) {
+	c := fixture(t)
+	require.NoError(t, CheckModes(c, nil))
+	require.NoError(t, CheckModes(c, map[string]string{"appearance": "dark", "density": "compact"}))
+
+	var me *ModeError
+	err := CheckModes(c, map[string]string{"contrast": "high", "appearance": "sepia"})
+	require.ErrorAs(t, err, &me)
+	// Axes are checked in sorted order, so the answer never depends on map order.
+	assert.Equal(t, &ModeError{Axis: "appearance", Value: "sepia", Choices: []string{"light", "dark"}}, me)
+	assert.EqualError(t, err, "unknown value sepia for mode axis appearance")
+
+	err = CheckModes(c, map[string]string{"contrast": "high"})
+	require.ErrorAs(t, err, &me)
+	assert.Equal(t, &ModeError{Axis: "contrast", Value: "high", UnknownAxis: true, Choices: []string{"appearance", "density"}}, me)
+	assert.EqualError(t, err, "unknown mode axis contrast")
+
+	err = CheckModes(&Contract{}, map[string]string{"appearance": "dark"})
+	require.ErrorAs(t, err, &me)
+	assert.True(t, me.UnknownAxis)
+	assert.Empty(t, me.Choices)
+
+	require.NoError(t, CheckModes(nil, nil))
+}

@@ -6,10 +6,12 @@ package core
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"maps"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -589,6 +591,66 @@ func TestMoveRegionToSameList(t *testing.T) {
 				assert.Equal(t, want, got)
 			})
 		}
+	}
+}
+
+// Moving within one list to its last index, the list's length less the moved
+// region, is moveRegion to that index, for the top-level layout, a region's
+// children and an override's top level named as layouts.<ff>; one past it is
+// refused (#38).
+func TestMoveRegionToSameListMaxIndex(t *testing.T) {
+	tl := "trip.timeline"
+	widen := EditOp{Op: "insertRegion", Screen: tl, Path: "layouts.web-wide", Index: 1, Value: jsonValue(t, `{"region":"foot","kind":"text"}`)}
+	cases := []struct {
+		name, path, to string
+		pre            []EditOp
+		last           int
+		moved, before  string // before is the last sibling, which the moved region now follows
+	}{
+		{"top level", "layout[0]", "", nil, 3, "region: app-bar", "region: tabs"},
+		{"children", "layouts.web-wide[0].children[0]", "layouts.web-wide[0]", nil, 1, "{region: side, kind: nav, width: 240}", "region: add-activity"},
+		{"override top level", "layouts.web-wide[0]", "layouts.web-wide", []EditOp{widen}, 1, "region: shell", "region: foot"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := editProject(t)
+			want, err := Edit(f, append(slices.Clone(c.pre), EditOp{Op: "moveRegion", Screen: tl, Path: c.path, Index: c.last}))
+			require.NoError(t, err)
+			got, err := Edit(f, append(slices.Clone(c.pre), EditOp{Op: "moveRegionTo", Screen: tl, Path: c.path, To: c.to, Index: c.last}))
+			require.NoError(t, err)
+			assert.Equal(t, want, got)
+			// It now follows what was the list's last entry.
+			out := got.Files[screensFile]
+			require.Contains(t, out, c.moved)
+			assert.Greater(t, strings.Index(out, c.moved), strings.LastIndex(out, c.before))
+
+			_, err = Edit(f, append(slices.Clone(c.pre), EditOp{Op: "moveRegionTo", Screen: tl, Path: c.path, To: c.to, Index: c.last + 1}))
+			require.ErrorIs(t, err, ErrBadEdit)
+			assert.Contains(t, err.Error(), fmt.Sprintf("outside 0..%d", c.last))
+		})
+	}
+}
+
+// A list's item and a nav item are not lists a region can go into: as To,
+// the first is a region that holds no children, the second no region at all
+// (#38).
+func TestMoveRegionToRefusesAnItemAsTo(t *testing.T) {
+	tl := "trip.timeline"
+	for name, c := range map[string]struct {
+		to  string
+		err error
+		msg string
+	}{
+		"list item": {"layout[1].item", ErrBadEdit, "layout[1].item is not a container"},
+		"nav item":  {"layout[3].items[0]", ErrBadPath, "regions go in a layout or a region's children"},
+		"nav items": {"layout[3].items", ErrBadPath, "regions go in a layout or a region's children"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := Edit(editProject(t), []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[2]", To: c.to, Index: 0}})
+			require.ErrorIs(t, err, c.err)
+			assert.Contains(t, err.Error(), c.msg)
+			assert.Equal(t, EditResult{}, got)
+		})
 	}
 }
 

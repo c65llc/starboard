@@ -44,7 +44,7 @@ const (
 // widths, the scrim's opacity and the frame's outline never change. Colours
 // are #RRGGBB, or #RRGGBBAA below full opacity; lengths are pixels.
 type Style struct {
-	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number
+	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
 	Fill       string  // a region's fill
 	StrongFill string  // a primary action's fill, and a window's buttons
 	Stroke     string  // every outline
@@ -87,15 +87,6 @@ var neutral = Style{
 // NeutralStyle returns the grey-box style a wireframe has without a theme. It
 // is a copy, so a caller can change it without changing the next caller's.
 func NeutralStyle() Style { return neutral }
-
-// sized reports whether st's geometry differs from the neutral one's: its
-// gap, padding, caption strip or font sizes. A style that only recolours
-// never changes a size, so the rules that keep a themed layout valid apply
-// only when this is true.
-func (st Style) sized() bool {
-	return st.Gap != neutral.Gap || st.Pad != neutral.Pad || st.Caption != neutral.Caption ||
-		st.LabelSize != neutral.LabelSize || st.NameSize != neutral.NameSize
-}
 
 // extra is how much taller than the neutral wireframe a captioned region of
 // fixed height must be to hold its caption and padding: what st's caption
@@ -147,14 +138,10 @@ func (a rect) right() float64  { return a.x + a.w }
 // shrink returns a inset by d on every side.
 func (a rect) shrink(d float64) rect { return rect{a.x + d, a.y + d, a.w - 2*d, a.h - 2*d} }
 
-// inner is the area a captioned region a gives its children or items.
-// A sized style never gives a negative width or height.
+// inner is the area a captioned region a gives its children or items,
+// never of negative width or height.
 func (st Style) inner(a rect) rect {
-	in := rect{a.x + st.Pad, a.y + st.Caption, a.w - 2*st.Pad, a.h - st.Caption - st.Pad}
-	if st.sized() {
-		in.w, in.h = math.Max(in.w, 0), math.Max(in.h, 0)
-	}
-	return in
+	return rect{a.x + st.Pad, a.y + st.Caption, math.Max(a.w-2*st.Pad, 0), math.Max(a.h-st.Caption-st.Pad, 0)}
 }
 
 type renderer struct {
@@ -294,7 +281,7 @@ func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight str
 	if a := r.badgeAt; a != nil && r.badge > 0 {
 		r.el("circle", "class", "badge", "cx", num(a.x), "cy", num(a.y), "r", strconv.Itoa(badgeR), "fill", r.st.Outline)
 		r.text(strconv.Itoa(r.badge), "class", "badge", "x", num(a.x), "y", num(a.y+4), "text-anchor", "middle",
-			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", r.st.LabelFont, "fill", r.st.Surface)
+			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", r.st.LabelFont, "fill", badgeInk(r.st))
 	}
 	r.b.WriteString("</svg>\n")
 	return r
@@ -336,7 +323,8 @@ func (r *renderer) titleBar(frame rect, radius float64) {
 // many cards as fit.
 func (r *renderer) parent(frame rect, radius float64) {
 	a := frame.shrink(r.st.inset(radius))
-	y, h := a.y, heights["bar"]
+	h, _ := r.st.height("bar") // grown like the screen's own bars
+	y := a.y
 	for y+h <= a.bottom() {
 		r.el("rect", "class", "parent", "x", num(a.x), "y", num(y), "width", num(a.w), "height", num(h),
 			"rx", num(r.st.Radius), "fill", r.st.Fill, "stroke", r.st.Stroke, "stroke-width", "1")
@@ -442,10 +430,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 // In a bar (inBar), a menu without a Width is a compact button as wide as
 // its label needs (menuButtonWidth).
 func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) {
-	avail := a.w - r.st.Gap*float64(len(rs)-1)
-	if r.st.sized() {
-		avail = math.Max(avail, 0)
-	}
+	avail := math.Max(a.w-r.st.Gap*float64(len(rs)-1), 0)
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
 	for i, rg := range rs {
@@ -463,7 +448,7 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		}
 		used += widths[i]
 	}
-	if r.st.sized() && inBar {
+	if inBar {
 		used = r.fitMenus(rs, widths, used, avail)
 	}
 	rest := 0.0
@@ -486,8 +471,8 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 // widths used overflow it; a width the screen gives is never changed. It
 // returns the width used then. A theme's larger text and gaps can widen a
 // menu past a bar the neutral wireframe fits, and a box must stay in its
-// root. It runs only for a themed wireframe, so that a neutral one is
-// always what it was.
+// root. A neutral wireframe's long labels can overflow a narrow bar the same
+// way (#46).
 func (r *renderer) fitMenus(rs []*registry.Region, widths []float64, used, avail float64) float64 {
 	if used <= avail {
 		return used
@@ -688,10 +673,7 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	case "tabs", "menu":
 		in := r.st.inner(a)
 		n := float64(len(rg.Items))
-		w := (in.w - r.st.Gap*(n-1)) / n
-		if r.st.sized() {
-			w = math.Max(w, 0)
-		}
+		w := math.Max((in.w-r.st.Gap*(n-1))/n, 0)
 		for i, it := range rg.Items {
 			r.item(it, rect{in.x + float64(i)*(w+r.st.Gap), in.y, w, in.h})
 		}

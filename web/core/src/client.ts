@@ -50,8 +50,11 @@ export interface StarboardCore {
   renderLayout(files: Files, screen: string, formFactor: string, theme?: Theme): Promise<RenderLayout>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
-  /** The flow (its file's stem) as a storyboard on formFactor. */
-  walkthrough(files: Files, flow: string, formFactor: string): Promise<Walk>;
+  /**
+   * The flow (its file's stem) as a storyboard on formFactor, drawn in theme
+   * as render draws (none: the neutral wireframe).
+   */
+  walkthrough(files: Files, flow: string, formFactor: string, theme?: Theme): Promise<Walk>;
   /** Applies ops in order; returns the changed files and the lint of the result. */
   edit(files: Files, ops: EditOp[]): Promise<EditResult>;
   /**
@@ -222,7 +225,8 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     render: (files, screen, formFactor, region, theme) =>
       call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}) }),
     model: (files) => call("model", { files }),
-    walkthrough: (files, flow, formFactor) => call("walkthrough", { files, flow, formFactor }),
+    walkthrough: (files, flow, formFactor, theme) =>
+      call("walkthrough", theme ? { files, flow, formFactor, theme } : { files, flow, formFactor }),
     edit: (files, ops) => call("edit", { files, ops }),
     scope: (files) => call("scope", { files }),
     close: () => stop(new Error("starboard core closed")),

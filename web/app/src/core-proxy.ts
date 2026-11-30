@@ -37,7 +37,8 @@ export function proxyCore(channel: Channel): StarboardCore {
         "render",
         theme !== undefined ? [files, screen, formFactor, region ?? "", theme] : region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region],
       ),
-    walkthrough: (files: Files, flow: string, formFactor: string) => call<Walk>(channel, "walkthrough", [files, flow, formFactor]),
+    walkthrough: (files: Files, flow: string, formFactor: string, theme?: Theme) =>
+      call<Walk>(channel, "walkthrough", theme === undefined ? [files, flow, formFactor] : [files, flow, formFactor, theme]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
     renderMany: (files: Files, reqs: RenderReq[], theme?: Theme) =>
       call<RenderResult[]>(channel, "renderMany", theme === undefined ? [files, reqs] : [files, reqs, theme]),
