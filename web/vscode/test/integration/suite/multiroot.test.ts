@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import * as vscode from "vscode";
 
 import { misplace, SCREENS, UNKNOWN_AREA } from "../../fixtures/fixtures.ts";
-import { api, fileIn, rule, sleep, starboard, waitFor } from "./helpers.ts";
+import { api, fileIn, rule, sleep, starboard, waitForDiagnostics } from "./helpers.ts";
 import type { StarboardApi } from "../../../src/extension.ts";
 
 const root = dirname(process.env["STARBOARD_WORKSPACE"] ?? "");
@@ -45,7 +45,7 @@ describe("two projects, one in a subfolder (Review Focus 2)", () => {
 
   it("lints the project in the subfolder on its own files, the other project clean", async () => {
     const screens = fileIn(app, SCREENS);
-    await waitFor("the subfolder project's finding", () => starboard(screens).some((d) => rule(d) === UNKNOWN_AREA), 5_000);
+    await waitForDiagnostics("the subfolder project's finding", () => starboard(screens).some((d) => rule(d) === UNKNOWN_AREA));
     const others = vscode.languages
       .getDiagnostics()
       .filter(([, ds]) => ds.some((d) => d.source === "starboard"))
@@ -70,9 +70,9 @@ describe("two projects, one in a subfolder (Review Focus 2)", () => {
     const editor = await vscode.window.showTextDocument(doc);
     const whole = new vscode.Range(0, 0, doc.lineCount, 0);
     await editor.edit((e) => e.replace(whole, misplace(doc.getText()).text));
-    await waitFor("the first project's finding", () => starboard(screens).some((d) => rule(d) === UNKNOWN_AREA), 2_000);
+    await waitForDiagnostics("the first project's finding", () => starboard(screens).some((d) => rule(d) === UNKNOWN_AREA));
     assert.ok(starboard(fileIn(app, SCREENS)).some((d) => rule(d) === UNKNOWN_AREA), "the other project keeps its own");
     await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
-    await waitFor("the first project to clear", () => starboard(screens).length === 0, 2_000);
+    await waitForDiagnostics("the first project to clear", () => starboard(screens).length === 0);
   });
 });
