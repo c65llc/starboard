@@ -352,7 +352,7 @@ export function followOpened(host: ReadonlySignal<Host | null>, onError: (err: u
 
 /**
  * followDesign tells Rust's watcher which design contract the shown project
- * links, once its model says so (Ruling C): the contract usually lives in a
+ * links (any located path, usable or not), once its model says so (Ruling C): the contract usually lives in a
  * folder the watcher skips (build/, dist/), and a change to it must still
  * be news. It sends again only when the path changes or another project is
  * shown, and clears the list when the design goes. A refusal goes to
@@ -367,7 +367,8 @@ export function followDesign(host: ReadonlySignal<Host | null>, model: ReadonlyS
       sent = null;
       return;
     }
-    const paths = design?.ok && design.contract !== "" ? [design.contract] : [];
+    // Whatever ok says: a contract that is located but missing or half written is the one to watch.
+    const paths = design !== undefined && design.contract !== "" ? [design.contract] : [];
     const key = JSON.stringify(paths);
     if (sent?.host === shown ? sent.key === key : paths.length === 0) return;
     sent = { host: shown, key };

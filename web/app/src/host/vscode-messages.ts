@@ -172,7 +172,7 @@ function isTheme(v: unknown): boolean {
   const modes = v["modes"];
   if (!isObject(modes)) return false;
   const axes = Object.entries(modes);
-  return axes.length <= MAX_THEME_AXES && axes.every(([name, value]) => name.length <= MAX_THEME_NAME && isString(value) && value.length <= MAX_THEME_NAME);
+  return axes.length <= MAX_THEME_AXES && axes.every(([name, value]) => name.length >= 1 && name.length <= MAX_THEME_NAME && isString(value) && value.length <= MAX_THEME_NAME);
 }
 
 /** coreFilesTooBig reports whether a core call's files hold more than MAX_CORE_CHARS of text together. */

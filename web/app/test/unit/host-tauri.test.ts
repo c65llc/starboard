@@ -804,17 +804,22 @@ describe("watching the design contract the desktop app shows", () => {
     ]);
   });
 
-  it("names no path for a design that cannot be used, and clears the watch when the design goes", async () => {
+  it("names no path for a design that cannot be located, follows one that is located but unusable, and clears the watch when the design goes", async () => {
     const { model, watches, show } = wired();
     show(0);
     model.value = modelWith();
     await settled();
     expect(watches()).toEqual([]); // nothing was ever named: nothing to clear
+    // A contract that cannot be located has no path to follow.
     model.value = modelWith(design("", false));
     await settled();
     expect(watches()).toEqual([]);
+    // One located but missing or invalid (ok false) is still followed: it is the file a rebuild is about to make.
+    model.value = modelWith(design("brand/build/tokens.json", false));
+    await settled();
     model.value = modelWith(design("brand/build/tokens.json"));
     await settled();
+    expect(watches()).toEqual([{ rootId: 0, paths: ["brand/build/tokens.json"] }]);
     model.value = modelWith();
     await settled();
     expect(watches()).toEqual([

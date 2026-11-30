@@ -121,6 +121,14 @@ describe("checkToExtension", () => {
         expect((at(fn, bad) as { ok: boolean }).ok, `${fn} ${JSON.stringify(bad)}`).toBe(false);
       }
     }
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: { "": "dark" } }] }));
+    // __proto__ and constructor are plain axis names (JSON.parse makes them own keys): accepted, and nothing is polluted.
+    for (const name of ["__proto__", "constructor", "toString"]) {
+      const theme: unknown = JSON.parse(`{"modes":{${JSON.stringify(name)}:"dark"}}`);
+      expect((at("renderLayout", theme) as { ok: boolean }).ok, name).toBe(true);
+      expect(({} as Record<string, unknown>)["dark"]).toBeUndefined();
+    }
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, "dark")).toBe(false);
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x"] }));
