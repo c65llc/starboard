@@ -14,6 +14,11 @@ that Starboard cannot use:
 - A dimension is in a unit other than `px` or `rem`.
 - A colour is in a colour space other than `oklch` or `srgb`.
 
+A role the project does not map reads its default token, and a default-named
+token that exists but has the wrong type is reported too, on the `design` key.
+To fix that, map the role to another token under `design.tokens`, or set this
+rule to `warn` or `off` under `lint.rules`.
+
 Every mode of the contract is checked, so a bad value in `appearance:dark` is
 found too. The finding is on the role's line in `design.tokens`, or on the
 `design` key when the project did not map the role.

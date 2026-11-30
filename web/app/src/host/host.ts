@@ -189,16 +189,21 @@ export const SKIPPED_DIRS: ReadonlySet<string> = new Set([".git"]);
  * other files are given by name (as ""), which lint only checks exist. It
  * returns the files, the content root, and those names (listedOnly).
  */
+/** MAX_SCOPE_PASSES caps how often selectFiles asks core.scope again. */
+const MAX_SCOPE_PASSES = 4;
+
 export async function selectFiles(
   tree: Tree,
   scope: ScopeFn,
 ): Promise<{ files: Files; content: string; listedOnly: ReadonlySet<string> }> {
   const files: Files = { [CONFIG_FILE]: await tree.read(CONFIG_FILE) };
   const listed = new Set<string>();
+  const tried = new Set<string>();
   const view = (): Files => ({ ...Object.fromEntries([...listed].map((p) => [p, ""])), ...files });
   // probe lists each named file the folder holds, saying whether any was new.
   const probe = async (named: string[]): Promise<boolean> => {
-    const fresh = named.filter((p) => !listed.has(p));
+    const fresh = [...new Set(named)].filter((p) => !listed.has(p) && !tried.has(p));
+    fresh.forEach((p) => tried.add(p));
     const found = await Promise.all(fresh.map((p) => tree.isFile(p)));
     fresh.forEach((p, i) => {
       if (found[i]) listed.add(p);
@@ -213,9 +218,19 @@ export async function selectFiles(
   await probe(first.named);
   await readInto(files, tree, [...listed].filter((p) => inContent(p, first.content)));
 
+  // Each pass can name more files (a design's contract is known only once its
+  // airframe.yaml is read), so ask again until nothing new is named or to
+  // read, up to MAX_SCOPE_PASSES.
+  const done = new Set<string>();
   let second = await scope(view());
-  if (await probe(second.named)) second = await scope(view());
-  await readInto(files, tree, second.read);
+  for (let pass = 1; ; pass++) {
+    const fresh = await probe(second.named);
+    const toRead = second.read.filter((p) => !done.has(p));
+    toRead.forEach((p) => done.add(p));
+    await readInto(files, tree, toRead);
+    if ((!fresh && toRead.length === 0) || pass >= MAX_SCOPE_PASSES) break;
+    second = await scope(view());
+  }
   for (const path of second.present) files[path] = "";
   return { files, content: second.content, listedOnly: new Set(second.present) };
 }

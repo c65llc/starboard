@@ -7,6 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
+	"slices"
+	"strings"
 
 	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
@@ -45,7 +48,30 @@ func designContractInside(d *config.Design) bool {
 // checkDesign reads the linked design system and resolves the mapped tokens
 // at every mode, so a bad value in one mode is found too. ok is false when
 // there is no design or its path cannot be opened.
-func checkDesign(p *project.Project) (st designState, ok bool) {
+type designResult struct {
+	st designState
+	ok bool
+}
+
+// checkDesign is cached on c, so the three design rules read the contract once.
+func checkDesign(p *project.Project, c *Context) (designState, bool) {
+	if c == nil {
+		r := readDesign(p)
+		return r.st, r.ok
+	}
+	if c.design == nil {
+		r := readDesign(p)
+		c.design = &r
+	}
+	return c.design.st, c.design.ok
+}
+
+func readDesign(p *project.Project) designResult {
+	st, ok := readDesignState(p)
+	return designResult{st, ok}
+}
+
+func readDesignState(p *project.Project) (st designState, ok bool) {
 	d := p.Config.Design
 	if d == nil || !designPathOK(p, d) {
 		return st, false
@@ -70,7 +96,7 @@ func checkDesign(p *project.Project) (st designState, ok bool) {
 		return st, true
 	}
 	seen := map[string]bool{}
-	for _, modes := range designModeSets(c) {
+	for _, modes := range designModeSets(c, d.Tokens) {
 		_, problems := design.Resolve(c, d.Tokens, modes)
 		for _, pr := range problems {
 			if key := pr.Role + "/" + pr.Kind + "/" + pr.Message; !seen[key] {
@@ -82,12 +108,34 @@ func checkDesign(p *project.Project) (st designState, ok bool) {
 	return st, true
 }
 
-// designModeSets is the base modes, then each axis value on its own.
-func designModeSets(c *design.Contract) []map[string]string {
+// designModeSets is the base modes, each axis value on its own, and each
+// combined mode key (such as appearance:dark+density:compact) of the tokens the
+// roles read, so a value only a combination sets is checked too.
+func designModeSets(c *design.Contract, mapped map[string]string) []map[string]string {
 	sets := []map[string]string{nil}
 	for _, a := range c.Axes {
 		for _, v := range a.Values {
 			sets = append(sets, map[string]string{a.Name: v})
+		}
+	}
+	seen := map[string]bool{}
+	for _, r := range design.Roles {
+		name, ok := mapped[r.Name]
+		if !ok {
+			name = r.Default
+		}
+		for _, key := range slices.Sorted(maps.Keys(c.Tokens[name].Modes)) {
+			if !strings.Contains(key, "+") || seen[key] {
+				continue
+			}
+			seen[key] = true
+			set := map[string]string{}
+			for _, pair := range strings.Split(key, "+") {
+				if axis, val, ok := strings.Cut(pair, ":"); ok {
+					set[axis] = val
+				}
+			}
+			sets = append(sets, set)
 		}
 	}
 	return sets
@@ -103,8 +151,8 @@ func designFindingAt(p *project.Project, role string) (line int, where string) {
 	return d.Line, "design"
 }
 
-func ruleDesignMissing(p *project.Project, _ *Context) []diag.Diagnostic {
-	st, ok := checkDesign(p)
+func ruleDesignMissing(p *project.Project, c *Context) []diag.Diagnostic {
+	st, ok := checkDesign(p, c)
 	if !ok || st.unusable == "" {
 		return nil
 	}
@@ -112,17 +160,17 @@ func ruleDesignMissing(p *project.Project, _ *Context) []diag.Diagnostic {
 		"the design system at %s cannot be used: %s", p.Config.Design.Path, st.unusable)}
 }
 
-func ruleDesignTokenMissing(p *project.Project, _ *Context) []diag.Diagnostic {
-	return designProblems(p, "design-token-missing", "missing")
+func ruleDesignTokenMissing(p *project.Project, c *Context) []diag.Diagnostic {
+	return designProblems(p, c, "design-token-missing", "missing")
 }
 
-func ruleDesignTokenInvalid(p *project.Project, _ *Context) []diag.Diagnostic {
-	return designProblems(p, "design-token-invalid", "invalid")
+func ruleDesignTokenInvalid(p *project.Project, c *Context) []diag.Diagnostic {
+	return designProblems(p, c, "design-token-invalid", "invalid")
 }
 
 // designProblems reports the resolve problems of kind, one per role.
-func designProblems(p *project.Project, id, kind string) []diag.Diagnostic {
-	st, ok := checkDesign(p)
+func designProblems(p *project.Project, c *Context, id, kind string) []diag.Diagnostic {
+	st, ok := checkDesign(p, c)
 	if !ok {
 		return nil
 	}

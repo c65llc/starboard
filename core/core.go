@@ -362,9 +362,11 @@ type ModelResult struct {
 
 // DesignInfo is a linked design system as the app and the editor see it. Path
 // is the design folder as written and Contract the project path of its token
-// contract (as written under design.contract when it cannot be located). Hash
+// contract. Hash
 // is a hex FNV-64a of the contract file's bytes, "" when it cannot be read, so
-// a host can tell the contract changed. Axes are the contract's mode axes in
+// a host can tell the contract changed. Contract is "" when it cannot be
+// located (an escaping design.contract is never echoed), so consumers gate on
+// Ok and read Contract only when it is true. Axes are the contract's mode axes in
 // file order, none when it cannot be used. Ok is false when lint would report
 // design-missing, or the design path does not exist.
 type DesignInfo struct {
@@ -512,7 +514,7 @@ func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
 	if d == nil {
 		return nil
 	}
-	info := &DesignInfo{Path: d.Path, Contract: d.Contract, Axes: []design.Axis{}}
+	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}}
 	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
 		return info
 	}

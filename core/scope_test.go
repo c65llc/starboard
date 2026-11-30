@@ -398,13 +398,38 @@ func TestScopeReadsALinkedDesignSystem(t *testing.T) {
 	assert.Contains(t, got.Named, "brand/design-system/generated/json/tokens.json")
 }
 
-func TestScopeNamesTheContractOnceAirframeYamlIsRead(t *testing.T) {
-	cfg := "version: 1\ndesign:\n  path: brand\n"
-	f := Files{"starboard.yaml": cfg, "brand/airframe.yaml": ""}
-	got, err := Scope(f)
+// TestScopeReachesTheContractOverSeveralPasses drives Scope as a host does:
+// list what it names (empty), read what it says to read, ask again, until a
+// pass names nothing new. The contract is read from an empty start.
+func TestScopeReachesTheContractOverSeveralPasses(t *testing.T) {
+	disk := designFolder(t, "version: 1\ndesign:\n  path: brand\n")
+	f := Files{"starboard.yaml": disk["starboard.yaml"]}
+	read := map[string]bool{}
+	for pass := 0; pass < 4; pass++ {
+		got, err := Scope(f)
+		require.NoError(t, err)
+		changed := false
+		for _, name := range got.Named {
+			if _, ok := disk[name]; ok {
+				if _, listed := f[name]; !listed {
+					f[name], changed = "", true
+				}
+			}
+		}
+		for _, name := range got.Read {
+			if !read[name] {
+				read[name], f[name], changed = true, disk[name], true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	assert.Equal(t, disk["brand/design-system/generated/json/tokens.json"], f["brand/design-system/generated/json/tokens.json"])
+	assert.Equal(t, disk["brand/airframe.yaml"], f["brand/airframe.yaml"])
+	m, err := Model(f)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"brand/airframe.yaml"}, got.Read, "airframe.yaml is read first")
-	assert.Equal(t, []string{"brand/airframe.yaml"}, got.Named, "the contract is not guessed before airframe.yaml is read")
+	assert.True(t, m.Design.Ok)
 }
 
 func TestScopeWithAnExplicitContractNeedsNoAirframeYaml(t *testing.T) {

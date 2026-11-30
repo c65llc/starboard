@@ -192,6 +192,12 @@ func TestRule_design_token_invalid(t *testing.T) {
 			contract: contractWith("gap-sm", "dimension", `{"value":5,"unit":"vh"}`),
 			want:     []at{{cfgFile, designLine, "design"}},
 		},
+		"a bad value only a combined mode key sets is found": {
+			cfg: designConfig("  tokens:\n    accent: glow\n"),
+			contract: `{"version":1,"modes":{"appearance":{"values":["light","dark"],"base":"light"},"density":{"values":["compact","standard"],"base":"standard"}},"tokens":{"glow":{"type":"color","value":` +
+				srgb + `,"modes":{"appearance:dark+density:compact":{"colorSpace":"display-p3","components":[1,0,0]}}}}}`,
+			want: []at{{cfgFile, designLine + 3, "design.tokens.accent"}},
+		},
 		"a bad value in another mode is found": {
 			cfg: designConfig("  tokens:\n    accent: glow\n"),
 			contract: `{"version":1,"modes":{"appearance":{"values":["light","dark"],"base":"light"}},"tokens":{"glow":{"type":"color","value":` +

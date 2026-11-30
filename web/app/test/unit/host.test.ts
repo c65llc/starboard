@@ -42,6 +42,43 @@ const dotScope: ScopeFn = (files) =>
     named: ["screens.yaml"],
   });
 
+describe("selectFiles over several scope passes", () => {
+  it("reads a design's contract, which scope names only once airframe.yaml is read", async () => {
+    const l = tree({
+      "starboard.yaml": "version: 1\ndesign:\n  path: brand\n",
+      "brand/airframe.yaml": "content: out\n",
+      "brand/out/tokens.json": '{"version":1}',
+    });
+    // A stand-in for core.scope: airframe.yaml is named at once, the contract
+    // only when airframe.yaml has contents.
+    const scope: ScopeFn = (files) => {
+      const contract = files["brand/airframe.yaml"] ? ["brand/out/tokens.json"] : [];
+      return Promise.resolve({
+        content: "docs/flows",
+        read: ["brand/airframe.yaml", ...contract].filter((p) => p in files),
+        present: [],
+        walk: [],
+        named: ["brand/airframe.yaml", ...contract],
+      });
+    };
+    const { files } = await selectFiles(l, scope);
+    expect(files["brand/airframe.yaml"]).toBe("content: out\n");
+    expect(files["brand/out/tokens.json"]).toBe('{"version":1}');
+  });
+
+  it("stops after four passes when scope keeps naming new files", async () => {
+    const texts: Record<string, string> = { "starboard.yaml": "version: 1\n" };
+    for (let i = 0; i < 20; i++) texts[`f${i}`] = "x";
+    let calls = 0;
+    const scope: ScopeFn = () => {
+      calls++;
+      return Promise.resolve({ content: "docs/flows", read: [], present: [], walk: [], named: [`f${calls}`] });
+    };
+    await selectFiles(tree(texts), scope);
+    expect(calls).toBeLessThanOrEqual(5);
+  });
+});
+
 describe("selectFiles", () => {
   it("with content '.', reads screens.yaml, flows/ and generated/ at the top, and lists the rest", async () => {
     const l = tree({

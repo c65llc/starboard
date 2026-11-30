@@ -20,6 +20,9 @@ type Context struct {
 	Limits map[string]int
 	// Generated is every file generate would write, as Options gives it.
 	Generated map[string][]byte
+
+	// design memoises checkDesign, which three rules share.
+	design *designResult
 }
 
 // Rule is one registered check. Default is its severity when the config says

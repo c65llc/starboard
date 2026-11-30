@@ -65,7 +65,8 @@ func Scope(f Files) (ScopeResult, error) {
 	} else {
 		res.Content = content
 	}
-	res.Walk, res.Named = reach(p.Config, p.Registry, content, designFiles(p.Config.Design, fsys))
+	designNames := designFiles(p.Config.Design, fsys)
+	res.Walk, res.Named = reach(p.Config, p.Registry, content, designNames)
 	inScope := func(name string) bool {
 		_, ok := f[name]
 		return ok && name != config.FileName && !inContent(name, content)
@@ -77,7 +78,7 @@ func Scope(f Files) (ScopeResult, error) {
 			read[v.File] = true
 		}
 	}
-	for _, name := range designFiles(p.Config.Design, fsys) {
+	for _, name := range designNames {
 		if inScope(name) {
 			read[name] = true
 		}
