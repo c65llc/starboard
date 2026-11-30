@@ -160,6 +160,21 @@ function isRenderReq(v: unknown): boolean {
   return keys.length === 2 && isString(v["screen"]) && isString(v["formFactor"]);
 }
 
+/** MAX_THEME_AXES and MAX_THEME_NAME bound a theme's modes: a design system has a few axes with short names. */
+export const MAX_THEME_AXES = 8;
+export const MAX_THEME_NAME = 64;
+
+/** isTheme reports whether v is a theme: {modes} and nothing else, at most MAX_THEME_AXES string values under names of at most MAX_THEME_NAME. */
+function isTheme(v: unknown): boolean {
+  if (!isObject(v)) return false;
+  const keys = Object.keys(v);
+  if (keys.length !== 1 || keys[0] !== "modes") return false;
+  const modes = v["modes"];
+  if (!isObject(modes)) return false;
+  const axes = Object.entries(modes);
+  return axes.length <= MAX_THEME_AXES && axes.every(([name, value]) => name.length >= 1 && name.length <= MAX_THEME_NAME && isString(value) && value.length <= MAX_THEME_NAME);
+}
+
 /** coreFilesTooBig reports whether a core call's files hold more than MAX_CORE_CHARS of text together. */
 function coreFilesTooBig(files: Record<string, string>): boolean {
   let n = 0;
@@ -187,15 +202,20 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
     case "dryEdit":
       return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : `${fn} takes the files and a list of ops`;
     case "render":
-      return (rest.length === 2 || rest.length === 3) && rest.every(isString)
+      return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
         ? undefined
-        : "render takes the files, a screen, a form factor and a region";
+        : "render takes the files, a screen, a form factor, a region and a theme";
     case "renderLayout":
-      return rest.length === 2 && rest.every(isString) ? undefined : "renderLayout takes the files, a screen and a form factor";
-    case "renderMany":
-      return rest.length === 1 && Array.isArray(rest[0]) && rest[0].length <= MAX_RENDER_REQUESTS && rest[0].every(isRenderReq)
+      return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined
-        : `renderMany takes the files and a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor}`;
+        : "renderLayout takes the files, a screen, a form factor and a theme";
+    case "renderMany":
+      return (rest.length === 1 || (rest.length === 2 && isTheme(rest[1]))) &&
+        Array.isArray(rest[0]) &&
+        rest[0].length <= MAX_RENDER_REQUESTS &&
+        rest[0].every(isRenderReq)
+        ? undefined
+        : `renderMany takes the files, a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor} and a theme`;
     case "walkthrough":
       return rest.length === 2 && rest.every(isString) ? undefined : "walkthrough takes the files, a flow and a form factor";
   }

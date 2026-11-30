@@ -3,11 +3,15 @@
 
 // The screen's toolbar: a tab per form factor (marked when it has its own
 // layout) and the Source tab, Override layout for a form factor drawn from
-// the default layout, and the status line saying what the last change
+// the default layout, the wireframe theme switcher (for a project that links a
+// design system), and the status line saying what the last change
 // came to. Left and Right move between the tabs, as the APG tabs pattern
 // has it.
 
 import type { TargetedKeyboardEvent } from "preact";
+import type { DesignInfo } from "@c65llc/starboard-core";
+
+import { ThemeSwitcher } from "./ThemeSwitcher.tsx";
 
 export interface TabSpec {
   id: string;
@@ -22,13 +26,15 @@ interface Props {
   /** Shown when the current form factor uses the default layout. */
   override?: { formFactor: string; run(): void } | undefined;
   status: string | null;
+  /** The project's linked design system: shows the wireframe theme switcher. */
+  design?: DesignInfo | undefined;
   /** Undo and Redo, each disabled when there is nothing to do. */
   history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status, history }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history, design }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -59,6 +65,7 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
           </button>
         ))}
       </div>
+      <ThemeSwitcher design={design} />
       {history ? (
         <div class="toolbar__history">
           <button type="button" class="button button--small" disabled={!history.canUndo} onClick={history.undo}>

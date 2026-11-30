@@ -7,6 +7,7 @@ package config
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -32,6 +33,21 @@ type Platform struct{ FormFactors, Roots, ScreenFiles []string }
 // registry field may take.
 type Vocabulary struct{ File, Select string }
 
+// Design links an Airframe design system. Path is its project folder, the one
+// holding airframe.yaml. Contract, when set, is the built token file relative
+// to Path. Tokens maps a wireframe role to a token name. Line is the line of
+// the design key.
+type Design struct {
+	Path     string
+	Contract string
+	Tokens   map[string]string
+	Line     int
+}
+
+// DesignRoles are the wireframe roles design.tokens may name, in the order the
+// design package lists them.
+var DesignRoles = []string{"surface", "text", "border", "accent", "spacing", "radius", "font", "text-size"}
+
 // Config is a parsed starboard.yaml with defaults applied.
 type Config struct {
 	Version       int
@@ -41,6 +57,7 @@ type Config struct {
 	FormFactors   map[string]FormFactor
 	Vocabularies  map[string]Vocabulary
 	Areas         []string
+	Design        *Design                  // nil when starboard.yaml has no design key
 	Rules         map[string]diag.Severity // every quality rule's effective severity
 	Limits        map[string]int
 }
@@ -102,7 +119,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
-	"vocabularies": true, "areas": true, "lint": true,
+	"vocabularies": true, "areas": true, "design": true, "lint": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -131,6 +148,8 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.vocabularies(e, cfg)
 		case "areas":
 			p.areas(e, cfg)
+		case "design":
+			p.design(e, cfg)
 		case "lint":
 			p.lint(e, cfg)
 		}
@@ -259,6 +278,47 @@ func (p *parser) areas(e *yamlx.Entry, cfg *Config) {
 		seen[it.Value] = true
 		cfg.Areas = append(cfg.Areas, it.Value)
 	}
+}
+
+var designKeys = map[string]bool{"path": true, "contract": true, "tokens": true}
+
+func (p *parser) design(e *yamlx.Entry, cfg *Config) {
+	fields, ok := p.Mapping(e.V, e.Field, designKeys)
+	if !ok {
+		return
+	}
+	d := Design{Line: e.K.Line}
+	hasPath, pathGiven := false, false
+	for _, f := range fields {
+		switch f.Key {
+		case "path":
+			pathGiven = true
+			d.Path, hasPath = p.Str(f.V, f.Field)
+		case "contract":
+			d.Contract, _ = p.Str(f.V, f.Field)
+		case "tokens":
+			entries, _ := p.Mapping(f.V, f.Field, nil)
+			for _, te := range entries {
+				if !slices.Contains(DesignRoles, te.Key) {
+					p.Invalidf(te.K, te.Field, "unknown role %s; the roles are %s", te.Key, strings.Join(DesignRoles, ", "))
+					continue
+				}
+				if s, ok := p.Str(te.V, te.Field); ok {
+					if d.Tokens == nil {
+						d.Tokens = map[string]string{}
+					}
+					d.Tokens[te.Key] = s
+				}
+			}
+		}
+	}
+	if !hasPath {
+		if !pathGiven {
+			p.Invalidf(e.V, e.Field, "%s.path is required", e.Field)
+		}
+		return
+	}
+	cfg.Design = &d
 }
 
 var lintKeys = map[string]bool{"rules": true, "limits": true}

@@ -11,6 +11,7 @@ fn main() {
             "open_recent",
             "open_arg",
             "follow",
+            "watch_also",
             "recents",
             "list",
             "read_text",

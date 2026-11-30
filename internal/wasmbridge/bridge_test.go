@@ -5,6 +5,7 @@ package wasmbridge
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -60,10 +61,10 @@ func TestEachFunctionMatchesCore(t *testing.T) {
 	format, ferr := core.Format(f)
 	gen, gerr := core.Generate(f)
 	fix, xerr := core.Fix(f)
-	svg, rerr := core.Render(f, "trip.timeline", "phone")
-	lit, lerr2 := core.RenderHighlighted(f, "trip.timeline", "phone", "add-activity")
-	many, nerr := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}, {Screen: "nope", FormFactor: "phone"}})
-	layout, yerr := core.RenderLayout(f, "trip.timeline", "phone")
+	svg, rerr := core.Render(f, "trip.timeline", "phone", nil)
+	lit, lerr2 := core.RenderHighlighted(f, "trip.timeline", "phone", "add-activity", nil)
+	many, nerr := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}, {Screen: "nope", FormFactor: "phone"}}, nil)
+	layout, yerr := core.RenderLayout(f, "trip.timeline", "phone", nil)
 	model, merr := core.Model(f)
 	walk, werr := core.Walkthrough(f, "add-activity", "phone")
 	ops := []core.EditOp{{Op: "set", Screen: "trip.timeline", Key: "title", Value: "Days"}}
@@ -162,4 +163,72 @@ func TestUnencodableValueIsAnErrorEnvelope(t *testing.T) {
 	ok, _, msg := call(t, "model", map[string]any{})
 	assert.False(t, ok)
 	assert.Contains(t, msg, "model: encoding the result")
+}
+
+// themed is trip with the design package's fixture linked under brand/.
+func themed(t *testing.T) core.Files {
+	t.Helper()
+	f := trip(t)
+	f["starboard.yaml"] += "design:\n  path: brand\n"
+	dir := filepath.Join("..", "design", "testdata")
+	for name, src := range map[string]string{
+		"brand/airframe.yaml":                            "airframe.yaml",
+		"brand/design-system/generated/json/tokens.json": "design-system/generated/json/tokens.json",
+	} {
+		b, err := os.ReadFile(filepath.Join(dir, src)) //nolint:gosec // a fixture in the design package
+		require.NoError(t, err)
+		f[name] = string(b)
+	}
+	return f
+}
+
+// The theme argument reaches core on all three render calls, and without it
+// the result is core's neutral one.
+func TestRenderCallsTakeATheme(t *testing.T) {
+	f := themed(t)
+	theme := map[string]any{"modes": map[string]string{"appearance": "dark"}}
+	core1 := &core.Theme{Modes: map[string]string{"appearance": "dark"}}
+	svg, err := core.Render(f, "trip.timeline", "phone", core1)
+	require.NoError(t, err)
+	lit, err2 := core.RenderHighlighted(f, "trip.timeline", "phone", "add-activity", core1)
+	many, err3 := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}}, core1)
+	layout, err4 := core.RenderLayout(f, "trip.timeline", "phone", core1)
+	plain, err5 := core.Render(f, "trip.timeline", "phone", nil)
+	require.NoError(t, err5)
+	assert.NotEqual(t, plain, svg)
+
+	for _, c := range []struct {
+		name, fn string
+		args     map[string]any
+		want     string
+	}{
+		{"render", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": theme}, want(t, svg, err)},
+		{"render region", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "region": "add-activity", "theme": theme}, want(t, lit, err2)},
+		{"renderMany", "renderMany", map[string]any{"files": f, "requests": []map[string]any{{"screen": "trip.timeline", "formFactor": "phone"}}, "theme": theme}, want(t, many, err3)},
+		{"renderLayout", "renderLayout", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": theme}, want(t, layout, err4)},
+		{"null theme is none", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": nil}, want(t, plain, nil)},
+		{"empty theme is the base modes", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": map[string]any{}}, func() string {
+			s, e := core.Render(f, "trip.timeline", "phone", &core.Theme{})
+			return want(t, s, e)
+		}()},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			ok, value, msg := call(t, c.fn, c.args)
+			require.True(t, ok, msg)
+			assert.JSONEq(t, c.want, string(value))
+		})
+	}
+}
+
+func TestThemeRefusesUnknownFields(t *testing.T) {
+	for _, fn := range []string{"render", "renderMany", "renderLayout"} {
+		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
+		var env map[string]any
+		require.NoError(t, json.Unmarshal([]byte(out), &env))
+		assert.Equal(t, false, env["ok"], fn)
+		assert.Contains(t, env["error"], `unknown field "mode"`, fn)
+	}
+	// Modes are strings.
+	out := Call("render", `{"files":{},"theme":{"modes":{"appearance":3}}}`)
+	assert.Contains(t, out, "invalid arguments")
 }

@@ -33,6 +33,50 @@ export interface Project {
 /** The model a project holds, while no change has come since it was read. */
 const models = new WeakMap<Project, Promise<Model>>();
 
+/**
+ * The project paths of the design files its last good model named: the
+ * linked contract and the design folder's airframe.yaml. Kept past an
+ * invalidation (the change that drops the model is the one asking), and
+ * dropped when a model has no design.
+ */
+const designFiles = new WeakMap<Project, ReadonlySet<string>>();
+
+/** designFilesOf is the project paths of the design files p's last model named. */
+export function designFilesOf(p: Project): ReadonlySet<string> {
+  return designFiles.get(p) ?? new Set();
+}
+
+/**
+ * learnDesign records p's design files from the files a lint just read, so
+ * a project nobody asked a model of (no editor, no panel) still knows its
+ * contract. One model call, on the files already read, and only when
+ * starboard.yaml links a design; a failure is no news here (lint reports).
+ */
+export async function learnDesign(p: Project, files: Record<string, string>): Promise<void> {
+  if (!/^design:/m.test(files["starboard.yaml"] ?? "")) {
+    designFiles.delete(p);
+    return;
+  }
+  try {
+    noteDesign(p, await p.core.model(files));
+  } catch {
+    // Keep what was known.
+  }
+}
+
+/** noteDesign records which files model's design names, for designFilesOf. */
+function noteDesign(p: Project, model: Model): void {
+  const d = model.design;
+  if (!d) {
+    designFiles.delete(p);
+    return;
+  }
+  const names = new Set<string>();
+  if (d.contract !== "") names.add(d.contract);
+  if (d.path !== "") names.add(d.path === "." ? "airframe.yaml" : `${d.path.replace(/\/$/, "")}/airframe.yaml`);
+  designFiles.set(p, names);
+}
+
 export class Projects implements vscode.Disposable {
   private readonly byRoot = new Map<string, Project>();
   private readonly changed = new vscode.EventEmitter<void>();
@@ -136,7 +180,11 @@ function project(root: vscode.Uri, core: StarboardCore): Project {
     model() {
       const cached = models.get(p);
       if (cached) return cached;
-      const read = p.host.readAll().then(({ files }) => core.model(files));
+      const read = p.host.readAll().then(async ({ files }) => {
+        const model = await core.model(files);
+        noteDesign(p, model);
+        return model;
+      });
       models.set(p, read);
       // A failed read is not kept, so the next ask tries again.
       read.catch(() => {

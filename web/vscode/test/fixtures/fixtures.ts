@@ -6,7 +6,7 @@
 // examples and a test's edits never touch the repository.
 
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 /** The file the tests edit, project-relative. */
 export const SCREENS = "docs/flows/screens.yaml";
@@ -42,6 +42,8 @@ export interface Fixtures {
   commands: string;
   /** Another clean copy of examples/travel-app, for the panel's suite, which writes to it. */
   panel: string;
+  /** A copy of examples/travel-app linking a design system (design: path: brand), for the theme suite. */
+  themed: string;
 }
 
 /** buildFixtures copies the examples under out and returns the paths to open. */
@@ -66,5 +68,12 @@ export function buildFixtures(examples: string, out: string): Fixtures {
   const panel = join(out, "panel");
   cpSync(join(examples, "travel-app"), panel, { recursive: true });
 
-  return { single, multiroot, commands, panel };
+  // The design system is internal/design's own fixture: one Airframe project in brand/.
+  const themed = join(out, "themed");
+  cpSync(join(examples, "travel-app"), themed, { recursive: true });
+  cpSync(resolve(examples, "../internal/design/testdata"), join(themed, "brand"), { recursive: true });
+  const config = join(themed, "starboard.yaml");
+  writeFileSync(config, `${readFileSync(config, "utf8")}design:\n  path: brand\n`);
+
+  return { single, multiroot, commands, panel, themed };
 }

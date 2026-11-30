@@ -142,6 +142,16 @@ func rulePathInvalid(p *project.Project, _ *Context) []diag.Diagnostic {
 		}
 	}
 
+	if d := p.Config.Design; d != nil {
+		if !validPath(d.Path) {
+			out = append(out, finding(id, config.FileName, valueLine(src, 0, "design", "path"),
+				"design.path", "design path %q %s", d.Path, why))
+		} else if d.Contract != "" && !designContractOK(d.Contract, d) {
+			out = append(out, finding(id, config.FileName, valueLine(src, 0, "design", "contract"),
+				"design.contract", "design contract %q must be a relative path inside the design folder, using / and not leaving it", d.Contract))
+		}
+	}
+
 	screens(p, func(s *registry.Screen) {
 		for _, pl := range slices.Sorted(maps.Keys(s.Files)) {
 			for i, f := range s.Files[pl] {
@@ -182,6 +192,17 @@ func ruleFileMissing(p *project.Project, _ *Context) []diag.Diagnostic {
 			out = append(out, finding(id, config.FileName, line, where, "root %s is not a directory", v))
 		}
 	})
+	if d := p.Config.Design; d != nil && validPath(d.Path) {
+		info, err := fs.Stat(p.FS, d.Path)
+		switch {
+		case err != nil:
+			out = append(out, finding(id, config.FileName, valueLine(p.Sources[config.FileName], 0, "design", "path"),
+				"design.path", "design folder %s does not exist", d.Path))
+		case !info.IsDir():
+			out = append(out, finding(id, config.FileName, valueLine(p.Sources[config.FileName], 0, "design", "path"),
+				"design.path", "design path %s is not a directory", d.Path))
+		}
+	}
 	// A directory under a root that cannot be listed would hide screen
 	// files from reverse coverage; report it on the root.
 	seen := map[string]bool{}

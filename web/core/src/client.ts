@@ -17,6 +17,7 @@ import type {
   RenderReq,
   RenderResult,
   ScopeResult,
+  Theme,
   Walk,
 } from "./types.ts";
 
@@ -35,18 +36,18 @@ export interface StarboardCore {
    * screen's first. With region, that region is outlined, as a walkthrough
    * step's is, without a step badge.
    */
-  render(files: Files, screen: string, formFactor: string, region?: string): Promise<string>;
+  render(files: Files, screen: string, formFactor: string, region?: string, theme?: Theme): Promise<string>;
   /**
    * Draws every request from one load of the project, in request order. A
    * screen that fails has its own error and an empty svg; the rest still
    * draw. "" formFactor is the screen's first.
    */
-  renderMany(files: Files, reqs: RenderReq[]): Promise<RenderResult[]>;
+  renderMany(files: Files, reqs: RenderReq[], theme?: Theme): Promise<RenderResult[]>;
   /**
    * render's svg plus each region's path and bounds, for a canvas laid over
    * the wireframe; "" formFactor is the screen's first.
    */
-  renderLayout(files: Files, screen: string, formFactor: string): Promise<RenderLayout>;
+  renderLayout(files: Files, screen: string, formFactor: string, theme?: Theme): Promise<RenderLayout>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
   /** The flow (its file's stem) as a storyboard on formFactor. */
@@ -215,10 +216,11 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     format: (files) => call("format", { files }),
     generate: (files) => call("generate", { files }),
     fix: (files) => call("fix", { files }),
-    renderMany: (files, reqs) => call("renderMany", { files, requests: reqs }),
-    renderLayout: (files, screen, formFactor) => call("renderLayout", { files, screen, formFactor }),
-    render: (files, screen, formFactor, region) =>
-      call("render", region ? { files, screen, formFactor, region } : { files, screen, formFactor }),
+    renderMany: (files, reqs, theme) => call("renderMany", theme ? { files, requests: reqs, theme } : { files, requests: reqs }),
+    renderLayout: (files, screen, formFactor, theme) =>
+      call("renderLayout", theme ? { files, screen, formFactor, theme } : { files, screen, formFactor }),
+    render: (files, screen, formFactor, region, theme) =>
+      call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}) }),
     model: (files) => call("model", { files }),
     walkthrough: (files, flow, formFactor) => call("walkthrough", { files, flow, formFactor }),
     edit: (files, ops) => call("edit", { files, ops }),

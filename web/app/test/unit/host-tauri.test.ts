@@ -7,11 +7,12 @@
 // the files-changed event Rust's watcher sends, as the page listens for it.
 
 import type { EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
+import { signal } from "@preact/signals";
 import { describe, expect, it } from "vitest";
 
 import { DeletionRefusedError, InvalidPathError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
-import { DesktopError, desktopOpener, FILES_CHANGED, followOpened, followProject, MENU_OPEN, onMenuOpen, TauriHost } from "../../src/host/tauri.ts";
+import { DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_OPEN, onMenuOpen, TauriHost } from "../../src/host/tauri.ts";
 import type { Bridge, Events, Opened, RecentProject } from "../../src/host/tauri.ts";
 import { createState, RELOADED_NOTICE } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -109,6 +110,7 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
             return Promise.resolve(dir === "." ? all : all.filter((p) => p.startsWith(`${dir}/`)));
           }
           case "follow":
+          case "watch_also":
             return Promise.resolve(null);
           case "read_text": {
             const path = a["path"] as string;
@@ -742,5 +744,103 @@ describe("following the project the desktop app shows", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toBeInstanceOf(DesktopError);
     expect((errors[0] as DesktopError).name).toBe("UnknownRootError");
+  });
+});
+
+/** The design system's contract is the one file the watcher is told to follow, though it lives under a skipped folder (build/). */
+describe("watching the design contract the desktop app shows", () => {
+  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], ok });
+  const modelWith = (d?: ReturnType<typeof design>): Model => ({
+    screens: [],
+    flows: [],
+    areas: [],
+    idPattern: "",
+    refPattern: "",
+    flowIdPattern: "",
+    flowKeys: [],
+    kinds: [],
+    presentations: [],
+    ...(d ? { design: d } : {}),
+  });
+
+  function wired() {
+    const fake = fakeDesktop();
+    const host = signal<TauriHost | null>(null);
+    const model = signal<Model | null>(null);
+    const errors: unknown[] = [];
+    followDesign(host, model, (err) => errors.push(err));
+    const watches = () => fake.calls.filter((c) => c.cmd === "watch_also").map((c) => c.args);
+    const show = (rootId: number) => {
+      host.value = new TauriHost(fake.bridge, { rootId, name: "p" }, scope);
+    };
+    return { fake, host, model, errors, watches, show };
+  }
+
+  it("tells Rust the contract of the project shown, under its root id", async () => {
+    const { model, watches, show } = wired();
+    show(3);
+    expect(watches()).toEqual([]);
+    model.value = modelWith(design("brand/build/tokens.json"));
+    await settled();
+    expect(watches()).toEqual([{ rootId: 3, paths: ["brand/build/tokens.json"] }]);
+  });
+
+  it("says nothing again for the same contract, and says it anew for another or another project", async () => {
+    const { model, watches, show } = wired();
+    show(0);
+    model.value = modelWith(design("brand/build/tokens.json"));
+    model.value = modelWith({ ...design("brand/build/tokens.json"), hash: "1" });
+    await settled();
+    expect(watches()).toHaveLength(1);
+    model.value = modelWith(design("brand/out/tokens.json"));
+    await settled();
+    expect(watches()).toHaveLength(2);
+    show(1);
+    await settled();
+    expect(watches()).toEqual([
+      { rootId: 0, paths: ["brand/build/tokens.json"] },
+      { rootId: 0, paths: ["brand/out/tokens.json"] },
+      { rootId: 1, paths: ["brand/out/tokens.json"] },
+    ]);
+  });
+
+  it("names no path for a design that cannot be located, follows one that is located but unusable, and clears the watch when the design goes", async () => {
+    const { model, watches, show } = wired();
+    show(0);
+    model.value = modelWith();
+    await settled();
+    expect(watches()).toEqual([]); // nothing was ever named: nothing to clear
+    // A contract that cannot be located has no path to follow.
+    model.value = modelWith(design("", false));
+    await settled();
+    expect(watches()).toEqual([]);
+    // One located but missing or invalid (ok false) is still followed: it is the file a rebuild is about to make.
+    model.value = modelWith(design("brand/build/tokens.json", false));
+    await settled();
+    model.value = modelWith(design("brand/build/tokens.json"));
+    await settled();
+    expect(watches()).toEqual([{ rootId: 0, paths: ["brand/build/tokens.json"] }]);
+    model.value = modelWith();
+    await settled();
+    expect(watches()).toEqual([
+      { rootId: 0, paths: ["brand/build/tokens.json"] },
+      { rootId: 0, paths: [] },
+    ]);
+  });
+
+  it("reports a watch Rust refuses", async () => {
+    const fake = fakeDesktop();
+    const host = signal<TauriHost | null>(null);
+    const model = signal<Model | null>(null);
+    const errors: unknown[] = [];
+    followDesign(host, model, (err) => errors.push(err));
+    const bridge: Bridge = {
+      invoke: (cmd, args) => (cmd === "watch_also" ? Promise.reject(refusal("InvalidPathError", "no")) : fake.bridge.invoke(cmd, args)),
+    };
+    host.value = new TauriHost(bridge, { rootId: 0, name: "p" }, scope);
+    model.value = modelWith(design("brand/build/tokens.json"));
+    await settled();
+    expect(errors).toHaveLength(1);
+    expect((errors[0] as DesktopError).name).toBe("InvalidPathError");
   });
 });

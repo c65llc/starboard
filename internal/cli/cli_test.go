@@ -215,7 +215,7 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
-	assert.Equal(t, "render [--form-factor F] [-o FILE] <screen-id>", Commands[5].Synopsis())
+	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>", Commands[5].Synopsis())
 	assert.Equal(t, "schema <config|screens>", Commands[6].Synopsis())
 	assert.Equal(t, "mcp [--read-only]", Commands[7].Synopsis())
 	assert.Equal(t, "version", Commands[9].Synopsis())
@@ -666,7 +666,7 @@ func TestOrList(t *testing.T) {
 func TestHelpShowsShortFlag(t *testing.T) {
 	code, out, _ := run("render", "--help")
 	assert.Equal(t, 0, code)
-	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [-o FILE] <screen-id>\n")
+	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>\n")
 	assert.Contains(t, out, "  -o FILE ")
 }
 
@@ -770,4 +770,120 @@ func TestLintFixErrors(t *testing.T) {
 		assert.Equal(t, 2, code, tc.locked)
 		assert.True(t, strings.HasPrefix(errOut, "starboard: "), errOut)
 	}
+}
+
+// themedScreens has a screen with regions, so that a theme's gaps, sizes and
+// colours show in what it draws.
+const themedScreens = "screens:\n  home.main:\n    title: Home\n    area: home\n    presentation: root\n" +
+	"    layout:\n      - region: app-bar\n        kind: bar\n        children:\n          - {region: title, kind: text, label: Home}\n" +
+	"      - region: body\n        kind: column\n        children:\n          - {region: one, kind: card, label: One}\n          - {region: two, kind: card, label: Two}\n" +
+	"      - {region: go, kind: primary-action, label: Go}\n"
+
+// themedProject is renderConfig with the design package's fixture linked
+// under brand/.
+func themedProject(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"starboard.yaml":          renderConfig + "design:\n  path: brand\n",
+		"docs/flows/screens.yaml": themedScreens,
+	}
+	for name, src := range map[string]string{
+		"brand/airframe.yaml":                            "airframe.yaml",
+		"brand/design-system/generated/json/tokens.json": "design-system/generated/json/tokens.json",
+	} {
+		b, err := os.ReadFile(filepath.Join("..", "design", "testdata", filepath.FromSlash(src)))
+		require.NoError(t, err)
+		files[name] = string(b)
+	}
+	write(t, dir, files)
+	return dir
+}
+
+func TestRenderTheme(t *testing.T) {
+	dir := themedProject(t)
+	code, plain, errOut := run("--dir", dir, "render", "home.main")
+	require.Equal(t, 0, code, errOut)
+	assert.Contains(t, plain, `fill="#FFFFFF"`)
+
+	// Plain render is neutral and is what generate writes, design or no design.
+	code, _, errOut = run("--dir", dir, "generate")
+	require.Equal(t, 0, code, errOut)
+	assert.Equal(t, read(t, dir, "docs/flows/generated/wireframes/home.main.phone.svg"), plain)
+	bare := t.TempDir()
+	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": themedScreens})
+	code, nodesign, _ := run("--dir", bare, "render", "home.main")
+	assert.Equal(t, 0, code)
+	assert.Equal(t, nodesign, plain, "a linked design changes nothing until asked for")
+
+	code, themed, errOut := run("--dir", dir, "render", "home.main", "--theme")
+	require.Equal(t, 0, code, errOut)
+	assert.NotEqual(t, plain, themed)
+	assert.Contains(t, themed, `fill="#fcfcfc"`)
+	assert.NotContains(t, themed, "oklch")
+
+	code, night, errOut := run("--dir", dir, "render", "home.main", "--mode", "appearance=dark")
+	require.Equal(t, 0, code, errOut)
+	assert.NotEqual(t, themed, night)
+	assert.Contains(t, night, `fill="#121212"`)
+
+	// --mode implies --theme: an axis it omits takes its base.
+	code, same, errOut := run("--dir", dir, "render", "home.main", "--theme", "--mode", "appearance=dark")
+	require.Equal(t, 0, code, errOut)
+	assert.Equal(t, night, same)
+	code, both, errOut := run("--dir", dir, "render", "home.main", "--theme", "--mode", "appearance=dark", "--mode", "density=compact")
+	require.Equal(t, 0, code, errOut)
+	assert.NotEqual(t, night, both, "density compact changes the gap")
+	code, relaxed, errOut := run("--dir", dir, "render", "home.main", "--mode", "density=relaxed")
+	require.Equal(t, 0, code, errOut)
+	assert.NotEqual(t, themed, relaxed)
+	assert.NotEqual(t, both, relaxed)
+	code, again, _ := run("--dir", dir, "render", "home.main", "--mode", "density=compact", "--mode", "appearance=dark")
+	assert.Equal(t, 0, code)
+	assert.Equal(t, both, again, "the order of --mode does not matter")
+
+	// -o writes the themed SVG.
+	out := filepath.Join(t.TempDir(), "n.svg")
+	code, _, errOut = run("--dir", dir, "render", "home.main", "--mode", "appearance=dark", "-o", out)
+	require.Equal(t, 0, code, errOut)
+	b, err := os.ReadFile(out) //nolint:gosec // a test's own temp file
+	require.NoError(t, err)
+	assert.Equal(t, night, string(b))
+}
+
+func TestRenderThemeErrors(t *testing.T) {
+	dir := themedProject(t)
+	for name, c := range map[string]struct {
+		args []string
+		want string
+	}{
+		"unknown axis":  {[]string{"--mode", "contrast=high"}, "starboard render: unknown mode axis contrast; use appearance or density\n"},
+		"unknown value": {[]string{"--mode", "appearance=sepia"}, "starboard render: unknown value sepia for mode axis appearance; use light or dark\n"},
+		"no equals":     {[]string{"--mode", "dark"}, `starboard render: --mode "dark" is not AXIS=VALUE` + "\n"},
+		"no value":      {[]string{"--mode", "appearance="}, `starboard render: --mode "appearance=" is not AXIS=VALUE` + "\n"},
+	} {
+		code, out, errOut := run(append([]string{"--dir", dir, "render", "home.main"}, c.args...)...)
+		assert.Equal(t, 2, code, name)
+		assert.Empty(t, out, name)
+		assert.Equal(t, c.want, errOut, name)
+	}
+
+	bare := t.TempDir()
+	write(t, bare, map[string]string{"starboard.yaml": renderConfig, "docs/flows/screens.yaml": themedScreens})
+	for _, args := range [][]string{{"--theme"}, {"--mode", "appearance=dark"}} {
+		code, out, errOut := run(append([]string{"--dir", bare, "render", "home.main"}, args...)...)
+		assert.Equal(t, 2, code)
+		assert.Empty(t, out)
+		assert.Contains(t, errOut, "starboard render: no design system linked")
+	}
+
+	// A linked design with no usable contract is no theme to draw.
+	broken := themedProject(t)
+	require.NoError(t, os.Remove(filepath.Join(broken, "brand", "design-system", "generated", "json", "tokens.json")))
+	code, out, errOut := run("--dir", broken, "render", "home.main", "--theme")
+	assert.Equal(t, 2, code)
+	assert.Empty(t, out)
+	assert.Contains(t, errOut, "no usable token contract")
+	code, _, _ = run("--dir", broken, "render", "home.main")
+	assert.Equal(t, 0, code, "plain render never reads the design")
 }

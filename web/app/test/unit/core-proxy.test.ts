@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// The panel's core proxy: a theme goes last in the positional arguments.
+
+import type { Theme } from "@c65llc/starboard-core";
+import { describe, expect, it } from "vitest";
+
+import { proxyCore } from "../../src/core-proxy.ts";
+import type { Channel } from "../../src/host/vscode.ts";
+
+function sent() {
+  const msgs: { type: string; fn: string; args: unknown[] }[] = [];
+  const channel = {
+    request: (msg: { type: string; fn: string; args: unknown[] }) => {
+      msgs.push(msg);
+      return Promise.resolve(null);
+    },
+  } as unknown as Channel;
+  return { core: proxyCore(channel), msgs };
+}
+
+const dark: Theme = { modes: { appearance: "dark" } };
+
+describe("proxyCore's theme", () => {
+  it("renders with a theme and no region by sending an empty region", async () => {
+    const { core, msgs } = sent();
+    await core.render({}, "a.b", "phone", undefined, dark);
+    expect(msgs[0]?.args).toEqual([{}, "a.b", "phone", "", dark]);
+  });
+
+  it("renders with a region and a theme, the theme last", async () => {
+    const { core, msgs } = sent();
+    await core.render({}, "a.b", "phone", "layout[0]", dark);
+    expect(msgs[0]?.args).toEqual([{}, "a.b", "phone", "layout[0]", dark]);
+  });
+
+  it("sends renderLayout and renderMany's theme last, and nothing extra without one", async () => {
+    const { core, msgs } = sent();
+    const reqs = [{ screen: "a.b", formFactor: "" }];
+    await core.renderLayout({}, "a.b", "phone", dark);
+    await core.renderMany({}, reqs, dark);
+    await core.render({}, "a.b", "phone");
+    await core.render({}, "a.b", "phone", "r");
+    await core.renderLayout({}, "a.b", "phone");
+    await core.renderMany({}, reqs);
+    expect(msgs.map((m) => m.args)).toEqual([
+      [{}, "a.b", "phone", dark],
+      [{}, reqs, dark],
+      [{}, "a.b", "phone"],
+      [{}, "a.b", "phone", "r"],
+      [{}, "a.b", "phone"],
+      [{}, reqs],
+    ]);
+  });
+});

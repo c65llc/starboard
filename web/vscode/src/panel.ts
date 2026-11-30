@@ -21,7 +21,7 @@
 
 import * as vscode from "vscode";
 
-import type { Files, Model, RenderReq } from "@c65llc/starboard-core";
+import type { Files, Model, RenderReq, Theme } from "@c65llc/starboard-core";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 
@@ -522,11 +522,11 @@ class Panel {
         return args.length > 1 ? core.lint(files, args[1] as boolean) : core.lint(files);
       }
       case "render":
-        return core.render(read, args[1] as string, args[2] as string, args[3] as string | undefined);
+        return core.render(read, args[1] as string, args[2] as string, (args[3] as string | undefined) || undefined, args[4] as Theme | undefined);
       case "renderMany":
-        return core.renderMany(read, args[1] as RenderReq[]);
+        return core.renderMany(read, args[1] as RenderReq[], args[2] as Theme | undefined);
       case "renderLayout":
-        return core.renderLayout(read, args[1] as string, args[2] as string);
+        return core.renderLayout(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string);
       case "scope":

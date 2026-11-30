@@ -17,7 +17,10 @@
 //! (WatchMode). A folder's own modification is not news either (Windows
 //! reports one on a folder whenever an entry is added or removed): what
 //! changed in it comes as its own event. A change under a skipped folder to
-//! a file the app has read shows on the next window focus.
+//! a file the app has read shows on the next window focus, except the files
+//! the page names (ProjectWatch::watch_also): the design contract usually
+//! lives in build/ or dist/, and those are news, while the rest of the
+//! folder is not.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -102,6 +105,13 @@ pub fn is_news_change(
     let own_modification =
         matches!(kind, EventKind::Modify(k) if !matches!(k, ModifyKind::Name(_)));
     is_news(root, path) && !(own_modification && is_dir(path))
+}
+
+/// is_extra reports whether path is one of the files the page asked to be
+/// watched even under a skipped folder (extra, as confine resolved them
+/// under the canonical root, the spelling the OS reports its events in).
+pub fn is_extra(extra: &[PathBuf], path: &Path) -> bool {
+    extra.iter().any(|e| e == path)
 }
 
 /// is_folder reports whether path is a folder on disk, not following a link.
@@ -208,6 +218,87 @@ pub struct ProjectWatch {
     /// Set when the watch stops; the thread sends only while holding it unset.
     stopped: Arc<Mutex<bool>>,
     _watcher: Arc<Mutex<notify::RecommendedWatcher>>,
+    /// The files named to be news under a skipped folder (watch_also).
+    extra: Arc<Mutex<Extra>>,
+    root: PathBuf,
+    mode: WatchMode,
+}
+
+/// Extra is the files named to be news under a skipped folder, and (where
+/// the OS watches folder by folder) the folders registered for them.
+#[derive(Default)]
+struct Extra {
+    paths: Vec<PathBuf>,
+    dirs: Vec<PathBuf>,
+}
+
+/// register_extra_dirs watches, for each path, every folder from the first
+/// skipped one under root down to the nearest that exists, without
+/// recursion: a folder deleted and made again (rm -rf build/brand, then a
+/// build) is seen from the folder above it, which the tree's own watches do
+/// not cover when that folder is itself skipped (build). Folders the tree
+/// watches (outside every skipped folder) are left to it, and the walk
+/// stays inside root and stops at a link. It returns the folders it watches.
+fn register_extra_dirs(
+    watcher: &mut notify::RecommendedWatcher,
+    root: &Path,
+    paths: &[PathBuf],
+) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    for path in paths {
+        let mut above: Vec<&Path> = path
+            .ancestors()
+            .skip(1)
+            .take_while(|a| a.starts_with(root) && *a != root)
+            .collect();
+        // From the one under root down; the root itself is always watched.
+        above.reverse();
+        for dir in above {
+            if !is_folder(dir) {
+                break;
+            }
+            let skipped =
+                relative(root, dir).is_none_or(|names| names.iter().any(|n| is_skipped_dir(n)));
+            if !skipped || dirs.iter().any(|d| d == dir) {
+                continue;
+            }
+            if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
+                eprintln!("starboard: could not watch {}: {e}", dir.display());
+            } else {
+                dirs.push(dir.to_path_buf());
+            }
+        }
+    }
+    dirs
+}
+
+impl ProjectWatch {
+    /// watch_also names the files whose changes are news even under a
+    /// skipped folder (the design contract in build/), replacing the last
+    /// list. Where the OS watches folder by folder, each file's folder is
+    /// registered, without recursion, with each skipped folder above it, down
+    /// to the nearest that exists; the watch thread registers the next one
+    /// down as each is made.
+    /// The paths are the ones `confine` gave: inside the root.
+    pub fn watch_also(&self, paths: Vec<PathBuf>) {
+        let mut extra = self.extra.lock().unwrap_or_else(|e| e.into_inner());
+        if self.mode == WatchMode::PerFolder {
+            let mut watcher = self._watcher.lock().unwrap_or_else(|e| e.into_inner());
+            let dirs = register_extra_dirs(&mut watcher, &self.root, &paths);
+            // Folders of the last list that the new one does not need, and
+            // that the tree's own watches do not cover (inside a skipped
+            // folder), are let go.
+            for old in &extra.dirs {
+                let skipped = relative(&self.root, old)
+                    .is_none_or(|names| names.iter().any(|n| is_skipped_dir(n)));
+                if skipped && !dirs.contains(old) {
+                    let _ = watcher.unwatch(old);
+                }
+            }
+            extra.dirs = dirs;
+        }
+        extra.paths = paths;
+    }
 }
 
 impl Drop for ProjectWatch {
@@ -250,6 +341,9 @@ pub fn watch_project_in(
     let weak = Arc::downgrade(&watcher);
     let stopped = Arc::new(Mutex::new(false));
     let thread_stopped = stopped.clone();
+    let extra: Arc<Mutex<Extra>> = Arc::default();
+    let root_for_struct = root.clone();
+    let thread_extra = extra.clone();
     std::thread::Builder::new()
         .name("starboard-watch".into())
         .spawn(move || {
@@ -263,11 +357,14 @@ pub fn watch_project_in(
                         if matches!(event.kind, EventKind::Access(_)) {
                             continue;
                         }
-                        if event
+                        let named = thread_extra
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
                             .paths
-                            .iter()
-                            .any(|p| is_news_change(&root, &event.kind, p, is_folder))
-                        {
+                            .clone();
+                        if event.paths.iter().any(|p| {
+                            is_news_change(&root, &event.kind, p, is_folder) || is_extra(&named, p)
+                        }) {
                             debounce.news(Instant::now());
                         }
                         // A folder made, or moved in (a rename's new name),
@@ -281,6 +378,51 @@ pub fn watch_project_in(
                         {
                             if let Some(w) = weak.upgrade() {
                                 register_new_folders(&w, &root, &event.paths);
+                            }
+                        }
+                        // A folder above a named file made again: watch the
+                        // next one down, and say so if the file is already there.
+                        // (or renamed into place: a staged folder moved over it).
+                        // A folder above it renamed or removed away takes the
+                        // file with it: that is news too.
+                        if mode == WatchMode::PerFolder
+                            && matches!(
+                                event.kind,
+                                EventKind::Create(_)
+                                    | EventKind::Remove(_)
+                                    | EventKind::Modify(ModifyKind::Name(_))
+                            )
+                        {
+                            if let Some(w) = weak.upgrade() {
+                                let mut extra =
+                                    thread_extra.lock().unwrap_or_else(|e| e.into_inner());
+                                let made = event
+                                    .paths
+                                    .iter()
+                                    .any(|p| extra.paths.iter().any(|e| e.starts_with(p)));
+                                if made {
+                                    let mut watcher = w.lock().unwrap_or_else(|e| e.into_inner());
+                                    let dirs =
+                                        register_extra_dirs(&mut watcher, &root, &extra.paths);
+                                    // A folder renamed away keeps its watch
+                                    // under the new name: let it go.
+                                    for old in &extra.dirs {
+                                        if !dirs.contains(old) {
+                                            let _ = watcher.unwatch(old);
+                                        }
+                                    }
+                                    extra.dirs = dirs;
+                                    let gone = !matches!(event.kind, EventKind::Create(_))
+                                        && event.paths.iter().any(|p| {
+                                            extra
+                                                .paths
+                                                .iter()
+                                                .any(|e| e.starts_with(p) && !e.exists())
+                                        });
+                                    if gone || extra.paths.iter().any(|e| e.exists()) {
+                                        debounce.news(Instant::now());
+                                    }
+                                }
                             }
                         }
                     }
@@ -301,6 +443,9 @@ pub fn watch_project_in(
     Ok(ProjectWatch {
         stopped,
         _watcher: watcher,
+        extra,
+        root: root_for_struct,
+        mode,
     })
 }
 
@@ -420,6 +565,24 @@ mod tests {
         )));
     }
 
+    /// Ruling C: the design contract sits under build/ (a skipped folder),
+    /// and the page names it, so a change to that one file is news while the
+    /// rest of build/ is not.
+    #[test]
+    fn a_named_file_under_a_skipped_folder_is_news_and_its_neighbours_are_not() {
+        let root = Path::new("/p/proj");
+        let extra = vec![root.join("brand/build/tokens.json")];
+        let news = |p: &str| is_extra(&extra, Path::new(p));
+        assert!(news("/p/proj/brand/build/tokens.json"));
+        assert!(!news("/p/proj/brand/build/other.json"));
+        assert!(!news("/p/proj/brand/build/tokens.json.tmp"));
+        assert!(!news("/p/proj/brand/build/deep/tokens.json"));
+        assert!(!news("/p/proj/tokens.json"));
+        assert!(!is_extra(&[], Path::new("/p/proj/brand/build/tokens.json")));
+        // Naming a file never makes the rest of the skipped folder news.
+        assert!(!is_news(root, Path::new("/p/proj/brand/build/other.json")));
+    }
+
     #[test]
     fn debounce_fires_once_after_a_quiet_spell() {
         let t0 = Instant::now();
@@ -508,6 +671,10 @@ mod tests {
     /// them after the watch began. It waits for a quiet second (at most
     /// ten), then clears the count.
     fn watched() -> Watched {
+        watched_in(WatchMode::native())
+    }
+
+    fn watched_in(mode: WatchMode) -> Watched {
         let d = TestDir::new();
         d.write("proj/starboard.yaml", "version: 1\n");
         d.write("proj/docs/flows/screens.yaml", "screens: {}\n");
@@ -524,7 +691,7 @@ mod tests {
             s.lock().unwrap().push(Instant::now());
             c.fetch_add(1, Ordering::SeqCst);
         });
-        let watch = watch_project_in(WatchMode::native(), root.clone(), sink).unwrap();
+        let watch = watch_project_in(mode, root.clone(), sink).unwrap();
         let start = Instant::now();
         let (mut seen, mut quiet) = (usize::MAX, Instant::now());
         while start.elapsed() < Duration::from_secs(10) {
@@ -613,6 +780,105 @@ mod tests {
         // A folder made after the watch began is followed (PerFolder
         // registers it when its creation is seen).
         w.write("docs/new/deeper/a.md", "# A\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    #[test]
+    fn a_named_file_under_a_skipped_folder_sends_and_the_rest_of_it_sends_none() {
+        let w = watched();
+        let named = w.root.join("build/tokens.json");
+        w.watch.as_ref().unwrap().watch_also(vec![named]);
+        w.write("build/other.txt", "x\n");
+        w.write("build/deep/new/a.txt", "x\n");
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+        w.write("build/tokens.json", "{}\n");
+        assert!(w.wait_for(1) >= 1);
+        // Cleared, it is skipped again.
+        w.watch.as_ref().unwrap().watch_also(Vec::new());
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/tokens.json", "{\"a\":1}\n");
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+    }
+
+    /// rm -rf build and a rebuild: the folder holding the named file is made
+    /// again, and the file written into it is still news.
+    #[test]
+    fn a_named_files_folder_deleted_and_made_again_is_followed() {
+        let w = watched();
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::fs::remove_dir_all(w.root.join("build")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        w.write("build/brand/other.txt", "x\n");
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/brand/tokens.json", "{}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// The contract's folder already exists when the page names the file
+    /// (the usual case): build/brand is deleted and made again, and it is
+    /// seen from build, which the tree does not watch. Run in PerFolder mode
+    /// on every OS (the mode that needs the ancestor watches).
+    #[test]
+    fn an_existing_named_files_folder_deleted_and_made_again_is_followed() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        std::fs::remove_dir_all(w.root.join("build/brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        std::fs::create_dir(w.root.join("build/brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/brand/tokens.json", "{\"a\":1}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// A build tool stages the contract's folder and renames it into place:
+    /// inotify reports a rename, not a create, and the contract is news.
+    #[test]
+    fn a_named_files_folder_renamed_into_place_is_followed() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand-staged/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        std::fs::rename(
+            w.root.join("build/brand-staged"),
+            w.root.join("build/brand"),
+        )
+        .unwrap();
+        assert!(w.wait_for(1) >= 1);
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        w.write("build/brand/tokens.json", "{\"a\":1}\n");
+        assert!(w.wait_for(1) >= 1);
+    }
+
+    /// The folder holding the contract is renamed away: the file is gone from
+    /// where it was, and the app must reload to fall back to neutral.
+    #[test]
+    fn a_named_files_folder_renamed_away_is_news() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.write("build/brand/tokens.json", "{}\n");
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        std::fs::rename(w.root.join("build/brand"), w.root.join("build/brand-old")).unwrap();
         assert!(w.wait_for(1) >= 1);
     }
 

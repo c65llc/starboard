@@ -27,6 +27,7 @@ const SUITES: [string, keyof Fixtures][] = [
   ["lens", "single"],
   ["commands", "commands"],
   ["panel", "panel"],
+  ["theme", "themed"],
 ];
 
 // Bundled into dist-test/, so the package is one folder up.

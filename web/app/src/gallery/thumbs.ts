@@ -7,7 +7,9 @@
 // one call in flight, so the worker draws them and the main thread only
 // files the results. A key is the screen's own entry less its line numbers,
 // a hash of starboard.yaml's text and the form factor (spec ruling 3): a
-// changed screen redraws alone, a changed config redraws them all. When
+// changed screen redraws alone, a changed config redraws them all, as does
+// a changed wireframe theme or design contract when the project links a
+// design system (the key then also has both). When
 // the model changes, sync evicts every key no card asks for any longer. A
 // screen core could not draw keeps its error; a call that failed as a whole
 // (the worker restarting, the editor's panel refusing) is shown as an error
@@ -17,7 +19,7 @@
 
 import { signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
-import type { Files, RenderReq, RenderResult, Screen, StarboardCore } from "@c65llc/starboard-core";
+import type { Files, RenderReq, RenderResult, Screen, StarboardCore, Theme } from "@c65llc/starboard-core";
 
 /** The most wireframes one renderMany draws. */
 export const THUMB_BATCH = 12;
@@ -62,13 +64,27 @@ const noLines = (key: string, value: unknown) => (key === "line" && typeof value
 
 /**
  * thumbKey is what a thumbnail depends on: the screen's entry as the model
- * has it, the config (as configHash has it) and the form factor. Every line
+ * has it, the config (as configHash has it), the form factor and, with a
+ * design linked (contractHash given, "" if unreadable), the theme (null:
+ * Neutral) and that hash. Without one the key is what it always was. Every line
  * number in the entry is left out, at any depth: they are absolute lines in
  * screens.yaml, so a line added above moves them all and changes nothing
  * the screen draws.
  */
-export function thumbKey(screen: Screen, config: string, formFactor: string): string {
-  return JSON.stringify([formFactor, config, screen], noLines);
+export function thumbKey(screen: Screen, config: string, formFactor: string, theme: Theme | null = null, contractHash?: string): string {
+  if (contractHash === undefined) return JSON.stringify([formFactor, config, screen], noLines);
+  return JSON.stringify([formFactor, config, screen, canonicalTheme(theme), contractHash], noLines);
+}
+
+/**
+ * canonicalTheme is a theme as one text whatever order its modes were made
+ * in: the modes' JSON with the axes sorted, or "null" for no theme (Neutral).
+ */
+export function canonicalTheme(theme: Theme | null): string {
+  if (!theme) return "null";
+  const modes: Record<string, string> = {};
+  for (const axis of Object.keys(theme.modes).sort()) modes[axis] = theme.modes[axis] as string;
+  return JSON.stringify({ modes });
 }
 
 export interface Thumbs {
@@ -84,9 +100,10 @@ export interface Thumbs {
    * sync gives the files the next batches draw from and, when the model
    * changed, the keys still asked for: every other cached or queued key is
    * dropped, and a result that lands for one later is too. null keeps all.
+   * theme is the wireframe theme the next batches draw in (null: Neutral).
    * Every key whose call failed, and that is still asked for, is asked for again.
    */
-  sync(files: Files, keys: ReadonlySet<string> | null): void;
+  sync(files: Files, keys: ReadonlySet<string> | null, theme?: Theme | null): void;
 }
 
 interface Options {
@@ -110,6 +127,7 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
   const drawing = new Set<string>();
   const version = signal(0);
   let files: Files = {};
+  let theme: Theme | null = null;
   let live: ReadonlySet<string> | null = null;
   let scheduled = false;
   let busy = false;
@@ -172,6 +190,7 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
       .renderMany(
         files,
         batch.map(([, req]) => req),
+        theme ?? undefined,
       )
       .then(
         (results: RenderResult[]) =>
@@ -202,8 +221,9 @@ export function createThumbs(core: Pick<StarboardCore, "renderMany">, { schedule
     get: (key) => cache.get(key) ?? failed.get(key)?.thumb,
     settled: (key) => cache.has(key),
     version,
-    sync(next, keys) {
+    sync(next, keys, nextTheme = null) {
       files = next;
+      theme = nextTheme;
       if (keys !== null) {
         live = keys;
         for (const key of [...cache.keys()]) if (!keys.has(key)) cache.delete(key);

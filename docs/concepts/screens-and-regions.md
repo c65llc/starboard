@@ -117,6 +117,11 @@ so you can find them in the YAML, a proposed region is dashed, and a
 `requires` shows a lock with its name. `starboard render` draws one screen
 on demand.
 
+When `starboard.yaml` links an Airframe design system, the apps and
+`starboard render --theme` can draw the same shapes in its colours, type,
+spacing and radii. The structure is still all the wireframe shows. See
+[Theming wireframes with a design system](../../guides/design-systems/).
+
 The same region name in two layouts means the same region. A tab bar on the
 phone and a sidebar on the web can both be `tabs`, so a flow that says
 `@trip.timeline#tabs` is right on both. See

@@ -134,6 +134,9 @@ func TestRuleTables(t *testing.T) {
 		"deep-nesting":            Warn,
 		"edge-parity":             Warn,
 		"step-without-ref":        Warn,
+		"design-missing":          Error,
+		"design-token-missing":    Error,
+		"design-token-invalid":    Error,
 	}, QualityRules)
 	for id := range QualityRules {
 		assert.False(t, CorrectnessRules[id], "%s is in both tables", id)

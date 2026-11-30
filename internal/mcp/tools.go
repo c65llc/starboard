@@ -532,7 +532,7 @@ func render(s *server, raw json.RawMessage) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, err
 	}
-	svg, err := core.RenderHighlighted(sources(p), a.Screen, a.FormFactor, a.Region)
+	svg, err := core.RenderHighlighted(sources(p), a.Screen, a.FormFactor, a.Region, nil)
 	if err != nil {
 		return toolResult{}, err
 	}

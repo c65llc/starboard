@@ -6,12 +6,37 @@ description: The core calls that draw many wireframes from one load, a wireframe
 The Go core (`core/`) is what the CLI, the web app (through WebAssembly) and
 the desktop app share. The web client is `@c65llc/starboard-core`. This page
 documents three of its calls, `renderMany`, `renderLayout` and the edit op
-`moveRegionTo`; it is not a reference to the whole core API.
+`moveRegionTo`, and the `theme` argument every render call takes; it is not a
+reference to the whole core API.
+
+## theme
+
+`render`, `renderMany` and `renderLayout` take an optional `theme`:
+`{modes: {axis: value}}`. Go: a final `theme *Theme` argument
+(`Theme{Modes map[string]string}`); TypeScript: a last, optional argument,
+`renderMany(files, reqs, theme?)`, `render(files, screen, formFactor, region?, theme?)`
+and `renderLayout(files, screen, formFactor, theme?)`, where `theme` is `{modes}`.
+(On the bridge's wire it is a `theme` property beside the other arguments.) Without one (nil, or absent) the wireframe is the neutral
+grey-box one, byte for byte what it always was.
+
+With one, the wireframe is drawn in the linked design system's token values:
+colours, font, text size, gap, padding and region corner radii. Region kinds,
+nesting, order, stroke widths and the frame's outline do not change. Colours
+are `#RRGGBB`, or `#RRGGBBAA` below full opacity. `modes` picks a value for
+each mode axis of the design system's contract; an axis it omits takes its
+base, and so does an axis or value the contract does not have, so a stale
+choice never breaks rendering. A theme on a project with no `design:`, or with
+one whose contract cannot be read, renders neutral, with no error; lint says
+what is wrong.
+
+A role whose token cannot be used stays neutral on its own: the rest of the
+theme still applies. `renderMany` draws every request in the one theme.
 
 ## renderMany
 
 Draws many wireframes from one load of the project. Go:
-`RenderMany(f Files, reqs []RenderReq) ([]RenderResult, error)`; TypeScript:
+`RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error)`;
+TypeScript:
 `core.renderMany(files, [{ screen, formFactor }])`. Use it instead of a
 `render` call per screen when drawing a screen list, such as thumbnails.
 
@@ -27,12 +52,15 @@ requests still draw. The call fails only when the project itself cannot load.
 ## renderLayout
 
 Draws one wireframe and says where each region landed. Go:
-`RenderLayout(f Files, screenID, formFactor string) (Layout, error)`;
-TypeScript: `core.renderLayout(files, screen, formFactor)`. It has `render`'s
+`RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, error)`;
+TypeScript: `core.renderLayout(files, screen, formFactor, theme?)`. It has `render`'s
 errors, and an empty `formFactor` is the screen's first.
 
-The result is `{svg, width, height, root, regions}`. `svg` is
-byte-for-byte what `render` returns, and `width` and `height` are its size.
+The result is `{svg, width, height, root, regions, surface}`. `svg` is
+byte-for-byte what `render` returns for the same theme, and `width` and
+`height` are its size. `surface` is the colour the wireframe is filled with
+(`#ffffff` when neutral; always lower case), for a canvas drawn over it to choose colours that
+show.
 `root` is the area the layout is laid out in, and `regions` has one box per
 region, in the layout's tree order (a region before its children). A box is
 `{path, x, y, w, h, axis, shown}`:

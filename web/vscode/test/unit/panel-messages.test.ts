@@ -13,7 +13,7 @@ import type { Files } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import { refusedNotice } from "@c65llc/starboard-app/src/host/vscode.ts";
-import { checkFromExtension, checkToExtension, checkValue, CORE_FNS, MAX_RENDER_REQUESTS } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
+import { checkFromExtension, checkToExtension, checkValue, CORE_FNS, MAX_RENDER_REQUESTS, MAX_THEME_AXES, MAX_THEME_NAME } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import { needsRetry } from "@c65llc/starboard-app/src/state.ts";
 
 import { EditLog, MAX_WRITTEN, withFlowDrafts } from "../../src/panel.ts";
@@ -43,6 +43,11 @@ describe("checkToExtension", () => {
       { type: "core", id: 13, fn: "renderMany", args: [{}, [{ screen: "auth.sign-in", formFactor: "phone" }, { screen: "trip.map", formFactor: "" }]] },
       { type: "core", id: 14, fn: "renderMany", args: [{}, []] },
       { type: "core", id: 15, fn: "renderLayout", args: [{}, "auth.sign-in", "phone"] },
+      { type: "core", id: 17, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: { appearance: "dark" } }] },
+      { type: "core", id: 18, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: {} }] },
+      { type: "core", id: 19, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "" }], { modes: { appearance: "dark", density: "compact" } }] },
+      { type: "core", id: 20, fn: "render", args: [{}, "auth.sign-in", "phone", "", { modes: { appearance: "dark" } }] },
+      { type: "core", id: 21, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -81,6 +86,53 @@ describe("checkToExtension", () => {
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
+  });
+
+  it("refuses a theme that is not exactly {modes} of short strings", () => {
+    const at = (fn: string, theme: unknown): unknown =>
+      checkToExtension({
+        type: "core",
+        id: 1,
+        fn,
+        args: fn === "renderMany" ? [{}, [], theme] : fn === "render" ? [{}, "a", "b", "", theme] : [{}, "a", "b", theme],
+      });
+    const many = (n: number): Record<string, string> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`axis${i}`, "v"]));
+    for (const fn of ["render", "renderMany", "renderLayout"]) {
+      expect((at(fn, { modes: many(MAX_THEME_AXES) }) as { ok: boolean }).ok, fn).toBe(true);
+      expect((at(fn, { modes: { ["a".repeat(MAX_THEME_NAME)]: "v" } }) as { ok: boolean }).ok, fn).toBe(true);
+      for (const bad of [
+        { modes: {}, extra: 1 },
+        { modes: {}, name: "x" },
+        {},
+        { mode: {} },
+        { modes: [] },
+        { modes: "dark" },
+        { modes: { appearance: 1 } },
+        { modes: { appearance: null } },
+        { modes: { appearance: { x: 1 } } },
+        { modes: many(MAX_THEME_AXES + 1) },
+        { modes: { ["a".repeat(MAX_THEME_NAME + 1)]: "v" } },
+        { modes: { appearance: "v".repeat(MAX_THEME_NAME + 1) } },
+        null,
+        "dark",
+        [],
+        7,
+      ]) {
+        expect((at(fn, bad) as { ok: boolean }).ok, `${fn} ${JSON.stringify(bad)}`).toBe(false);
+      }
+    }
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: { "": "dark" } }] }));
+    // __proto__ and constructor are plain axis names (JSON.parse makes them own keys): accepted, and nothing is polluted.
+    for (const name of ["__proto__", "constructor", "toString"]) {
+      const theme: unknown = JSON.parse(`{"modes":{${JSON.stringify(name)}:"dark"}}`);
+      expect((at("renderLayout", theme) as { ok: boolean }).ok, name).toBe(true);
+      expect(({} as Record<string, unknown>)["dark"]).toBeUndefined();
+    }
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, "dark")).toBe(false);
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", { modes: {} }] }));
   });
 
   it("refuses a core call whose arguments are not that call's", () => {

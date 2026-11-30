@@ -1,0 +1,8 @@
+# A small Airframe project in the shape Starboard reads. Starboard never runs
+# Airframe: the built contract below is committed beside it.
+version: 1
+content: design-system
+modes:
+  appearance: {values: [light, dark], binding: runtime}
+platforms:
+  json: {emit: [json]}

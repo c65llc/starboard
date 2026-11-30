@@ -15,6 +15,10 @@ vocabularies:
     file: caps.json
     select: .capabilities[].name
 areas: [trip, activity] # in display order
+design:
+  path: brand
+  tokens:
+    accent: brand
 lint:
   rules:
     orphan-screen: off

@@ -175,15 +175,15 @@ func golden(t *testing.T, name string, got []byte) {
 func TestWireframeGolden(t *testing.T) {
 	for _, f := range fixtures {
 		t.Run(f.name, func(t *testing.T) {
-			golden(t, f.name, Wireframe(f.screen, f.ff, formFactor(t, f.ff)))
+			golden(t, f.name, Wireframe(f.screen, f.ff, formFactor(t, f.ff), NeutralStyle()))
 		})
 	}
 }
 
 func TestWireframeHighlightedGolden(t *testing.T) {
-	got := WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 3)
+	got := WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 3, NeutralStyle())
 	golden(t, "tab-phone-highlight-add-activity", got)
-	plain := Wireframe(timeline("tab"), "phone", formFactor(t, "phone"))
+	plain := Wireframe(timeline("tab"), "phone", formFactor(t, "phone"), NeutralStyle())
 	assert.NotEqual(t, string(plain), string(got))
 	// The only differences are one inserted outline and one badge.
 	assert.Equal(t, 1, strings.Count(string(got), `stroke="#0B6B4E"`))
@@ -223,7 +223,7 @@ func badgeOf(t *testing.T, svg []byte) string {
 
 func TestWireframeHighlightedBadgeIsDrawnLast(t *testing.T) {
 	// The badge sits above every other element, outside the clipped body.
-	got := string(WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "activities", 12))
+	got := string(WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "activities", 12, NeutralStyle()))
 	lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
 	require.GreaterOrEqual(t, len(lines), 3)
 	assert.Equal(t, "</svg>", lines[len(lines)-1])
@@ -235,24 +235,24 @@ func TestWireframeHighlightedBadgeIsDrawnLast(t *testing.T) {
 func TestWireframeHighlightedUnknownRegion(t *testing.T) {
 	ff := formFactor(t, "phone")
 	for _, region := range []string{"no-such-region", ""} {
-		assert.Equal(t, string(Wireframe(timeline("tab"), "phone", ff)),
-			string(WireframeHighlighted(timeline("tab"), "phone", ff, region, 1)), region)
+		assert.Equal(t, string(Wireframe(timeline("tab"), "phone", ff, NeutralStyle())),
+			string(WireframeHighlighted(timeline("tab"), "phone", ff, region, 1, NeutralStyle())), region)
 	}
 }
 
 func TestWireframeHighlightedUsesFormFactorLayout(t *testing.T) {
 	// "shell" exists only in the web-wide override.
 	s := timeline("tab")
-	assert.Contains(t, string(WireframeHighlighted(s, "web-wide", formFactor(t, "web-wide"), "shell", 1)), "#0B6B4E")
-	assert.NotContains(t, string(WireframeHighlighted(s, "phone", formFactor(t, "phone"), "shell", 1)), "#0B6B4E")
+	assert.Contains(t, string(WireframeHighlighted(s, "web-wide", formFactor(t, "web-wide"), "shell", 1, NeutralStyle())), "#0B6B4E")
+	assert.NotContains(t, string(WireframeHighlighted(s, "phone", formFactor(t, "phone"), "shell", 1, NeutralStyle())), "#0B6B4E")
 }
 
 func TestWireframeDeterministic(t *testing.T) {
 	for _, f := range fixtures {
 		ff := formFactor(t, f.ff)
-		first := Wireframe(f.screen, f.ff, ff)
+		first := Wireframe(f.screen, f.ff, ff, NeutralStyle())
 		for range 50 {
-			require.Equal(t, first, Wireframe(f.screen, f.ff, ff), f.name)
+			require.Equal(t, first, Wireframe(f.screen, f.ff, ff, NeutralStyle()), f.name)
 		}
 	}
 }
@@ -270,7 +270,7 @@ const marker = `>…</text>`
 
 func TestWireframeOverflowMarker(t *testing.T) {
 	ff := formFactor(t, "phone")
-	got := string(Wireframe(overflowing(), "phone", ff))
+	got := string(Wireframe(overflowing(), "phone", ff, NeutralStyle()))
 	assert.Equal(t, 1, strings.Count(got, marker))
 	assert.Contains(t, got, `clip-path="url(#sb-clip)"`)
 	// Cards wholly past the frame are not drawn at all.
@@ -278,7 +278,7 @@ func TestWireframeOverflowMarker(t *testing.T) {
 	assert.Contains(t, got, ">card-0<")
 
 	for _, f := range fixtures {
-		assert.NotContains(t, string(Wireframe(f.screen, f.ff, formFactor(t, f.ff))), marker, f.name)
+		assert.NotContains(t, string(Wireframe(f.screen, f.ff, formFactor(t, f.ff), NeutralStyle())), marker, f.name)
 	}
 }
 
@@ -287,7 +287,7 @@ func TestWireframeOverflowMarkerInPanels(t *testing.T) {
 	for _, p := range []string{"sheet", "dialog", "window"} {
 		s := overflowing()
 		s.Presentation = p
-		assert.Equal(t, 1, strings.Count(string(Wireframe(s, "phone", ff)), marker), p)
+		assert.Equal(t, 1, strings.Count(string(Wireframe(s, "phone", ff, NeutralStyle())), marker), p)
 	}
 }
 
@@ -298,7 +298,7 @@ func TestWireframeOverflowSideways(t *testing.T) {
 			leaf("gone", "card", ""),
 		}},
 	}}
-	got := string(Wireframe(s, "phone", formFactor(t, "phone")))
+	got := string(Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, got, marker)
 	assert.NotContains(t, got, ">gone<")
 }
@@ -307,7 +307,7 @@ func TestWireframeEscapesText(t *testing.T) {
 	s := &registry.Screen{ID: "a.b", Title: `T<"&>`, Presentation: "root", Layout: []*registry.Region{
 		leaf("x", "text", `<script>&"`),
 	}}
-	got := string(Wireframe(s, "phone", formFactor(t, "phone")))
+	got := string(Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.NotContains(t, got, "<script>")
 	assert.Contains(t, got, "&lt;script&gt;&amp;&#34;")
 	assert.Contains(t, got, `aria-label="T&lt;&#34;&amp;&gt; — phone"`)
@@ -315,13 +315,13 @@ func TestWireframeEscapesText(t *testing.T) {
 }
 
 func TestWireframeTitle(t *testing.T) {
-	got := string(Wireframe(&registry.Screen{ID: "a.b"}, "phone", formFactor(t, "phone")))
+	got := string(Wireframe(&registry.Screen{ID: "a.b"}, "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, got, "<title>a.b — phone</title>")
 	assert.Contains(t, got, `role="img"`)
 }
 
 func TestWireframeTruncatesLabels(t *testing.T) {
-	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone")))
+	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, got, "…</text>")
 	assert.NotContains(t, got, "so it is cut")
 	// Region names are never truncated.
@@ -329,20 +329,20 @@ func TestWireframeTruncatesLabels(t *testing.T) {
 }
 
 func TestWireframeLabelFallsBackToName(t *testing.T) {
-	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone")))
+	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Equal(t, 2, strings.Count(got, ">save</text>"), "label and name")
 }
 
 func TestWireframeProposedIsDashed(t *testing.T) {
-	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone")))
+	got := string(Wireframe(everyKind("root"), "phone", formFactor(t, "phone"), NeutralStyle()))
 	// everyKind: the proposed map; timeline: the proposed Costs tab.
 	assert.Equal(t, 1, strings.Count(got, `stroke-dasharray="6 4"`))
-	got = string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone")))
+	got = string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Equal(t, 1, strings.Count(got, `stroke-dasharray="6 4"`))
 }
 
 func TestWireframeRequiresShowsLockAndName(t *testing.T) {
-	got := string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone")))
+	got := string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, got, ">editLogistics</text>")
 	assert.Contains(t, got, ">viewCosts</text>")
 	assert.Equal(t, 2, strings.Count(got, `class="lock"`))
@@ -353,7 +353,7 @@ func TestFrameRadius(t *testing.T) {
 		"phone": `rx="28"`, "tablet": `rx="20"`, "desktop": `rx="8"`,
 		"web-wide": `rx="8"`, "web-narrow": `rx="8"`, "watch": `rx="8"`,
 	} {
-		got := string(Wireframe(&registry.Screen{ID: "a.b"}, name, config.FormFactor{Width: 300, Height: 400}))
+		got := string(Wireframe(&registry.Screen{ID: "a.b"}, name, config.FormFactor{Width: 300, Height: 400}, NeutralStyle()))
 		assert.Contains(t, got, `<rect class="frame" x="24" y="24" width="300" height="400" `+want, name)
 	}
 }
@@ -380,7 +380,7 @@ func TestWireframeStructure(t *testing.T) {
 	for _, f := range fixtures {
 		t.Run(f.name, func(t *testing.T) {
 			ff := formFactor(t, f.ff)
-			svg := Wireframe(f.screen, f.ff, ff)
+			svg := Wireframe(f.screen, f.ff, ff, NeutralStyle())
 			assertWellFormed(t, svg)
 			names := nameTexts(t, svg)
 			for _, n := range regionNames(f.screen.LayoutFor(f.ff)) {
@@ -486,23 +486,23 @@ func TestNatural(t *testing.T) {
 		{leaf("a", "text", ""), 24},
 		{leaf("a", "sparkle", ""), minFlex},
 		{leaf("a", "form", ""), cardH},
-		{&registry.Region{Kind: "list"}, caption + 3*cardH + 2*gap + pad},
-		{&registry.Region{Kind: "list", Item: leaf("", "text", "")}, caption + 3*24 + 2*gap + pad},
+		{&registry.Region{Kind: "list"}, NeutralStyle().Caption + 3*cardH + 2*NeutralStyle().Gap + NeutralStyle().Pad},
+		{&registry.Region{Kind: "list", Item: leaf("", "text", "")}, NeutralStyle().Caption + 3*24 + 2*NeutralStyle().Gap + NeutralStyle().Pad},
 		{&registry.Region{Kind: "column"}, minFlex},
-		{box("a", "section", card, card), caption + 2*cardH + gap + pad},
+		{box("a", "section", card, card), NeutralStyle().Caption + 2*cardH + NeutralStyle().Gap + NeutralStyle().Pad},
 		{&registry.Region{Kind: "row"}, minFlex},
-		{box("a", "row", card, leaf("", "text", "")), caption + cardH + pad},
+		{box("a", "row", card, leaf("", "text", "")), NeutralStyle().Caption + cardH + NeutralStyle().Pad},
 		{&registry.Region{Kind: "nav"}, minFlex},
-		{&registry.Region{Kind: "nav", Items: []registry.NavItem{{}, {}}}, caption + 2*navItemH + gap + pad},
+		{&registry.Region{Kind: "nav", Items: []registry.NavItem{{}, {}}}, NeutralStyle().Caption + 2*navItemH + NeutralStyle().Gap + NeutralStyle().Pad},
 	} {
-		assert.Equal(t, c.want, natural(c.r), "%+v", c.r)
+		assert.Equal(t, c.want, NeutralStyle().natural(c.r), "%+v", c.r)
 	}
 }
 
 func TestDialogIsCappedToTheFrame(t *testing.T) {
 	s := overflowing()
 	s.Presentation = "dialog"
-	got := string(Wireframe(s, "phone", formFactor(t, "phone")))
+	got := string(Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle()))
 	// 844 tall frame, less a 24 px margin above and below.
 	assert.Contains(t, got, `<rect class="panel" x="63" y="48" width="312" height="796" rx="12"`)
 	assert.Contains(t, got, marker)
@@ -516,7 +516,7 @@ func TestNavItemsPastTheFrameAreClipped(t *testing.T) {
 	s := &registry.Screen{ID: "a.b", Layout: []*registry.Region{
 		box("shell", "row", &registry.Region{Name: "side", Kind: "nav", Items: items}),
 	}}
-	got := string(Wireframe(s, "phone", formFactor(t, "phone")))
+	got := string(Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, got, ">Item 0<")
 	assert.NotContains(t, got, ">Item 29<")
 	assert.Contains(t, got, marker)
@@ -548,7 +548,7 @@ func boxes(t *testing.T, svg []byte, class string) [][4]float64 {
 // menu: its label and a disclosure mark, as wide as that needs, so the
 // header beside it keeps its label. Nothing is cut, no item is squeezed in.
 func TestMenuInABarIsAButton(t *testing.T) {
-	svg := Wireframe(menuIn("bar", nil), "phone", formFactor(t, "phone"))
+	svg := Wireframe(menuIn("bar", nil), "phone", formFactor(t, "phone"), NeutralStyle())
 	got := string(svg)
 	assert.Contains(t, got, ">Notes<")
 	assert.Contains(t, got, ">More ▾<")
@@ -566,9 +566,9 @@ func TestMenuInABarIsAButton(t *testing.T) {
 // The button keeps what its hidden items say: dashed when one is proposed,
 // the lock and capability when one requires it.
 func TestMenuInABarKeepsItemMarks(t *testing.T) {
-	proposed := string(Wireframe(menuIn("bar", proposedItem), "phone", formFactor(t, "phone")))
+	proposed := string(Wireframe(menuIn("bar", proposedItem), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Regexp(t, `<rect class="region" x="[^"]+" y="54" width="[^"]+" height="28" [^>]*stroke-dasharray="6 4"/>`, proposed)
-	requires := string(Wireframe(menuIn("bar", requiresItem), "phone", formFactor(t, "phone")))
+	requires := string(Wireframe(menuIn("bar", requiresItem), "phone", formFactor(t, "phone"), NeutralStyle()))
 	assert.Contains(t, requires, `class="lock"`)
 	assert.Contains(t, requires, `>editNotes<`)
 	assert.NotContains(t, requires, "…<")
@@ -577,7 +577,7 @@ func TestMenuInABarKeepsItemMarks(t *testing.T) {
 // Outside a bar a menu is drawn as it always was: captioned, an equal share
 // of its row, its items an equal share of it.
 func TestMenuInARowIsUnchanged(t *testing.T) {
-	svg := Wireframe(menuIn("row", nil), "phone", formFactor(t, "phone"))
+	svg := Wireframe(menuIn("row", nil), "phone", formFactor(t, "phone"), NeutralStyle())
 	rs := boxes(t, svg, "region")
 	assert.Equal(t, rs[1][2], rs[2][2], "header and menu share the row equally")
 	items := boxes(t, svg, "item")
@@ -592,9 +592,9 @@ func TestMenuInARowIsUnchanged(t *testing.T) {
 func TestMenuButtonWidth(t *testing.T) {
 	m := &registry.Region{Name: "more", Kind: "menu", Requires: "edit", Items: []registry.NavItem{{Requires: "share"}, {Requires: "edit"}}}
 	assert.Equal(t, "edit, share", menuRequires(m))
-	want := textWidth("more ▾", labelSize) + 16 + textWidth("more", nameSize) + 12 + textWidth("edit, share", nameSize) + 18
-	assert.Equal(t, want, menuButtonWidth(m))
-	assert.Equal(t, float64(minFlex), menuButtonWidth(&registry.Region{Kind: "menu", Label: "M"}))
+	want := textWidth("more ▾", NeutralStyle().LabelSize) + 16 + textWidth("more", NeutralStyle().NameSize) + 12 + textWidth("edit, share", NeutralStyle().NameSize) + 18
+	assert.Equal(t, want, NeutralStyle().menuButtonWidth(m))
+	assert.Equal(t, float64(minFlex), NeutralStyle().menuButtonWidth(&registry.Region{Kind: "menu", Label: "M"}))
 	m.Status = registry.Proposed
 	assert.True(t, menuProposed(m))
 }
@@ -605,14 +605,14 @@ func TestWireframeHighlightedRepeatedName(t *testing.T) {
 	s := &registry.Screen{ID: "a.b", Presentation: "root", Layout: []*registry.Region{
 		leaf("dup", "text", "One"), leaf("other", "text", "Two"), leaf("dup", "text", "Three"),
 	}}
-	got := string(WireframeHighlighted(s, "phone", formFactor(t, "phone"), "dup", 2))
+	got := string(WireframeHighlighted(s, "phone", formFactor(t, "phone"), "dup", 2, NeutralStyle()))
 	assert.Equal(t, 2, strings.Count(got, `class="highlight"`))
 	assert.Equal(t, 1, strings.Count(got, `<circle class="badge"`))
 }
 
 // A step number of 0 or less is no step: the outline, but no badge.
 func TestWireframeHighlightedNoBadgeForZero(t *testing.T) {
-	got := string(WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 0))
+	got := string(WireframeHighlighted(timeline("tab"), "phone", formFactor(t, "phone"), "add-activity", 0, NeutralStyle()))
 	assert.Contains(t, got, `class="highlight"`)
 	assert.NotContains(t, got, `class="badge"`)
 }
@@ -622,7 +622,7 @@ func TestWireframeHighlightedNoBadgeForZero(t *testing.T) {
 func TestMenuInABarWithWidthIsACompactButton(t *testing.T) {
 	s := menuIn("bar", nil)
 	s.Layout[0].Children[1].Width = registry.Width{Px: 120}
-	svg := Wireframe(s, "phone", formFactor(t, "phone"))
+	svg := Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle())
 	rs := boxes(t, svg, "region")
 	assert.Equal(t, 120.0, rs[2][2])
 	assert.Contains(t, string(svg), ">More ▾<")
@@ -632,14 +632,14 @@ func TestMenuInABarWithWidthIsACompactButton(t *testing.T) {
 func TestWireframeBoxesSVGUnchanged(t *testing.T) {
 	for _, f := range fixtures {
 		ff := formFactor(t, f.ff)
-		svg, _, _ := WireframeBoxes(f.screen, f.ff, ff)
-		assert.Equal(t, Wireframe(f.screen, f.ff, ff), svg, f.name)
+		svg, _, _ := WireframeBoxes(f.screen, f.ff, ff, NeutralStyle())
+		assert.Equal(t, Wireframe(f.screen, f.ff, ff, NeutralStyle()), svg, f.name)
 	}
 }
 
 func TestWireframeBoxesPaths(t *testing.T) {
 	for _, f := range fixtures {
-		_, root, got := WireframeBoxes(f.screen, f.ff, formFactor(t, f.ff))
+		_, root, got := WireframeBoxes(f.screen, f.ff, formFactor(t, f.ff), NeutralStyle())
 		var want []string
 		registry.WalkFrom(f.screen.LayoutFor(f.ff), f.screen.LayoutPath(f.ff), func(_ *registry.Region, p string) {
 			want = append(want, p)
@@ -687,7 +687,7 @@ func TestWireframeBoxesPaths(t *testing.T) {
 
 func TestWireframeBoxesListItem(t *testing.T) {
 	s := timeline("tab")
-	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"))
+	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"), NeutralStyle())
 	var list, item Box
 	for _, b := range got {
 		switch b.Path {
@@ -698,7 +698,7 @@ func TestWireframeBoxesListItem(t *testing.T) {
 		}
 	}
 	require.True(t, item.Shown)
-	in, h := (rect{list.X, list.Y, list.W, list.H}).inner(), natural(s.Layout[2].Item)
+	in, h := NeutralStyle().inner(rect{list.X, list.Y, list.W, list.H}), NeutralStyle().natural(s.Layout[2].Item)
 	assert.InDelta(t, in.x, item.X, 0.01)
 	assert.InDelta(t, in.y, item.Y, 0.01, "the first copy, the one with its name")
 	assert.InDelta(t, h, item.H, 0.01)
@@ -707,7 +707,7 @@ func TestWireframeBoxesListItem(t *testing.T) {
 func TestWireframeBoxesClipped(t *testing.T) {
 	ff := formFactor(t, "phone")
 	s := overflowing()
-	_, root, got := WireframeBoxes(s, "phone", ff)
+	_, root, got := WireframeBoxes(s, "phone", ff, NeutralStyle())
 	require.Len(t, got, 20)
 	assert.True(t, got[0].Shown)
 	last := got[19]
@@ -730,7 +730,7 @@ func TestWireframeBoxesClipped(t *testing.T) {
 	// the clip's is cut to it.
 	clip := root.Y + root.H
 	const full = 72.0
-	require.Equal(t, full, natural(s.Layout[0]))
+	require.Equal(t, full, NeutralStyle().natural(s.Layout[0]))
 	var cut *Box
 	for i, b := range got {
 		if b.Shown && b.Y+full > clip+0.01 {
@@ -741,12 +741,12 @@ func TestWireframeBoxesClipped(t *testing.T) {
 	require.NotNil(t, cut, "a card straddles the clip")
 	assert.InDelta(t, clip, cut.Y+cut.H, 0.01)
 	assert.Less(t, cut.H, full)
-	_, _, again := WireframeBoxes(s, "phone", ff)
+	_, _, again := WireframeBoxes(s, "phone", ff, NeutralStyle())
 	assert.Equal(t, got, again)
 }
 
 func TestWireframeBoxesOverride(t *testing.T) {
-	_, root, got := WireframeBoxes(timeline("tab"), "web-wide", formFactor(t, "web-wide"))
+	_, root, got := WireframeBoxes(timeline("tab"), "web-wide", formFactor(t, "web-wide"), NeutralStyle())
 	assert.Equal(t, "layouts.web-wide", root.Path)
 	require.NotEmpty(t, got)
 	for _, b := range got {
@@ -761,7 +761,7 @@ func TestWireframeBoxesAxis(t *testing.T) {
 		box("c", "column"),
 		box("r", "row"),
 	}}
-	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"))
+	_, _, got := WireframeBoxes(s, "phone", formFactor(t, "phone"), NeutralStyle())
 	axes := map[string]string{}
 	for _, b := range got {
 		axes[b.Path] = b.Axis

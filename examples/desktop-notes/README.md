@@ -14,7 +14,11 @@ and four flows. It shows:
 - reverse coverage with `roots` and `screenFiles`, and an `unmapped` screen
   file with its reason;
 - a per-platform status (`notes.export` is proposed on the web) and a flow
-  limited to some platforms with `platforms` in its front matter.
+  limited to some platforms with `platforms` in its front matter;
+- a linked design system: `design/` is a small Airframe project with a
+  committed token contract and one mode axis, `appearance` (light and dark).
+  Try `starboard --dir examples/desktop-notes render --mode appearance=dark
+  library.main`. The generated wireframes stay neutral.
 
 It is kept clean under `starboard lint --strict`, which `make
 examples-check` (part of `make ci`) checks:

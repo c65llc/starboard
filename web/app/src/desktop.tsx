@@ -21,7 +21,7 @@ import "./tokens.css";
 import "./app.css";
 import { App } from "./App.tsx";
 import { getCore } from "./core.ts";
-import { answerFilesChanged, desktopOpener, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
+import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
@@ -50,6 +50,10 @@ followProject(events, app, showCheckFailed).catch((err: unknown) => {
 // fails as the project is read keeps the one shown, and its watch.
 followOpened(app.host, (err: unknown) => {
   console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
+});
+// The design contract often lives under a folder the watcher skips; Rust is told to follow it.
+followDesign(app.host, app.model, (err: unknown) => {
+  console.warn("Starboard could not watch the design system's tokens; it checks on focus instead.", err);
 });
 // The menu's Open Folder… and Open Recent, as the start screen's buttons; a
 // failed open with a project open is the notice (fromMenu).

@@ -68,6 +68,37 @@ export interface Model {
   kinds: string[];
   /** Every screen presentation, sorted. */
   presentations: string[];
+  /** The linked design system; absent when starboard.yaml has no design key. */
+  design?: DesignInfo;
+}
+
+/** design.Axis: one mode axis of a design system's contract, e.g. appearance: light | dark. */
+export interface DesignAxis {
+  name: string;
+  values: string[];
+  /** The value an axis a theme does not name takes. */
+  base: string;
+}
+
+/**
+ * core.DesignInfo: a linked design system. contract is the project path of
+ * its token contract, "" when it could not be located, so read it only when
+ * ok. hash changes when the contract's bytes do ("" when unreadable).
+ */
+export interface DesignInfo {
+  path: string;
+  contract: string;
+  hash: string;
+  axes: DesignAxis[];
+  ok: boolean;
+}
+
+/**
+ * core.Theme: how to draw in the design system's tokens. modes names a value
+ * per axis; an axis it leaves out, or names a stale value of, takes its base.
+ */
+export interface Theme {
+  modes: Record<string, string>;
 }
 
 /** core.Screen. */
@@ -276,6 +307,8 @@ export interface RenderLayout {
   height: number;
   root: RegionBox;
   regions: RegionBox[];
+  /** The colour the wireframe is filled with: #RRGGBB, or #RRGGBBAA below full opacity, in lower case. */
+  surface: string;
 }
 
 /**

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// What the canvas needs to know of the surface core drew the wireframe on:
+// which of the two ink sets is the inner ring of an indicator drawn over it
+// (rulings 8, L and M).
+
+import { DARK_INK, KINDS, LIGHT_INK } from "./inks.ts";
+import type { Kind } from "./inks.ts";
+
+/**
+ * luminance is the WCAG relative luminance (0 black, 1 white) of hex, a
+ * #RRGGBB or #RRGGBBAA colour as core writes one; the alpha is not part of it.
+ * Anything else is white, the neutral surface.
+ */
+export function luminance(hex: string): number {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec(hex);
+  if (!m) return 1;
+  const [r = 255, g = 255, b = 255] = [m[1], m[2], m[3]].map((h) => {
+    const c = parseInt(h ?? "ff", 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** contrast is the WCAG contrast ratio of two colours, from 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** weakest is the lowest contrast any ink of the set has against the surface. */
+export const weakest = (inks: Readonly<Record<Kind, string>>, surface: string): number =>
+  Math.min(...KINDS.map((k) => contrast(inks[k], surface)));
+
+/**
+ * isDark reports whether the light ink is the inner ring on this surface:
+ * the set whose weakest ink has the higher contrast (rulings L and M). The
+ * other set is the outer ring, so one of the two always clears 3:1.
+ */
+export const isDark = (hex: string): boolean => weakest(LIGHT_INK, hex) > weakest(DARK_INK, hex);
+
+/** ring is the better contrast either ring of an indicator of the kind has against the surface. */
+export const ring = (kind: Kind, surface: string): number =>
+  Math.max(contrast(DARK_INK[kind], surface), contrast(LIGHT_INK[kind], surface));

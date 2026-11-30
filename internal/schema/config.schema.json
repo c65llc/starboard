@@ -37,6 +37,28 @@
       "items": { "pattern": "^[^\\r\\n]*$" },
       "uniqueItems": true
     },
+    "design": {
+      "description": "An Airframe design system whose built tokens style the wireframes.",
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The Airframe project folder, relative to the project root: the one holding airframe.yaml.",
+          "$ref": "#/$defs/string"
+        },
+        "contract": {
+          "description": "The built token file, relative to path. Default: found from airframe.yaml.",
+          "$ref": "#/$defs/string"
+        },
+        "tokens": {
+          "description": "Which token each wireframe role reads, keyed by role.",
+          "type": ["object", "null"],
+          "propertyNames": { "enum": ["surface", "text", "border", "accent", "spacing", "radius", "font", "text-size"] },
+          "additionalProperties": { "$ref": "#/$defs/string" }
+        }
+      }
+    },
     "lint": {
       "description": "Quality rule severities and limits.",
       "type": ["object", "null"],
@@ -103,6 +125,9 @@
     "qualityRule": {
       "enum": [
         "deep-nesting",
+        "design-missing",
+        "design-token-invalid",
+        "design-token-missing",
         "duplicate-edge",
         "edge-parity",
         "flow-ref-not-in-diagram",

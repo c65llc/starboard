@@ -27,6 +27,7 @@ import { effect } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { Model } from "@c65llc/starboard-core";
 
 import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError, selectFiles } from "./host.ts";
 import type { Files, Host, NativeOpener, NativeRecent, ScopeFn, Stamp } from "./host.ts";
@@ -231,6 +232,15 @@ export class TauriHost implements Host {
   }
 
   /**
+   * watchAlso names the files (project paths) Rust's watcher reports even
+   * under a folder it skips, such as the design contract in build/; it
+   * replaces the last list, and [] clears it.
+   */
+  watchAlso(paths: string[]): Promise<null> {
+    return this.call("watch_also", { paths }, isNull);
+  }
+
+  /**
    * write checks changes as every host does (checkChanges: clean paths,
    * deletions only under <content>/generated/), then sends them to Rust,
    * which checks them again against starboard.yaml as it read it and
@@ -337,6 +347,32 @@ export function followOpened(host: ReadonlySignal<Host | null>, onError: (err: u
   return effect(() => {
     const shown = host.value;
     if (shown instanceof TauriHost) shown.follow().catch(onError);
+  });
+}
+
+/**
+ * followDesign tells Rust's watcher which design contract the shown project
+ * links (any located path, usable or not), once its model says so (Ruling C): the contract usually lives in a
+ * folder the watcher skips (build/, dist/), and a change to it must still
+ * be news. It sends again only when the path changes or another project is
+ * shown, and clears the list when the design goes. A refusal goes to
+ * onError; the window-focus check still sees the contract change.
+ */
+export function followDesign(host: ReadonlySignal<Host | null>, model: ReadonlySignal<Model | null>, onError: (err: unknown) => void): () => void {
+  let sent: { host: TauriHost; key: string } | null = null;
+  return effect(() => {
+    const shown = host.value;
+    const design = model.value?.design;
+    if (!(shown instanceof TauriHost)) {
+      sent = null;
+      return;
+    }
+    // Whatever ok says: a contract that is located but missing or half written is the one to watch.
+    const paths = design !== undefined && design.contract !== "" ? [design.contract] : [];
+    const key = JSON.stringify(paths);
+    if (sent?.host === shown ? sent.key === key : paths.length === 0) return;
+    sent = { host: shown, key };
+    shown.watchAlso(paths).catch(onError);
   });
 }
 

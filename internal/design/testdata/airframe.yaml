@@ -1,0 +1,8 @@
+version: 1
+content: design-system
+modes:
+  appearance: {values: [light, dark], binding: runtime}
+  density: {values: [compact, standard, relaxed], base: standard, binding: runtime}
+platforms:
+  web: {emit: css}
+  json: {emit: [json]}

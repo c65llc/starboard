@@ -42,6 +42,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `formFactors` | no | Changes to the built-in form factors, and new ones. See [formFactors](#formfactors). |
 | `vocabularies` | no | Lists, kept elsewhere in the project, that a registry field's values must come from. See [vocabularies](#vocabularies). |
 | `areas` | no | The product areas, in the order generated pages list them. Each screen's `area` must be one ([unknown-area](../../rules/unknown-area/)). |
+| `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
 | `lint` | no | Quality rule severities and limits. See [lint](#lint). |
 
 Keys are written in this order; `starboard fmt` puts them back in it.
@@ -113,6 +114,45 @@ and nothing else. With the travel app's `capabilities.json`:
 the selector reaches must be a string. A vocabulary that cannot be used is
 reported as [vocabulary-source-invalid](../../rules/vocabulary-source-invalid/).
 
+## design
+
+Links an [Airframe](https://github.com/c65llc/airframe) design system, so
+wireframes can take their colours, type, spacing and radii from its built
+token values. The shapes of the wireframe do not change. Starboard reads the
+design system's built JSON contract; it never runs Airframe.
+
+```yaml
+design:
+  path: brand
+  tokens:
+    accent: brand-accent
+```
+
+| Key | Value |
+| --- | --- |
+| `path` | Required. The Airframe project folder, relative to the project root: the one holding `airframe.yaml`. It must stay inside the project. |
+| `contract` | The built token file, relative to `path`. Without it, Starboard reads `airframe.yaml` and takes the first platform, in file order, that emits `json`: its `out.json` if set, otherwise `<content>/generated/json/tokens.json`. |
+| `tokens` | Which token each role reads, keyed by role. A role not named reads its default token. A key that is not one of the roles below is a [config-invalid](../../rules/config-invalid/) error. |
+
+The roles, and the token each reads by default:
+
+| Role | Token type | Default token | Drives |
+| --- | --- | --- | --- |
+| `surface` | color | `surface` | Frame and panel background. |
+| `text` | color | `ink` | Label text, and the derived name text and fills. |
+| `border` | color | `border` | Strokes. |
+| `accent` | color | `accent` | The highlight outline and badge. |
+| `spacing` | dimension | `gap-sm` | Gaps, and the derived padding. |
+| `radius` | dimension | `radius-sm` | Region corners, and the derived dialog corners. |
+| `font` | fontFamily | `font-sans` | Label and name type. |
+| `text-size` | dimension | `text-sm` | Label size, and the derived name size and caption. |
+
+A role whose token you name under `tokens` but the contract lacks is a
+finding. A role left at its default whose token is absent keeps the neutral
+wireframe value. Colours may be `oklch` or `srgb`; dimensions are `px` or
+`rem` (16 px each). A value of any other kind or unit leaves its role
+neutral.
+
 ## lint
 
 ```yaml
@@ -125,8 +165,9 @@ lint:
 ```
 
 `rules` sets the severity of a quality rule to `error`, `warn` or `off`.
-The quality rules are `deep-nesting`, `duplicate-edge`, `edge-parity`,
-`flow-ref-not-in-diagram`, `label-too-long`, `missing-purpose`,
+The quality rules are `deep-nesting`, `design-missing`,
+`design-token-invalid`, `design-token-missing`, `duplicate-edge`,
+`edge-parity`, `flow-ref-not-in-diagram`, `label-too-long`, `missing-purpose`,
 `orphan-screen`, `step-without-ref` and `unreachable-screen`; each one's
 page gives its default. Correctness rules are always errors, and naming one
 here is a `config-invalid` error.
