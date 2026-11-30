@@ -242,6 +242,9 @@ export function Screens({ route }: { route: Route }) {
             history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
             status={saveStatus.value}
             design={model?.design}
+            onSay={(text) => {
+              saveStatus.value = text;
+            }}
           />
         </div>
         <div class="screens__panel" id={PANEL} role="tabpanel" aria-labelledby={tabId(current)}>
