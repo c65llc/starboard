@@ -224,6 +224,55 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, phone, def)
 }
 
+func TestRenderLayout(t *testing.T) {
+	f := trip(t)
+	timeline := screen(t, f, "trip.timeline")
+	for _, ff := range []string{"phone", "web-wide", "desktop"} {
+		got, err := RenderLayout(f, "trip.timeline", ff)
+		require.NoError(t, err)
+		svg, err := Render(f, "trip.timeline", ff)
+		require.NoError(t, err)
+		assert.Equal(t, svg, got.SVG, ff)
+		size := config.DefaultFormFactors[ff]
+		assert.Equal(t, float64(size.Width)+2*render.Margin, got.Width, ff)
+		assert.Equal(t, float64(size.Height)+2*render.Margin, got.Height, ff)
+		assert.Equal(t, timeline.LayoutPath(ff), got.Root.Path, ff)
+		require.NotEmpty(t, got.Regions, ff)
+		assert.Equal(t, timeline.LayoutPath(ff)+"[0]", got.Regions[0].Path, ff)
+	}
+	// No form factor is the screen's first, as Render chooses.
+	def, err := RenderLayout(f, "trip.timeline", "")
+	require.NoError(t, err)
+	phone, err := RenderLayout(f, "trip.timeline", "phone")
+	require.NoError(t, err)
+	assert.Equal(t, phone, def)
+	var keys map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal([]byte(marshal(t, phone)), &keys))
+	for _, k := range []string{"svg", "width", "height", "root", "regions"} {
+		assert.Contains(t, keys, k)
+	}
+}
+
+// A screen with no regions has an empty, not a nil, Regions: it marshals as
+// [], which the web canvas can iterate, never null.
+func TestRenderLayoutEmptyScreen(t *testing.T) {
+	f := trip(t)
+	f["docs/flows/screens.yaml"] += "  trip.bare:\n    title: Bare\n    area: trip\n    presentation: root\n    layout: []\n"
+	got, err := RenderLayout(f, "trip.bare", "phone")
+	require.NoError(t, err)
+	assert.NotNil(t, got.Regions)
+	assert.Empty(t, got.Regions)
+	assert.Contains(t, marshal(t, got), `"regions":[]`)
+}
+
+func TestRenderLayoutErrors(t *testing.T) {
+	f := trip(t)
+	_, err := RenderLayout(f, "nope.screen", "phone")
+	require.ErrorIs(t, err, ErrUnknownScreen)
+	_, err = RenderLayout(f, "trip.timeline", "watch")
+	require.ErrorIs(t, err, ErrUnknownFormFactor)
+}
+
 // RenderMany draws what Render draws, in request order, from one load.
 func TestRenderManyMatchesRender(t *testing.T) {
 	f := trip(t)

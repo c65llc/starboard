@@ -92,6 +92,39 @@ What the app can do depends on the browser:
   automatically** formats the sources and regenerates the generated pages,
   as `starboard lint --fix` does.
 
+## Editing on the canvas
+
+On a screen's layout tab the wireframe is a canvas: you edit it where you
+see it. The region tree and the inspector beside it stay in step with
+whatever you do there, and every change is one edit, through the core and
+the formatter, as every edit is.
+
+- **Select.** Click a region, or Tab to the canvas and use the arrow keys
+  (they go in tree order; Home and End go to the first and last). The
+  region is selected in the tree and the inspector. Escape, or a click on
+  the empty canvas, clears the selection.
+- **Edit a label.** Double-click a region, or select it and press Enter.
+  Type the new label and press Enter to keep it; Escape drops it.
+- **Move a region.** Drag it: the line shows where it would land, and
+  where the core would refuse it, turns red and dotted, with the core's
+  reason written beside it (a region cannot go inside itself). Release to drop, or press Escape to put it
+  down. From the keyboard, select the region and press M, or choose
+  **Move**; the arrow keys step through the places it can go, Enter drops
+  it there and Escape cancels. Each place is announced.
+- **Add a region.** The row of kinds above the canvas is a toolbar: Tab to
+  it, Left and Right move along it (Home and End jump), and Enter or Space
+  adds a region of that kind right after the selected region, or at the
+  end of the layout if nothing is selected, and selects it. Or press a
+  kind and drag it onto the canvas: it lands where the line shows, by the
+  same rules as a move.
+- **Undo and redo.** **Ctrl+Z** (**Cmd+Z** on macOS) undoes the last
+  change, going back to the screen and form factor it was made on, and
+  puts the selection back where it was; **Ctrl+Shift+Z**
+  (**Cmd+Shift+Z**, or **Ctrl+Y**) redoes it. The **Undo** and **Redo**
+  buttons above the canvas do the same. In a text field (a label being
+  edited, the inspector's fields) undo stays the field's own: the canvas's
+  undo is for what you did to the layout.
+
 ## Editing
 
 The screen editor changes fields and the region tree through forms, with

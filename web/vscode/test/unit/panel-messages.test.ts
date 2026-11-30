@@ -9,13 +9,14 @@
 // a refused one the page says why, offering no Save again. Lint alone
 // takes the page's text, and only of a flow file the extension read.
 
+import type { Files } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import { refusedNotice } from "@c65llc/starboard-app/src/host/vscode.ts";
 import { checkFromExtension, checkToExtension, checkValue, CORE_FNS, MAX_RENDER_REQUESTS } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import { needsRetry } from "@c65llc/starboard-app/src/state.ts";
 
-import { EditLog, withFlowDrafts } from "../../src/panel.ts";
+import { EditLog, MAX_WRITTEN, withFlowDrafts } from "../../src/panel.ts";
 
 const BAD_PATHS = ["../x", "/abs", "a\\b"];
 
@@ -33,6 +34,7 @@ describe("checkToExtension", () => {
       { type: "core", id: 5, fn: "model", args: [{ "starboard.yaml": "" }] },
       { type: "core", id: 6, fn: "lint", args: [{}, true] },
       { type: "core", id: 7, fn: "edit", args: [{}, [{ op: "set" }]] },
+      { type: "core", id: 16, fn: "dryEdit", args: [{}, [{ op: "moveRegionTo" }]] },
       { type: "core", id: 8, fn: "fix", args: [{}] },
       { type: "core", id: 9, fn: "render", args: [{}, "auth.sign-in", "phone"] },
       { type: "core", id: 10, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials"] },
@@ -40,6 +42,7 @@ describe("checkToExtension", () => {
       { type: "core", id: 12, fn: "scope", args: [{}] },
       { type: "core", id: 13, fn: "renderMany", args: [{}, [{ screen: "auth.sign-in", formFactor: "phone" }, { screen: "trip.map", formFactor: "" }]] },
       { type: "core", id: 14, fn: "renderMany", args: [{}, []] },
+      { type: "core", id: 15, fn: "renderLayout", args: [{}, "auth.sign-in", "phone"] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -74,7 +77,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["edit", "fix", "lint", "model", "render", "renderMany", "scope", "walkthrough"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "scope", "walkthrough"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -86,10 +89,15 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "lint", args: [{}, "strict"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "edit", args: [{}, ["op"]] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "edit", args: [{}] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "dryEdit", args: [{}] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "dryEdit", args: [{}, ["op"]] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "fix", args: [{}, {}] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", 2] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", "c"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", "c"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", 2] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}] }));
     const req = { screen: "a", formFactor: "phone" };
     expect(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, Array<typeof req>(MAX_RENDER_REQUESTS).fill(req)] }).ok).toBe(true);
@@ -141,6 +149,11 @@ describe("checkFromExtension", () => {
       ok: true,
       value: { type: "test-lint", flow: "add-activity", body: "x" },
     });
+    expect(checkFromExtension({ type: "test-history", action: "undo" })).toEqual({ ok: true, value: { type: "test-history", action: "undo" } });
+    expect(checkFromExtension({ type: "test-history", action: "edit", ops: [{ op: "set" }] })).toEqual({
+      ok: true,
+      value: { type: "test-history", action: "edit", ops: [{ op: "set" }] },
+    });
   });
 
   it("refuses an unknown type, and a malformed reply", () => {
@@ -153,6 +166,8 @@ describe("checkFromExtension", () => {
     refused(checkFromExtension({ type: "reread" }));
     refused(checkFromExtension({ type: "reread", reason: 1 }));
     refused(checkFromExtension({ type: "test-lint", flow: "add-activity" }));
+    refused(checkFromExtension({ type: "test-history", action: "edit" }));
+    refused(checkFromExtension({ type: "test-history", action: "drop" }));
   });
 });
 
@@ -208,15 +223,85 @@ describe("EditLog", () => {
     expect(log.find({ "docs/flows/generated/a.md": "" })).toBeUndefined();
   });
 
-  it("forgets a result once taken, and everything on clear", () => {
+  it("after a write, admits its exact inverse (undo) and itself again (redo), each with the read it applies to", () => {
     const log = new EditLog();
-    log.add({ "a.md": "1" }, base);
-    log.add({ "b.md": "2" }, base);
-    log.take({ "a.md": "1" });
-    expect(log.find({ "a.md": "1" })).toBeUndefined();
-    expect(log.find({ "b.md": "2" })).toEqual(base);
+    const B = { "docs/flows/screens.yaml": "old", "starboard.yaml": "version: 1" };
+    const C = { "docs/flows/screens.yaml": "new", "docs/flows/generated/a.md": "made" };
+    log.add(C, B);
+    // Nothing is written yet: the inverse is no change this panel made.
+    const inverse = { "docs/flows/screens.yaml": "old", "docs/flows/generated/a.md": null };
+    expect(log.find(inverse)).toBeUndefined();
+    log.wrote(C, B);
+    // Undo: the texts before, onto the files as the write left them.
+    expect(log.find(inverse)).toEqual({ "docs/flows/screens.yaml": "new", "docs/flows/generated/a.md": "made" });
+    // Redo: the same change again, onto the read it was worked out from.
+    expect(log.find(C)).toEqual(B);
+    log.wrote(inverse, { "docs/flows/screens.yaml": "new", "docs/flows/generated/a.md": "made" });
+    expect(log.find(C)).toEqual({ "docs/flows/screens.yaml": "old" });
+    expect(log.find(inverse)).toEqual({ "docs/flows/screens.yaml": "new", "docs/flows/generated/a.md": "made" });
+  });
+
+  it("still refuses any text that is not a result, an exact inverse or a re-apply", () => {
+    const log = new EditLog();
+    log.add({ "a.md": "2" }, { "a.md": "1" });
+    log.wrote({ "a.md": "2" }, { "a.md": "1" });
+    expect(log.find({ "a.md": "1" })).toEqual({ "a.md": "2" });
+    expect(log.find({ "a.md": "arbitrary text" })).toBeUndefined();
+    expect(log.find({ "a.md": "1\n" })).toBeUndefined();
+    expect(log.find({ "a.md": null })).toBeUndefined();
+    expect(log.find({ "a.md": "1", "b.md": "1" })).toBeUndefined();
+    expect(log.find({ "b.md": "1" })).toBeUndefined();
+    // A write that matched nothing admits nothing.
+    log.wrote({ "a.md": "arbitrary text" }, { "a.md": "2" });
+    expect(log.find({ "a.md": "arbitrary text" })).toBeUndefined();
+  });
+
+  it("where two admitted changes write the same texts onto different files, gives the one whose files are there now", () => {
+    const log = new EditLog();
+    // An edit 1 → 2, written; then 2 → 3, written: undoing that writes 2 onto 3,
+    // the very texts the first edit wrote onto 1.
+    log.add({ "a.md": "2" }, { "a.md": "1" });
+    log.wrote({ "a.md": "2" }, { "a.md": "1" });
+    log.add({ "a.md": "3" }, { "a.md": "2" });
+    log.wrote({ "a.md": "3" }, { "a.md": "2" });
+    const now = (text: string) => (base: Files) => base["a.md"] === text;
+    expect(log.find({ "a.md": "2" }, now("3"))).toEqual({ "a.md": "3" });
+    expect(log.find({ "a.md": "2" }, now("1"))).toEqual({ "a.md": "1" });
+    expect(log.find({ "a.md": "2" }, now("9"))).toBeUndefined();
+    // The write takes the one it used, and keeps the other.
+    log.wrote({ "a.md": "2" }, { "a.md": "3" });
+    expect(log.find({ "a.md": "2" }, now("1"))).toEqual({ "a.md": "1" });
+  });
+
+  it("walks a chain of writes back and forth, and forgets it all on clear", () => {
+    const log = new EditLog();
+    log.add({ "a.md": "2" }, { "a.md": "1" });
+    log.wrote({ "a.md": "2" }, { "a.md": "1" });
+    log.add({ "a.md": "3" }, { "a.md": "2" });
+    log.wrote({ "a.md": "3" }, { "a.md": "2" });
+    // Each step finds the files as the last write left them.
+    let at = "3";
+    for (const text of ["2", "1", "2", "3"]) {
+      const base = log.find({ "a.md": text }, (b) => b["a.md"] === at);
+      expect(base).toEqual({ "a.md": at });
+      log.wrote({ "a.md": text }, base as Files);
+      at = text;
+    }
     log.clear();
-    expect(log.find({ "b.md": "2" })).toBeUndefined();
+    for (const text of ["1", "2", "3"]) expect(log.find({ "a.md": text })).toBeUndefined();
+  });
+
+  it("keeps the inverses of the newest writes, as many as the screen editor's history", () => {
+    const log = new EditLog();
+    for (let i = 1; i <= MAX_WRITTEN; i++) {
+      log.add({ "a.md": String(i) }, { "a.md": String(i - 1) });
+      log.wrote({ "a.md": String(i) }, { "a.md": String(i - 1) });
+    }
+    // Every step of a full history can still be undone.
+    expect(log.find({ "a.md": "0" })).toEqual({ "a.md": "1" });
+    log.add({ "a.md": "x" }, { "a.md": String(MAX_WRITTEN) });
+    log.wrote({ "a.md": "x" }, { "a.md": String(MAX_WRITTEN) });
+    expect(log.find({ "a.md": "0" })).toBeUndefined();
   });
 
   it("keeps only the newest results", () => {

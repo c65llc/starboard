@@ -22,11 +22,13 @@ interface Props {
   /** Shown when the current form factor uses the default layout. */
   override?: { formFactor: string; run(): void } | undefined;
   status: string | null;
+  /** Undo and Redo, each disabled when there is nothing to do. */
+  history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -57,6 +59,16 @@ export function Toolbar({ tabs, current, panel, onTab, override, status }: Props
           </button>
         ))}
       </div>
+      {history ? (
+        <div class="toolbar__history">
+          <button type="button" class="button button--small" disabled={!history.canUndo} onClick={history.undo}>
+            Undo
+          </button>
+          <button type="button" class="button button--small" disabled={!history.canRedo} onClick={history.redo}>
+            Redo
+          </button>
+        </div>
+      ) : null}
       {override ? (
         <button type="button" class="button button--small button--dashed" onClick={override.run}>
           <span aria-hidden="true">+</span> Override layout for {override.formFactor}

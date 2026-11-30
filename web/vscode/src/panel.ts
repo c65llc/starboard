@@ -12,8 +12,9 @@
 // page's text of a flow file the extension read: the flow editor's unsaved
 // draft, withFlowDrafts). The page may write
 // only exactly a change core worked out for it (an edit or a fix since its
-// last readAll), through applyCoreResult, which refuses it if the editor's
-// text has changed since that read. When the project changes the page is
+// last readAll), or the exact inverse of a write it made (undo) or that
+// write again (redo) (EditLog), through applyCoreResult, which refuses it
+// if the editor's text is not the text that change was worked out from. When the project changes the page is
 // told to check it again, as the PWA does on focus, and whether a file
 // was made or deleted since it read the project; when a write is refused
 // it is told to read the project afresh (reread).
@@ -47,20 +48,43 @@ export class PanelRefusal extends Error {
   override name = "PanelRefusal";
 }
 
-/** A change core worked out for a page: its files, and the read it was worked out from. */
+/**
+ * How many of the page's own writes a panel keeps the exact inverse of (and
+ * the write itself, again), for the screen editor's undo and redo: as many
+ * as its history holds steps (web/app/src/screens/history.ts MAX_STEPS).
+ */
+export const MAX_WRITTEN = 100;
+
+/** A change the page may write: its files, and the files it must find (the read it was worked out from). */
 interface Result {
   changes: Record<string, string | null>;
   base: Files;
 }
 
+const sameChanges = (a: Readonly<Record<string, string | null>>, b: Readonly<Record<string, string | null>>): boolean => {
+  const paths = Object.keys(b);
+  return Object.keys(a).length === paths.length && paths.every((p) => Object.hasOwn(a, p) && a[p] === b[p]);
+};
+
+/** sameBase reports whether two bases hold the same text (or none) at each of paths. */
+const sameBase = (a: Files, b: Files, paths: string[]): boolean =>
+  paths.every((p) => Object.hasOwn(a, p) === Object.hasOwn(b, p) && a[p] === b[p]);
+
 /**
- * EditLog is the edit and fix results the extension gave one panel's
- * page, the newest MAX_EDITS of them, each with the extension's read it
- * was worked out from. The page is not trusted: it may write only a change
- * core made, exactly, and each once.
+ * EditLog is what one panel's page may write. The page is not trusted: it
+ * may write only exactly
+ *  - an edit or fix result the extension gave it (the newest MAX_EDITS),
+ *    onto the extension's read it was worked out from; or
+ *  - the exact inverse of a write this panel performed (undo: each path's
+ *    text before it, null for a file it made), onto the files as that write
+ *    left them; or that write again (redo), onto the files it was made on
+ *    (for the newest MAX_WRITTEN writes).
+ * Every write is still checked against its base by applyCoreResult, so none
+ * lands on text other than the one it was worked out from.
  */
 export class EditLog {
   private results: Result[] = [];
+  private written: Result[] = [];
 
   add(changes: Readonly<Record<string, string | null>>, base: Files): void {
     this.results.push({ changes: { ...changes }, base });
@@ -69,30 +93,71 @@ export class EditLog {
 
   clear(): void {
     this.results = [];
+    this.written = [];
   }
 
-  private at(changes: Readonly<Record<string, string | null>>): number {
+  /**
+   * match is the newest admitted change equal to changes exactly (the same
+   * paths, the same text, null as null) whose base ok accepts. Two may
+   * write the same texts onto different files: undoing an edit writes back
+   * what the edit before it wrote, onto other text.
+   */
+  private match(
+    changes: Readonly<Record<string, string | null>>,
+    ok: (base: Files) => boolean,
+  ): { pool: Result[]; at: number } | undefined {
+    if (Object.keys(changes).length === 0) return undefined;
+    for (const pool of [this.written, this.results]) {
+      for (let at = pool.length - 1; at >= 0; at--) {
+        const r = pool[at];
+        if (r && sameChanges(r.changes, changes) && ok(r.base)) return { pool, at };
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * find is the files a write of changes must find, when changes equals an
+   * admitted change exactly, else undefined; of several, the newest whose
+   * files holds accepts (the files as they are now).
+   */
+  find(changes: Readonly<Record<string, string | null>>, holds: (base: Files) => boolean = () => true): Files | undefined {
+    const m = this.match(changes, holds);
+    return m ? m.pool[m.at]?.base : undefined;
+  }
+
+  /**
+   * wrote records that changes, admitted with base, was written: it is
+   * taken, and its exact inverse and itself become writable (undo, redo).
+   * A write that failed is not recorded, and keeps what it matched.
+   */
+  wrote(changes: Readonly<Record<string, string | null>>, base: Files): void {
     const paths = Object.keys(changes);
-    if (paths.length === 0) return -1;
-    return this.results.findIndex(
-      (r) => Object.keys(r.changes).length === paths.length && paths.every((p) => Object.hasOwn(r.changes, p) && r.changes[p] === changes[p]),
-    );
+    const m = this.match(changes, (b) => sameBase(b, base, paths));
+    if (!m) return;
+    const [done] = m.pool.splice(m.at, 1);
+    if (!done) return;
+    const inverse: Record<string, string | null> = {};
+    const after: Files = {};
+    for (const p of paths) {
+      inverse[p] = Object.hasOwn(done.base, p) ? (done.base[p] as string) : null;
+      const text = done.changes[p];
+      if (text !== null && text !== undefined) after[p] = text;
+    }
+    this.admit({ changes: inverse, base: after });
+    this.admit(done);
   }
 
-  /** find is the read a result was worked out from, when its files equal changes exactly (the same paths, the same text, null as null), else undefined. */
-  find(changes: Readonly<Record<string, string | null>>): Files | undefined {
-    return this.results[this.at(changes)]?.base;
+  private admit(r: Result): void {
+    const paths = Object.keys(r.changes);
+    this.written = this.written.filter((w) => !(sameChanges(w.changes, r.changes) && sameBase(w.base, r.base, paths)));
+    this.written.push(r);
+    while (this.written.length > 2 * MAX_WRITTEN) this.written.shift();
   }
 
-  /** take forgets that result, once written, so it is written once; a write that failed keeps it. */
-  take(changes: Readonly<Record<string, string | null>>): void {
-    const i = this.at(changes);
-    if (i >= 0) this.results.splice(i, 1);
-  }
-
-  /** paths is every path a kept result changes. */
+  /** paths is every path an admitted change changes. */
   paths(): string[] {
-    return this.results.flatMap((r) => Object.keys(r.changes));
+    return [...this.results, ...this.written].flatMap((r) => Object.keys(r.changes));
   }
 }
 
@@ -302,8 +367,13 @@ class Panel {
     return this.testRun({ type: "test-lint", flow, body });
   }
 
+  /** testHistory has the page's screen editor make an edit it records for undo (ops), or undo or redo, and resolves with the outcome. */
+  testHistory(action: "edit" | "undo" | "redo", ops?: Record<string, unknown>[]): Promise<string> {
+    return this.testRun(ops === undefined ? { type: "test-history", action } : { type: "test-history", action, ops });
+  }
+
   /** testRun posts a test-only message and resolves with the outcome the page answers. */
-  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" }>): Promise<string> {
+  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" | "test-history" }>): Promise<string> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.applied = this.applied.filter((r) => r !== settle);
@@ -392,10 +462,17 @@ class Panel {
         this.readable(req.path);
         return stampOf(this.uri(req.path));
       case "write": {
-        const base = this.edits.find(req.changes);
-        if (base === undefined) throw new PanelRefusal("the write is not a change core worked out for this panel, so nothing was written.");
+        if (this.edits.find(req.changes) === undefined) {
+          throw new PanelRefusal("the write is not a change core worked out for this panel, so nothing was written.");
+        }
+        // Of the admitted changes alike, the one worked out from the text there now.
+        const paths = Object.keys(req.changes);
+        const now = new Map<string, string | undefined>();
+        for (const path of paths) now.set(path, await currentText(this.uri(path)));
+        const holds = (b: Files) => paths.every((p) => (Object.hasOwn(b, p) ? b[p] : undefined) === now.get(p));
+        const base = this.edits.find(req.changes, holds) ?? (this.edits.find(req.changes) as Files);
         await applyCoreResult(this.project, req.changes, base);
-        this.edits.take(req.changes);
+        this.edits.wrote(req.changes, base);
         for (const [path, text] of Object.entries(req.changes)) {
           this.known.add(path);
           if (text === null) this.held?.delete(path);
@@ -416,7 +493,7 @@ class Panel {
    * alone also takes the page's text of the flow files that read holds
    * (withFlowDrafts), so the flow editor's findings follow its unsaved draft; lint writes nothing
    * and answers only this page. An edit's or a fix's result is kept, with
-   * that read, as a change the page may write.
+   * that read, as a change the page may write; a dryEdit's never is.
    */
   private async core(req: Request & { type: "core" }): Promise<unknown> {
     const read = (await this.project.host.readAll()).files;
@@ -428,6 +505,9 @@ class Panel {
         this.edits.add(result.files, read);
         return result;
       }
+      case "dryEdit":
+        // Only asked whether core allows it: never kept, so never written.
+        return core.edit(read, args[1] as Parameters<typeof core.edit>[1]);
       case "fix": {
         const result = await core.fix(read);
         const changes: Record<string, string | null> = { ...result.write };
@@ -445,6 +525,8 @@ class Panel {
         return core.render(read, args[1] as string, args[2] as string, args[3] as string | undefined);
       case "renderMany":
         return core.renderMany(read, args[1] as RenderReq[]);
+      case "renderLayout":
+        return core.renderLayout(read, args[1] as string, args[2] as string);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string);
       case "scope":
@@ -618,6 +700,13 @@ export class Panels implements vscode.Disposable {
     const p = this.entry(view, id);
     if (!this.testing || !p) return Promise.reject(new Error(`no panel of ${view} ${id} to lint`));
     return p.testLint(flow, body);
+  }
+
+  /** testHistory has the open panel of a view edit through its history, undo or redo, under the integration tests alone. */
+  testHistory(view: PanelView, id: string, action: "edit" | "undo" | "redo", ops?: Record<string, unknown>[]): Promise<string> {
+    const p = this.entry(view, id);
+    if (!this.testing || !p) return Promise.reject(new Error(`no panel of ${view} ${id} to ${action} in`));
+    return p.testHistory(action, ops);
   }
 
   /** testRequest has the open panel of a view answer raw as if its page sent it, under the integration tests alone. */

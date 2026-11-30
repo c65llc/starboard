@@ -9,7 +9,9 @@
 // text the editor has changed since, writes nothing; and after a refused
 // write the page reads the project afresh, so its next edit saves. A flow
 // file made while a panel is open shows in its page; the flow editor's
-// lint reads its unsaved text, and only a flow file's.
+// lint reads its unsaved text, and only a flow file's. The screen
+// editor's undo and redo write back the page's own writes exactly, and a
+// dry run's result is never writable.
 // What the page rendered, and the outcome of an edit it was asked to
 // make, come back in the test-only messages STARBOARD_PANEL_TEST turns on
 // (runTest.ts); a forged page is testRequest, which hands the panel a
@@ -112,6 +114,37 @@ describe("panel", () => {
     assert.ok(readFileSync(screens.fsPath, "utf8").includes(`purpose: ${purpose}`), "the file has no new purpose");
   });
 
+  it("undoes and redoes an edit made through the page's history, and still refuses any other text", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const doc = await vscode.workspace.openTextDocument(screens);
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+    const was = readFileSync(screens.fsPath, "utf8");
+    const purpose = "Made to be undone";
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "edit", [purposeOp(purpose)]), "saved");
+    assert.ok(readFileSync(screens.fsPath, "utf8").includes(`purpose: ${purpose}`), "the edit did not land");
+
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), was);
+    assert.equal(doc.getText(), was);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "redo"), "saved");
+    assert.ok(readFileSync(screens.fsPath, "utf8").includes(`purpose: ${purpose}`), "the redo did not land");
+
+    // Any text but an exact inverse or a re-apply of the page's own writes is still refused.
+    let next = 3_000_000;
+    const ask = (raw: Record<string, unknown>) => starboard.panels.testRequest("screen", SCREEN, { ...raw, id: next++ });
+    const now = readFileSync(screens.fsPath, "utf8");
+    for (const forged of [`${was}# Forged by the page.\n`, was.replace("title: Sign in", "title: Forged")]) {
+      const reply = await ask({ type: "write", changes: { [SCREENS]: forged } });
+      assert.equal(reply.ok, false, JSON.stringify(reply));
+      assert.match(reply.ok ? "" : reply.error, /not a change core worked out/);
+      assert.equal(readFileSync(screens.fsPath, "utf8"), now);
+    }
+
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), was);
+    assert.equal(doc.isDirty, false);
+  });
+
   describe("a page that forges a write", () => {
     let next = 1_000_000;
     /** ask sends raw as the page would, and is the reply. */
@@ -133,6 +166,18 @@ describe("panel", () => {
       assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
       assert.equal(doc.getText(), buffer);
       assert.equal(doc.isDirty, false);
+    });
+
+    it("cannot write a dry run's result: the canvas's dry runs are never kept", async () => {
+      const disk = readFileSync(screens.fsPath, "utf8");
+      const dry = await ask({ type: "core", fn: "dryEdit", args: [await files(), [purposeOp("Only asked about")]] });
+      assert.equal(dry.ok, true, JSON.stringify(dry));
+      const made = (dry as { value: { files: Record<string, string> } }).value.files;
+      assert.ok(made[SCREENS]?.includes("purpose: Only asked about"), JSON.stringify(made));
+      const reply = await ask({ type: "write", changes: made });
+      assert.equal(reply.ok, false, JSON.stringify(reply));
+      assert.match(reply.ok ? "" : reply.error, /not a change core worked out/);
+      assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
     });
 
     it("cannot write outside the records, or delete outside generated/", async () => {

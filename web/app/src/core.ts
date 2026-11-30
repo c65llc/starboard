@@ -9,11 +9,20 @@
 // of this module.
 
 import { createCore } from "@c65llc/starboard-core";
-import type { StarboardCore } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, Files, StarboardCore } from "@c65llc/starboard-core";
 
 let core: StarboardCore | undefined;
 
 export function getCore(): StarboardCore {
   core ??= createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
   return core;
+}
+
+/**
+ * dryEdit runs ops through core only to learn whether core allows them (the
+ * canvas's dry runs): nothing is saved. The VS Code panel's core-proxy.ts
+ * asks the extension, which keeps no such result as a change to write.
+ */
+export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
+  return getCore().edit(files, ops);
 }

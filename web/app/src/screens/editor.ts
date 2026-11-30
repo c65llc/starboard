@@ -4,10 +4,11 @@
 // The screen editor's own state, beside the app's: which form factor and
 // tab are showing, where screens.yaml is, and the last save's outcome in
 // words. Every change still goes through app.applyEdit, applyChanges or
-// applyFix; run reports what each outcome means for the user.
+// applyFix; run reports what each outcome means for the user, and edit
+// (src/screens/history.ts) runs ops through core and records them for undo.
 
 import { effect, signal } from "@preact/signals";
-import type { EditOp, Screen } from "@c65llc/starboard-core";
+import type { Screen } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
 import { DEFAULT_CONTENT } from "../host/host.ts";
@@ -26,8 +27,32 @@ export const tab = signal<"layout" | "source">("layout");
 /** A line of screens.yaml for the Source tab to show and put the cursor on, set by a lint finding. */
 export const sourceLine = signal<number | null>(null);
 
+/**
+ * A request for the canvas of screen to take focus on its option for path
+ * (on its roving stop when path is undefined, or not drawn), once drawn:
+ * an undo or redo made from the canvas puts focus back on what it selects.
+ */
+export const canvasFocus = signal<{ screen: string; path?: string } | null>(null);
+
 /** The last change's outcome, as the status line says it. */
 export const saveStatus = signal<string | null>(null);
+
+// The screen a status was said for on the way there (an undo of an edit
+// made on another screen): showing that screen keeps it, once.
+let statusFor: string | undefined;
+
+/** sayOn says text in the status line about screen, which is about to be shown. */
+export function sayOn(screen: string, text: string): void {
+  statusFor = screen;
+  saveStatus.value = text;
+}
+
+/** screenShown clears the status line for a newly shown screen, unless the status was said for it (sayOn). */
+export function screenShown(screen: string | undefined): void {
+  const kept = screen !== undefined && screen === statusFor;
+  statusFor = undefined;
+  if (!kept) saveStatus.value = null;
+}
 
 /** The project-relative path of screens.yaml, as core.scope finds the content root. */
 export const registryPath = signal(`${DEFAULT_CONTENT}/screens.yaml`);
@@ -66,22 +91,28 @@ export function words(outcome: EditOutcome): string {
   }
 }
 
-/** run waits for a change and puts its outcome in the status line. */
-export async function run(change: Promise<EditOutcome>): Promise<EditOutcome> {
+/** say puts text in the status line, unless the change it is about is of a project no longer open: then only the "Saving…" it left goes. */
+function say(current: () => boolean, text: string): void {
+  if (current()) saveStatus.value = text;
+  else if (saveStatus.value === "Saving…") saveStatus.value = null;
+}
+
+/**
+ * run waits for a change and puts its outcome in the status line. A caller
+ * whose change belongs to one project passes current, which says whether that
+ * project is still the open one: once it is not, the outcome is no news about
+ * what is on screen, and the status line is left alone.
+ */
+export async function run(change: Promise<EditOutcome>, current: () => boolean = () => true): Promise<EditOutcome> {
   saveStatus.value = "Saving…";
   try {
     const outcome = await change;
-    saveStatus.value = words(outcome);
+    say(current, words(outcome));
     return outcome;
   } catch (err) {
-    saveStatus.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
+    say(current, `Not saved: ${err instanceof Error ? err.message : String(err)}`);
     return "failed";
   }
-}
-
-/** edit applies ops through core and reports the outcome. */
-export function edit(ops: EditOp[]): Promise<EditOutcome> {
-  return run(app.applyEdit(ops));
 }
 
 /** selectRegion selects the region at path of screen, or only the screen when path is undefined. */

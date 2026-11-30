@@ -10,6 +10,8 @@
 
 import type { Diagnostic, Flow, Model, Region, Screen } from "@c65llc/starboard-core";
 
+import { childPath } from "./canvas.ts";
+
 // --- the screen list ------------------------------------------------------
 
 /** A row of the screen list: an area's heading, or one of its screens. */
@@ -136,8 +138,7 @@ export function insertAt(
   const parent = after && after.parent >= 0 ? rows[after.parent] : undefined;
   const into = parent ? parent.region.path : root;
   const index = after ? after.index + 1 : length;
-  const base = parent ? `${into}.children` : root || "layout";
-  return { into, index, path: `${base}[${index}]` };
+  return { into, index, path: childPath(into, root, index) };
 }
 
 /** findRegion is the region at path in layout, or null. */

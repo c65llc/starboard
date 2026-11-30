@@ -34,6 +34,15 @@ export interface Selection {
 }
 
 /**
+ * What one change did to the files: each changed path's text before (null
+ * when the file was absent) and after (null when it was deleted).
+ */
+export interface FileChange {
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+}
+
+/**
  * saved: written. pending: kept for download (view-only host). reloaded: a
  * file had changed on disk, nothing written. failed: the host refused the
  * write, or a stat before or after it threw (the notice says whether the
@@ -44,6 +53,14 @@ export type EditOutcome = "saved" | "pending" | "reloaded" | "failed" | "discard
 
 function reason(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err);
+}
+
+/**
+ * A change given with the texts it expects (applyChanges' expected) found
+ * other texts once its turn in the save queue came: nothing was written.
+ */
+export class FilesChanged extends Error {
+  override name = "FilesChanged";
 }
 
 /** The notice when a write fails, with the host's reason. */
@@ -291,14 +308,20 @@ export function createState(core: StateCore) {
    * they stand once everything before it has run: core's edit, core's fix,
    * or texts given outright. A null change deletes the file.
    */
-  function change(make: (f: Files) => Promise<Record<string, string | null>>): Promise<EditOutcome> {
+  function change(
+    make: (f: Files) => Promise<Record<string, string | null>>,
+    onChange?: (c: FileChange) => void,
+  ): Promise<EditOutcome> {
     const h = host.value;
     if (!h) return Promise.reject(new Error("No project is open; open one, then edit it."));
     const gen = generation;
     return serial(async () => {
       if (gen !== generation) return "discarded";
-      const changes = await make(files.value);
+      const was = files.value;
+      const changes = await make(was);
       if (gen !== generation) return "discarded";
+      const before: Record<string, string | null> = {};
+      for (const path of Object.keys(changes)) before[path] = Object.hasOwn(was, path) ? (was[path] as string) : null;
       batch(() => {
         const merged = { ...files.value, ...changes };
         files.value = Object.fromEntries(
@@ -306,21 +329,48 @@ export function createState(core: StateCore) {
         );
         dirty.value = new Set([...dirty.value, ...Object.keys(changes)]);
       });
-      return save(h, gen, changes);
+      const outcome = await save(h, gen, changes);
+      // A failed save left the texts in memory (change put them there before
+      // saving), unsaved, for retrySave or download: the change has happened
+      // as far as what the app holds goes, so its listener hears it too, or
+      // a later successful save would persist texts no history describes.
+      // Reloaded and discarded left memory as it was, or replaced it.
+      if (onChange && (outcome === "saved" || outcome === "pending" || outcome === "failed")) onChange({ before, after: { ...changes } });
+      return outcome;
     });
   }
 
-  /** applyEdit runs ops through core and saves the files they change, after any save in progress. */
-  function applyEdit(ops: EditOp[]): Promise<EditOutcome> {
-    return change(async (f) => (await core.edit(f, ops)).files);
+  /**
+   * applyEdit runs ops through core and saves the files they change, after
+   * any save in progress. onChange hears what changed once it is saved (or
+   * kept for download), or when the save failed and left it in memory,
+   * unsaved; not when nothing changed in memory (core refused, another
+   * project opened, a file changed on disk and was reloaded).
+   */
+  function applyEdit(ops: EditOp[], onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    return change(async (f) => (await core.edit(f, ops)).files, onChange);
   }
 
   /**
    * applyChanges saves texts as given, after any save in progress: the
-   * Source tab's way to mend a file core cannot parse, and so cannot edit.
+   * Source tab's way to mend a file core cannot parse, and so cannot edit,
+   * and undo's way to write back texts core made. Given expected (each
+   * path's text, null for absent), it writes only if the files hold exactly
+   * that when its turn in the queue comes, and otherwise rejects with
+   * FilesChanged, writing nothing: a change queued behind it may have
+   * changed them since it was asked for.
    */
-  function applyChanges(changes: Record<string, string | null>): Promise<EditOutcome> {
-    return change(() => Promise.resolve(changes));
+  function applyChanges(
+    changes: Record<string, string | null>,
+    onChange?: (c: FileChange) => void,
+    expected?: Record<string, string | null>,
+  ): Promise<EditOutcome> {
+    return change((f) => {
+      if (expected && !Object.entries(expected).every(([p, text]) => (Object.hasOwn(f, p) ? f[p] : null) === text)) {
+        return Promise.reject(new FilesChanged("the files changed since that change was asked for, so nothing was written."));
+      }
+      return Promise.resolve(changes);
+    }, onChange);
   }
 
   /** applyFix formats the sources and regenerates the generated pages (core.fix), as one change. */

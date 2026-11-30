@@ -9,7 +9,7 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderReq, RenderResult, ScopeResult, StarboardCore, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, StarboardCore, Walk } from "@c65llc/starboard-core";
 
 import { getChannel, PanelError } from "./host/vscode.ts";
 import type { Channel } from "./host/vscode.ts";
@@ -35,10 +35,17 @@ export function proxyCore(channel: Channel): StarboardCore {
     walkthrough: (files: Files, flow: string, formFactor: string) => call<Walk>(channel, "walkthrough", [files, flow, formFactor]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
     renderMany: (files: Files, reqs: RenderReq[]) => call<RenderResult[]>(channel, "renderMany", [files, reqs]),
+    renderLayout: (files: Files, screen: string, formFactor: string) =>
+      call<RenderLayout>(channel, "renderLayout", [files, screen, formFactor]),
     format: () => unavailable("format"),
     generate: () => unavailable("generate"),
     close: () => undefined,
   };
+}
+
+/** dryEdit asks the extension's core whether ops are allowed; the extension never lets the page write its result. */
+export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
+  return call<EditResult>(getChannel(), "dryEdit", [files, ops]);
 }
 
 let core: StarboardCore | undefined;

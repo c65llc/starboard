@@ -25,6 +25,7 @@ import "./app.css";
 import { lintSummary } from "./components/AppHeader.tsx";
 import { Toasts } from "./components/Toasts.tsx";
 import { FlowSession } from "./flows/session.ts";
+import { edit, redo, undo } from "./screens/history.ts";
 import { EDITOR_RELOADED_NOTICE, getChannel, refusedNotice, VscodeHost } from "./host/vscode.ts";
 import type { Channel } from "./host/vscode.ts";
 import type { EmbedConfig } from "./host/vscode-messages.ts";
@@ -198,6 +199,19 @@ function start(): void {
           (err: unknown) => channel.send({ type: "applied", outcome: `error: ${String(err)}` }),
         );
         return;
+      case "test-history": {
+        if (!config.test) return;
+        // The screen editor's own history: what the canvas's edits and its Undo and Redo run.
+        const step = async () => {
+          if (msg.action === "edit") return edit((msg.ops ?? []) as unknown as EditOp[]);
+          return (await (msg.action === "undo" ? undo() : redo())) ?? "nothing";
+        };
+        void opened.then(step).then(
+          (outcome) => channel.send({ type: "applied", outcome }),
+          (err: unknown) => channel.send({ type: "applied", outcome: `error: ${String(err)}` }),
+        );
+        return;
+      }
       case "test-lint": {
         if (!config.test) return;
         // The flow editor's own lint, of its unsaved text; the outcome is its marks' rules.

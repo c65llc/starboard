@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// Undo and redo for the screen view's edits. Every edit goes through edit()
+// here, which runs it through core (app.applyEdit) and records the files it
+// changed, as core wrote them, with the selection before and after and the
+// screen and form factor it was made on. Undo and redo write back only those
+// recorded texts (app.applyChanges), and only when the files still hold what
+// the step expects once its turn in the save queue comes: if anything else
+// changed them since (the Source tab, the lint panel's Fix, an agent, a
+// reload), the history is cleared and nothing is written, because a stale
+// text would overwrite newer work. An undo or redo goes back to the screen
+// and form factor of its edit, so what it changes is in view.
+
+import { computed, effect, signal } from "@preact/signals";
+import type { EditOp } from "@c65llc/starboard-core";
+
+import { navigate, route } from "../router.ts";
+import { FilesChanged } from "../state.ts";
+import type { EditOutcome, FileChange, Selection } from "../state.ts";
+import { app } from "../store.ts";
+import { chosen, formFactorOf, run, saveStatus, sayOn, tab, words } from "./editor.ts";
+
+interface Step {
+  change: FileChange;
+  selectBefore: Selection;
+  selectAfter: Selection;
+  /** The screen and form factor showing when the edit was made. */
+  view: { screen?: string; formFactor?: string };
+}
+
+/** The most steps kept; the oldest is dropped past it. */
+export const MAX_STEPS = 100;
+
+const undos = signal<readonly Step[]>([]);
+const redos = signal<readonly Step[]>([]);
+
+export const canUndo = computed(() => undos.value.length > 0);
+export const canRedo = computed(() => redos.value.length > 0);
+
+/** How many undos and redos have been applied: a view clears what it said about the edit before. */
+export const stepped = signal(0);
+
+function clear(): void {
+  undos.value = [];
+  redos.value = [];
+}
+
+// A fresh read of the project (an open or a reload) leaves every recorded
+// text describing files that are gone.
+let seenReads = app.reads.value;
+effect(() => {
+  const reads = app.reads.value;
+  if (reads === seenReads) return;
+  seenReads = reads;
+  clear();
+});
+
+// Edits, undos and redos must not overlap: two undos from one key held down
+// would both see the same top step, and an undo behind an unrecorded edit
+// would revert the wrong one. An undo or redo asked for while another is in
+// flight does nothing (null); one asked for while edits are running waits
+// for them, so it steps over what they record; an edit asked for during an
+// undo or redo waits for it, so it records after it.
+const running = new Set<Promise<unknown>>();
+let stepping: Promise<unknown> | null = null;
+
+/** viewOf is the screen and form factor showing for selection sel. */
+function viewOf(sel: Selection): Step["view"] {
+  const r = route.value;
+  const screen = sel.screen ?? (r.name === "screens" ? r.screen : undefined);
+  if (screen === undefined) return {};
+  const s = app.model.value?.screens.find((x) => x.id === screen);
+  const c = chosen.value;
+  const formFactor = s ? formFactorOf(s) : c?.screen === screen ? c.formFactor : undefined;
+  return formFactor ? { screen, formFactor } : { screen };
+}
+
+/**
+ * edit runs ops through core, reports the outcome in the status line, and,
+ * once they are in memory (saved, kept for download, or kept unsaved after a
+ * failed save, for Save again), records a step. A caller that
+ * changes the selection before calling edit passes the one it started from
+ * as sel.before, or undo restores the wrong one.
+ */
+export async function edit(
+  ops: EditOp[],
+  sel?: { before?: Selection; after?: Selection },
+): Promise<EditOutcome> {
+  // The ops were asked of this project. Waiting out an undo or redo is a wait
+  // in which another may be opened, and an edit then must not land in it.
+  const reads = app.reads.value;
+  while (stepping) await stepping.catch(() => undefined);
+  if (reads !== app.reads.value) return "discarded";
+  const work = (async () => {
+    const selectBefore = sel?.before ?? app.selection.value;
+    const view = viewOf(selectBefore);
+    let recorded: Step | undefined;
+    const outcome = await run(
+      app.applyEdit(ops, (change) => {
+        const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
+        if (differs) recorded = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value, view };
+      }),
+      () => reads === app.reads.value,
+    );
+    if (recorded && reads === app.reads.value) {
+      undos.value = [...undos.value, recorded].slice(-MAX_STEPS);
+      redos.value = [];
+    }
+    return outcome;
+  })();
+  running.add(work);
+  const done = () => running.delete(work);
+  work.then(done, done);
+  return work;
+}
+
+/** goBack shows the screen and form factor of a step's edit, its selection sel selected. */
+function goBack(top: Step, sel: Selection, said: string): void {
+  const screen = sel.screen ?? top.view.screen;
+  app.selection.value = sel;
+  if (screen === undefined) {
+    saveStatus.value = said;
+    return;
+  }
+  if (top.view.formFactor && top.view.screen === screen) chosen.value = { screen, formFactor: top.view.formFactor };
+  tab.value = "layout";
+  const r = route.value;
+  if (r.name === "screens" && r.screen === screen) {
+    saveStatus.value = said;
+    return;
+  }
+  sayOn(screen, said);
+  navigate({ name: "screens", screen });
+}
+
+async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
+  const from = dir === "undo" ? undos : redos;
+  const other = dir === "undo" ? redos : undos;
+  const top = from.value.at(-1);
+  if (!top) return null;
+  const { before, after } = top.change;
+  const reads = app.reads.value;
+  let stale = false;
+  const outcome = await run(
+    app.applyChanges(dir === "undo" ? before : after, undefined, dir === "undo" ? after : before).catch((err: unknown) => {
+      if (!(err instanceof FilesChanged)) throw err;
+      stale = true;
+      return "discarded" as const;
+    }),
+    () => reads === app.reads.value,
+  );
+  if (stale) {
+    // Checked in the save queue, after whatever was queued before it.
+    if (reads !== app.reads.value) return null; // another project is open: nothing to clear or say
+    clear();
+    saveStatus.value = `Can't ${dir}: the files changed since that edit.`;
+    return null;
+  }
+  if (reads !== app.reads.value) return outcome; // reloaded meanwhile: the history is already cleared
+  // A failed save after the texts were applied (the write or a stat threw)
+  // leaves them in memory, unsaved, for Save again or download: the step has
+  // happened as far as what the app holds goes, so it moves too, or a later
+  // save would persist texts the stacks do not describe. A failure that
+  // applied nothing (no project open) must not move it.
+  const target = dir === "undo" ? before : after;
+  const kept =
+    outcome === "failed" &&
+    Object.entries(target).every(([p, text]) => (Object.hasOwn(app.files.value, p) ? app.files.value[p] : null) === text);
+  if (outcome === "saved" || outcome === "pending" || kept) {
+    from.value = from.value.filter((s) => s !== top);
+    other.value = [...other.value, top];
+    stepped.value++;
+    // The save-failure notice stays in the status line; "Undone" would hide it.
+    goBack(top, dir === "undo" ? top.selectBefore : top.selectAfter, kept ? (saveStatus.value ?? words(outcome)) : dir === "undo" ? "Undone" : "Redone");
+  }
+  return outcome;
+}
+
+function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
+  if (stepping) return Promise.resolve(null);
+  const ahead = [...running];
+  if (ahead.length === 0 && (dir === "undo" ? undos : redos).value.length === 0) return Promise.resolve(null);
+  const go = (async () => {
+    if (ahead.length > 0) await Promise.allSettled(ahead);
+    return apply(dir);
+  })();
+  stepping = go;
+  const done = () => {
+    if (stepping === go) stepping = null;
+  };
+  go.then(done, done);
+  return go;
+}
+
+/** editsRunning reports whether an edit is still running: an undo or redo asked for now waits for it, and may then have a step. */
+export function editsRunning(): boolean {
+  return running.size > 0;
+}
+
+/** undo reverts the last recorded edit (after any edit still running); null when there is none, or the files changed since. */
+export function undo(): Promise<EditOutcome | null> {
+  return step("undo");
+}
+
+/** redo applies the edit last undone (after any edit still running); null when there is none, or the files changed since. */
+export function redo(): Promise<EditOutcome | null> {
+  return step("redo");
+}
+
+/**
+ * undoKey says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y
+ * redo. Text fields, selects and contenteditable keep their own undo, and a
+ * key held down or a press something handled already asks for nothing; a
+ * dialog (the New screen form) is not the view's to undo in.
+ */
+export function undoKey(e: KeyboardEvent): "undo" | "redo" | null {
+  if (e.repeat || e.defaultPrevented) return null;
+  const t = e.target;
+  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable], dialog")) return null;
+  const mod = e.metaKey || e.ctrlKey;
+  if (!mod || e.altKey) return null;
+  const key = e.key.toLowerCase();
+  if (key === "z") return e.shiftKey ? "redo" : "undo";
+  if (key === "y" && e.ctrlKey && !e.shiftKey) return "redo";
+  return null;
+}

@@ -227,18 +227,7 @@ func RenderHighlighted(f Files, screenID, formFactor, region string) (string, er
 // renderOne draws one screen of the loaded project p, as RenderHighlighted
 // does.
 func renderOne(p *project.Project, screenID, formFactor, region string) (string, error) {
-	s, ok := p.Registry.Screens[screenID]
-	if !ok {
-		return "", unknown(ErrUnknownScreen, screenID, slices.Sorted(maps.Keys(p.Registry.Screens)))
-	}
-	if formFactor == "" {
-		ffs := generate.FormFactors(p, s)
-		if len(ffs) == 0 {
-			return "", fmt.Errorf("%w: %s; pass a form factor", ErrNoFormFactor, screenID)
-		}
-		formFactor = ffs[0]
-	}
-	size, err := formFactorSize(p, formFactor)
+	s, formFactor, size, err := resolveScreen(p, screenID, formFactor)
 	if err != nil {
 		return "", err
 	}
@@ -246,6 +235,56 @@ func renderOne(p *project.Project, screenID, formFactor, region string) (string,
 		return string(render.Wireframe(s, formFactor, size)), nil
 	}
 	return string(render.WireframeHighlighted(s, formFactor, size, region, 0)), nil
+}
+
+// resolveScreen finds the screen screenID of p and the form factor to draw
+// it on, "" being its first, with that form factor's size.
+func resolveScreen(p *project.Project, screenID, formFactor string) (*registry.Screen, string, config.FormFactor, error) {
+	s, ok := p.Registry.Screens[screenID]
+	if !ok {
+		return nil, "", config.FormFactor{}, unknown(ErrUnknownScreen, screenID, slices.Sorted(maps.Keys(p.Registry.Screens)))
+	}
+	if formFactor == "" {
+		ffs := generate.FormFactors(p, s)
+		if len(ffs) == 0 {
+			return nil, "", config.FormFactor{}, fmt.Errorf("%w: %s; pass a form factor", ErrNoFormFactor, screenID)
+		}
+		formFactor = ffs[0]
+	}
+	size, err := formFactorSize(p, formFactor)
+	if err != nil {
+		return nil, "", config.FormFactor{}, err
+	}
+	return s, formFactor, size, nil
+}
+
+// Layout is a wireframe and where it drew each region: Width and Height are
+// the SVG's size, Root the area the layout is laid out in, and Regions one
+// box per region in the screen's layout order, each with its YAML path.
+type Layout struct {
+	SVG     string       `json:"svg"`
+	Width   float64      `json:"width"`
+	Height  float64      `json:"height"`
+	Root    render.Box   `json:"root"`
+	Regions []render.Box `json:"regions"`
+}
+
+// RenderLayout is Render, plus each region's path and bounds, for a canvas
+// laid over the wireframe. Its SVG is Render's, byte for byte.
+func RenderLayout(f Files, screenID, formFactor string) (Layout, error) {
+	p, err := loadAny(f)
+	if err != nil {
+		return Layout{}, err
+	}
+	s, formFactor, size, err := resolveScreen(p, screenID, formFactor)
+	if err != nil {
+		return Layout{}, err
+	}
+	svg, root, regions := render.WireframeBoxes(s, formFactor, size)
+	return Layout{
+		SVG: string(svg), Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin,
+		Root: root, Regions: regions,
+	}, nil
 }
 
 // RenderReq asks for one wireframe: the screen on the form factor, "" being

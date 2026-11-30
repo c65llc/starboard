@@ -13,6 +13,7 @@ import type {
   FixResult,
   LintResult,
   Model,
+  RenderLayout,
   RenderReq,
   RenderResult,
   ScopeResult,
@@ -41,6 +42,11 @@ export interface StarboardCore {
    * draw. "" formFactor is the screen's first.
    */
   renderMany(files: Files, reqs: RenderReq[]): Promise<RenderResult[]>;
+  /**
+   * render's svg plus each region's path and bounds, for a canvas laid over
+   * the wireframe; "" formFactor is the screen's first.
+   */
+  renderLayout(files: Files, screen: string, formFactor: string): Promise<RenderLayout>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
   /** The flow (its file's stem) as a storyboard on formFactor. */
@@ -210,6 +216,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     generate: (files) => call("generate", { files }),
     fix: (files) => call("fix", { files }),
     renderMany: (files, reqs) => call("renderMany", { files, requests: reqs }),
+    renderLayout: (files, screen, formFactor) => call("renderLayout", { files, screen, formFactor }),
     render: (files, screen, formFactor, region) =>
       call("render", region ? { files, screen, formFactor, region } : { files, screen, formFactor }),
     model: (files) => call("model", { files }),

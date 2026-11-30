@@ -10,7 +10,8 @@ import { useRef, useState } from "preact/hooks";
 import type { Model } from "@c65llc/starboard-core";
 
 import { navigate } from "../router.ts";
-import { edit, selectRegion, words } from "../screens/editor.ts";
+import { selectRegion, words } from "../screens/editor.ts";
+import { edit } from "../screens/history.ts";
 import { newScreenProblem } from "../screens/logic.ts";
 
 export function NewScreen({ model }: { model: Model }) {

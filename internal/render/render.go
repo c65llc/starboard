@@ -9,6 +9,7 @@ package render
 
 import (
 	"encoding/xml"
+	"fmt"
 	"math"
 	"slices"
 	"strconv"
@@ -71,6 +72,10 @@ var captioned = map[string]bool{
 	"list": true, "tabs": true, "nav": true, "menu": true,
 }
 
+// Margin is the space around the frame, in the SVG's own units: an SVG is
+// its form factor's size plus Margin on every side.
+const Margin = margin
+
 type rect struct{ x, y, w, h float64 }
 
 func (a rect) bottom() float64 { return a.y + a.h }
@@ -90,6 +95,55 @@ type renderer struct {
 	clipping  bool  // drawing inside clip, the clipped body
 	clip      rect
 	overflow  bool // something was clipped
+
+	rects  map[string]rect // each drawn region's box, by path
+	root   rect            // the area top lays the layout out in
+	repeat int             // inside a list item's repeated copy; boxes not recorded
+}
+
+// Box is one region's path and bounds in the SVG's own coordinates, as drawn.
+// A region that is clipped away entirely has Shown false and a zero rect.
+// Axis is "column" for column and section, "row" for row and bar, and ""
+// for every other kind.
+type Box struct {
+	Path  string  `json:"path"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	W     float64 `json:"w"`
+	H     float64 `json:"h"`
+	Axis  string  `json:"axis"`
+	Shown bool    `json:"shown"`
+}
+
+// axis is the direction a kind lays its children out in.
+func axis(kind string) string {
+	switch kind {
+	case "column", "section":
+		return "column"
+	case "row", "bar":
+		return "row"
+	}
+	return ""
+}
+
+// WireframeBoxes is Wireframe, which it returns byte for byte as svg, plus
+// the boxes it drew: root is the area the layout is laid out in, and regions
+// has one Box per region in registry.WalkFrom order, with the paths
+// WalkFrom gives under s.LayoutPath(ffName). A list item's box is its first
+// drawn copy's. A box partly past the clip is cut to it.
+func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor) (svg []byte, root Box, regions []Box) {
+	r := draw(s, ffName, ff, "", 0)
+	regions = []Box{} // never nil: a screen with no regions marshals as [], not null
+	base := s.LayoutPath(ffName)
+	root = Box{Path: base, X: r.root.x, Y: r.root.y, W: r.root.w, H: r.root.h, Axis: "column", Shown: true}
+	registry.WalkFrom(s.LayoutFor(ffName), base, func(rg *registry.Region, path string) {
+		b := Box{Path: path, Axis: axis(rg.Kind)}
+		if a, ok := r.rects[path]; ok {
+			b.X, b.Y, b.W, b.H, b.Shown = a.x, a.y, a.w, a.h, true
+		}
+		regions = append(regions, b)
+	})
+	return []byte(r.b.String()), root, regions
 }
 
 // Wireframe draws s's layout for the form factor ffName, of size ff, as an
@@ -110,7 +164,11 @@ func WireframeHighlighted(s *registry.Screen, ffName string, ff config.FormFacto
 }
 
 func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int) []byte {
-	r := &renderer{highlight: highlight, badge: badge}
+	return []byte(draw(s, ffName, ff, highlight, badge).b.String())
+}
+
+func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int) *renderer {
+	r := &renderer{highlight: highlight, badge: badge, rects: map[string]rect{}}
 	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
 	width, height := frame.w+2*margin, frame.h+2*margin
 	radius := frameRadius(ffName)
@@ -150,7 +208,8 @@ func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight s
 		content = panel
 	}
 
-	r.top(layout, content.shrink(inset(panelRadius)))
+	r.root = content.shrink(inset(panelRadius))
+	r.top(layout, r.root, s.LayoutPath(ffName))
 
 	r.el("rect", "class", "frame", "x", num(frame.x), "y", num(frame.y), "width", num(frame.w),
 		"height", num(frame.h), "rx", num(radius), "fill", "none", "stroke", stroke, "stroke-width", "2")
@@ -167,7 +226,7 @@ func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight s
 			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", labelFont, "fill", white)
 	}
 	r.b.WriteString("</svg>\n")
-	return []byte(r.b.String())
+	return r
 }
 
 // frameRadius is the frame's corner radius for a form factor.
@@ -217,7 +276,7 @@ func (r *renderer) parent(frame rect, radius float64) {
 
 // top lays out a whole layout in a: a leading bar pins to the top, a
 // trailing tabs to the bottom, and the rest stacks between them, clipped.
-func (r *renderer) top(layout []*registry.Region, a rect) {
+func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	body := layout
 	var first, last *registry.Region
 	if len(body) > 0 && body[0].Kind == "bar" {
@@ -226,10 +285,14 @@ func (r *renderer) top(layout []*registry.Region, a rect) {
 	if len(body) > 0 && body[len(body)-1].Kind == "tabs" {
 		last, body = body[len(body)-1], body[:len(body)-1]
 	}
+	offset := 0
+	if first != nil {
+		offset = 1
+	}
 	b := a
 	if first != nil {
 		h := heights["bar"]
-		r.region(first, rect{a.x, a.y, a.w, h}, true)
+		r.region(first, rect{a.x, a.y, a.w, h}, true, path+"[0]")
 		b.y += h + gap
 		b.h -= h + gap
 	}
@@ -242,35 +305,43 @@ func (r *renderer) top(layout []*registry.Region, a rect) {
 	r.open("rect", "x", num(b.x), "y", num(b.y), "width", num(b.w), "height", num(b.h))
 	r.b.WriteString("/></clipPath></defs>\n<g clip-path=\"url(#sb-clip)\">\n")
 	r.clipping, r.clip = true, b
-	r.stack(body, b)
+	r.stack(body, b, path, offset)
 	r.clipping = false
 	r.b.WriteString("</g>\n")
 
 	if last != nil {
 		h := heights["tabs"]
-		r.region(last, rect{a.x, a.bottom() - h, a.w, h}, true)
+		r.region(last, rect{a.x, a.bottom() - h, a.w, h}, true, fmt.Sprintf("%s[%d]", path, len(layout)-1))
 	}
 }
 
 // visible reports whether a is drawn at all, and notes an overflow if any
 // of it lies past the clipped body.
 func (r *renderer) visible(a rect) bool {
+	_, ok := r.shown(a)
+	return ok
+}
+
+// shown is visible, and the part of a that is drawn: a cut to the clip.
+func (r *renderer) shown(a rect) (rect, bool) {
 	if !r.clipping {
-		return true
+		return a, true
 	}
 	if a.y >= r.clip.bottom()-eps || a.x >= r.clip.right()-eps {
 		r.overflow = true
-		return false
+		return rect{}, false
 	}
 	if a.bottom() > r.clip.bottom()+eps || a.right() > r.clip.right()+eps {
 		r.overflow = true
+		right, bottom := math.Min(a.right(), r.clip.right()), math.Min(a.bottom(), r.clip.bottom())
+		a = rect{a.x, a.y, right - a.x, bottom - a.y}
 	}
-	return true
+	return a, true
 }
 
 // stack lays rs out top to bottom in a: fixed kinds at their heights, and
 // the fill-the-rest kinds sharing what remains equally.
-func (r *renderer) stack(rs []*registry.Region, a rect) {
+func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int) {
 	fixed, flexes := 0.0, 0
 	for _, rg := range rs {
 		if flex[rg.Kind] {
@@ -284,12 +355,12 @@ func (r *renderer) stack(rs []*registry.Region, a rect) {
 		share = math.Max((a.h-fixed-gap*float64(len(rs)-1))/float64(flexes), minFlex)
 	}
 	y := a.y
-	for _, rg := range rs {
+	for i, rg := range rs {
 		h := share
 		if !flex[rg.Kind] {
 			h = natural(rg)
 		}
-		r.region(rg, rect{a.x, y, a.w, h}, true)
+		r.region(rg, rect{a.x, y, a.w, h}, true, fmt.Sprintf("%s[%d]", path, i+offset))
 		y += h + gap
 	}
 }
@@ -298,7 +369,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect) {
 // fraction of the space, and those without one sharing the rest equally.
 // In a bar (inBar), a menu without a Width is a compact button as wide as
 // its label needs (menuButtonWidth).
-func (r *renderer) across(rs []*registry.Region, a rect, inBar bool) {
+func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) {
 	avail := a.w - gap*float64(len(rs)-1)
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
@@ -327,7 +398,7 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool) {
 		if w < 0 {
 			w = rest
 		}
-		r.regionIn(rg, rect{x, a.y, w, a.h}, true, inBar)
+		r.regionIn(rg, rect{x, a.y, w, a.h}, true, inBar, fmt.Sprintf("%s[%d]", path, i))
 		x += w + gap
 	}
 }
@@ -437,14 +508,18 @@ func naturalStack(rs []*registry.Region) float64 {
 
 // region draws rg in a, then its children, item or items. showName is false
 // for a list item's repeats, so a name appears once.
-func (r *renderer) region(rg *registry.Region, a rect, showName bool) {
-	r.regionIn(rg, a, showName, false)
+func (r *renderer) region(rg *registry.Region, a rect, showName bool, path string) {
+	r.regionIn(rg, a, showName, false, path)
 }
 
 // regionIn is region, for a direct child of a bar when inBar is true.
-func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool) {
-	if !r.visible(a) {
+func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, path string) {
+	cut, ok := r.shown(a)
+	if !ok {
 		return
+	}
+	if r.repeat == 0 {
+		r.rects[path] = cut
 	}
 	compact := inBar && rg.Kind == "menu"
 	f := fill
@@ -489,15 +564,19 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool) {
 
 	switch rg.Kind {
 	case "column", "section":
-		r.stack(rg.Children, a.inner())
+		r.stack(rg.Children, a.inner(), path+".children", 0)
 	case "row", "bar":
-		r.across(rg.Children, a.inner(), rg.Kind == "bar")
+		r.across(rg.Children, a.inner(), rg.Kind == "bar", path+".children")
 	case "list":
 		if rg.Item != nil {
 			in, h := a.inner(), natural(rg.Item)
 			for i := range 3 {
-				r.region(rg.Item, rect{in.x, in.y + float64(i)*(h+gap), in.w, h}, i == 0)
+				if i == 1 {
+					r.repeat++
+				}
+				r.region(rg.Item, rect{in.x, in.y + float64(i)*(h+gap), in.w, h}, i == 0, path+".item")
 			}
+			r.repeat-- // the copies after the first
 		}
 	case "tabs", "menu":
 		in := a.inner()
