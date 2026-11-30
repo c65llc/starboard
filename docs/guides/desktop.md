@@ -142,6 +142,14 @@ the formatter, as every edit is.
   outside a text field on your system, the **Undo** and **Redo** buttons
   work.
 
+## Wireframe theme
+
+If `starboard.yaml` links an Airframe design system, the app shows the
+"Wireframe theme" control and draws every wireframe in the design system's
+tokens. It watches the design system's contract file, even inside a folder
+it otherwise skips, so rebuilding Airframe updates the wireframes. See
+[Theming wireframes with a design system](../design-systems/).
+
 ## Reloads
 
 Edit `screens.yaml`, or any file in the project, in another editor, and

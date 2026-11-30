@@ -172,7 +172,12 @@ plan and pull requests.
   - a move mode with the arrow keys and Enter;
   - insert from the palette by keyboard.
 
-### Project 3: Airframe-themed wireframes (outline; detailed in its own plan)
+### Project 3: Airframe-themed wireframes (built; outline kept)
+
+Built. The design and the rulings are in
+[Plan 11](../plans/2026-11-29-plan-11-airframe-theming.md), and the user
+guide is [Theming wireframes with a design system](../guides/design-systems.md).
+The outline below is the original intent.
 
 - **Link.** `starboard.yaml` gains an optional `design:` path to an Airframe
   project inside the project folder, for example in a monorepo or as a git

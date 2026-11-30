@@ -125,6 +125,13 @@ the formatter, as every edit is.
   edited, the inspector's fields) undo stays the field's own: the canvas's
   undo is for what you did to the layout.
 
+## Wireframe theme
+
+If `starboard.yaml` links an Airframe design system, a "Wireframe theme"
+control picks a mode for each axis, or Neutral, and every wireframe in the
+app follows it. The app remembers your choice for each design. See
+[Theming wireframes with a design system](../design-systems/).
+
 ## Editing
 
 The screen editor changes fields and the region tree through forms, with

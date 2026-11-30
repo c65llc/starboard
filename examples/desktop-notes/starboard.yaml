@@ -16,3 +16,7 @@ platforms:
     roots: [src/web/pages]
     screenFiles: ["**/*.page.tsx"]
 areas: [library, notes, sharing, settings]
+# The design system the wireframes can be drawn in. generate stays neutral;
+# starboard render --theme and the apps use these tokens.
+design:
+  path: design
