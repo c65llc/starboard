@@ -172,6 +172,31 @@ test("undo and redo: Mod+Z and Mod+Shift+Z, and the buttons, undo a label rename
   await expectNoAxeViolations(page);
 });
 
+test("the Label field keeps its own undo: Mod+Z in it undoes its typing, not the history", async ({ page }) => {
+  await openTimeline(page);
+  await region(page, "add-activity").click();
+  const label = page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true });
+  await label.fill("Add a plan");
+  await label.press("Enter");
+  await expect(saveStatus(page)).toHaveText(/Saved/);
+  const saved = (await hostFiles(page))[REGISTRY];
+  expect(saved).toContain("label: Add a plan");
+  const undoButton = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(undoButton).toBeEnabled();
+
+  // Typed into the field, then Mod+Z there: the field takes back what was typed, and the
+  // history's step (the rename saved above) stays where it was.
+  await label.press("End");
+  await label.pressSequentially(" now");
+  await expect(label).toHaveValue("Add a plan now");
+  await label.press("ControlOrMeta+z");
+  await expect(label).not.toHaveValue("Add a plan now");
+  await expect(undone(page, "Undone")).toHaveCount(0);
+  expect((await hostFiles(page))[REGISTRY]).toBe(saved);
+  await expect(undoButton).toBeEnabled();
+  await expect(label).toBeFocused();
+});
+
 test("undo puts back a region moved by Alt+Down, with the moved region selected", async ({ page }) => {
   await openTimeline(page);
   const start = await treeOrder(page);

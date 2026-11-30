@@ -181,18 +181,24 @@ test("End on the last option, then a click in the tree: focus stays in the tree"
   await expect(options.last()).not.toBeFocused();
 });
 
+/** outlineOf is the computed outline colour of el, or of its ::before or ::after ring. */
+const outlineOf = (el: Locator, pseudo?: "::before" | "::after") => el.evaluate((node, p) => getComputedStyle(node, p ?? null).outlineColor, pseudo);
+
 /** contrastWithWhite is the WCAG contrast ratio of a computed rgb() colour on white. */
+function contrastWithWhite(colour: string): number {
+  const m = colour.match(/[\d.]+/g) ?? [];
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [r = 0, g = 0, b = 0] = m.map(Number);
+  const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return 1.05 / (l + 0.05);
+}
+
+/** outlineContrast is the contrast on white of el's outline. */
 async function outlineContrast(el: Locator): Promise<number> {
-  return el.evaluate((node) => {
-    const m = getComputedStyle(node).outlineColor.match(/[\d.]+/g) ?? [];
-    const lin = (v: number) => {
-      const c = v / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    const [r = 0, g = 0, b = 0] = m.map(Number);
-    const l = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    return 1.05 / (l + 0.05);
-  });
+  return contrastWithWhite(await outlineOf(el));
 }
 
 for (const scheme of ["light", "dark"] as const) {
@@ -205,10 +211,25 @@ for (const scheme of ["light", "dark"] as const) {
     await target.click();
     await page.mouse.move(0, 0);
     expect(await outlineContrast(target)).toBeGreaterThanOrEqual(3);
-    await option(page, /^app-bar /).focus();
+    const selectedInk = await outlineOf(target);
+    // The focus ring itself, not the selection's: focused and not selected (Escape clears the
+    // selection; Tab out and back makes the focus the keyboard's), the option's own outline is it.
+    await page.keyboard.press("Escape");
+    await expect(target).toHaveAttribute("aria-selected", "false");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(target).toBeFocused();
+    const focusInk = await outlineOf(target);
+    expect(focusInk).not.toBe(selectedInk);
+    expect(contrastWithWhite(focusInk)).toBeGreaterThanOrEqual(3);
+    // Focused and selected: the selection keeps the outline, and the focus ring is drawn
+    // outside it (::before) in the same focus ink.
     await page.keyboard.press("ArrowDown");
     const focused = canvas(page).locator(":focus");
-    expect(await outlineContrast(focused)).toBeGreaterThanOrEqual(3);
+    await expect(focused).toHaveAttribute("aria-selected", "true");
+    expect(await outlineOf(focused)).toBe(selectedInk);
+    expect(await outlineOf(focused, "::before")).toBe(focusInk);
+    expect(contrastWithWhite(await outlineOf(focused, "::before"))).toBeGreaterThanOrEqual(3);
   });
 }
 
@@ -326,7 +347,7 @@ test("Escape cancels a drag; a press that barely moves is a click", async ({ pag
 async function arrowTo(page: Page, text: RegExp): Promise<void> {
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("ArrowDown");
-    const said = (await status(page).first().textContent()) ?? "";
+    const said = (await status(page).textContent()) ?? "";
     if (text.test(said)) return;
   }
   throw new Error(`never announced ${String(text)}`);
@@ -973,4 +994,217 @@ test("a palette press that ends without a click, or is cancelled, leaves Enter o
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(status(page)).toHaveText("Added text");
+});
+
+test("the palette: Space on a kind adds a region, once, as Enter does", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^intro /).click();
+  await kind(page, "action").focus();
+  await page.keyboard.press("Space");
+  await expect(status(page)).toHaveText("Added action");
+  await expect(row(page, "action")).toHaveAttribute("data-path", "layout[1]");
+  await expect(row(page, "action")).toHaveAttribute("aria-selected", "true");
+  await expect(row(page, "action-2")).toHaveCount(0);
+  await expect(kind(page, "action")).toBeFocused();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+});
+
+/**
+ * refuseInserts makes core refuse every insertRegion edit, as it would a
+ * place it does not allow: the worker's answer to each such call is turned
+ * into core's refusal before the page sees it. Core refuses no place the
+ * canvas offers a palette kind today, so this is how the canvas's side of a
+ * refusal is seen.
+ */
+async function refuseInserts(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const g = globalThis as unknown as { Worker: typeof Worker };
+    const refused = new Set<number>();
+    const Base = g.Worker;
+    g.Worker = class extends Base {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        const post = this.postMessage.bind(this) as (...args: unknown[]) => void;
+        this.postMessage = ((...args: unknown[]) => {
+          const m = args[0] as { type?: string; fn?: string; id?: number; arg?: string } | undefined;
+          if (m?.type === "call" && m.fn === "edit" && m.id !== undefined && m.arg?.includes('"insertRegion"')) refused.add(m.id);
+          post(...args);
+        }) as Worker["postMessage"];
+      }
+      override addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void {
+        if (type !== "message" || typeof listener !== "function") return super.addEventListener(type, listener, options);
+        super.addEventListener(
+          type,
+          (ev: Event) => {
+            const d = (ev as MessageEvent).data as { type?: string; id?: number } | undefined;
+            if (d?.type === "reply" && d.id !== undefined && refused.delete(d.id)) {
+              const error = "op 0 (insertRegion): invalid edit: nothing may be added here in this test";
+              listener.call(this, new MessageEvent("message", { data: { type: "reply", id: d.id, ok: false, error } }));
+              return;
+            }
+            listener.call(this, ev);
+          },
+          options,
+        );
+      }
+    } as typeof Worker;
+  });
+}
+
+test("a palette drag over a place core refuses says Can't add here, with core's reason, and adds nothing", async ({ page }) => {
+  await refuseInserts(page);
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const hollow = await option(page, /^hollow /).boundingBox();
+  if (!hollow) throw new Error("no hollow");
+  await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
+  const drop = page.locator(".canvas__drop");
+  await expect(drop).toHaveClass(/canvas__drop--invalid/);
+  await expect(status(page)).toHaveText("Can't add here: nothing may be added here in this test");
+  await expect(page.locator(".canvas__refusal")).toHaveText("Can't add here: nothing may be added here in this test");
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Not added");
+  await expect(drop).toHaveCount(0);
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
+});
+
+test("keyboard: a drop whose place is passed over before core answers it is superseded: Not moved, nothing saved", async ({ page }) => {
+  await holdEdits(page);
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^outro /).click();
+  await page.keyboard.press("m");
+  await expect(status(page)).toHaveText(/^Moving outro\./);
+  await hold(page, true);
+  // The first place is asked of core, its answer held: the next place chosen waits behind it.
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => heldCount(page)).toBe(1);
+  await page.keyboard.press("ArrowDown");
+  const waiting = await page.locator(".canvas__drop").getAttribute("data-index");
+  // Enter drops on the waiting place; a third place chosen before core answers supersedes its question.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(status(page)).toHaveText("Not moved");
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  expect(waiting).not.toBeNull();
+  await settle(page);
+  await expect(status(page)).toHaveText("Not moved");
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  await expect(row(page, "outro")).toHaveAttribute("data-path", "layout[1]");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
+/** holdDraws keeps core's renderLayout replies from the page while drawsHeld(page, true), until releaseDraws. */
+async function holdDraws(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    type Hold = { on: boolean; ids: Set<number>; kept: Array<() => void>; release(): void };
+    const g = globalThis as unknown as { __draws: Hold; Worker: typeof Worker };
+    g.__draws = {
+      on: false,
+      ids: new Set(),
+      kept: [],
+      release() {
+        this.on = false;
+        for (const f of this.kept.splice(0)) f();
+      },
+    };
+    const Base = g.Worker;
+    g.Worker = class extends Base {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        const post = this.postMessage.bind(this) as (...args: unknown[]) => void;
+        this.postMessage = ((...args: unknown[]) => {
+          const m = args[0] as { type?: string; fn?: string; id?: number } | undefined;
+          if (m?.type === "call" && m.fn === "renderLayout" && m.id !== undefined && g.__draws.on) g.__draws.ids.add(m.id);
+          post(...args);
+        }) as Worker["postMessage"];
+      }
+      override addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void {
+        if (type !== "message" || typeof listener !== "function") return super.addEventListener(type, listener, options);
+        super.addEventListener(
+          type,
+          (ev: Event) => {
+            const d = (ev as MessageEvent).data as { type?: string; id?: number } | undefined;
+            if (d?.type === "reply" && d.id !== undefined && g.__draws.ids.delete(d.id)) {
+              g.__draws.kept.push(() => listener.call(this, ev));
+              return;
+            }
+            listener.call(this, ev);
+          },
+          options,
+        );
+      }
+    } as typeof Worker;
+  });
+}
+const drawsHeld = (page: Page, on: boolean) => page.evaluate((v) => void ((globalThis as unknown as { __draws: { on: boolean } }).__draws.on = v), on);
+const heldDraws = (page: Page) => page.evaluate(() => (globalThis as unknown as { __draws: { kept: unknown[] } }).__draws.kept.length);
+const releaseDraws = (page: Page) => page.evaluate(() => (globalThis as unknown as { __draws: { release(): void } }).__draws.release());
+
+test("after an edit on the screen, until it is drawn again, the last drawing's options answer nothing", async ({ page }) => {
+  await holdDraws(page);
+  await openScreen(page, MOVES);
+  await option(page, /^intro /).click();
+  await drawsHeld(page, true);
+  // An add after intro: every path after it moves on one, under the last drawing's boxes.
+  await kind(page, "action").click();
+  await expect(status(page)).toHaveText("Added action");
+  await expect.poll(() => heldDraws(page)).toBe(1);
+  await expect(page.locator(".canvas__stage")).toHaveAttribute("aria-busy", "true");
+  const selected = () => selectedRows(page).getAttribute("data-path");
+  expect(await selected()).toBe("layout[1]");
+  const before = (await hostFiles(page))[REGISTRY];
+
+  // A click, the keys, a double-click and a drag on the old boxes: none selects, edits or moves.
+  const old = canvas(page).locator('[data-path="layout[2]"]');
+  await old.click();
+  expect(await selected()).toBe("layout[1]");
+  await canvas(page).locator('[data-path="layout[0]"]').focus();
+  for (const key of ["ArrowDown", "End", "Escape", "Enter", "m"]) {
+    await page.keyboard.press(key);
+    expect(await selected(), key).toBe("layout[1]");
+  }
+  await expect(page.getByRole("textbox", { name: /^Label of / })).toHaveCount(0);
+  await old.dblclick();
+  await expect(page.getByRole("textbox", { name: /^Label of / })).toHaveCount(0);
+  await pickUp(page, old, await centre(canvas(page).locator('[data-path="layout[0]"]')));
+  await expect(page.locator(".canvas__drop")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(status(page)).not.toHaveText(/^Moving|^Moved|^Not moved|^Editing/);
+  expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  expect(await selected()).toBe("layout[1]");
+
+  // Drawn again, they answer.
+  await releaseDraws(page);
+  await expect(page.locator(".canvas__stage")).not.toHaveAttribute("aria-busy", "true");
+  await option(page, /^outro /).click();
+  await expect(status(page)).toHaveText("Selected outro");
+  expect(await selected()).toBe("layout[2]");
+});
+
+test("the canvas's live region is the one element its status locator finds, wherever the canvas shows", async ({ page }) => {
+  await openScreen(page, "trip.timeline");
+  // The page has other live regions (the toolbar's, the theme's, the toasts'): the locator is the canvas's alone.
+  expect(await page.getByRole("status").count()).toBeGreaterThan(1);
+  await expect(status(page)).toHaveCount(1);
+  await page.getByRole("tab", { name: "web-wide · override" }).click();
+  await expect(page.getByRole("img", { name: /on web-wide/ })).toBeVisible();
+  await expect(status(page)).toHaveCount(1);
+  await page.evaluate((s) => {
+    location.hash = `#/screens/${s}`;
+  }, MOVES);
+  await expect(page.getByRole("img", { name: /^Wireframe of demo\.moves / })).toBeVisible();
+  await expect(status(page)).toHaveCount(1);
+  await option(page, /^outro /).click();
+  await page.keyboard.press("m");
+  await expect(status(page)).toHaveCount(1);
+  await expect(status(page)).toHaveText(/^Moving outro\./);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    location.hash = "#/gallery";
+  });
+  await expect(canvas(page)).toHaveCount(0);
+  await expect(status(page)).toHaveCount(0);
 });

@@ -485,42 +485,61 @@ test("zooming, panning and focusing the 300-screen map makes no long task of 100
 /** Two dry runs of the 40-row screen's project in the worker, at the runner's speed, with slack (measured: see the annotation). */
 const PENDING_MS = 5_000;
 
-test("dragging a region down the longest example screen's canvas makes no long task of 100 ms", async ({ page }) => {
-  test.setTimeout(120_000);
-  // Tall enough to hold the whole canvas, so the mouse needs no scrolling.
-  await page.setViewportSize({ width: 1280, height: 2400 });
-  await page.goto("./");
-  await page.waitForFunction(() => "__starboardE2E" in globalThis);
-  await openFiles(page, canvasProject(), "canvas");
-  await page.evaluate((s) => {
-    location.hash = `#/screens/${s}`;
-  }, OVERFLOW);
-  const regions = page.locator(".canvas__region");
-  await expect(regions.first()).toBeVisible({ timeout: 60_000 });
-  const first = (await regions.first().boundingBox()) as NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
-  const last = (await regions.last().boundingBox()) as typeof first;
-  await runAtRunnerSpeed(page, test.info());
-  // The mouse is Playwright's, 20 steps from the first region to the last; the page's own work in
-  // between is what is measured. What is waited for is found by CSS selector, as above.
-  await watchMainThread(page);
-  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(first.x + first.width / 2, last.y + last.height / 2, { steps: 20 });
-  await expect(page.locator(".canvas__drop")).toHaveCount(1);
-  const stopped = Date.now();
-  // One dry run is out at a time and only the latest place waits, so after the mouse stops at most two
-  // runs remain: bounded by two worker calls, not by the 20 steps.
-  await expect(page.locator(".canvas__drop--pending")).toHaveCount(0, { timeout: PENDING_MS });
-  const pendingMs = Date.now() - stopped;
-  await page.mouse.up();
-  await expect(page.locator(".canvas__drop")).toHaveCount(0);
-  await expect(page.locator('.toolbar__history button:has-text("Undo"):not([disabled])')).toHaveCount(1, { timeout: 30_000 });
-  await expect(page.locator(".canvas__stage[aria-busy]")).toHaveCount(0, { timeout: 30_000 });
+/**
+ * Two dry runs of the 300-screen project in the worker, each an edit and a lint of the whole
+ * project: measured at 2.3 to 2.8 s on a developer Mac whose benchmark is a third of the runner's,
+ * and the worker is not throttled to the runner's speed as the page is, so the slack is for that.
+ */
+const LARGE_PENDING_MS = 15_000;
 
-  const { longTasks, frames } = await mainThread(page);
-  const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
-  test.info().annotations.push({ type: "perf", description: `drag; last dry run answered ${pendingMs} ms after the mouse stopped; long tasks [${said}]` });
-  if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
-  expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
-});
+/**
+ * The drag is measured on two projects: the canvas specs' longest screen (40 regions, so 20 steps
+ * cross many places), and a screen of the 300-screen project, where every dry run is an edit, and
+ * its lint, of the whole large project. The long-task budget is the same for both.
+ */
+const DRAGS = [
+  { name: "the longest example screen's canvas", files: canvasProject, screen: OVERFLOW, pendingMs: PENDING_MS },
+  { name: "a screen of the 300-screen project", files: largeProject, screen: "area0.screen-000", pendingMs: LARGE_PENDING_MS },
+] as const;
+
+for (const drag of DRAGS) {
+  test(`dragging a region down ${drag.name} makes no long task of 100 ms`, async ({ page }) => {
+    test.setTimeout(120_000);
+    // Tall enough to hold the whole canvas, so the mouse needs no scrolling.
+    await page.setViewportSize({ width: 1280, height: 2400 });
+    await page.goto("./");
+    await page.waitForFunction(() => "__starboardE2E" in globalThis);
+    await openFiles(page, drag.files(), "canvas");
+    await page.evaluate((s) => {
+      location.hash = `#/screens/${s}`;
+    }, drag.screen);
+    const regions = page.locator(".canvas__region");
+    await expect(regions.first()).toBeVisible({ timeout: 60_000 });
+    const first = (await regions.first().boundingBox()) as NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+    const last = (await regions.last().boundingBox()) as typeof first;
+    await runAtRunnerSpeed(page, test.info());
+    // The mouse is Playwright's, 20 steps from the first region to the last; the page's own work in
+    // between is what is measured. What is waited for is found by CSS selector, as above.
+    await watchMainThread(page);
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(first.x + first.width / 2, last.y + last.height / 2, { steps: 20 });
+    await expect(page.locator(".canvas__drop")).toHaveCount(1);
+    const stopped = Date.now();
+    // One dry run is out at a time and only the latest place waits, so after the mouse stops at most two
+    // runs remain: bounded by two worker calls, not by the 20 steps.
+    await expect(page.locator(".canvas__drop--pending")).toHaveCount(0, { timeout: drag.pendingMs });
+    const pendingMs = Date.now() - stopped;
+    await page.mouse.up();
+    await expect(page.locator(".canvas__drop")).toHaveCount(0);
+    await expect(page.locator('.toolbar__history button:has-text("Undo"):not([disabled])')).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator(".canvas__stage[aria-busy]")).toHaveCount(0, { timeout: 30_000 });
+
+    const { longTasks, frames } = await mainThread(page);
+    const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
+    test.info().annotations.push({ type: "perf", description: `drag on ${drag.name}; last dry run answered ${pendingMs} ms after the mouse stopped; long tasks [${said}]` });
+    if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
+    expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  });
+}

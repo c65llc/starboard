@@ -168,6 +168,25 @@ describe("slots", () => {
     expect(nested?.path).toBe("layouts.tablet[1].children[0]");
   });
 
+  it("a hidden first child: the slot before it is at the container's start, the next at the shown sibling's edge", () => {
+    const { drawn, layout } = fixture();
+    const hidden = { ...drawn, regions: drawn.regions.map((b) => (b.path === "layout[1].children[0]" ? { ...b, shown: false } : b)) };
+    const b = slots(hidden, layout, "").filter((s) => s.into === "layout[1]");
+    expect(b.map((s) => s.index)).toEqual([0, 1, 2]);
+    // Slot 0 has no shown neighbour; slot 1 only d's top; slot 2 only d's bottom.
+    expect(b.map((s) => s.line.y1)).toEqual([40, 70, 100]);
+  });
+
+  it("a hidden last child: the slot after it is at the container's end", () => {
+    const { drawn, layout } = fixture();
+    const hidden = { ...drawn, regions: drawn.regions.map((b) => (b.path === "layout[1].children[1]" ? { ...b, shown: false } : b)) };
+    const b = slots(hidden, layout, "").filter((s) => s.into === "layout[1]");
+    expect(b.map((s) => s.line.y1)).toEqual([40, 70, 140]);
+    // The layout's own last child hidden: its slot after it is the root's bottom edge.
+    const top = { ...drawn, regions: drawn.regions.map((b) => (b.path === "layout[2]" ? { ...b, shown: false } : b)) };
+    expect(slots(top, layout, "").filter((s) => s.into === "").map((s) => s.line.y1)).toEqual([0, 40, 140, 200]);
+  });
+
   it("a container clipped away has no slots", () => {
     const { drawn, layout } = fixture();
     const clipped = { ...drawn, regions: drawn.regions.map((b) => (b.path === "layout[2]" ? { ...b, shown: false } : b)) };
@@ -193,6 +212,16 @@ describe("slotAt", () => {
   });
   it("inside an empty container: its one slot", () => {
     expect(at(50, 170)).toBe("layout[2]|0");
+  });
+  it("with moving: points in the moved region's own subtree find its inside slots, which the drag shows refused", () => {
+    const moving = slots(drawn, layout, "", "layout[1]");
+    const hit = slotAt(drawn, moving, 50, 90);
+    expect(hit).toMatchObject({ into: "layout[1]", index: 2, inside: true });
+    // Outside it, the layout's own slots, none inside.
+    expect(slotAt(drawn, moving, 50, 10)).toMatchObject({ into: "", index: 0, inside: false });
+    // With the inside slots left out (the keyboard's list), the same point finds the layout's nearest.
+    const outside = moving.filter((s) => !s.inside);
+    expect(slotAt(drawn, outside, 50, 90)).toMatchObject({ into: "", inside: false });
   });
   it("outside the root: none", () => {
     expect(at(150, 10)).toBeNull();
