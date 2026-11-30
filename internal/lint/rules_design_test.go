@@ -230,6 +230,15 @@ func TestRule_design_path(t *testing.T) {
 		got := runDesign(t, "path-invalid", designFiles(t, designConfig("  contract: ../outside.json\n"), nil))
 		assert.Equal(t, []at{{cfgFile, designLine + 2, "design.contract"}}, got)
 	})
+	t.Run("a ./ contract is fine, as core takes it", func(t *testing.T) {
+		files := designFiles(t, designConfig("  contract: ./design-system/generated/json/tokens.json\n"), nil)
+		assert.Empty(t, runDesign(t, "path-invalid", files))
+		assert.Empty(t, runDesign(t, "design-missing", files), "core finds the contract too")
+	})
+	t.Run("a backslash contract is path-invalid", func(t *testing.T) {
+		got := runDesign(t, "path-invalid", designFiles(t, designConfig("  contract: 'a\\b.json'\n"), nil))
+		assert.Equal(t, []at{{cfgFile, designLine + 2, "design.contract"}}, got)
+	})
 	t.Run("a valid path and contract are fine", func(t *testing.T) {
 		got := runDesign(t, "path-invalid", designFiles(t, designConfig("  contract: design-system/generated/json/tokens.json\n"), nil))
 		assert.Empty(t, got)

@@ -39,21 +39,29 @@ func designPathOK(p *project.Project, d *config.Design) bool {
 	return err == nil && info.IsDir()
 }
 
+// designContractOK reports whether the contract path v is one core accepts:
+// no backslash, and Locate keeps it inside the design folder. A "./"-style
+// path is fine, as it is for core.
+func designContractOK(v string, d *config.Design) bool {
+	return !strings.Contains(v, `\`) && designContractInside(d)
+}
+
 // designContractInside reports whether d.Contract stays in the design folder.
 func designContractInside(d *config.Design) bool {
 	_, err := design.Locate(nil, config.Design{Path: d.Path, Contract: d.Contract})
 	return err == nil
 }
 
-// checkDesign reads the linked design system and resolves the mapped tokens
-// at every mode, so a bad value in one mode is found too. ok is false when
-// there is no design or its path cannot be opened.
+// designResult is what readDesign finds: ok is false when there is no design
+// or its path cannot be opened.
 type designResult struct {
 	st designState
 	ok bool
 }
 
-// checkDesign is cached on c, so the three design rules read the contract once.
+// checkDesign reads the linked design system and resolves the mapped tokens
+// at every mode, so a bad value in one mode is found too. It is cached on c,
+// so the three design rules read the contract once.
 func checkDesign(p *project.Project, c *Context) (designState, bool) {
 	if c == nil {
 		r := readDesign(p)

@@ -128,8 +128,9 @@ the formatter, as every edit is.
 ## Wireframe theme
 
 If `starboard.yaml` links an Airframe design system, a "Wireframe theme"
-control picks a mode for each axis, or Neutral, and every wireframe in the
-app follows it. The app remembers your choice for each design. See
+control picks a mode for each axis, or Neutral, and the gallery, the canvas,
+the screen pages and the reference previews follow it. The flow walkthrough
+storyboard stays neutral. The app remembers your choice for each design. See
 [Theming wireframes with a design system](../design-systems/).
 
 ## Editing

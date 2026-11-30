@@ -70,7 +70,7 @@ Some things stay neutral, so a wireframe is still recognisably a wireframe:
 - stroke widths, including the frame's outline (its colour follows the
   `border` role);
 - the scrim behind dialogs;
-- the badge's size and number (its fill follows the `accent` role);
+- the badge's size (its fill follows the `accent` role, and its number is drawn on the `surface` role);
 - the monospace font for region names;
 - the frame's corner radius, which depends only on the form factor.
 
@@ -85,14 +85,15 @@ Code panel show a "Wireframe theme" fieldset. It has one select for each mode
 axis in the contract, such as appearance and density, and a Neutral
 checkbox.
 
-- The thumbnails, the canvas, the gallery, the screen pages and the flow
-  pages all follow the choice.
+- The thumbnails, the canvas, the gallery, the screen pages and the
+  reference previews follow the choice. The flow walkthrough storyboard
+  stays neutral.
 - The app remembers it for each viewer and each design path.
 - If the design is not ok, for example the contract is missing, the
   switcher is hidden and the wireframes draw neutral.
 - The canvas outline and its selected and focused indicators are drawn in
-  one of two ink colours, picked to stay at least 3:1 against the themed
-  surface. Selected sits at offset 0 and focused at offset 2px, so the two
+  two tones (an inner ring and a halo), picked from one of two sets of ink
+  colours to stay at least 3:1 against the themed surface. Selected sits at offset 0 and focused at offset 2px, so the two
   differ in shape and not only in colour.
 - The desktop app watches the contract file, even inside a folder it
   otherwise skips, so rebuilding Airframe updates the wireframes.
@@ -125,7 +126,7 @@ wrote library-dark.svg
 axis, can be repeated, and implies `--theme`. An axis you do not name takes
 its base. An unknown axis or value, or a contract that is linked but cannot
 be used, exits with status 2. Every colour in the SVG is written as
-`#RRGGBB`, so any viewer opens it. See [`starboard render`](../../reference/cli/#starboard-render).
+`#RRGGBB`, or `#RRGGBBAA` for a translucent one, so any viewer opens it. See [`starboard render`](../../reference/cli/#starboard-render).
 
 `starboard generate` does not take `--theme`. The wireframes it writes stay
 neutral, so generated files do not change when the design system does.

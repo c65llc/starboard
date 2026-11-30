@@ -13,8 +13,10 @@ reference to the whole core API.
 
 `render`, `renderMany` and `renderLayout` take an optional `theme`:
 `{modes: {axis: value}}`. Go: a final `theme *Theme` argument
-(`Theme{Modes map[string]string}`); TypeScript: `{theme: {modes}}` beside the
-other arguments. Without one (nil, or absent) the wireframe is the neutral
+(`Theme{Modes map[string]string}`); TypeScript: a last, optional argument,
+`renderMany(files, reqs, theme?)`, `render(files, screen, formFactor, region?, theme?)`
+and `renderLayout(files, screen, formFactor, theme?)`, where `theme` is `{modes}`.
+(On the bridge's wire it is a `theme` property beside the other arguments.) Without one (nil, or absent) the wireframe is the neutral
 grey-box one, byte for byte what it always was.
 
 With one, the wireframe is drawn in the linked design system's token values:
@@ -51,7 +53,7 @@ requests still draw. The call fails only when the project itself cannot load.
 
 Draws one wireframe and says where each region landed. Go:
 `RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, error)`;
-TypeScript: `core.renderLayout(files, screen, formFactor)`. It has `render`'s
+TypeScript: `core.renderLayout(files, screen, formFactor, theme?)`. It has `render`'s
 errors, and an empty `formFactor` is the screen's first.
 
 The result is `{svg, width, height, root, regions, surface}`. `svg` is

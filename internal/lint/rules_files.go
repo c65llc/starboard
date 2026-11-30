@@ -121,7 +121,7 @@ func claimedBy(p *project.Project) map[string]string {
 func rulePathInvalid(p *project.Project, _ *Context) []diag.Diagnostic {
 	const id = "path-invalid"
 	var out []diag.Diagnostic
-	const why = "must be a relative path inside the project, using / and no . or .. elements"
+	const why = "must be a relative path inside the project, using / and not leaving it"
 
 	platformField(p, "roots", roots, func(_, v, where string, line int) {
 		if !validPath(v) {
@@ -146,7 +146,7 @@ func rulePathInvalid(p *project.Project, _ *Context) []diag.Diagnostic {
 		if !validPath(d.Path) {
 			out = append(out, finding(id, config.FileName, valueLine(src, 0, "design", "path"),
 				"design.path", "design path %q %s", d.Path, why))
-		} else if d.Contract != "" && (!validPath(d.Contract) || !designContractInside(d)) {
+		} else if d.Contract != "" && !designContractOK(d.Contract, d) {
 			out = append(out, finding(id, config.FileName, valueLine(src, 0, "design", "contract"),
 				"design.contract", "design contract %q must be a relative path inside the design folder, using / and no . or .. elements", d.Contract))
 		}

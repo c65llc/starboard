@@ -238,8 +238,8 @@ usage error, exit 2.
 Without `--theme` or `--mode` the wireframe is the neutral grey-box one, even
 when `starboard.yaml` links a design system, and `generate` always writes the
 neutral wireframes. A themed wireframe uses the design system's colours, font,
-font size, spacing and corner radius, with every colour written as `#RRGGBB`
-so any viewer opens it. `--theme` or `--mode` with no `design:` in
+font size, spacing and corner radius, with every colour written as `#RRGGBB`,
+or `#RRGGBBAA` for a translucent one, so any viewer opens it. `--theme` or `--mode` with no `design:` in
 `starboard.yaml` is a usage error ("no design system linked"), exit 2, and so
 is a `--mode` that names an axis or a value the contract does not have; the
 message lists the valid ones. A `--mode` that is not `AXIS=VALUE` is also a

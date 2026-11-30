@@ -180,18 +180,19 @@ export interface Tree {
  */
 export const SKIPPED_DIRS: ReadonlySet<string> = new Set([".git"]);
 
+/** MAX_SCOPE_PASSES caps how often selectFiles asks core.scope again. */
+const MAX_SCOPE_PASSES = 4;
+
 /**
  * selectFiles reads the project out of a folder, listing no more of it than
  * core.scope says the project can reach: starboard.yaml, then every file
- * under scope's walk and each file it names. scope is asked again once the
- * content root is read, as each screen names more files, and the content
+ * under scope's walk and each file it names. scope is asked again, until it
+ * names nothing new (at most MAX_SCOPE_PASSES times), as the content root
+ * and each screen name more files; the content
  * root, the vocabulary files and starboard.yaml are read in full; the
  * other files are given by name (as ""), which lint only checks exist. It
  * returns the files, the content root, and those names (listedOnly).
  */
-/** MAX_SCOPE_PASSES caps how often selectFiles asks core.scope again. */
-const MAX_SCOPE_PASSES = 4;
-
 export async function selectFiles(
   tree: Tree,
   scope: ScopeFn,
