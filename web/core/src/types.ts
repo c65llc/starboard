@@ -276,6 +276,8 @@ export interface RenderLayout {
   height: number;
   root: RegionBox;
   regions: RegionBox[];
+  /** The colour the wireframe is filled with: #RRGGBB, or #RRGGBBAA below full opacity. */
+  surface: string;
 }
 
 /**

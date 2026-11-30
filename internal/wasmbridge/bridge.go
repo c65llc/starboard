@@ -45,36 +45,39 @@ var funcs = map[string]func(arg []byte) (any, error){
 	"scope":    filesOnly(func(f core.Files) (any, error) { return core.Scope(f) }),
 	"render": func(arg []byte) (any, error) {
 		var a struct {
-			Files      core.Files `json:"files"`
-			Screen     string     `json:"screen"`
-			FormFactor string     `json:"formFactor"`
-			Region     string     `json:"region"` // optional: the region to outline
+			Files      core.Files  `json:"files"`
+			Screen     string      `json:"screen"`
+			FormFactor string      `json:"formFactor"`
+			Region     string      `json:"region"` // optional: the region to outline
+			Theme      *core.Theme `json:"theme"`  // optional: draw in the design system's tokens
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.RenderHighlighted(a.Files, a.Screen, a.FormFactor, a.Region)
+		return core.RenderHighlighted(a.Files, a.Screen, a.FormFactor, a.Region, a.Theme)
 	},
 	"renderMany": func(arg []byte) (any, error) {
 		var a struct {
 			Files    core.Files       `json:"files"`
 			Requests []core.RenderReq `json:"requests"`
+			Theme    *core.Theme      `json:"theme"` // optional
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.RenderMany(a.Files, a.Requests)
+		return core.RenderMany(a.Files, a.Requests, a.Theme)
 	},
 	"renderLayout": func(arg []byte) (any, error) {
 		var a struct {
-			Files      core.Files `json:"files"`
-			Screen     string     `json:"screen"`
-			FormFactor string     `json:"formFactor"`
+			Files      core.Files  `json:"files"`
+			Screen     string      `json:"screen"`
+			FormFactor string      `json:"formFactor"`
+			Theme      *core.Theme `json:"theme"` // optional
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.RenderLayout(a.Files, a.Screen, a.FormFactor)
+		return core.RenderLayout(a.Files, a.Screen, a.FormFactor, a.Theme)
 	},
 	"walkthrough": func(arg []byte) (any, error) {
 		var a struct {

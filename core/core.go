@@ -208,35 +208,61 @@ func Fix(f Files) (FixResult, error) {
 	return res, nil
 }
 
+// Theme asks for a wireframe drawn in the linked design system's token
+// values. Modes maps a mode axis to a value, such as appearance to dark; an
+// axis it omits takes its base, and so does one it names with an axis or value
+// the contract lacks, because a stale choice must not break rendering.
+type Theme struct {
+	Modes map[string]string `json:"modes"`
+}
+
+// style is the style a wireframe of p is drawn in for theme: neutral when
+// theme is nil, when the project links no design system, or when the linked
+// one has no usable token contract. A role the contract cannot give stays
+// neutral; lint reports why.
+func style(p *project.Project, theme *Theme) render.Style {
+	if theme == nil || p.Config.Design == nil {
+		return render.NeutralStyle
+	}
+	d := p.Config.Design
+	c := design.Open(p.FS, *d).Contract
+	if c == nil {
+		return render.NeutralStyle
+	}
+	th, _ := design.Resolve(c, d.Tokens, theme.Modes)
+	return render.FromTheme(th)
+}
+
 // Render returns the SVG wireframe of the screen screenID on formFactor,
-// the same bytes `starboard render` prints. An empty formFactor is the
-// screen's first, as the CLI chooses.
-func Render(f Files, screenID, formFactor string) (string, error) {
-	return RenderHighlighted(f, screenID, formFactor, "")
+// the same bytes `starboard render` prints, or, with a theme, drawn in the
+// linked design system's tokens. An empty formFactor is the screen's first,
+// as the CLI chooses; a nil theme is the neutral wireframe.
+func Render(f Files, screenID, formFactor string, theme *Theme) (string, error) {
+	return RenderHighlighted(f, screenID, formFactor, "", theme)
 }
 
 // RenderHighlighted is Render with the region named region outlined, as
 // the web app's editor shows the selected region: a walkthrough step's
 // outline without its numbered badge. An empty region is Render.
-func RenderHighlighted(f Files, screenID, formFactor, region string) (string, error) {
+func RenderHighlighted(f Files, screenID, formFactor, region string, theme *Theme) (string, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return "", err
 	}
-	return renderOne(p, screenID, formFactor, region)
+	return renderOne(p, screenID, formFactor, region, style(p, theme))
 }
 
-// renderOne draws one screen of the loaded project p, as RenderHighlighted
-// does.
-func renderOne(p *project.Project, screenID, formFactor, region string) (string, error) {
+// renderOne draws one screen of the loaded project p in style st, as
+// RenderHighlighted does.
+func renderOne(p *project.Project, screenID, formFactor, region string, st render.Style) (string, error) {
 	s, formFactor, size, err := resolveScreen(p, screenID, formFactor)
 	if err != nil {
 		return "", err
 	}
 	if region == "" {
-		return string(render.Wireframe(s, formFactor, size)), nil
+		return string(render.Wireframe(s, formFactor, size, st)), nil
 	}
-	return string(render.WireframeHighlighted(s, formFactor, size, region, 0)), nil
+	return string(render.WireframeHighlighted(s, formFactor, size, region, 0, st)), nil
 }
 
 // resolveScreen finds the screen screenID of p and the form factor to draw
@@ -269,11 +295,14 @@ type Layout struct {
 	Height  float64      `json:"height"`
 	Root    render.Box   `json:"root"`
 	Regions []render.Box `json:"regions"`
+	// Surface is the colour the wireframe is filled with, #RRGGBB or
+	// #RRGGBBAA, for a canvas drawn over it to pick colours that show.
+	Surface string `json:"surface"`
 }
 
 // RenderLayout is Render, plus each region's path and bounds, for a canvas
 // laid over the wireframe. Its SVG is Render's, byte for byte.
-func RenderLayout(f Files, screenID, formFactor string) (Layout, error) {
+func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return Layout{}, err
@@ -282,10 +311,11 @@ func RenderLayout(f Files, screenID, formFactor string) (Layout, error) {
 	if err != nil {
 		return Layout{}, err
 	}
-	svg, root, regions := render.WireframeBoxes(s, formFactor, size)
+	st := style(p, theme)
+	svg, root, regions := render.WireframeBoxes(s, formFactor, size, st)
 	return Layout{
 		SVG: string(svg), Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin,
-		Root: root, Regions: regions,
+		Root: root, Regions: regions, Surface: st.Surface,
 	}, nil
 }
 
@@ -307,17 +337,19 @@ type RenderResult struct {
 }
 
 // RenderMany draws every request from one load of the project, in request
-// order. A screen that fails sets its result's Error and the rest still
-// draw; the call itself fails only when the project cannot load.
-func RenderMany(f Files, reqs []RenderReq) ([]RenderResult, error) {
+// order, all in the same theme (nil is neutral). A screen that fails sets its
+// result's Error and the rest still draw; the call itself fails only when the
+// project cannot load.
+func RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return nil, err
 	}
+	st := style(p, theme)
 	out := make([]RenderResult, len(reqs))
 	for i, r := range reqs {
 		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor}
-		svg, err := renderOne(p, r.Screen, r.FormFactor, "")
+		svg, err := renderOne(p, r.Screen, r.FormFactor, "", st)
 		if err != nil {
 			out[i].Error = err.Error()
 			continue
@@ -515,26 +547,15 @@ func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
 		return nil
 	}
 	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}}
-	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
-		return info
+	o := design.Open(fsys, *d)
+	info.Contract = o.File
+	if o.Data != nil {
+		h := fnv.New64a()
+		_, _ = h.Write(o.Data) // a hash.Hash never fails to write
+		info.Hash = fmt.Sprintf("%016x", h.Sum64())
 	}
-	if dir, err := fs.Stat(fsys, d.Path); err != nil || !dir.IsDir() {
-		return info
-	}
-	file, err := design.Locate(fsys, *d)
-	if err != nil {
-		return info
-	}
-	info.Contract = file
-	data, err := fs.ReadFile(fsys, file)
-	if err != nil {
-		return info
-	}
-	h := fnv.New64a()
-	_, _ = h.Write(data) // a hash.Hash never fails to write
-	info.Hash = fmt.Sprintf("%016x", h.Sum64())
-	if c, err := design.Parse(data); err == nil {
-		info.Axes = nonNilAxes(c.Axes)
+	if o.Contract != nil {
+		info.Axes = nonNilAxes(o.Contract.Axes)
 		info.Ok = true
 	}
 	return info

@@ -383,3 +383,35 @@ func TestResolveTypelessToken(t *testing.T) {
 	require.Len(t, ps, 1)
 	assert.Contains(t, ps[0].Message, "typeless")
 }
+
+func TestOpenReadsAsFarAsItCan(t *testing.T) {
+	o := Open(project(t, ""), config.Design{Path: "brand"})
+	assert.Equal(t, "brand/design-system/generated/json/tokens.json", o.File)
+	assert.NotEmpty(t, o.Data)
+	require.NotNil(t, o.Contract)
+	assert.Len(t, o.Contract.Axes, 2)
+
+	// Each failure stops at its step, keeping what came before.
+	assert.Equal(t, Opened{}, Open(project(t, ""), config.Design{Path: "nowhere"}))
+	assert.Equal(t, Opened{}, Open(project(t, ""), config.Design{Path: "../brand"}))
+	assert.Equal(t, Opened{}, Open(project(t, ""), config.Design{Path: `brand\x`}))
+	assert.Equal(t, Opened{}, Open(project(t, ""), config.Design{Path: "brand/airframe.yaml"}), "a file is not a folder")
+	assert.Equal(t, Opened{}, Open(project(t, "version: 1\nplatforms:\n  web: {emit: css}\n"), config.Design{Path: "brand"}))
+
+	fsys := project(t, "").(fstest.MapFS)
+	delete(fsys, "brand/design-system/generated/json/tokens.json")
+	o = Open(fsys, config.Design{Path: "brand"})
+	assert.Equal(t, "brand/design-system/generated/json/tokens.json", o.File)
+	assert.Nil(t, o.Data)
+	assert.Nil(t, o.Contract)
+
+	fsys["brand/design-system/generated/json/tokens.json"] = &fstest.MapFile{Data: []byte("{nope")}
+	o = Open(fsys, config.Design{Path: "brand"})
+	assert.Equal(t, []byte("{nope"), o.Data)
+	assert.Nil(t, o.Contract)
+
+	fsys["brand/design-system/generated/json/tokens.json"] = &fstest.MapFile{}
+	o = Open(fsys, config.Design{Path: "brand"})
+	assert.NotNil(t, o.Data, "an empty file was read")
+	assert.Nil(t, o.Contract)
+}

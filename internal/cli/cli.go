@@ -26,6 +26,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/c65llc/starboard/internal/config"
+	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/format"
 	"github.com/c65llc/starboard/internal/generate"
@@ -160,6 +161,8 @@ var Commands = []Command{
 		Flags: []Flag{
 			{Name: "form-factor", Arg: "F", Summary: "draw form factor F (default: the screen's first)"},
 			{Name: "o", Arg: "FILE", Summary: "write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout"},
+			{Name: "theme", Summary: "draw in the linked design system's tokens, at its base modes"},
+			{Name: "mode", Arg: "AXIS=VALUE", Repeat: true, Summary: "draw in the design system's tokens with mode axis AXIS set to VALUE; repeat for more axes; implies --theme"},
 		},
 	},
 	{
@@ -757,6 +760,50 @@ func (inv *invocation) renderError(format string, args ...any) int {
 	return ExitUsage
 }
 
+// renderStyle is the style render draws in: neutral unless --theme or --mode
+// asks for the linked design system's tokens. A --mode names an axis and a
+// value the contract has, or it is an error; nothing falls back to a base
+// silently here, as it does for an app's stale choice.
+func (inv *invocation) renderStyle(p *project.Project) (render.Style, int) {
+	modes := map[string]string{}
+	for _, m := range *inv.lists["mode"] {
+		axis, value, ok := strings.Cut(m, "=")
+		if !ok || axis == "" || value == "" {
+			return render.Style{}, inv.renderError("--mode %q is not AXIS=VALUE", m)
+		}
+		modes[axis] = value
+	}
+	if !*inv.bools["theme"] && len(modes) == 0 {
+		return render.NeutralStyle, ExitOK
+	}
+	d := p.Config.Design
+	if d == nil {
+		return render.Style{}, inv.renderError("no design system linked; add design.path to starboard.yaml")
+	}
+	c := design.Open(p.FS, *d).Contract
+	if c == nil {
+		return render.Style{}, inv.renderError("the design system at %s has no usable token contract; run starboard lint", d.Path)
+	}
+	for _, axis := range slices.Sorted(maps.Keys(modes)) {
+		i := slices.IndexFunc(c.Axes, func(a design.Axis) bool { return a.Name == axis })
+		if i < 0 {
+			names := make([]string, len(c.Axes))
+			for j, a := range c.Axes {
+				names[j] = a.Name
+			}
+			if len(names) == 0 {
+				return render.Style{}, inv.renderError("unknown mode axis %s; the design system has no modes", axis)
+			}
+			return render.Style{}, inv.renderError("unknown mode axis %s; use %s", axis, orList(names))
+		}
+		if !slices.Contains(c.Axes[i].Values, modes[axis]) {
+			return render.Style{}, inv.renderError("unknown value %s for mode axis %s; use %s", modes[axis], axis, orList(c.Axes[i].Values))
+		}
+	}
+	th, _ := design.Resolve(c, d.Tokens, modes)
+	return render.FromTheme(th), ExitOK
+}
+
 func runRender(inv *invocation) int {
 	if len(inv.args) != 1 {
 		return inv.usageError("render takes one screen ID")
@@ -793,7 +840,11 @@ func runRender(inv *invocation) int {
 		names := slices.Sorted(maps.Keys(p.Config.FormFactors))
 		return inv.renderError("unknown form factor %s; use %s", ff, orList(names))
 	}
-	svg := render.Wireframe(s, ff, size)
+	st, code := inv.renderStyle(p)
+	if code != ExitOK {
+		return code
+	}
+	svg := render.Wireframe(s, ff, size, st)
 	out := inv.value("o")
 	if out == "" {
 		_, _ = inv.stdout.Write(svg)

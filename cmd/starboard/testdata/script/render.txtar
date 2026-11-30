@@ -42,7 +42,7 @@ exits 2 starboard render cli.only
 stderr '^starboard render: cli.only has no form factor; pass --form-factor$'
 exits 2 starboard render
 stderr 'render takes one screen ID'
-stderr '^usage: starboard \[--dir D\] render \[--form-factor F\] \[-o FILE\] <screen-id>$'
+stderr '^usage: starboard \[--dir D\] render \[--form-factor F\] \[-o FILE\] \[--theme\] \[--mode AXIS=VALUE\]\.\.\. <screen-id>$'
 exits 2 starboard render a.b c.d
 stderr 'render takes one screen ID'
 exits 2 starboard render trip.timeline --form-factor phone --form-factor tablet

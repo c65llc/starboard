@@ -102,7 +102,7 @@ func TestNoProject(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoProject)
 	_, err = Fix(f)
 	require.ErrorIs(t, err, ErrNoProject)
-	_, err = Render(f, "trip.timeline", "phone")
+	_, err = Render(f, "trip.timeline", "phone", nil)
 	require.ErrorIs(t, err, ErrNoProject)
 	_, err = Model(f)
 	require.ErrorIs(t, err, ErrNoProject)
@@ -126,7 +126,7 @@ func TestNotLoaded(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotLoaded)
 	_, err = Fix(broken)
 	require.ErrorIs(t, err, ErrNotLoaded)
-	_, err = Render(broken, "trip.timeline", "phone")
+	_, err = Render(broken, "trip.timeline", "phone", nil)
 	require.ErrorIs(t, err, ErrNotLoaded)
 	_, err = Model(broken)
 	require.ErrorIs(t, err, ErrNotLoaded)
@@ -213,14 +213,14 @@ func TestRender(t *testing.T) {
 	f := trip(t)
 	timeline := screen(t, f, "trip.timeline")
 	for _, ff := range []string{"phone", "web-wide", "desktop"} {
-		got, err := Render(f, "trip.timeline", ff)
+		got, err := Render(f, "trip.timeline", ff, nil)
 		require.NoError(t, err)
-		assert.Equal(t, string(render.Wireframe(timeline, ff, config.DefaultFormFactors[ff])), got, ff)
+		assert.Equal(t, string(render.Wireframe(timeline, ff, config.DefaultFormFactors[ff], render.NeutralStyle)), got, ff)
 	}
 	// No form factor is the screen's first, as the CLI chooses.
-	def, err := Render(f, "trip.timeline", "")
+	def, err := Render(f, "trip.timeline", "", nil)
 	require.NoError(t, err)
-	phone, err := Render(f, "trip.timeline", "phone")
+	phone, err := Render(f, "trip.timeline", "phone", nil)
 	require.NoError(t, err)
 	assert.Equal(t, phone, def)
 }
@@ -229,9 +229,9 @@ func TestRenderLayout(t *testing.T) {
 	f := trip(t)
 	timeline := screen(t, f, "trip.timeline")
 	for _, ff := range []string{"phone", "web-wide", "desktop"} {
-		got, err := RenderLayout(f, "trip.timeline", ff)
+		got, err := RenderLayout(f, "trip.timeline", ff, nil)
 		require.NoError(t, err)
-		svg, err := Render(f, "trip.timeline", ff)
+		svg, err := Render(f, "trip.timeline", ff, nil)
 		require.NoError(t, err)
 		assert.Equal(t, svg, got.SVG, ff)
 		size := config.DefaultFormFactors[ff]
@@ -242,9 +242,9 @@ func TestRenderLayout(t *testing.T) {
 		assert.Equal(t, timeline.LayoutPath(ff)+"[0]", got.Regions[0].Path, ff)
 	}
 	// No form factor is the screen's first, as Render chooses.
-	def, err := RenderLayout(f, "trip.timeline", "")
+	def, err := RenderLayout(f, "trip.timeline", "", nil)
 	require.NoError(t, err)
-	phone, err := RenderLayout(f, "trip.timeline", "phone")
+	phone, err := RenderLayout(f, "trip.timeline", "phone", nil)
 	require.NoError(t, err)
 	assert.Equal(t, phone, def)
 	var keys map[string]json.RawMessage
@@ -259,7 +259,7 @@ func TestRenderLayout(t *testing.T) {
 func TestRenderLayoutEmptyScreen(t *testing.T) {
 	f := trip(t)
 	f["docs/flows/screens.yaml"] += "  trip.bare:\n    title: Bare\n    area: trip\n    presentation: root\n    layout: []\n"
-	got, err := RenderLayout(f, "trip.bare", "phone")
+	got, err := RenderLayout(f, "trip.bare", "phone", nil)
 	require.NoError(t, err)
 	assert.NotNil(t, got.Regions)
 	assert.Empty(t, got.Regions)
@@ -268,9 +268,9 @@ func TestRenderLayoutEmptyScreen(t *testing.T) {
 
 func TestRenderLayoutErrors(t *testing.T) {
 	f := trip(t)
-	_, err := RenderLayout(f, "nope.screen", "phone")
+	_, err := RenderLayout(f, "nope.screen", "phone", nil)
 	require.ErrorIs(t, err, ErrUnknownScreen)
-	_, err = RenderLayout(f, "trip.timeline", "watch")
+	_, err = RenderLayout(f, "trip.timeline", "watch", nil)
 	require.ErrorIs(t, err, ErrUnknownFormFactor)
 }
 
@@ -285,11 +285,11 @@ func TestRenderManyMatchesRender(t *testing.T) {
 		reqs = append(reqs, RenderReq{Screen: s.ID, FormFactor: s.FormFactors[0]})
 	}
 	reqs = append(reqs, RenderReq{Screen: "trip.timeline"}) // "" is the screen's first
-	got, err := RenderMany(f, reqs)
+	got, err := RenderMany(f, reqs, nil)
 	require.NoError(t, err)
 	require.Len(t, got, len(reqs))
 	for i, r := range reqs {
-		want, err := Render(f, r.Screen, r.FormFactor)
+		want, err := Render(f, r.Screen, r.FormFactor, nil)
 		require.NoError(t, err)
 		assert.Equal(t, RenderResult{Screen: r.Screen, FormFactor: r.FormFactor, SVG: want}, got[i])
 	}
@@ -303,10 +303,10 @@ func TestRenderManyKeepsGoingPastABrokenScreen(t *testing.T) {
 		{Screen: "nope.screen", FormFactor: "phone"},
 		{Screen: "trip.timeline", FormFactor: "watch"},
 		{Screen: "activity.editor", FormFactor: "phone"},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.Len(t, got, 4)
-	_, werr := Render(f, "nope.screen", "phone")
+	_, werr := Render(f, "nope.screen", "phone", nil)
 	assert.Equal(t, RenderResult{Screen: "nope.screen", FormFactor: "phone", Error: werr.Error()}, got[1])
 	assert.NotEmpty(t, got[2].Error)
 	assert.Empty(t, got[2].SVG)
@@ -318,9 +318,9 @@ func TestRenderManyKeepsGoingPastABrokenScreen(t *testing.T) {
 }
 
 func TestRenderManyFailsOnlyWhenTheProjectCannotLoad(t *testing.T) {
-	_, err := RenderMany(Files{}, []RenderReq{{Screen: "a", FormFactor: "phone"}})
+	_, err := RenderMany(Files{}, []RenderReq{{Screen: "a", FormFactor: "phone"}}, nil)
 	require.Error(t, err)
-	got, err := RenderMany(trip(t), nil)
+	got, err := RenderMany(trip(t), nil, nil)
 	require.NoError(t, err)
 	assert.Empty(t, got)
 }
@@ -330,33 +330,33 @@ func TestRenderManyFailsOnlyWhenTheProjectCannotLoad(t *testing.T) {
 func TestRenderHighlighted(t *testing.T) {
 	f := trip(t)
 	timeline := screen(t, f, "trip.timeline")
-	got, err := RenderHighlighted(f, "trip.timeline", "phone", "add-activity")
+	got, err := RenderHighlighted(f, "trip.timeline", "phone", "add-activity", nil)
 	require.NoError(t, err)
-	assert.Equal(t, string(render.WireframeHighlighted(timeline, "phone", config.DefaultFormFactors["phone"], "add-activity", 0)), got)
+	assert.Equal(t, string(render.WireframeHighlighted(timeline, "phone", config.DefaultFormFactors["phone"], "add-activity", 0, render.NeutralStyle)), got)
 	assert.Contains(t, got, `class="highlight"`)
 	assert.NotContains(t, got, `class="badge"`)
-	plain, err := RenderHighlighted(f, "trip.timeline", "", "")
+	plain, err := RenderHighlighted(f, "trip.timeline", "", "", nil)
 	require.NoError(t, err)
-	want, err := Render(f, "trip.timeline", "")
+	want, err := Render(f, "trip.timeline", "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, want, plain)
-	_, err = RenderHighlighted(f, "nope.screen", "phone", "x")
+	_, err = RenderHighlighted(f, "nope.screen", "phone", "x", nil)
 	require.ErrorIs(t, err, ErrUnknownScreen)
 }
 
 func TestRenderErrors(t *testing.T) {
 	f := trip(t)
-	_, err := Render(f, "nope.screen", "phone")
+	_, err := Render(f, "nope.screen", "phone", nil)
 	require.ErrorIs(t, err, ErrUnknownScreen)
 	assert.EqualError(t, err, "unknown screen: nope.screen; use one of activity.editor, trip.timeline")
 
-	_, err = Render(f, "trip.timeline", "watch")
+	_, err = Render(f, "trip.timeline", "watch", nil)
 	require.ErrorIs(t, err, ErrUnknownFormFactor)
 	assert.EqualError(t, err, "unknown form factor: watch; use one of desktop, phone, tablet, web-narrow, web-wide")
 
 	f[config.FileName] = strings.Replace(f[config.FileName], "areas:", "  cli: {}\nareas:", 1)
 	f["docs/flows/screens.yaml"] += "  cli.only:\n    title: CLI\n    area: trip\n    presentation: push\n    platforms: [cli]\n    platformNote: terminal only\n"
-	_, err = Render(f, "cli.only", "")
+	_, err = Render(f, "cli.only", "", nil)
 	require.ErrorIs(t, err, ErrNoFormFactor)
 	assert.EqualError(t, err, "screen has no form factor: cli.only; pass a form factor")
 }
@@ -618,4 +618,134 @@ func TestModelWithoutADesignHasNone(t *testing.T) {
 	var raw map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(out, &raw))
 	assert.NotContains(t, raw, "design")
+}
+
+func dark() *Theme {
+	return &Theme{Modes: map[string]string{"appearance": "dark", "density": "compact"}}
+}
+
+func TestRenderThemedUsesTheDesignsTokens(t *testing.T) {
+	f := withDesign(t, "")
+	plain, err := Render(f, "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	light, err := Render(f, "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	assert.NotEqual(t, plain, light)
+	assert.Contains(t, light, `fill="#fcfcfc"`)
+	assert.NotContains(t, strings.ToLower(light), "#ffffff")
+
+	night, err := Render(f, "trip.timeline", "phone", dark())
+	require.NoError(t, err)
+	assert.Contains(t, night, `fill="#121212"`)
+	assert.NotEqual(t, light, night)
+
+	hi, err := RenderHighlighted(f, "trip.timeline", "phone", "add-activity", dark())
+	require.NoError(t, err)
+	assert.Contains(t, hi, `stroke="#d48e00" stroke-width="2"`)
+}
+
+func TestRenderNilThemeIsTodaysBytes(t *testing.T) {
+	// A linked design changes nothing until a theme is asked for.
+	neutral, err := Render(trip(t), "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	linked, err := Render(withDesign(t, ""), "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	assert.Equal(t, neutral, linked)
+	assert.Equal(t, neutral, string(render.Wireframe(screen(t, trip(t), "trip.timeline"), "phone",
+		config.DefaultFormFactors["phone"], render.NeutralStyle)))
+}
+
+func TestRenderThemeWithoutAUsableDesignIsNeutral(t *testing.T) {
+	neutral, err := Render(trip(t), "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	for name, f := range map[string]Files{
+		"no design": trip(t),
+		"contract missing": func() Files {
+			f := withDesign(t, "")
+			delete(f, "brand/design-system/generated/json/tokens.json")
+			return f
+		}(),
+		"contract invalid": func() Files {
+			f := withDesign(t, "")
+			f["brand/design-system/generated/json/tokens.json"] = "{nope"
+			return f
+		}(),
+		"path missing": func() Files {
+			f := trip(t)
+			f["starboard.yaml"] += "design:\n  path: nowhere\n"
+			return f
+		}(),
+		"path escapes": func() Files {
+			f := trip(t)
+			f["starboard.yaml"] += "design:\n  path: ../out\n"
+			return f
+		}(),
+	} {
+		got, err := Render(f, "trip.timeline", "phone", dark())
+		require.NoError(t, err, name)
+		assert.Equal(t, neutral, got, name)
+		l, err := RenderLayout(f, "trip.timeline", "phone", dark())
+		require.NoError(t, err, name)
+		assert.Equal(t, neutral, l.SVG, name)
+		assert.Equal(t, "#FFFFFF", l.Surface, name)
+	}
+}
+
+func TestRenderThemeFallsBackToBaseForAStaleChoice(t *testing.T) {
+	f := withDesign(t, "")
+	base, err := Render(f, "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	for name, modes := range map[string]map[string]string{
+		"unknown axis":  {"contrast": "high"},
+		"unknown value": {"appearance": "sepia"},
+		"both":          {"contrast": "high", "appearance": "sepia", "density": "tiny"},
+		"nil modes":     nil,
+	} {
+		got, err := Render(f, "trip.timeline", "phone", &Theme{Modes: modes})
+		require.NoError(t, err, name)
+		assert.Equal(t, base, got, name)
+	}
+	// A valid axis next to a stale one still applies.
+	got, err := Render(f, "trip.timeline", "phone", &Theme{Modes: map[string]string{"contrast": "high", "appearance": "dark"}})
+	require.NoError(t, err)
+	assert.Contains(t, got, `fill="#121212"`)
+}
+
+func TestRenderLayoutThemed(t *testing.T) {
+	f := withDesign(t, "")
+	plain, err := RenderLayout(f, "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "#FFFFFF", plain.Surface)
+
+	light, err := RenderLayout(f, "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	assert.Equal(t, "#fcfcfc", light.Surface)
+	night, err := RenderLayout(f, "trip.timeline", "phone", dark())
+	require.NoError(t, err)
+	assert.Equal(t, "#121212", night.Surface)
+	want, err := Render(f, "trip.timeline", "phone", dark())
+	require.NoError(t, err)
+	assert.Equal(t, want, night.SVG, "the layout's SVG is Render's")
+	assert.Len(t, night.Regions, len(plain.Regions), "the same regions")
+	for i := range plain.Regions {
+		assert.Equal(t, plain.Regions[i].Path, night.Regions[i].Path)
+	}
+
+	raw, err := json.Marshal(night)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"surface":"#121212"`)
+}
+
+func TestRenderManyThemed(t *testing.T) {
+	f := withDesign(t, "")
+	reqs := []RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}, {Screen: "nope", FormFactor: "phone"}}
+	got, err := RenderMany(f, reqs, dark())
+	require.NoError(t, err)
+	want, err := Render(f, "trip.timeline", "phone", dark())
+	require.NoError(t, err)
+	assert.Equal(t, want, got[0].SVG)
+	assert.NotEmpty(t, got[1].Error)
+	plain, err := RenderMany(f, reqs, nil)
+	require.NoError(t, err)
+	assert.NotEqual(t, plain[0].SVG, got[0].SVG)
 }

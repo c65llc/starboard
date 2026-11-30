@@ -2,9 +2,10 @@
 // Copyright 2026 C65 LLC
 
 // Package render draws a screen's layout region tree as a grey-box SVG
-// wireframe. It is a simple box layout, not a layout engine: geometry,
-// colours and fonts are fixed, and the output is byte-stable for a given
-// screen and form factor.
+// wireframe. It is a simple box layout, not a layout engine: geometry is
+// fixed, colours and fonts come from a Style (NeutralStyle, or a design
+// system's through FromTheme), and the output is byte-stable for a given
+// screen, form factor and style.
 package render
 
 import (
@@ -23,37 +24,65 @@ import (
 // Geometry, in pixels.
 const (
 	margin    = 24 // around the frame
-	gap       = 8  // between siblings
-	pad       = 4  // inside a container, beside and below its children
-	caption   = 16 // the strip at the top of a container for its label and name
 	navItemH  = 36 // one nav item
 	titleBarH = 28 // a window's title bar
 	minFlex   = 40 // the least a fill-the-rest region gets, and an unknown kind's height
 	cardH     = 72 // a list item's height when the list has no item, and a form's natural height
-	dialogR   = 12 // a dialog panel's corner radius
 	badgeR    = 9  // a highlight's step badge radius
-	radiusBox = 4  // a region's corner radius
 	eps       = 0.01
 )
 
-// Style.
+// Fixed style: the parts a theme never changes.
 const (
-	white       = "#FFFFFF"
-	fill        = "#ECECE6"
-	strongFill  = "#C9C9C1"
-	stroke      = "#9A9A92"
-	nameFill    = "#5B5F66"
-	labelFill   = "#2E3135"
-	scrimFill   = "#808080"
-	outline     = "#0B6B4E"
-	labelFont   = "system-ui, -apple-system, Segoe UI, sans-serif"
-	nameFont    = "ui-monospace, Menlo, Consolas, monospace"
-	labelSize   = 12
-	nameSize    = 9
 	badgeSize   = 11
 	charWidth   = 0.6 // a rune's estimated width, as a share of the font size
 	dashPattern = "6 4"
 )
+
+// Style is what a wireframe is drawn with where a design system may change
+// it: colours, fonts, font sizes, gaps, padding and region radii. Stroke
+// widths, the scrim's opacity and the frame's outline never change. Colours
+// are #RRGGBB, or #RRGGBBAA below full opacity; lengths are pixels.
+type Style struct {
+	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number
+	Fill       string  // a region's fill
+	StrongFill string  // a primary action's fill, and a window's buttons
+	Stroke     string  // every outline
+	NameFill   string  // a region name, a capability and the padlock
+	LabelFill  string  // a label
+	ScrimFill  string  // the scrim over a sheet's or dialog's parent
+	Outline    string  // the highlight's outline and the badge
+	LabelFont  string  // a font-family list
+	NameFont   string  // a font-family list
+	LabelSize  float64 // a label's font size
+	NameSize   float64 // a name's and a capability's font size
+	Gap        float64 // between siblings
+	Pad        float64 // inside a container, beside and below its children
+	Caption    float64 // the strip at the top of a container for its label and name
+	DialogR    float64 // a dialog panel's corner radius
+	Radius     float64 // a region's corner radius
+}
+
+// NeutralStyle is the grey-box style a wireframe has without a theme.
+var NeutralStyle = Style{
+	Surface:    "#FFFFFF",
+	Fill:       "#ECECE6",
+	StrongFill: "#C9C9C1",
+	Stroke:     "#9A9A92",
+	NameFill:   "#5B5F66",
+	LabelFill:  "#2E3135",
+	ScrimFill:  "#808080",
+	Outline:    "#0B6B4E",
+	LabelFont:  "system-ui, -apple-system, Segoe UI, sans-serif",
+	NameFont:   "ui-monospace, Menlo, Consolas, monospace",
+	LabelSize:  12,
+	NameSize:   9,
+	Gap:        8,
+	Pad:        4,
+	Caption:    16,
+	DialogR:    12,
+	Radius:     4,
+}
 
 // heights are the fixed-height kinds.
 var heights = map[string]float64{
@@ -84,10 +113,13 @@ func (a rect) right() float64  { return a.x + a.w }
 // shrink returns a inset by d on every side.
 func (a rect) shrink(d float64) rect { return rect{a.x + d, a.y + d, a.w - 2*d, a.h - 2*d} }
 
-// inner is the area a captioned region gives its children or items.
-func (a rect) inner() rect { return rect{a.x + pad, a.y + caption, a.w - 2*pad, a.h - caption - pad} }
+// inner is the area a captioned region a gives its children or items.
+func (st Style) inner(a rect) rect {
+	return rect{a.x + st.Pad, a.y + st.Caption, a.w - 2*st.Pad, a.h - st.Caption - st.Pad}
+}
 
 type renderer struct {
+	st        Style
 	b         strings.Builder
 	highlight string
 	badge     int
@@ -131,8 +163,8 @@ func axis(kind string) string {
 // has one Box per region in registry.WalkFrom order, with the paths
 // WalkFrom gives under s.LayoutPath(ffName). A list item's box is its first
 // drawn copy's. A box partly past the clip is cut to it.
-func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor) (svg []byte, root Box, regions []Box) {
-	r := draw(s, ffName, ff, "", 0)
+func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor, st Style) (svg []byte, root Box, regions []Box) {
+	r := draw(s, ffName, ff, "", 0, st)
 	regions = []Box{} // never nil: a screen with no regions marshals as [], not null
 	base := s.LayoutPath(ffName)
 	root = Box{Path: base, X: r.root.x, Y: r.root.y, W: r.root.w, H: r.root.h, Axis: "column", Shown: true}
@@ -146,10 +178,10 @@ func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor) (sv
 	return []byte(r.b.String()), root, regions
 }
 
-// Wireframe draws s's layout for the form factor ffName, of size ff, as an
-// SVG document.
-func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor) []byte {
-	return render(s, ffName, ff, "", 0)
+// Wireframe draws s's layout for the form factor ffName, of size ff, in the
+// style st, as an SVG document. NeutralStyle is the grey-box wireframe.
+func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor, st Style) []byte {
+	return render(s, ffName, ff, "", 0, st)
 }
 
 // WireframeHighlighted is Wireframe with a 2 px outline around the region
@@ -159,16 +191,16 @@ func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor) []byte {
 // name and badges the first; a badge of 0 or less draws no badge. If that
 // layout has no such region, or the region is clipped away, it equals
 // Wireframe.
-func WireframeHighlighted(s *registry.Screen, ffName string, ff config.FormFactor, region string, badge int) []byte {
-	return render(s, ffName, ff, region, badge)
+func WireframeHighlighted(s *registry.Screen, ffName string, ff config.FormFactor, region string, badge int, st Style) []byte {
+	return render(s, ffName, ff, region, badge, st)
 }
 
-func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int) []byte {
-	return []byte(draw(s, ffName, ff, highlight, badge).b.String())
+func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) []byte {
+	return []byte(draw(s, ffName, ff, highlight, badge, st).b.String())
 }
 
-func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int) *renderer {
-	r := &renderer{highlight: highlight, badge: badge, rects: map[string]rect{}}
+func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) *renderer {
+	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}}
 	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
 	width, height := frame.w+2*margin, frame.h+2*margin
 	radius := frameRadius(ffName)
@@ -184,7 +216,7 @@ func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight str
 	r.b.WriteString(">\n<title>")
 	r.esc(title)
 	r.b.WriteString("</title>\n")
-	r.el("rect", "class", "card", "x", "0", "y", "0", "width", num(width), "height", num(height), "fill", white)
+	r.el("rect", "class", "card", "x", "0", "y", "0", "width", num(width), "height", num(height), "fill", r.st.Surface)
 
 	panel, panelRadius, content := frame, radius, frame
 	switch s.Presentation {
@@ -194,36 +226,36 @@ func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight str
 	case "sheet", "dialog":
 		r.parent(frame, radius)
 		r.el("rect", "class", "scrim", "x", num(frame.x), "y", num(frame.y), "width", num(frame.w),
-			"height", num(frame.h), "rx", num(radius), "fill", scrimFill, "fill-opacity", "0.4")
+			"height", num(frame.h), "rx", num(radius), "fill", r.st.ScrimFill, "fill-opacity", "0.4")
 		if s.Presentation == "sheet" {
 			panel = rect{frame.x, frame.y + 0.15*frame.h, frame.w, 0.85 * frame.h}
 		} else {
-			panelRadius = dialogR
-			h := math.Min(naturalStack(layout)+2*inset(dialogR), frame.h-2*margin)
+			panelRadius = r.st.DialogR
+			h := math.Min(r.st.naturalStack(layout)+2*r.st.inset(r.st.DialogR), frame.h-2*margin)
 			w := 0.8 * frame.w
 			panel = rect{frame.x + (frame.w-w)/2, frame.y + (frame.h-h)/2, w, h}
 		}
 		r.el("rect", "class", "panel", "x", num(panel.x), "y", num(panel.y), "width", num(panel.w),
-			"height", num(panel.h), "rx", num(panelRadius), "fill", white, "stroke", stroke, "stroke-width", "2")
+			"height", num(panel.h), "rx", num(panelRadius), "fill", r.st.Surface, "stroke", r.st.Stroke, "stroke-width", "2")
 		content = panel
 	}
 
-	r.root = content.shrink(inset(panelRadius))
+	r.root = content.shrink(r.st.inset(panelRadius))
 	r.top(layout, r.root, s.LayoutPath(ffName))
 
 	r.el("rect", "class", "frame", "x", num(frame.x), "y", num(frame.y), "width", num(frame.w),
-		"height", num(frame.h), "rx", num(radius), "fill", "none", "stroke", stroke, "stroke-width", "2")
+		"height", num(frame.h), "rx", num(radius), "fill", "none", "stroke", r.st.Stroke, "stroke-width", "2")
 	if r.overflow {
 		cx, by := panel.x+panel.w/2, panel.bottom()
 		r.el("rect", "class", "overflow", "x", num(cx-14), "y", num(by-7), "width", "28", "height", "14",
-			"rx", "7", "fill", white, "stroke", stroke, "stroke-width", "1")
-		r.text("…", "class", "overflow", "x", num(cx), "y", num(by+4), "text-anchor", "middle",
-			"font-size", strconv.Itoa(labelSize), "font-family", labelFont, "fill", labelFill)
+			"rx", "7", "fill", r.st.Surface, "stroke", r.st.Stroke, "stroke-width", "1")
+		r.text("…", "class", "overflow", "x", num(cx), "y", num(by+r.st.LabelSize/3), "text-anchor", "middle",
+			"font-size", fnum(r.st.LabelSize), "font-family", r.st.LabelFont, "fill", r.st.LabelFill)
 	}
 	if a := r.badgeAt; a != nil && r.badge > 0 {
-		r.el("circle", "class", "badge", "cx", num(a.x), "cy", num(a.y), "r", strconv.Itoa(badgeR), "fill", outline)
+		r.el("circle", "class", "badge", "cx", num(a.x), "cy", num(a.y), "r", strconv.Itoa(badgeR), "fill", r.st.Outline)
 		r.text(strconv.Itoa(r.badge), "class", "badge", "x", num(a.x), "y", num(a.y+4), "text-anchor", "middle",
-			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", labelFont, "fill", white)
+			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", r.st.LabelFont, "fill", r.st.Surface)
 	}
 	r.b.WriteString("</svg>\n")
 	return r
@@ -242,7 +274,7 @@ func frameRadius(ffName string) float64 {
 
 // inset is the space between a frame or panel of corner radius radius and
 // its content, so that content clears the rounded corners.
-func inset(radius float64) float64 { return math.Max(gap, radius/2) }
+func (st Style) inset(radius float64) float64 { return math.Max(st.Gap, radius/2) }
 
 // titleBar draws a window's title bar with its three buttons.
 func (r *renderer) titleBar(frame rect, radius float64) {
@@ -252,24 +284,24 @@ func (r *renderer) titleBar(frame rect, radius float64) {
 		" H" + num(frame.right()-c) +
 		" A" + num(c) + " " + num(c) + " 0 0 1 " + num(frame.right()) + " " + num(frame.y+c) +
 		" V" + num(frame.y+titleBarH) + " H" + num(frame.x) + " Z"
-	r.el("path", "class", "titlebar", "d", d, "fill", fill)
+	r.el("path", "class", "titlebar", "d", d, "fill", r.st.Fill)
 	r.el("line", "x1", num(frame.x), "y1", num(frame.y+titleBarH), "x2", num(frame.right()),
-		"y2", num(frame.y+titleBarH), "stroke", stroke, "stroke-width", "1")
+		"y2", num(frame.y+titleBarH), "stroke", r.st.Stroke, "stroke-width", "1")
 	for i := range 3 {
 		r.el("circle", "cx", num(frame.x+14+float64(i)*16), "cy", num(frame.y+titleBarH/2), "r", "5",
-			"fill", strongFill, "stroke", stroke, "stroke-width", "1")
+			"fill", r.st.StrongFill, "stroke", r.st.Stroke, "stroke-width", "1")
 	}
 }
 
 // parent draws the generic screen a sheet or dialog covers: a bar and as
 // many cards as fit.
 func (r *renderer) parent(frame rect, radius float64) {
-	a := frame.shrink(inset(radius))
+	a := frame.shrink(r.st.inset(radius))
 	y, h := a.y, heights["bar"]
 	for y+h <= a.bottom() {
 		r.el("rect", "class", "parent", "x", num(a.x), "y", num(y), "width", num(a.w), "height", num(h),
-			"rx", strconv.Itoa(radiusBox), "fill", fill, "stroke", stroke, "stroke-width", "1")
-		y += h + gap
+			"rx", num(r.st.Radius), "fill", r.st.Fill, "stroke", r.st.Stroke, "stroke-width", "1")
+		y += h + r.st.Gap
 		h = cardH
 	}
 }
@@ -293,11 +325,11 @@ func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	if first != nil {
 		h := heights["bar"]
 		r.region(first, rect{a.x, a.y, a.w, h}, true, path+"[0]")
-		b.y += h + gap
-		b.h -= h + gap
+		b.y += h + r.st.Gap
+		b.h -= h + r.st.Gap
 	}
 	if last != nil {
-		b.h -= heights["tabs"] + gap
+		b.h -= heights["tabs"] + r.st.Gap
 	}
 	b.h = math.Max(b.h, 0)
 
@@ -347,21 +379,21 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 		if flex[rg.Kind] {
 			flexes++
 		} else {
-			fixed += natural(rg)
+			fixed += r.st.natural(rg)
 		}
 	}
 	share := 0.0
 	if flexes > 0 {
-		share = math.Max((a.h-fixed-gap*float64(len(rs)-1))/float64(flexes), minFlex)
+		share = math.Max((a.h-fixed-r.st.Gap*float64(len(rs)-1))/float64(flexes), minFlex)
 	}
 	y := a.y
 	for i, rg := range rs {
 		h := share
 		if !flex[rg.Kind] {
-			h = natural(rg)
+			h = r.st.natural(rg)
 		}
 		r.region(rg, rect{a.x, y, a.w, h}, true, fmt.Sprintf("%s[%d]", path, i+offset))
-		y += h + gap
+		y += h + r.st.Gap
 	}
 }
 
@@ -370,7 +402,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 // In a bar (inBar), a menu without a Width is a compact button as wide as
 // its label needs (menuButtonWidth).
 func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) {
-	avail := a.w - gap*float64(len(rs)-1)
+	avail := a.w - r.st.Gap*float64(len(rs)-1)
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
 	for i, rg := range rs {
@@ -380,13 +412,16 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		case w.Den > 0:
 			widths[i] = avail * float64(w.Num) / float64(w.Den)
 		case inBar && rg.Kind == "menu":
-			widths[i] = math.Min(menuButtonWidth(rg), avail)
+			widths[i] = math.Min(r.st.menuButtonWidth(rg), avail)
 		default:
 			widths[i] = -1
 			free++
 			continue
 		}
 		used += widths[i]
+	}
+	if r.st != NeutralStyle && inBar {
+		used = r.fitMenus(rs, widths, used, avail)
 	}
 	rest := 0.0
 	if free > 0 {
@@ -399,8 +434,37 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 			w = rest
 		}
 		r.regionIn(rg, rect{x, a.y, w, a.h}, true, inBar, fmt.Sprintf("%s[%d]", path, i))
-		x += w + gap
+		x += w + r.st.Gap
 	}
+}
+
+// fitMenus shrinks the compact menus of a bar, whose widths come from their
+// labels, so that widths fit avail, the room beside the bar's gaps, if the
+// widths used overflow it; a width the screen gives is never changed. It
+// returns the width used then. A theme's larger text and gaps can widen a
+// menu past a bar the neutral wireframe fits, and a box must stay in its
+// root. It runs only for a themed wireframe, so that a neutral one is
+// always what it was.
+func (r *renderer) fitMenus(rs []*registry.Region, widths []float64, used, avail float64) float64 {
+	if used <= avail {
+		return used
+	}
+	menus := 0.0
+	for i, rg := range rs {
+		if widths[i] >= 0 && rg.Kind == "menu" && rg.Width.Px <= 0 && rg.Width.Den <= 0 {
+			menus += widths[i]
+		}
+	}
+	if menus == 0 {
+		return used
+	}
+	scale := math.Max(menus-(used-avail), 0) / menus
+	for i, rg := range rs {
+		if widths[i] >= 0 && rg.Kind == "menu" && rg.Width.Px <= 0 && rg.Width.Den <= 0 {
+			widths[i] *= scale
+		}
+	}
+	return used - menus + menus*scale
 }
 
 // menuLabel is a compact menu's label: its label, or its name when it has
@@ -448,19 +512,19 @@ func menuProposed(rg *registry.Region) bool {
 
 // menuButtonWidth is the width a compact menu needs: its label, then its
 // name and capability tag as labels draws them.
-func menuButtonWidth(rg *registry.Region) float64 {
-	w := textWidth(menuLabel(rg), labelSize) + 16
+func (st Style) menuButtonWidth(rg *registry.Region) float64 {
+	w := textWidth(menuLabel(rg), st.LabelSize) + 16
 	if rg.Name != "" {
-		w += textWidth(rg.Name, nameSize) + 12
+		w += textWidth(rg.Name, st.NameSize) + 12
 	}
 	if c := menuRequires(rg); c != "" {
-		w += textWidth(c, nameSize) + 18
+		w += textWidth(c, st.NameSize) + 18
 	}
 	return math.Max(w, minFlex)
 }
 
 // natural is a region's height when nothing constrains it.
-func natural(rg *registry.Region) float64 {
+func (st Style) natural(rg *registry.Region) float64 {
 	if h, ok := heights[rg.Kind]; ok {
 		return h
 	}
@@ -468,26 +532,26 @@ func natural(rg *registry.Region) float64 {
 	case "list":
 		item := float64(cardH)
 		if rg.Item != nil {
-			item = natural(rg.Item)
+			item = st.natural(rg.Item)
 		}
-		return caption + 3*item + 2*gap + pad
+		return st.Caption + 3*item + 2*st.Gap + st.Pad
 	case "column", "section":
 		if len(rg.Children) == 0 {
 			return minFlex
 		}
-		return caption + naturalStack(rg.Children) + pad
+		return st.Caption + st.naturalStack(rg.Children) + st.Pad
 	case "row":
 		tallest := 0.0
 		for _, c := range rg.Children {
-			tallest = math.Max(tallest, natural(c))
+			tallest = math.Max(tallest, st.natural(c))
 		}
-		return math.Max(caption+tallest+pad, minFlex)
+		return math.Max(st.Caption+tallest+st.Pad, minFlex)
 	case "nav":
 		n := float64(len(rg.Items))
 		if n == 0 {
 			return minFlex
 		}
-		return caption + n*navItemH + (n-1)*gap + pad
+		return st.Caption + n*navItemH + (n-1)*st.Gap + st.Pad
 	case "form":
 		return cardH
 	}
@@ -495,13 +559,13 @@ func natural(rg *registry.Region) float64 {
 }
 
 // naturalStack is the natural height of rs stacked with gaps.
-func naturalStack(rs []*registry.Region) float64 {
+func (st Style) naturalStack(rs []*registry.Region) float64 {
 	h := 0.0
 	for i, rg := range rs {
 		if i > 0 {
-			h += gap
+			h += st.Gap
 		}
-		h += natural(rg)
+		h += st.natural(rg)
 	}
 	return h
 }
@@ -522,9 +586,9 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 		r.rects[path] = cut
 	}
 	compact := inBar && rg.Kind == "menu"
-	f := fill
+	f := r.st.Fill
 	if rg.Kind == "primary-action" {
-		f = strongFill
+		f = r.st.StrongFill
 	}
 	proposed, requires := rg.Status == registry.Proposed, rg.Requires
 	if compact {
@@ -536,11 +600,11 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 			r.badgeAt = &a
 		}
 		r.el("rect", "class", "highlight", "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
-			"rx", strconv.Itoa(radiusBox), "fill", "none", "stroke", outline, "stroke-width", "2")
+			"rx", num(r.st.Radius), "fill", "none", "stroke", r.st.Outline, "stroke-width", "2")
 	}
 	if rg.Kind == "media" || rg.Kind == "map" {
 		r.el("path", "class", "placeholder", "d", "M"+num(a.x)+" "+num(a.y)+" L"+num(a.right())+" "+num(a.bottom())+
-			" M"+num(a.right())+" "+num(a.y)+" L"+num(a.x)+" "+num(a.bottom()), "stroke", stroke, "stroke-width", "1")
+			" M"+num(a.right())+" "+num(a.y)+" L"+num(a.x)+" "+num(a.bottom()), "stroke", r.st.Stroke, "stroke-width", "1")
 	}
 	name := ""
 	if showName {
@@ -550,9 +614,9 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if label == "" {
 		label = rg.Name
 	}
-	baseline := a.y + a.h/2 + 4
+	baseline := a.y + a.h/2 + r.st.LabelSize/3
 	if captioned[rg.Kind] && !compact {
-		baseline = a.y + 13
+		baseline = a.y + r.st.Caption - 3
 	}
 	if compact {
 		label = menuLabel(rg)
@@ -564,31 +628,31 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 
 	switch rg.Kind {
 	case "column", "section":
-		r.stack(rg.Children, a.inner(), path+".children", 0)
+		r.stack(rg.Children, r.st.inner(a), path+".children", 0)
 	case "row", "bar":
-		r.across(rg.Children, a.inner(), rg.Kind == "bar", path+".children")
+		r.across(rg.Children, r.st.inner(a), rg.Kind == "bar", path+".children")
 	case "list":
 		if rg.Item != nil {
-			in, h := a.inner(), natural(rg.Item)
+			in, h := r.st.inner(a), r.st.natural(rg.Item)
 			for i := range 3 {
 				if i == 1 {
 					r.repeat++
 				}
-				r.region(rg.Item, rect{in.x, in.y + float64(i)*(h+gap), in.w, h}, i == 0, path+".item")
+				r.region(rg.Item, rect{in.x, in.y + float64(i)*(h+r.st.Gap), in.w, h}, i == 0, path+".item")
 			}
 			r.repeat-- // the copies after the first
 		}
 	case "tabs", "menu":
-		in := a.inner()
+		in := r.st.inner(a)
 		n := float64(len(rg.Items))
-		w := (in.w - gap*(n-1)) / n
+		w := (in.w - r.st.Gap*(n-1)) / n
 		for i, it := range rg.Items {
-			r.item(it, rect{in.x + float64(i)*(w+gap), in.y, w, in.h})
+			r.item(it, rect{in.x + float64(i)*(w+r.st.Gap), in.y, w, in.h})
 		}
 	case "nav":
-		in := a.inner()
+		in := r.st.inner(a)
 		for i, it := range rg.Items {
-			r.item(it, rect{in.x, in.y + float64(i)*(navItemH+gap), in.w, navItemH})
+			r.item(it, rect{in.x, in.y + float64(i)*(navItemH+r.st.Gap), in.w, navItemH})
 		}
 	}
 }
@@ -598,14 +662,14 @@ func (r *renderer) item(it registry.NavItem, a rect) {
 	if !r.visible(a) {
 		return
 	}
-	r.box("item", a, fill, it.Status == registry.Proposed)
-	r.labels(a, it.Label, a.y+a.h/2+4, "", it.Requires)
+	r.box("item", a, r.st.Fill, it.Status == registry.Proposed)
+	r.labels(a, it.Label, a.y+a.h/2+r.st.LabelSize/3, "", it.Requires)
 }
 
 // box draws a grey box.
 func (r *renderer) box(class string, a rect, f string, proposed bool) {
 	attrs := []string{"class", class, "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
-		"rx", strconv.Itoa(radiusBox), "fill", f, "stroke", stroke, "stroke-width", "1"}
+		"rx", num(r.st.Radius), "fill", f, "stroke", r.st.Stroke, "stroke-width", "1"}
 	if proposed {
 		attrs = append(attrs, "stroke-dasharray", dashPattern)
 	}
@@ -618,33 +682,33 @@ func (r *renderer) labels(a rect, label string, baseline float64, name, requires
 	right := a.right() - 6
 	capRight := right // the capability's right edge, left of the name
 	if name != "" {
-		capRight -= textWidth(name, nameSize) + 6
+		capRight -= textWidth(name, r.st.NameSize) + 6
 	}
 	room := a.w - 14 - (right - capRight)
 	if requires != "" {
-		room -= textWidth(requires, nameSize) + 18
+		room -= textWidth(requires, r.st.NameSize) + 18
 	}
-	if t := truncate(label, room, labelSize); t != "" {
+	if t := truncate(label, room, r.st.LabelSize); t != "" {
 		r.text(t, "class", "label", "x", num(a.x+8), "y", num(baseline),
-			"font-size", strconv.Itoa(labelSize), "font-family", labelFont, "fill", labelFill)
+			"font-size", fnum(r.st.LabelSize), "font-family", r.st.LabelFont, "fill", r.st.LabelFill)
 	}
 	if name != "" {
-		r.text(name, "class", "name", "x", num(right), "y", num(a.y+10), "text-anchor", "end",
-			"font-size", strconv.Itoa(nameSize), "font-family", nameFont, "fill", nameFill)
+		r.text(name, "class", "name", "x", num(right), "y", num(a.y+r.st.NameSize+1), "text-anchor", "end",
+			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", r.st.NameFill)
 	}
 	if requires != "" {
-		r.lock(capRight-textWidth(requires, nameSize)-12, a.y+1)
-		r.text(requires, "class", "cap", "x", num(capRight), "y", num(a.y+10), "text-anchor", "end",
-			"font-size", strconv.Itoa(nameSize), "font-family", nameFont, "fill", nameFill)
+		r.lock(capRight-textWidth(requires, r.st.NameSize)-12, a.y+r.st.NameSize-8)
+		r.text(requires, "class", "cap", "x", num(capRight), "y", num(a.y+r.st.NameSize+1), "text-anchor", "end",
+			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", r.st.NameFill)
 	}
 }
 
 // lock draws a 10 px padlock with its top left at x, y.
 func (r *renderer) lock(x, y float64) {
-	r.b.WriteString(`<g class="lock" fill="none" stroke="` + nameFill + `" stroke-width="1">`)
+	r.b.WriteString(`<g class="lock" fill="none" stroke="` + r.st.NameFill + `" stroke-width="1">`)
 	r.open("path", "d", "M"+num(x+2)+" "+num(y+5)+" V"+num(y+3)+" A3 3 0 0 1 "+num(x+8)+" "+num(y+3)+" V"+num(y+5))
 	r.b.WriteString("/>")
-	r.open("rect", "x", num(x+1), "y", num(y+5), "width", "8", "height", "5", "rx", "1", "fill", nameFill)
+	r.open("rect", "x", num(x+1), "y", num(y+5), "width", "8", "height", "5", "rx", "1", "fill", r.st.NameFill)
 	r.b.WriteString("/></g>\n")
 }
 
@@ -665,6 +729,9 @@ func truncate(s string, width, size float64) string {
 	}
 	return string([]rune(s)[:n]) + "…"
 }
+
+// fnum formats a font size: whole when it is, else as short as it can be.
+func fnum(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
 // num formats v, rounded to the nearest half pixel.
 func num(v float64) string {

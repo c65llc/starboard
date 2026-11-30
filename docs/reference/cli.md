@@ -21,19 +21,19 @@ starboard --help
 Usage: starboard [--dir D] <command> [flags]
 
 Commands:
-  init [--platform P]...                          Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
-  fmt [--check]                                   Rewrite the project's files in canonical form, listing each one.
-  lint [--json] [--fix] [--strict]                Check the project and report its errors and warnings.
-  rules [--json]                                  List every lint rule: its ID, kind, default severity and summary.
-  generate [--check]                              Write <content>/generated: the app map, the screen catalog and the wireframes.
-  render [--form-factor F] [-o FILE] <screen-id>  Print one screen's wireframe SVG.
-  schema <config|screens>                         Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
-  mcp [--read-only]                               Serve the project to coding agents over MCP on stdin and stdout.
-  skills install [--agent A]... [--dry-run]       Install the skills for each agent the project uses, or each --agent.
-  skills list                                     List the skills this release carries.
-  skills hooks <agent|pre-commit>                 Print configuration that runs fmt and lint after edits; edits nothing.
-  skills mcp [--read-only] <agent>                Print MCP client configuration that starts starboard mcp; edits nothing.
-  version                                         Print starboard's version.
+  init [--platform P]...                                                           Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
+  fmt [--check]                                                                    Rewrite the project's files in canonical form, listing each one.
+  lint [--json] [--fix] [--strict]                                                 Check the project and report its errors and warnings.
+  rules [--json]                                                                   List every lint rule: its ID, kind, default severity and summary.
+  generate [--check]                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
+  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>  Print one screen's wireframe SVG.
+  schema <config|screens>                                                          Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
+  mcp [--read-only]                                                                Serve the project to coding agents over MCP on stdin and stdout.
+  skills install [--agent A]... [--dry-run]                                        Install the skills for each agent the project uses, or each --agent.
+  skills list                                                                      List the skills this release carries.
+  skills hooks <agent|pre-commit>                                                  Print configuration that runs fmt and lint after edits; edits nothing.
+  skills mcp [--read-only] <agent>                                                 Print MCP client configuration that starts starboard mcp; edits nothing.
+  version                                                                          Print starboard's version.
 
 Flags:
   --dir D  work in directory D (default: the working directory)
@@ -208,7 +208,7 @@ starboard generate --check
 ## `starboard render`
 
 ```text
-starboard [--dir D] render [--form-factor F] [-o FILE] <screen-id>
+starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>
 ```
 
 Prints one screen's wireframe as SVG, the same bytes `generate` writes for
@@ -218,6 +218,8 @@ it. It is for trying out a layout without regenerating everything.
 | --- | --- |
 | `--form-factor F` | Draw form factor F (default: the screen's first). Any configured form factor works, not only the screen's own. |
 | `-o FILE` | Write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout. |
+| `--theme` | Draw in the linked design system's token values, at the contract's base modes. |
+| `--mode AXIS=VALUE` | Draw in the design system's tokens with mode axis AXIS set to VALUE, such as `--mode appearance=dark`. Repeat it for more axes; an axis it does not name takes its base. It implies `--theme`. |
 
 <!-- verified: examples/travel-app -->
 ```bash
@@ -232,6 +234,16 @@ wrote timeline.svg
 `-o` must end in `.svg`, so it can never overwrite a source file, and it
 writes the file whole or not at all. An unknown screen or form factor is a
 usage error, exit 2.
+
+Without `--theme` or `--mode` the wireframe is the neutral grey-box one, even
+when `starboard.yaml` links a design system, and `generate` always writes the
+neutral wireframes. A themed wireframe uses the design system's colours, font,
+font size, spacing and corner radius, with every colour written as `#RRGGBB`
+so any viewer opens it. `--theme` or `--mode` with no `design:` in
+`starboard.yaml` is a usage error ("no design system linked"), exit 2, and so
+is a `--mode` that names an axis or a value the contract does not have; the
+message lists the valid ones. A `--mode` that is not `AXIS=VALUE` is also a
+usage error.
 
 ## `starboard schema`
 

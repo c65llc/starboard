@@ -139,6 +139,46 @@ func Locate(fsys fs.FS, d config.Design) (string, error) {
 	return "", fmt.Errorf("%s: no platform emits json", path.Join(d.Path, airframeFile))
 }
 
+// Opened is design system d as far as it could be read: File is the located
+// contract (the project path), Data its bytes and Contract the parsed file. A
+// field is set only when every step before it worked.
+type Opened struct {
+	File     string
+	Data     []byte
+	Contract *Contract
+}
+
+// Open locates, reads and parses design system d in fsys. A path that is not
+// a folder inside the project, or one that escapes it, is read as nothing, and
+// so is a contract that cannot be located, read or parsed; Open reports no
+// error because every caller falls back to what it has, and lint says why.
+func Open(fsys fs.FS, d config.Design) Opened {
+	var o Opened
+	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
+		return o
+	}
+	if dir, err := fs.Stat(fsys, d.Path); err != nil || !dir.IsDir() {
+		return o
+	}
+	file, err := Locate(fsys, d)
+	if err != nil {
+		return o
+	}
+	o.File = file
+	data, err := fs.ReadFile(fsys, file)
+	if err != nil {
+		return o
+	}
+	if data == nil {
+		data = []byte{} // read, though empty
+	}
+	o.Data = data
+	if c, err := Parse(data); err == nil {
+		o.Contract = c
+	}
+	return o
+}
+
 // emitList is a platform's emit value as a list; it may be one scalar.
 func emitList(n *yaml.Node) []string {
 	switch n.Kind {

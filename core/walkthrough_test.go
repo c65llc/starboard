@@ -29,7 +29,7 @@ func TestWalkthroughSteps(t *testing.T) {
 	assert.Equal(t, []string{"If the trip is read-only, the button is hidden."}, first.Branches)
 	assert.Contains(t, first.SVG, `stroke="#0B6B4E"`)
 	assert.Equal(t, string(render.WireframeHighlighted(screen(t, f, "trip.timeline"), "phone",
-		config.DefaultFormFactors["phone"], "add-activity", 1)), first.SVG)
+		config.DefaultFormFactors["phone"], "add-activity", 1, render.NeutralStyle)), first.SVG)
 
 	second := w.Steps[1]
 	assert.Equal(t, "activity.editor", second.Screen)
