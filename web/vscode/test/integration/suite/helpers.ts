@@ -45,6 +45,32 @@ export async function waitFor(what: string, ok: () => boolean, timeoutMs: number
   }
 }
 
+/** How long a diagnostics wait may take before the test gives up: a cap for a hung host, not a latency bound. */
+export const DIAGNOSTICS_CAP_MS = 60_000;
+
+/**
+ * waitForDiagnostics resolves once ok holds, checking it now and on every
+ * vscode.languages.onDidChangeDiagnostics, so it takes exactly as long as the
+ * lint does however loaded the machine is; it rejects after DIAGNOSTICS_CAP_MS
+ * with what.
+ */
+export function waitForDiagnostics(what: string, ok: () => boolean): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const done = (err?: Error) => {
+      clearTimeout(cap);
+      sub.dispose();
+      if (err) reject(err);
+      else resolve();
+    };
+    const check = () => {
+      if (ok()) done();
+    };
+    const cap = setTimeout(() => done(new Error(`timed out after ${DIAGNOSTICS_CAP_MS} ms waiting for ${what}`)), DIAGNOSTICS_CAP_MS);
+    const sub = vscode.languages.onDidChangeDiagnostics(check);
+    check();
+  });
+}
+
 /** sleep waits ms, for a test that checks nothing arrives. */
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
