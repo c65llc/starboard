@@ -64,8 +64,16 @@ effect(() => {
 // undo or redo waits for it, so it records after it. An undo or redo that
 // waited for an edit that then failed, recording nothing, is dropped: it was
 // asked for after that edit, and the step it would take is an older one.
-// Each running edit's flag says whether it failed so.
-const running = new Map<Promise<unknown>, { failed: boolean }>();
+// Each running edit's flag says whether it failed so, and why (what run put
+// in the status line): the dropped step says that reason, not only that it
+// was dropped, as nothing else on screen keeps it.
+const running = new Map<Promise<unknown>, { failed: boolean; reason?: string }>();
+
+/** dropped is what an undo or redo dropped behind a failed edit says: that edit's reason, and what to do. */
+function dropped(dir: "undo" | "redo", reason: string | undefined): string {
+  const why = reason?.replace(/^Not saved:\s*/, "").replace(/\.\s*$/, "");
+  return `Nothing ${dir === "undo" ? "undone" : "redone"}. The last change didn't save${why ? `: ${why}` : ""}. Fix it and try again.`;
+}
 let stepping: Promise<unknown> | null = null;
 
 /** viewOf is the screen and form factor showing for selection sel. */
@@ -95,7 +103,7 @@ export async function edit(
   const reads = app.reads.value;
   while (stepping) await stepping.catch(() => undefined);
   if (reads !== app.reads.value) return "discarded";
-  const flag = { failed: false };
+  const flag: { failed: boolean; reason?: string } = { failed: false };
   const work = (async () => {
     const selectBefore = sel?.before ?? app.selection.value;
     const view = viewOf(selectBefore);
@@ -112,6 +120,7 @@ export async function edit(
       redos.value = [];
     }
     flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
+    if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
     return outcome;
   })();
   running.set(work, flag);
@@ -205,8 +214,9 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   const reads = app.reads.value;
   const go = (async () => {
     if (ahead.length > 0) await Promise.allSettled(ahead.map(([work]) => work));
-    if (ahead.some(([, flag]) => flag.failed)) {
-      if (reads === app.reads.value) saveStatus.value = `Nothing ${dir === "undo" ? "undone" : "redone"}: the last change didn't save.`;
+    const failed = ahead.filter(([, flag]) => flag.failed).at(-1)?.[1];
+    if (failed) {
+      if (reads === app.reads.value) saveStatus.value = dropped(dir, failed.reason);
       return null;
     }
     return apply(dir);

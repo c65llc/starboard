@@ -243,7 +243,8 @@ describe("re-entry and in-flight edits", () => {
     expect(app.files.value[A]).toBe("two\n");
     expect(canUndo.value).toBe(true);
     expect(canRedo.value).toBe(false);
-    expect(saveStatus.value).toBe("Nothing undone: the last change didn't save.");
+    // Core's reason survives, with what happened to the undo and what to do next.
+    expect(saveStatus.value).toBe("Nothing undone. The last change didn't save: core refused. Fix it and try again.");
     // The next undo, with nothing in flight, undoes it.
     expect(await undo()).toBe("saved");
     expect(app.files.value[A]).toBe("one\n");
@@ -260,7 +261,7 @@ describe("re-entry and in-flight edits", () => {
     expect(await redoing).toBeNull();
     expect(app.files.value[A]).toBe("one\n");
     expect(canRedo.value).toBe(true);
-    expect(saveStatus.value).toBe("Nothing redone: the last change didn't save.");
+    expect(saveStatus.value).toBe("Nothing redone. The last change didn't save: core refused. Fix it and try again.");
   });
 
   it("records no step for an edit that changes nothing", async () => {
