@@ -240,3 +240,39 @@ func TestParseRejectsSecondDocument(t *testing.T) {
 	assert.Equal(t, "starboard.yaml", ds[0].File)
 	assert.Equal(t, 5, ds[0].Line)
 }
+
+func TestParseDesign(t *testing.T) {
+	cfg, ds := Parse([]byte("version: 1\ndesign: {path: brand}\n"))
+	require.Empty(t, ds)
+	require.NotNil(t, cfg.Design)
+	assert.Equal(t, Design{Path: "brand", Line: 2}, *cfg.Design)
+	assert.Empty(t, cfg.Design.Contract)
+	assert.Empty(t, cfg.Design.Tokens)
+
+	cfg, ds = Parse([]byte("version: 1\ndesign:\n  path: brand\n  contract: out/t.json\n  tokens: {accent: brand-accent}\n"))
+	require.Empty(t, ds)
+	assert.Equal(t, Design{Path: "brand", Contract: "out/t.json", Tokens: map[string]string{"accent": "brand-accent"}, Line: 2}, *cfg.Design)
+
+	cfg, _ = Parse([]byte(minimal))
+	assert.Nil(t, cfg.Design)
+}
+
+func TestParseDesignInvalid(t *testing.T) {
+	for name, tc := range map[string]struct{ src, path, msg string }{
+		"unknown key": {"version: 1\ndesign: {path: a, theme: x}\n", "design.theme", "unknown key theme"},
+		"scalar":      {"version: 1\ndesign: brand\n", "design", "design must be a mapping"},
+		"no path":     {"version: 1\ndesign: {contract: a.json}\n", "design", "design.path is required"},
+		"unknown role": {"version: 1\ndesign: {path: a, tokens: {shadow: x}}\n", "design.tokens.shadow",
+			"unknown role shadow; the roles are surface, text, border, accent, spacing, radius, font, text-size"},
+		"token not string": {"version: 1\ndesign: {path: a, tokens: {accent: [x]}}\n", "design.tokens.accent", "design.tokens.accent must be a string"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg, ds := Parse([]byte(tc.src))
+			require.NotNil(t, cfg)
+			require.Len(t, ds, 1)
+			assert.Equal(t, "config-invalid", ds[0].Rule)
+			assert.Equal(t, tc.path, ds[0].Path)
+			assert.Equal(t, tc.msg, ds[0].Message)
+		})
+	}
+}

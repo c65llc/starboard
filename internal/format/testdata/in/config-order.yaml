@@ -4,6 +4,9 @@ lint:
   rules:
     orphan-screen: off
 areas: [trip, activity]   # in display order
+design:
+  tokens: {accent: brand}
+  path: brand
 platforms:
   ios:
     screenFiles: ["**/*View.swift"]
