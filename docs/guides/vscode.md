@@ -128,13 +128,16 @@ the formatter, as every edit is.
   end of the layout if nothing is selected, and selects it. Or press a
   kind and drag it onto the canvas: it lands where the line shows, by the
   same rules as a move.
-- **Undo and redo.** **Ctrl+Z** (**Cmd+Z** on macOS) undoes the last
-  change, going back to the screen and form factor it was made on, and
-  puts the selection back where it was; **Ctrl+Shift+Z**
+- **Undo and redo.** While the Starboard panel has focus, **Ctrl+Z**
+  (**Cmd+Z** on macOS) undoes the last change, going back to the screen
+  and form factor it was made on, and puts the selection back where it
+  was; **Ctrl+Shift+Z**
   (**Cmd+Shift+Z**, or **Ctrl+Y**) redoes it. The **Undo** and **Redo**
   buttons above the canvas do the same. In a text field (a label being
   edited, the inspector's fields) undo stays the field's own: the canvas's
-  undo is for what you did to the layout.
+  undo is for what you did to the layout. In a text editor, Cmd+Z is VS
+  Code's own undo, not the canvas's; click the panel first to use the
+  canvas's.
 
 ## Settings
 
