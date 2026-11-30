@@ -22,6 +22,7 @@
 //! lives in build/ or dist/, and those are news, while the rest of the
 //! folder is not.
 
+use std::borrow::Cow;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -109,14 +110,93 @@ pub fn is_news_change(
 
 /// is_extra reports whether path is one of the files the page asked to be
 /// watched even under a skipped folder (extra, as confine resolved them
-/// under the canonical root, the spelling the OS reports its events in).
+/// under the canonical root). Both sides are compared in their plain
+/// spelling: on Windows the confined paths are verbatim (`\\?\C:\…`, as
+/// canonicalize gives them), and an event may name the file without the
+/// prefix (#49).
 pub fn is_extra(extra: &[PathBuf], path: &Path) -> bool {
-    extra.iter().any(|e| e == path)
+    let path = plain(path);
+    extra.iter().any(|e| plain(e) == path)
+}
+
+/// holds reports whether dir is one of the extra files or a folder above
+/// one, in either spelling (is_extra).
+fn holds(extra: &[PathBuf], dir: &Path) -> bool {
+    let dir = plain(dir);
+    extra.iter().any(|e| plain(e).starts_with(&dir))
+}
+
+/// plain_spelling is a path as text without Windows' verbatim prefix:
+/// `\\?\C:\x` is `C:\x` and `\\?\UNC\server\share\x` is
+/// `\\server\share\x`, and a drive letter is upper case. Anything else
+/// (a unix path, a `\\?\Volume{…}` path) is left as it is. Plain string
+/// work, the same on every OS, so it is tested everywhere; no dependency.
+pub fn plain_spelling(s: &str) -> Cow<'_, str> {
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return Cow::Owned(format!(r"\\{rest}"));
+    }
+    let bare = match s.strip_prefix(r"\\?\") {
+        Some(rest) if has_drive(rest) => rest,
+        Some(_) => return Cow::Borrowed(s),
+        None => s,
+    };
+    if bare.starts_with(|c: char| c.is_ascii_lowercase()) && has_drive(bare) {
+        Cow::Owned(bare[..1].to_ascii_uppercase() + &bare[1..])
+    } else if bare.len() != s.len() {
+        Cow::Owned(bare.to_string())
+    } else {
+        Cow::Borrowed(s)
+    }
+}
+
+/// has_drive reports whether s starts with a drive letter (`C:`).
+fn has_drive(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
+}
+
+/// plain is path in its plain_spelling; a path that is not UTF-8 is
+/// compared as it is.
+fn plain(path: &Path) -> Cow<'_, Path> {
+    match path.to_str().map(plain_spelling) {
+        Some(Cow::Owned(s)) => Cow::Owned(PathBuf::from(s)),
+        _ => Cow::Borrowed(path),
+    }
 }
 
 /// is_folder reports whether path is a folder on disk, not following a link.
 fn is_folder(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
+}
+
+/// is_confined_folder reports whether dir is a folder to watch: a folder
+/// itself (not a link to one) whose real path, every link above it
+/// resolved, is under root. Checked on every registration, the first and
+/// each one after a create or rename event: a link made later (or a
+/// folder above dir swapped for one since the event named it) must not
+/// lead a watch out of the project (#44). root is canonical.
+fn is_confined_folder(root: &Path, dir: &Path) -> bool {
+    is_folder(dir)
+        && std::fs::canonicalize(dir).is_ok_and(|real| plain(&real).starts_with(plain(root)))
+}
+
+/// watch_confined watches dir, without recursion, if it is_confined_folder,
+/// and checks again once it is watched (the OS resolves the path itself,
+/// so a link swapped in between is caught here and let go). It reports
+/// whether dir is watched.
+fn watch_confined(watcher: &mut notify::RecommendedWatcher, root: &Path, dir: &Path) -> bool {
+    if !is_confined_folder(root, dir) {
+        return false;
+    }
+    if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
+        eprintln!("starboard: could not watch {}: {e}", dir.display());
+        return false;
+    }
+    if !is_confined_folder(root, dir) {
+        let _ = watcher.unwatch(dir);
+        return false;
+    }
+    true
 }
 
 /// Debounce is the trailing debounce of the project's news: it fires once
@@ -176,12 +256,12 @@ impl WatchMode {
 }
 
 /// watch_tree registers dir and every folder under it but the skipped
-/// ones, each without recursion. A link is not followed: confine keeps
-/// every command inside the root, and a linked folder's changes show on
-/// the next window focus.
-fn watch_tree(watcher: &mut notify::RecommendedWatcher, dir: &Path) {
-    if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
-        eprintln!("starboard: could not watch {}: {e}", dir.display());
+/// ones, each without recursion. A link is not followed, and no folder
+/// whose real path is outside root is registered (watch_confined): confine
+/// keeps every command inside the root, and a linked folder's changes show
+/// on the next window focus.
+fn watch_tree(watcher: &mut notify::RecommendedWatcher, root: &Path, dir: &Path) {
+    if !watch_confined(watcher, root, dir) {
         return;
     }
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -190,7 +270,7 @@ fn watch_tree(watcher: &mut notify::RecommendedWatcher, dir: &Path) {
     for entry in entries.flatten() {
         let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
         if is_dir && !is_skipped_dir(&entry.file_name().to_string_lossy()) {
-            watch_tree(watcher, &entry.path());
+            watch_tree(watcher, root, &entry.path());
         }
     }
 }
@@ -205,8 +285,12 @@ fn register_new_folders(
     for path in paths {
         let in_skipped =
             relative(root, path).is_none_or(|names| names.iter().any(|n| is_skipped_dir(n)));
-        if is_folder(path) && !in_skipped {
-            watch_tree(&mut watcher.lock().unwrap_or_else(|e| e.into_inner()), path);
+        if !in_skipped {
+            watch_tree(
+                &mut watcher.lock().unwrap_or_else(|e| e.into_inner()),
+                root,
+                path,
+            );
         }
     }
 }
@@ -238,7 +322,8 @@ struct Extra {
 /// build) is seen from the folder above it, which the tree's own watches do
 /// not cover when that folder is itself skipped (build). Folders the tree
 /// watches (outside every skipped folder) are left to it, and the walk
-/// stays inside root and stops at a link. It returns the folders it watches.
+/// stays inside root and stops at a link, or at a folder whose real path
+/// is not under root (is_confined_folder). It returns the folders it watches.
 fn register_extra_dirs(
     watcher: &mut notify::RecommendedWatcher,
     root: &Path,
@@ -254,7 +339,9 @@ fn register_extra_dirs(
         // From the one under root down; the root itself is always watched.
         above.reverse();
         for dir in above {
-            if !is_folder(dir) {
+            // A link (or a folder whose real path has left the root) ends
+            // the walk, checked again on every re-registration (#44).
+            if !is_confined_folder(root, dir) {
                 break;
             }
             let skipped =
@@ -262,10 +349,10 @@ fn register_extra_dirs(
             if !skipped || dirs.iter().any(|d| d == dir) {
                 continue;
             }
-            if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
-                eprintln!("starboard: could not watch {}: {e}", dir.display());
-            } else {
+            if watch_confined(watcher, root, dir) {
                 dirs.push(dir.to_path_buf());
+            } else {
+                break;
             }
         }
     }
@@ -332,7 +419,7 @@ pub fn watch_project_in(
         WatchMode::Recursive => watcher.watch(&root, RecursiveMode::Recursive)?,
         WatchMode::PerFolder => {
             watcher.watch(&root, RecursiveMode::NonRecursive)?;
-            watch_tree(&mut watcher, &root);
+            watch_tree(&mut watcher, &root, &root);
         }
     }
     let watcher = Arc::new(Mutex::new(watcher));
@@ -396,10 +483,7 @@ pub fn watch_project_in(
                             if let Some(w) = weak.upgrade() {
                                 let mut extra =
                                     thread_extra.lock().unwrap_or_else(|e| e.into_inner());
-                                let made = event
-                                    .paths
-                                    .iter()
-                                    .any(|p| extra.paths.iter().any(|e| e.starts_with(p)));
+                                let made = event.paths.iter().any(|p| holds(&extra.paths, p));
                                 if made {
                                     let mut watcher = w.lock().unwrap_or_else(|e| e.into_inner());
                                     let dirs =
@@ -414,10 +498,9 @@ pub fn watch_project_in(
                                     extra.dirs = dirs;
                                     let gone = !matches!(event.kind, EventKind::Create(_))
                                         && event.paths.iter().any(|p| {
-                                            extra
-                                                .paths
-                                                .iter()
-                                                .any(|e| e.starts_with(p) && !e.exists())
+                                            extra.paths.iter().any(|e| {
+                                                holds(std::slice::from_ref(e), p) && !e.exists()
+                                            })
                                         });
                                     if gone || extra.paths.iter().any(|e| e.exists()) {
                                         debounce.news(Instant::now());
@@ -581,6 +664,80 @@ mod tests {
         assert!(!is_extra(&[], Path::new("/p/proj/brand/build/tokens.json")));
         // Naming a file never makes the rest of the skipped folder news.
         assert!(!is_news(root, Path::new("/p/proj/brand/build/other.json")));
+    }
+
+    /// Windows' verbatim spelling (`\\?\C:\…`, what canonicalize gives
+    /// there) and the plain one name one path, as do the two cases of a
+    /// drive letter; nothing else is respelled. Plain strings, so this runs
+    /// on every OS.
+    #[test]
+    fn a_verbatim_windows_path_is_respelled_plain() {
+        for (given, want) in [
+            (r"\\?\C:\p\build\tokens.json", r"C:\p\build\tokens.json"),
+            (r"\\?\c:\p", r"C:\p"),
+            (r"c:\p\build", r"C:\p\build"),
+            (r"C:\p\build", r"C:\p\build"),
+            (r"\\?\UNC\server\share\p\t.json", r"\\server\share\p\t.json"),
+            // Not a drive or UNC path under the prefix: left as it is.
+            (r"\\?\Volume{0b1}\p", r"\\?\Volume{0b1}\p"),
+            (r"\\server\share\p", r"\\server\share\p"),
+            ("/p/proj/build/tokens.json", "/p/proj/build/tokens.json"),
+            ("", ""),
+        ] {
+            assert_eq!(plain_spelling(given), want, "{given}");
+        }
+    }
+
+    /// #49: ReadDirectoryChangesW may name the contract with or without the
+    /// verbatim prefix the confined path carries; either way it is the
+    /// named file, and its neighbours are still not.
+    #[test]
+    fn a_named_file_is_matched_in_either_windows_spelling() {
+        let verbatim = vec![PathBuf::from(r"\\?\C:\p\proj\build\tokens.json")];
+        let plain = vec![PathBuf::from(r"C:\p\proj\build\tokens.json")];
+        assert!(is_extra(
+            &verbatim,
+            Path::new(r"C:\p\proj\build\tokens.json")
+        ));
+        assert!(is_extra(
+            &verbatim,
+            Path::new(r"c:\p\proj\build\tokens.json")
+        ));
+        assert!(is_extra(
+            &plain,
+            Path::new(r"\\?\C:\p\proj\build\tokens.json")
+        ));
+        assert!(is_extra(
+            &verbatim,
+            Path::new(r"\\?\C:\p\proj\build\tokens.json")
+        ));
+        assert!(!is_extra(
+            &verbatim,
+            Path::new(r"C:\p\proj\build\other.json")
+        ));
+        assert!(!is_extra(
+            &plain,
+            Path::new(r"\\?\C:\p\proj\build\tokens.json.tmp")
+        ));
+    }
+
+    /// The same on Windows itself, with the spellings the OS gives: the
+    /// confined path from canonicalize (verbatim), and the plain one.
+    #[cfg(windows)]
+    #[test]
+    fn on_windows_a_canonical_named_file_matches_its_plain_spelling() {
+        let d = TestDir::new();
+        d.write("proj/build/tokens.json", "{}\n");
+        let canonical = std::fs::canonicalize(d.path().join("proj/build/tokens.json")).unwrap();
+        let shown = canonical.to_string_lossy().into_owned();
+        assert!(shown.starts_with(r"\\?\"), "{shown}");
+        let plain = PathBuf::from(shown.trim_start_matches(r"\\?\"));
+        assert!(is_extra(&[canonical.clone()], &plain));
+        assert!(is_extra(&[plain.clone()], &canonical));
+        // A folder above the named file, in the other spelling, holds it.
+        assert!(holds(&[canonical.clone()], plain.parent().unwrap()));
+        assert!(holds(&[plain.clone()], canonical.parent().unwrap()));
+        assert!(!holds(&[plain], &d.path().join("proj/dist")));
     }
 
     #[test]
@@ -899,6 +1056,78 @@ mod tests {
         w.count.store(0, Ordering::SeqCst);
         w.write("docs/incoming/deep/a.md", "# A, changed\n");
         assert!(w.wait_for(1) >= 1);
+    }
+
+    /// #44: a folder an event named before a link took its parent's place
+    /// (docs/link made a link to a folder outside the project after the
+    /// watch began, the event's docs/link/new now inside that folder) is
+    /// not registered: it is outside the root once the link is resolved.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_reached_through_a_link_made_after_the_watch_began_is_not_watched() {
+        let w = watched_in(WatchMode::PerFolder);
+        let outside = TestDir::new();
+        outside.write("elsewhere/new/a.md", "# A\n");
+        let target = std::fs::canonicalize(outside.path().join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink(&target, w.root.join("docs/link")).unwrap();
+        // The link's own creation is news; let it pass.
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        // The watch thread registering a folder made (or moved in) there.
+        let watcher = w.watch.as_ref().unwrap()._watcher.clone();
+        register_new_folders(&watcher, &w.root, &[w.root.join("docs/link/new")]);
+        std::fs::write(target.join("new/a.md"), "# A, changed\n").unwrap();
+        std::fs::write(target.join("new/b.md"), "# B\n").unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+    }
+
+    /// #44: a link made later in a skipped folder the watch follows for a
+    /// named file (build/brand, a link out of the project, in build) is not
+    /// followed when the create event registers the folders again.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_made_later_in_a_watched_skipped_folder_is_not_followed() {
+        let w = watched_in(WatchMode::PerFolder);
+        w.watch
+            .as_ref()
+            .unwrap()
+            .watch_also(vec![w.root.join("build/brand/tokens.json")]);
+        let outside = TestDir::new();
+        outside.write("brand/tokens.json", "{}\n");
+        let target = std::fs::canonicalize(outside.path().join("brand")).unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        std::os::unix::fs::symlink(&target, w.root.join("build/brand")).unwrap();
+        // The link's own creation may be news; let it pass.
+        std::thread::sleep(Duration::from_millis(1200));
+        w.count.store(0, Ordering::SeqCst);
+        std::fs::write(target.join("tokens.json"), "{\"a\":1}\n").unwrap();
+        std::fs::write(target.join("other.json"), "{}\n").unwrap();
+        std::thread::sleep(Duration::from_millis(1200));
+        assert_eq!(w.count(), 0);
+    }
+
+    /// is_confined_folder: a folder inside the root, not one outside it,
+    /// nor one reached through a link that leads out, nor a link itself.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_is_confined_only_when_its_real_path_is_under_the_root() {
+        let d = TestDir::new();
+        d.write("proj/docs/a.md", "# A\n");
+        d.write("outside/new/a.md", "# A\n");
+        let root = std::fs::canonicalize(d.path().join("proj")).unwrap();
+        let outside = std::fs::canonicalize(d.path().join("outside")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("docs/out")).unwrap();
+        std::os::unix::fs::symlink(root.join("docs"), root.join("in")).unwrap();
+        assert!(is_confined_folder(&root, &root));
+        assert!(is_confined_folder(&root, &root.join("docs")));
+        assert!(!is_confined_folder(&root, &outside));
+        assert!(!is_confined_folder(&root, &root.join("docs/out")));
+        assert!(!is_confined_folder(&root, &root.join("docs/out/new")));
+        // A link is never a folder to watch, even one that stays inside.
+        assert!(!is_confined_folder(&root, &root.join("in")));
+        assert!(!is_confined_folder(&root, &root.join("docs/a.md")));
+        assert!(!is_confined_folder(&root, &root.join("missing")));
     }
 
     #[test]
