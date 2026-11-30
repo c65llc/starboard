@@ -55,6 +55,8 @@ func TestRenderParsesTheContractOncePerHash(t *testing.T) {
 	require.NoError(t, err)
 	_, err = RenderMany(f, []RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}}, &Theme{})
 	require.NoError(t, err)
+	_, err = Walkthrough(f, "add-activity", "phone", dark())
+	require.NoError(t, err)
 	_, err = Model(f)
 	require.NoError(t, err)
 	again, err := Render(withDesign(t, ""), "trip.timeline", "phone", dark()) // a fresh Files, the same bytes

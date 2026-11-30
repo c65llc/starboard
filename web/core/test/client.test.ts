@@ -76,6 +76,7 @@ describe("createClient", () => {
     void core.render(files, "home", "phone", "app-bar");
     void core.model(files);
     void core.walkthrough(files, "add-activity", "phone");
+    void core.walkthrough(files, "add-activity", "phone", { modes: { appearance: "dark" } });
     void core.edit(files, ops);
     void core.scope(files);
     expect(calls(at(spawned, 0)).map(({ fn, arg }) => ({ fn, arg }))).toEqual([
@@ -87,6 +88,7 @@ describe("createClient", () => {
       { fn: "render", arg: { files, screen: "home", formFactor: "phone", region: "app-bar" } },
       { fn: "model", arg: { files } },
       { fn: "walkthrough", arg: { files, flow: "add-activity", formFactor: "phone" } },
+      { fn: "walkthrough", arg: { files, flow: "add-activity", formFactor: "phone", theme: { modes: { appearance: "dark" } } } },
       { fn: "edit", arg: { files, ops } },
       { fn: "scope", arg: { files } },
     ]);

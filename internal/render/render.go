@@ -44,7 +44,7 @@ const (
 // widths, the scrim's opacity and the frame's outline never change. Colours
 // are #RRGGBB, or #RRGGBBAA below full opacity; lengths are pixels.
 type Style struct {
-	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number
+	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
 	Fill       string  // a region's fill
 	StrongFill string  // a primary action's fill, and a window's buttons
 	Stroke     string  // every outline
@@ -281,7 +281,7 @@ func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight str
 	if a := r.badgeAt; a != nil && r.badge > 0 {
 		r.el("circle", "class", "badge", "cx", num(a.x), "cy", num(a.y), "r", strconv.Itoa(badgeR), "fill", r.st.Outline)
 		r.text(strconv.Itoa(r.badge), "class", "badge", "x", num(a.x), "y", num(a.y+4), "text-anchor", "middle",
-			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", r.st.LabelFont, "fill", r.st.Surface)
+			"font-size", strconv.Itoa(badgeSize), "font-weight", "600", "font-family", r.st.LabelFont, "fill", badgeInk(r.st))
 	}
 	r.b.WriteString("</svg>\n")
 	return r

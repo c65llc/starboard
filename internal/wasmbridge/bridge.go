@@ -81,14 +81,15 @@ var funcs = map[string]func(arg []byte) (any, error){
 	},
 	"walkthrough": func(arg []byte) (any, error) {
 		var a struct {
-			Files      core.Files `json:"files"`
-			Flow       string     `json:"flow"`
-			FormFactor string     `json:"formFactor"`
+			Files      core.Files  `json:"files"`
+			Flow       string      `json:"flow"`
+			FormFactor string      `json:"formFactor"`
+			Theme      *core.Theme `json:"theme"` // optional
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.Walkthrough(a.Files, a.Flow, a.FormFactor)
+		return core.Walkthrough(a.Files, a.Flow, a.FormFactor, a.Theme)
 	},
 	"edit": func(arg []byte) (any, error) {
 		var a struct {

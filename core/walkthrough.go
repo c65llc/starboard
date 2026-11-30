@@ -33,10 +33,11 @@ type WalkStep struct {
 }
 
 // Walkthrough returns the flow flowID (its file's stem) as a storyboard
-// drawn on formFactor, which must be a configured form factor. It returns
+// drawn on formFactor, which must be a configured form factor, in theme as
+// Render draws: a nil theme is the neutral wireframe. It returns
 // ErrUnknownFlow or ErrUnknownFormFactor for a name that is neither, and
 // ErrNotLoaded when starboard.yaml does not parse.
-func Walkthrough(f Files, flowID, formFactor string) (Walk, error) {
+func Walkthrough(f Files, flowID, formFactor string, theme *Theme) (Walk, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return Walk{}, err
@@ -50,6 +51,7 @@ func Walkthrough(f Files, flowID, formFactor string) (Walk, error) {
 		return Walk{}, err
 	}
 	steps := flowOf(flowID, "", p).Steps
+	style := style(p, theme)
 	w := Walk{Steps: make([]WalkStep, 0, len(steps))}
 	for i, st := range steps {
 		ws := WalkStep{Number: st.Number, Text: st.Text, Screen: st.Screen, Region: st.Region, Branches: st.Branches}
@@ -58,7 +60,7 @@ func Walkthrough(f Files, flowID, formFactor string) (Walk, error) {
 		}
 		if s, ok := p.Registry.Screens[st.Screen]; ok {
 			ws.Presentation = s.Presentation
-			ws.SVG = string(render.WireframeHighlighted(s, formFactor, size, st.Region, st.Number, render.NeutralStyle()))
+			ws.SVG = string(render.WireframeHighlighted(s, formFactor, size, st.Region, st.Number, style))
 		}
 		w.Steps = append(w.Steps, ws)
 	}

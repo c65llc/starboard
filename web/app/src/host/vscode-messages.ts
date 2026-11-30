@@ -217,7 +217,9 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         ? undefined
         : `renderMany takes the files, a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor} and a theme`;
     case "walkthrough":
-      return rest.length === 2 && rest.every(isString) ? undefined : "walkthrough takes the files, a flow and a form factor";
+      return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
+        ? undefined
+        : "walkthrough takes the files, a flow, a form factor and a theme";
   }
 }
 

@@ -15,7 +15,7 @@ import (
 
 func TestWalkthroughSteps(t *testing.T) {
 	f := trip(t)
-	w, err := Walkthrough(f, "add-activity", "phone")
+	w, err := Walkthrough(f, "add-activity", "phone", nil)
 	require.NoError(t, err)
 	require.Len(t, w.Steps, 3)
 
@@ -48,14 +48,14 @@ func TestWalkthroughSteps(t *testing.T) {
 
 func TestWalkthroughUsesFormFactorLayout(t *testing.T) {
 	// The web-wide override has its own add-activity region.
-	w, err := Walkthrough(trip(t), "add-activity", "web-wide")
+	w, err := Walkthrough(trip(t), "add-activity", "web-wide", nil)
 	require.NoError(t, err)
 	assert.Contains(t, w.Steps[0].SVG, "Timeline — web-wide")
 	assert.Contains(t, w.Steps[0].SVG, `stroke="#0B6B4E"`)
 }
 
 func TestWalkthroughStepWithoutRef(t *testing.T) {
-	w, err := Walkthrough(trip(t), "browse", "phone")
+	w, err := Walkthrough(trip(t), "browse", "phone", nil)
 	require.NoError(t, err)
 	require.Len(t, w.Steps, 2)
 	assert.Equal(t, "trip.timeline", w.Steps[0].Screen)
@@ -71,7 +71,7 @@ func TestWalkthroughStepWithoutRef(t *testing.T) {
 func TestWalkthroughUnknownScreen(t *testing.T) {
 	f := trip(t)
 	f["docs/flows/flows/browse.md"] += "3. Open @trip.nowhere#x.\n"
-	w, err := Walkthrough(f, "browse", "phone")
+	w, err := Walkthrough(f, "browse", "phone", nil)
 	require.NoError(t, err)
 	require.Len(t, w.Steps, 3)
 	assert.Equal(t, "trip.nowhere", w.Steps[2].Screen)
@@ -81,7 +81,7 @@ func TestWalkthroughUnknownScreen(t *testing.T) {
 }
 
 func TestWalkthroughJSON(t *testing.T) {
-	w, err := Walkthrough(trip(t), "browse", "phone")
+	w, err := Walkthrough(trip(t), "browse", "phone", nil)
 	require.NoError(t, err)
 	w.Steps[0].SVG = "<svg/>"
 	assert.JSONEq(t, `{"steps":[
@@ -92,19 +92,51 @@ func TestWalkthroughJSON(t *testing.T) {
 	empty, err := Walkthrough(Files{
 		config.FileName:               "version: 1\n",
 		"docs/flows/flows/nothing.md": "---\nid: nothing\ntitle: Nothing\nstatus: shipped\nentry: a.b\n---\n",
-	}, "nothing", "phone")
+	}, "nothing", "phone", nil)
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"steps":[]}`, marshal(t, empty))
 }
 
 func TestWalkthroughErrors(t *testing.T) {
 	f := trip(t)
-	_, err := Walkthrough(f, "nope", "phone")
+	_, err := Walkthrough(f, "nope", "phone", nil)
 	require.ErrorIs(t, err, ErrUnknownFlow)
 	assert.EqualError(t, err, "unknown flow: nope; use one of add-activity, browse")
 
 	for _, ff := range []string{"watch", ""} {
-		_, err = Walkthrough(f, "add-activity", ff)
+		_, err = Walkthrough(f, "add-activity", ff, nil)
 		require.ErrorIs(t, err, ErrUnknownFormFactor, "%q", ff)
 	}
+}
+
+// A walkthrough is drawn in the theme asked for, as Render is (#43): each
+// step is the themed highlighted wireframe with its numbered badge, and no
+// theme is the neutral one.
+func TestWalkthroughThemed(t *testing.T) {
+	f := withDesign(t, "")
+	neutral, err := Walkthrough(f, "add-activity", "phone", nil)
+	require.NoError(t, err)
+	plain, err := Walkthrough(trip(t), "add-activity", "phone", nil)
+	require.NoError(t, err)
+	assert.Equal(t, plain, neutral, "a linked design changes nothing until a theme is asked for")
+
+	w, err := Walkthrough(f, "add-activity", "phone", dark())
+	require.NoError(t, err)
+	require.Len(t, w.Steps, len(neutral.Steps))
+	first := w.Steps[0]
+	assert.Contains(t, first.SVG, `fill="#121212"`)
+	assert.Contains(t, first.SVG, `stroke="#d48e00" stroke-width="2"`)
+	assert.NotContains(t, first.SVG, `#0B6B4E`)
+	assert.Contains(t, first.SVG, `class="badge"`)
+	for i := range w.Steps {
+		assert.Equal(t, neutral.Steps[i].Number, w.Steps[i].Number)
+		assert.Equal(t, neutral.Steps[i].Screen, w.Steps[i].Screen)
+	}
+
+	// A stale mode falls back to its base, as Render's does.
+	base, err := Walkthrough(f, "add-activity", "phone", &Theme{})
+	require.NoError(t, err)
+	stale, err := Walkthrough(f, "add-activity", "phone", &Theme{Modes: map[string]string{"appearance": "sepia"}})
+	require.NoError(t, err)
+	assert.Equal(t, base, stale)
 }

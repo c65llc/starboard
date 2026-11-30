@@ -106,7 +106,7 @@ func TestNoProject(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoProject)
 	_, err = Model(f)
 	require.ErrorIs(t, err, ErrNoProject)
-	_, err = Walkthrough(f, "add-activity", "phone")
+	_, err = Walkthrough(f, "add-activity", "phone", nil)
 	require.ErrorIs(t, err, ErrNoProject)
 }
 
@@ -130,7 +130,7 @@ func TestNotLoaded(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotLoaded)
 	_, err = Model(broken)
 	require.ErrorIs(t, err, ErrNotLoaded)
-	_, err = Walkthrough(broken, "add-activity", "phone")
+	_, err = Walkthrough(broken, "add-activity", "phone", nil)
 	require.ErrorIs(t, err, ErrNotLoaded)
 
 	// A load error elsewhere refuses generate and fix too, as the CLI does.

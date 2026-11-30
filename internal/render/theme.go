@@ -132,3 +132,29 @@ func withOpacity(hex string, f float64) string {
 	}
 	return fmt.Sprintf("%s%02x", hex[:7], int(math.Round(alpha*f)))
 }
+
+// minBadgeContrast is the contrast the badge's number needs on the badge:
+// WCAG's 4.5:1 for normal text, since the number is 11 px.
+const minBadgeContrast = 4.5
+
+// badgeInk is the colour of the badge's number on the badge, which is filled
+// with the accent (st.Outline): the surface, as the neutral style draws it,
+// when it clears minBadgeContrast, else the text colour, else whichever of
+// black and white contrasts more (one always clears 4.5:1). A colour that
+// cannot be read keeps the surface.
+func badgeInk(st Style) string {
+	for _, ink := range []string{st.Surface, st.LabelFill} {
+		if c, err := design.Contrast(ink, st.Outline); err == nil && c >= minBadgeContrast {
+			return ink
+		}
+	}
+	white, err := design.Contrast("#FFFFFF", st.Outline)
+	if err != nil {
+		return st.Surface
+	}
+	black, _ := design.Contrast("#000000", st.Outline) // the outline parsed above
+	if black > white {
+		return "#000000"
+	}
+	return "#FFFFFF"
+}

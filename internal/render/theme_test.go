@@ -386,3 +386,48 @@ func TestForDesign(t *testing.T) {
 	th := fixtureTheme(t, nil)
 	assert.Equal(t, th.Text, st.Outline)
 }
+
+// badgeNumberFill is the fill of the badge's number in svg.
+func badgeNumberFill(t *testing.T, svg string) string {
+	t.Helper()
+	m := regexp.MustCompile(`<text class="badge" [^>]*fill="([^"]+)"`).FindStringSubmatch(svg)
+	require.NotNil(t, m, "a badge number")
+	return m[1]
+}
+
+// The badge's number clears 4.5:1 on the accent fill whatever the theme
+// (#43): the surface when it contrasts enough, else the text colour, else
+// black or white.
+func TestBadgeNumberContrast(t *testing.T) {
+	ff := formFactor(t, "phone")
+	for name, c := range map[string]struct {
+		theme design.Theme
+		want  string
+	}{
+		"neutral keeps the surface":       {design.Theme{}, "#FFFFFF"},
+		"a dark accent keeps the surface": {design.Theme{Surface: "#fcfcfc", Text: "#1a1a1a", Accent: "#0b4f8a"}, "#fcfcfc"},
+		"a light accent takes the text":   {design.Theme{Surface: "#fcfcfc", Text: "#1a1a1a", Accent: "#f2c14e"}, "#1a1a1a"},
+		"neither: black":                  {design.Theme{Surface: "#ffffff", Text: "#eeeeee", Accent: "#f2c14e"}, "#000000"},
+		"neither: white":                  {design.Theme{Surface: "#202020", Text: "#303030", Accent: "#3050c0"}, "#FFFFFF"},
+	} {
+		st := FromTheme(c.theme)
+		svg := string(WireframeHighlighted(timeline("tab"), "phone", ff, "add-activity", 3, st))
+		got := badgeNumberFill(t, svg)
+		assert.Equal(t, c.want, got, name)
+		ratio, err := design.Contrast(got, st.Outline)
+		require.NoError(t, err, name)
+		assert.GreaterOrEqual(t, ratio, 4.5, name)
+	}
+	// The fixture's light theme has an amber accent the light surface cannot sit on.
+	for _, modes := range []map[string]string{nil, {"appearance": "dark"}} {
+		st := FromTheme(fixtureTheme(t, modes))
+		got := badgeNumberFill(t, string(WireframeHighlighted(timeline("tab"), "phone", ff, "add-activity", 3, st)))
+		ratio, err := design.Contrast(got, st.Outline)
+		require.NoError(t, err)
+		assert.GreaterOrEqual(t, ratio, 4.5, modes)
+	}
+	// A colour that cannot be read keeps the surface, as before.
+	st := NeutralStyle()
+	st.Outline = "accent"
+	assert.Equal(t, st.Surface, badgeInk(st))
+}

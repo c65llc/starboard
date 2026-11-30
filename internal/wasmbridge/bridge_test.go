@@ -66,7 +66,7 @@ func TestEachFunctionMatchesCore(t *testing.T) {
 	many, nerr := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}, {Screen: "nope", FormFactor: "phone"}}, nil)
 	layout, yerr := core.RenderLayout(f, "trip.timeline", "phone", nil)
 	model, merr := core.Model(f)
-	walk, werr := core.Walkthrough(f, "add-activity", "phone")
+	walk, werr := core.Walkthrough(f, "add-activity", "phone", nil)
 	ops := []core.EditOp{{Op: "set", Screen: "trip.timeline", Key: "title", Value: "Days"}}
 	edit, eerr := core.Edit(f, ops)
 	scope, serr := core.Scope(f)
@@ -182,7 +182,8 @@ func themed(t *testing.T) core.Files {
 	return f
 }
 
-// The theme argument reaches core on all three render calls, and without it
+// The theme argument reaches core on all three render calls and the
+// walkthrough, and without it
 // the result is core's neutral one.
 func TestRenderCallsTakeATheme(t *testing.T) {
 	f := themed(t)
@@ -193,6 +194,7 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 	lit, err2 := core.RenderHighlighted(f, "trip.timeline", "phone", "add-activity", core1)
 	many, err3 := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}}, core1)
 	layout, err4 := core.RenderLayout(f, "trip.timeline", "phone", core1)
+	walk, err6 := core.Walkthrough(f, "add-activity", "phone", core1)
 	plain, err5 := core.Render(f, "trip.timeline", "phone", nil)
 	require.NoError(t, err5)
 	assert.NotEqual(t, plain, svg)
@@ -206,6 +208,7 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 		{"render region", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "region": "add-activity", "theme": theme}, want(t, lit, err2)},
 		{"renderMany", "renderMany", map[string]any{"files": f, "requests": []map[string]any{{"screen": "trip.timeline", "formFactor": "phone"}}, "theme": theme}, want(t, many, err3)},
 		{"renderLayout", "renderLayout", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": theme}, want(t, layout, err4)},
+		{"walkthrough", "walkthrough", map[string]any{"files": f, "flow": "add-activity", "formFactor": "phone", "theme": theme}, want(t, walk, err6)},
 		{"null theme is none", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": nil}, want(t, plain, nil)},
 		{"empty theme is the base modes", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": map[string]any{}}, func() string {
 			s, e := core.Render(f, "trip.timeline", "phone", &core.Theme{})
@@ -221,7 +224,7 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 }
 
 func TestThemeRefusesUnknownFields(t *testing.T) {
-	for _, fn := range []string{"render", "renderMany", "renderLayout"} {
+	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough"} {
 		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
 		var env map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &env))
