@@ -528,7 +528,7 @@ class Panel {
       case "renderLayout":
         return core.renderLayout(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "walkthrough":
-        return core.walkthrough(read, args[1] as string, args[2] as string);
+        return core.walkthrough(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "scope":
         return core.scope(read);
     }

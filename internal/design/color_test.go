@@ -130,3 +130,24 @@ func TestMixAlpha(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "#63636380", got, "alpha is interpolated linearly, the colour in OKLab")
 }
+
+func TestContrast(t *testing.T) {
+	for name, tc := range map[string]struct {
+		a, b string
+		want float64
+	}{
+		"black on white":   {"#000000", "#ffffff", 21},
+		"same":             {"#777777", "#777777", 1},
+		"order is ignored": {"#ffffff", "#000000", 21},
+		"neutral badge":    {"#FFFFFF", "#0B6B4E", 6.51},
+		"alpha is ignored": {"#00000080", "#ffffff", 21},
+	} {
+		got, err := Contrast(tc.a, tc.b)
+		require.NoError(t, err, name)
+		assert.InDelta(t, tc.want, got, 0.01, name)
+	}
+	_, err := Contrast("red", "#ffffff")
+	require.Error(t, err)
+	_, err = Contrast("#ffffff", "#fff")
+	require.Error(t, err)
+}

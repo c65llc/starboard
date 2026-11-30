@@ -48,6 +48,7 @@ describe("checkToExtension", () => {
       { type: "core", id: 19, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "" }], { modes: { appearance: "dark", density: "compact" } }] },
       { type: "core", id: 20, fn: "render", args: [{}, "auth.sign-in", "phone", "", { modes: { appearance: "dark" } }] },
       { type: "core", id: 21, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }] },
+      { type: "core", id: 22, fn: "walkthrough", args: [{}, "sign-in", "phone", { modes: { appearance: "dark" } }] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -97,7 +98,7 @@ describe("checkToExtension", () => {
         args: fn === "renderMany" ? [{}, [], theme] : fn === "render" ? [{}, "a", "b", "", theme] : [{}, "a", "b", theme],
       });
     const many = (n: number): Record<string, string> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`axis${i}`, "v"]));
-    for (const fn of ["render", "renderMany", "renderLayout"]) {
+    for (const fn of ["render", "renderMany", "renderLayout", "walkthrough"]) {
       expect((at(fn, { modes: many(MAX_THEME_AXES) }) as { ok: boolean }).ok, fn).toBe(true);
       expect((at(fn, { modes: { ["a".repeat(MAX_THEME_NAME)]: "v" } }) as { ok: boolean }).ok, fn).toBe(true);
       for (const bad of [
@@ -131,6 +132,8 @@ describe("checkToExtension", () => {
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, "dark")).toBe(false);
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", { modes: {} }] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", { modes: {} }] }));
   });

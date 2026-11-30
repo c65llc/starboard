@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Diagnostic, Flow, Screen, WalkStep } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Screen, Theme, WalkStep } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -135,7 +135,7 @@ describe("the remembered form factor", () => {
 describe("shownWalk", () => {
   const step = (svg: string): WalkStep => ({ number: 1, text: "t", screen: "a.b", region: "r", presentation: "", next: "", branches: [], svg });
   const files = { "a.yaml": "x" };
-  const asked = (formFactor: string, f: Record<string, string> = files) => ({ flow: "f", formFactor, files: f });
+  const asked = (formFactor: string, f: Record<string, string> = files, theme: Theme | null = null) => ({ flow: "f", formFactor, files: f, theme });
   const stand = [step("")];
 
   it("is the stand-in, labelled with the form factor asked, until core answers", () => {
@@ -165,6 +165,16 @@ describe("shownWalk", () => {
     const walk = { steps: [step("<svg/>")] };
     expect(shownWalk({ asked: asked("phone"), walk }, asked("phone", { ...files }), stand)).toMatchObject({ stale: false, drawn: true });
     expect(shownWalk({ asked: asked("phone"), walk }, asked("phone", { ...files, "b.yaml": "x" }), stand)).toMatchObject({ stale: true });
+  });
+
+  it("is stale after the wireframe theme changes, and the same theme in another order is no change", () => {
+    const walk = { steps: [step("<svg/>")] };
+    const dark: Theme = { modes: { appearance: "dark", density: "compact" } };
+    const afterTheme = shownWalk({ asked: asked("phone"), walk }, asked("phone", files, dark), stand);
+    expect(afterTheme).toMatchObject({ steps: walk.steps, stale: true, drawn: false });
+    const reordered: Theme = { modes: { density: "compact", appearance: "dark" } };
+    expect(shownWalk({ asked: asked("phone", files, dark), walk }, asked("phone", files, reordered), stand)).toMatchObject({ stale: false, drawn: true });
+    expect(shownWalk({ asked: asked("phone", files, dark), walk }, asked("phone"), stand)).toMatchObject({ stale: true });
   });
 
   it("reports core's error for the walk asked", () => {

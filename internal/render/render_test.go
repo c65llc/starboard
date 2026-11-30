@@ -772,3 +772,68 @@ func TestWireframeBoxesAxis(t *testing.T) {
 	assert.Equal(t, "column", axes["layout[2]"])
 	assert.Equal(t, "row", axes["layout[3]"])
 }
+
+// crowded is a phone screen whose bar holds more compact menus than fit and
+// whose rows, tabs and nested sections hold more than their room: the edge
+// cases that once drew a neutral wireframe with negative sizes or a bar's
+// children past its end (#46).
+func crowded() *registry.Screen {
+	menus := make([]*registry.Region, 6)
+	for i := range menus {
+		menus[i] = &registry.Region{Name: "menu-" + strconv.Itoa(i), Kind: "menu", Label: "A long menu label " + strconv.Itoa(i),
+			Items: []registry.NavItem{{Label: "One"}}}
+	}
+	cells := make([]*registry.Region, 60)
+	for i := range cells {
+		cells[i] = &registry.Region{Name: "cell-" + strconv.Itoa(i), Kind: "action", Width: registry.Width{Num: 1, Den: 60}}
+	}
+	items := make([]registry.NavItem, 60)
+	for i := range items {
+		items[i] = registry.NavItem{Label: "Tab " + strconv.Itoa(i)}
+	}
+	nested := leaf("deepest", "text", "Deepest")
+	for i := range 40 {
+		nested = box("nest-"+strconv.Itoa(i), "section", nested)
+	}
+	return &registry.Screen{
+		ID: "a.crowded", Title: "Crowded", Presentation: "root",
+		Layout: []*registry.Region{
+			box("app-bar", "bar", menus...),
+			box("cells", "row", cells...),
+			{Name: "many-tabs", Kind: "menu", Items: items},
+			nested,
+		},
+	}
+}
+
+// A neutral wireframe keeps the clamps a themed one has: no negative width
+// or height, and every drawn box, a bar's compact menus included, inside
+// the root (#46).
+func TestNeutralCrowdedStaysValid(t *testing.T) {
+	const e = 0.01
+	ff := formFactor(t, "phone")
+	svg, root, boxes := WireframeBoxes(crowded(), "phone", ff, NeutralStyle())
+	assertWellFormed(t, svg)
+	assertNoNegativeSizes(t, svg, "crowded")
+	for _, b := range boxes {
+		assert.GreaterOrEqual(t, b.W, 0.0, b.Path)
+		assert.GreaterOrEqual(t, b.H, 0.0, b.Path)
+		if !b.Shown {
+			continue
+		}
+		assert.GreaterOrEqual(t, b.X, root.X-e, b.Path)
+		assert.LessOrEqual(t, b.X+b.W, root.X+root.W+e, b.Path)
+		assert.LessOrEqual(t, b.Y+b.H, root.Y+root.H+e, b.Path)
+	}
+}
+
+// The generic screen behind a sheet or dialog starts with a bar as tall as
+// the style's own bars, so a theme's larger caption grows it too (#46).
+func TestParentBarGrowsWithTheStyle(t *testing.T) {
+	st := NeutralStyle()
+	st.Caption += 10
+	h, _ := st.height("bar")
+	require.Greater(t, h, heights["bar"])
+	got := string(Wireframe(timeline("sheet"), "phone", formFactor(t, "phone"), st))
+	assert.Regexp(t, `<rect class="parent" x="[^"]+" y="[^"]+" width="[^"]+" height="`+num(h)+`"`, got)
+}

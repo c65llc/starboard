@@ -348,3 +348,37 @@ for (const scheme of ["light", "dark"] as const) {
     await expectNoAxeViolations(page);
   });
 }
+
+test("the flow walkthrough follows the wireframe theme, and its badge number holds 4.5:1 on the accent", async ({ page }) => {
+  const walkImage = page.getByRole("region", { name: "Current step" }).getByRole("img", { name: /^Wireframe of / });
+  const goWalk = () =>
+    page.evaluate(() => {
+      location.hash = "#/flows/add-activity/walk";
+    });
+  await page.goto("./");
+  await openFilesGallery(page, withDesign(travelApp()), "travel-app-designed");
+  await expect(switcher(page)).toBeVisible();
+
+  for (const [mode, surface] of [["light", LIGHT], ["dark", DARK]] as const) {
+    await page.evaluate(() => {
+      location.hash = "#/gallery";
+    });
+    await axis(page, "appearance").selectOption(mode);
+    await goWalk();
+    await expect.poll(async () => frameFill(await walkImage.getAttribute("src"))).toBe(surface);
+    const svg = svgOf(await walkImage.getAttribute("src"));
+    const badge = /<circle class="badge"[^>]*\sfill="(#[0-9a-fA-F]{6})"/.exec(svg)?.[1];
+    const number = /<text class="badge"[^>]*\sfill="(#[0-9a-fA-F]{6})"/.exec(svg)?.[1];
+    expect(badge, `${mode}: a badge`).toBeDefined();
+    expect(number, `${mode}: a badge number`).toBeDefined();
+    expect(contrast(number ?? "", badge ?? ""), `${mode}: badge number on the accent`).toBeGreaterThanOrEqual(4.5);
+  }
+
+  // Neutral is the walkthrough of the project without a design.
+  await page.evaluate(() => {
+    location.hash = "#/gallery";
+  });
+  await neutral(page).check();
+  await goWalk();
+  await expect.poll(async () => frameFill(await walkImage.getAttribute("src"))).toBe("#ffffff");
+});

@@ -6,8 +6,9 @@
 // the step a route or a key lands on, the text of a step split around its
 // references, and lint's step-without-ref finding for a step.
 
-import type { Diagnostic, Files, Flow, Screen, Walk, WalkStep } from "@c65llc/starboard-core";
+import type { Diagnostic, Files, Flow, Screen, Theme, Walk, WalkStep } from "@c65llc/starboard-core";
 
+import { canonicalTheme } from "../gallery/thumbs.ts";
 import { findRefs } from "./refs.ts";
 import type { Ref, RefSyntax } from "./refs.ts";
 
@@ -27,11 +28,12 @@ export function walkFormFactors(flow: Flow, screens: Screen[]): string[] {
   return out;
 }
 
-/** What a walk was drawn from: the flow, the form factor and the files as they were. */
+/** What a walk was drawn from: the flow, the form factor, the files as they were and the wireframe theme (null: neutral). */
 export interface Asked {
   flow: string;
   formFactor: string;
   files: Files;
+  theme: Theme | null;
 }
 
 /** core.walkthrough's answer, with what it was asked. */
@@ -57,7 +59,8 @@ function sameFiles(a: Files, b: Files): boolean {
   return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && a[k] === b[k]);
 }
 
-const same = (a: Asked, b: Asked) => a.flow === b.flow && a.formFactor === b.formFactor && sameFiles(a.files, b.files);
+const same = (a: Asked, b: Asked) =>
+  a.flow === b.flow && a.formFactor === b.formFactor && canonicalTheme(a.theme) === canonicalTheme(b.theme) && sameFiles(a.files, b.files);
 
 /**
  * shownWalk is what to show for asked given core's last answer: that

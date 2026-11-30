@@ -233,6 +233,11 @@ describe("starboard.wasm", () => {
     expect(plain.svg).toBe(await core.render(themed, "trip.timeline", "phone"));
     const many = await core.renderMany(themed, [{ screen: "trip.timeline", formFactor: "phone" }], { modes: { appearance: "dark" } });
     expect(at(many, 0).svg).toBe(night.svg);
+    // The walkthrough is drawn in the theme too; without one it is the neutral storyboard.
+    const walk = await core.walkthrough(themed, "add-activity", "phone", { modes: { appearance: "dark" } });
+    expect(at(walk.steps, 0).svg).toContain('fill="#121212"');
+    expect(at(walk.steps, 0).svg).toContain('class="badge"');
+    expect(await core.walkthrough(themed, "add-activity", "phone")).toEqual(await core.walkthrough(files, "add-activity", "phone"));
     // Anything but {modes} is refused by the bridge.
     await expect(
       core.renderLayout(themed, "trip.timeline", "phone", { modes: {}, extra: 1 } as unknown as { modes: Record<string, string> }),
