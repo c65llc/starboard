@@ -74,6 +74,14 @@ async function editTimelineLabel(page: Page, text: string): Promise<void> {
   await expect(page.getByRole("status").filter({ hasText: /kept for download/ })).toBeVisible();
 }
 
+test("an undo on a view-only folder says both that it was undone and that it was kept for download", async ({ page }) => {
+  await openViewOnly(page);
+  await editTimelineLabel(page, "Plan it");
+  await page.getByRole("button", { name: "Undo" }).click();
+  // "Undone" alone would hide that the change is still one to download.
+  await expect(page.locator(".toolbar__status")).toHaveText("Undone. Change kept for download");
+});
+
 /** toFlows leaves the screen editor for the Flows view; the header, and its panel, stay. */
 async function toFlows(page: Page): Promise<void> {
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Flows" }).click();

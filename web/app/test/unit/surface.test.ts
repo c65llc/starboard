@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DARK_INK, inkVars, KINDS, LIGHT_INK } from "../../src/screens/inks.ts";
-import { contrast, isDark, luminance, ring, weakest } from "../../src/screens/surface.ts";
+import { composite, contrast, isDark, luminance, ring, weakest } from "../../src/screens/surface.ts";
 
 /** Every grey from #000 to #fff in steps of 0x11, and a saturated brand blue. */
 const SURFACES = [...Array.from({ length: 16 }, (_, i) => `#${(i * 17).toString(16).padStart(2, "0").repeat(3)}`), "#ffffff", "#3b82f6"];
@@ -34,6 +34,27 @@ describe("surface", () => {
     expect(isDark("#121212")).toBe(true);
   });
 
+  it("composites a #RRGGBBAA surface over the chrome, and leaves an opaque one as it is", () => {
+    expect(composite("#000000", "#ffffff")).toBe("#000000");
+    expect(composite("#000000ff", "#ffffff")).toBe("#000000");
+    expect(composite("#00000000", "#f6f6f3")).toBe("#f6f6f3");
+    expect(composite("#00000080", "#ffffff")).toBe("#7f7f7f");
+    expect(composite("#ff000080", "#111418")).toBe("#880a0c");
+    expect(composite("not a colour", "#111418")).toBe("not a colour");
+  });
+
+  it("judges a translucent surface by what shows: over the chrome it is drawn on", () => {
+    // Near-black at 10% over the light chrome is a light surface, over the dark chrome a dark one.
+    expect(isDark("#1212121a", "#f6f6f3")).toBe(false);
+    expect(isDark("#1212121a", "#111418")).toBe(true);
+    // White at 10% over the dark chrome is still dark; opaque white is light over either.
+    expect(isDark("#ffffff1a", "#111418")).toBe(true);
+    expect(isDark("#ffffff", "#111418")).toBe(false);
+    // With no chrome given, the chrome is white, the neutral surface.
+    expect(isDark("#1212121a")).toBe(false);
+    expect(isDark("#12121200")).toBe(false);
+  });
+
   it("puts the stronger set inside, the other outside", () => {
     for (const hex of SURFACES) {
       const [inner, outer] = isDark(hex) ? [LIGHT_INK, DARK_INK] : [DARK_INK, LIGHT_INK];
@@ -44,6 +65,16 @@ describe("surface", () => {
   it("holds 3:1 in at least one of the two rings of every indicator, on every surface", () => {
     for (const hex of SURFACES) {
       for (const kind of KINDS) expect(ring(kind, hex), `${kind} on ${hex}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps a margin over 3:1 on every grey, the worst case of the guarantee (the #51 design pass)", () => {
+    for (let g = 0; g < 256; g++) {
+      const hex = `#${g.toString(16).padStart(2, "0").repeat(3)}`;
+      for (const kind of KINDS) expect(ring(kind, hex), `${kind} on ${hex}`).toBeGreaterThanOrEqual(3.2);
+    }
+    for (const hex of ["#777777", "#3b82f6", "#e11d48", "#16a34a", "#f59e0b", "#7c3aed"]) {
+      for (const kind of KINDS) expect(ring(kind, hex), `${kind} on ${hex}`).toBeGreaterThanOrEqual(3.2);
     }
   });
 

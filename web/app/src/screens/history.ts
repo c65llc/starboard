@@ -61,8 +61,19 @@ effect(() => {
 // would revert the wrong one. An undo or redo asked for while another is in
 // flight does nothing (null); one asked for while edits are running waits
 // for them, so it steps over what they record; an edit asked for during an
-// undo or redo waits for it, so it records after it.
-const running = new Set<Promise<unknown>>();
+// undo or redo waits for it, so it records after it. An undo or redo that
+// waited for an edit that then failed, recording nothing, is dropped: it was
+// asked for after that edit, and the step it would take is an older one.
+// Each running edit's flag says whether it failed so, and why (what run put
+// in the status line): the dropped step says that reason, not only that it
+// was dropped, as nothing else on screen keeps it.
+const running = new Map<Promise<unknown>, { failed: boolean; reason?: string }>();
+
+/** dropped is what an undo or redo dropped behind a failed edit says: that edit's reason, and what to do. */
+function dropped(dir: "undo" | "redo", reason: string | undefined): string {
+  const why = reason?.replace(/^Not saved:\s*/, "").replace(/\.\s*$/, "");
+  return `Nothing ${dir === "undo" ? "undone" : "redone"}. The last change didn't save${why ? `: ${why}` : ""}. Fix it and try again.`;
+}
 let stepping: Promise<unknown> | null = null;
 
 /** viewOf is the screen and form factor showing for selection sel. */
@@ -92,6 +103,7 @@ export async function edit(
   const reads = app.reads.value;
   while (stepping) await stepping.catch(() => undefined);
   if (reads !== app.reads.value) return "discarded";
+  const flag: { failed: boolean; reason?: string } = { failed: false };
   const work = (async () => {
     const selectBefore = sel?.before ?? app.selection.value;
     const view = viewOf(selectBefore);
@@ -107,30 +119,45 @@ export async function edit(
       undos.value = [...undos.value, recorded].slice(-MAX_STEPS);
       redos.value = [];
     }
+    flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
+    if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
     return outcome;
   })();
-  running.add(work);
+  running.set(work, flag);
   const done = () => running.delete(work);
   work.then(done, done);
   return work;
 }
 
-/** goBack shows the screen and form factor of a step's edit, its selection sel selected. */
-function goBack(top: Step, sel: Selection, said: string): void {
+/**
+ * goBack shows the screen and form factor of a step's edit, its selection
+ * sel selected, and says said there, then also. When that moves the view
+ * (another screen, form factor or tab), it says where to: "Undone on
+ * trip.timeline · web-wide", so a screen-reader user hears where they now are.
+ */
+function goBack(top: Step, sel: Selection, said: string, also?: string): void {
   const screen = sel.screen ?? top.view.screen;
+  const tail = also ? `. ${also}` : "";
   app.selection.value = sel;
   if (screen === undefined) {
-    saveStatus.value = said;
+    saveStatus.value = `${said}${tail}`;
     return;
   }
-  if (top.view.formFactor && top.view.screen === screen) chosen.value = { screen, formFactor: top.view.formFactor };
-  tab.value = "layout";
   const r = route.value;
-  if (r.name === "screens" && r.screen === screen) {
-    saveStatus.value = said;
+  const here = r.name === "screens" && r.screen === screen;
+  const s = app.model.value?.screens.find((x) => x.id === screen);
+  const showing = s ? formFactorOf(s) : chosen.value?.screen === screen ? chosen.value.formFactor : undefined;
+  const formFactor = top.view.screen === screen ? top.view.formFactor : undefined;
+  if (formFactor) chosen.value = { screen, formFactor };
+  const moved = !here || (formFactor !== undefined && formFactor !== showing) || tab.value !== "layout";
+  tab.value = "layout";
+  const where = !here ? (formFactor ? `${screen} · ${formFactor}` : screen) : (formFactor ?? showing ?? "the layout");
+  const text = `${said}${moved ? ` on ${where}` : ""}${tail}`;
+  if (here) {
+    saveStatus.value = text;
     return;
   }
-  sayOn(screen, said);
+  sayOn(screen, text);
   navigate({ name: "screens", screen });
 }
 
@@ -172,7 +199,10 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
     other.value = [...other.value, top];
     stepped.value++;
     // The save-failure notice stays in the status line; "Undone" would hide it.
-    goBack(top, dir === "undo" ? top.selectBefore : top.selectAfter, kept ? (saveStatus.value ?? words(outcome)) : dir === "undo" ? "Undone" : "Redone");
+    // On a view-only host it says the change was kept for download too: one must not hide the other.
+    const sel = dir === "undo" ? top.selectBefore : top.selectAfter;
+    if (kept) goBack(top, sel, saveStatus.value ?? words(outcome));
+    else goBack(top, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined);
   }
   return outcome;
 }
@@ -181,8 +211,14 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   if (stepping) return Promise.resolve(null);
   const ahead = [...running];
   if (ahead.length === 0 && (dir === "undo" ? undos : redos).value.length === 0) return Promise.resolve(null);
+  const reads = app.reads.value;
   const go = (async () => {
-    if (ahead.length > 0) await Promise.allSettled(ahead);
+    if (ahead.length > 0) await Promise.allSettled(ahead.map(([work]) => work));
+    const failed = ahead.filter(([, flag]) => flag.failed).at(-1)?.[1];
+    if (failed) {
+      if (reads === app.reads.value) saveStatus.value = dropped(dir, failed.reason);
+      return null;
+    }
     return apply(dir);
   })();
   stepping = go;
@@ -198,12 +234,12 @@ export function editsRunning(): boolean {
   return running.size > 0;
 }
 
-/** undo reverts the last recorded edit (after any edit still running); null when there is none, or the files changed since. */
+/** undo reverts the last recorded edit (after any edit still running); null when there is none, the files changed since, or an edit it waited for failed. */
 export function undo(): Promise<EditOutcome | null> {
   return step("undo");
 }
 
-/** redo applies the edit last undone (after any edit still running); null when there is none, or the files changed since. */
+/** redo applies the edit last undone (after any edit still running); null when there is none, the files changed since, or an edit it waited for failed. */
 export function redo(): Promise<EditOutcome | null> {
   return step("redo");
 }

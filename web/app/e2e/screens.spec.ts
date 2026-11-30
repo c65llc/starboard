@@ -275,3 +275,26 @@ test("+ Region inserts after the selected region, and Remove takes it out again"
   await expect.poll(() => treeOrder(page)).toEqual(["app-bar", "title", "info", "day-heading", "days", "item", "add-activity", "tabs"]);
   expect((await hostFiles(page))[REGISTRY]).not.toContain("region: region");
 });
+
+test("Tab through the screen list: each focused row, and its ring, sits clear of the scrolling pane's edges", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await openTimeline(page);
+  const pane = page.locator(".screen-list__scroll");
+  await page.getByRole("navigation", { name: "Screens" }).getByLabel("Filter screens").focus();
+  const links = await page.getByRole("navigation", { name: "Screens" }).getByRole("link").count();
+  expect(links).toBeGreaterThan(5);
+  // Far enough that the pane scrolls (the list is windowed: its links are drawn as they come into view).
+  for (let i = 0; i < 16; i++) {
+    await page.keyboard.press("Tab");
+    const gap = await page.evaluate(() => {
+      const a = document.activeElement;
+      const p = document.querySelector(".screen-list__scroll")?.getBoundingClientRect();
+      if (!a?.matches(".screen-list__link") || !p) return null;
+      const b = a.getBoundingClientRect();
+      return Math.min(b.top - p.top, p.bottom - b.bottom);
+    });
+    if (gap === null) break;
+    expect(gap, `row ${i}`).toBeGreaterThanOrEqual(3);
+  }
+  expect(await pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});

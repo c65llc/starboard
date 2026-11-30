@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { expectNoAxeViolations, hostFiles, openFiles, openFilesGallery, putFile, REGISTRY } from "./helpers.ts";
-import { BARE, canvasProject, DUPLICATES, EMPTY, MOVES, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
+import { BARE, canvasProject, DUPLICATES, EMPTY, MOVES, NARROW, OVERFLOW, OVERFLOW_REGIONS } from "./fixtures/canvas.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
   await page.goto("./");
@@ -767,7 +767,7 @@ test("a label edit whose region changes in the files under it ends, labels nothi
   expect(now).toContain("{region: outro, kind: text, label: Outro}");
 });
 
-test("undo goes back to the screen and form factor of the edit, and says Undone", async ({ page }) => {
+test("undo goes back to the screen and form factor of the edit, and says where it went", async ({ page }) => {
   await openScreen(page, "trip.timeline");
   const before = (await hostFiles(page))[REGISTRY];
   await page.getByRole("tab", { name: "web-wide · override" }).click();
@@ -785,7 +785,7 @@ test("undo goes back to the screen and form factor of the edit, and says Undone"
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: /^Wireframe of trip\.timeline on web-wide/ })).toBeVisible();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
-  await expect(page.getByRole("status").filter({ hasText: /^Undone$/ })).toBeVisible();
+  await expect(page.locator(".toolbar__status")).toHaveText("Undone on trip.timeline · web-wide");
 
   await page.evaluate((s) => {
     location.hash = `#/screens/${s}`;
@@ -794,5 +794,183 @@ test("undo goes back to the screen and form factor of the edit, and says Undone"
   await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("status").filter({ hasText: /^Redone$/ })).toBeVisible();
+  await expect(page.locator(".toolbar__status")).toHaveText("Redone on trip.timeline · web-wide");
+});
+
+test("undo on the same screen names the form factor it went back to, and the Source tab it left", async ({ page }) => {
+  await openScreen(page, "trip.timeline");
+  const before = (await hostFiles(page))[REGISTRY];
+  await page.getByRole("tab", { name: "web-wide · override" }).click();
+  await expect(page.getByRole("img", { name: /on web-wide/ })).toBeVisible();
+  await kind(page, "text").click();
+  await expect(status(page)).toHaveText("Added text");
+  await page.getByRole("tab", { name: "phone", exact: true }).click();
+  await expect(page.getByRole("img", { name: /on phone/ })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  // Already on web-wide: a redo there names nothing.
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(page.locator(".toolbar__status")).toHaveText("Redone");
+  await page.getByRole("tab", { name: "Source" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+});
+
+test("selecting a region named as the one selected is still announced: each says its place among them", async ({ page }) => {
+  await openScreen(page, DUPLICATES);
+  const same = option(page, /^same /);
+  await same.nth(0).click();
+  await expect(status(page)).toHaveText("Selected same (1 of 2)");
+  await same.nth(1).click();
+  await expect(status(page)).toHaveText("Selected same (2 of 2)");
+  await option(page, /^group /).click();
+  await expect(status(page)).toHaveText("Selected group");
+});
+
+test("the label field of a narrow region at the right edge stays inside the stage", async ({ page }) => {
+  await openScreen(page, NARROW);
+  const stage = page.locator(".canvas__stage");
+  const last = option(page, /^tool-8 /);
+  const [s, r] = [await stage.boundingBox(), await last.boundingBox()];
+  if (!s || !r) throw new Error("no box");
+  // The case at issue: the field's least width, from the region's left, would pass the stage's right.
+  expect(r.x + 96).toBeGreaterThan(s.x + s.width);
+  await last.dblclick();
+  const input = page.getByRole("textbox", { name: "Label of tool-8" });
+  await expect(input).toBeFocused();
+  const b = await input.boundingBox();
+  if (!b) throw new Error("no input box");
+  expect(b.width).toBeGreaterThanOrEqual(96);
+  expect(b.x).toBeGreaterThanOrEqual(s.x);
+  expect(b.x + b.width).toBeLessThanOrEqual(s.x + s.width + 0.5);
+  expect(b.y + b.height).toBeLessThanOrEqual(s.y + s.height + 0.5);
+  // It still edits that region's label.
+  await input.fill("Tools");
+  await input.press("Enter");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("{region: tool-8, kind: action, label: Tools}");
+});
+
+test("two quick palette clicks add two regions: the second waits for the first to be drawn", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  await option(page, /^intro /).click();
+  // Both clicks in one task: the second lands while the first is still saving.
+  await kind(page, "text").evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1]");
+  await expect(row(page, "text-2")).toHaveAttribute("data-path", "layout[2]");
+  await expect(row(page, "text-2")).toHaveAttribute("aria-selected", "true");
+  await expect(status(page)).toHaveText("Added text-2");
+  // One undo step each.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(row(page, "text-2")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+});
+
+/** touchEvent sends a touch's pointer event of type at at: to on when given, else to the window, where the canvas hears moves and the release. */
+async function touchEvent(page: Page, type: string, at: { x: number; y: number }, on?: Locator): Promise<void> {
+  const init = { pointerId: 7, pointerType: "touch", isPrimary: true, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true };
+  if (on) await on.dispatchEvent(type, init);
+  else await page.evaluate(([t, i]) => window.dispatchEvent(new PointerEvent(t as string, i as PointerEventInit)), [type, init] as const);
+}
+
+test("touch: a long press on a region picks it up, and dragging it moves it", async ({ page }) => {
+  await openScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY];
+  const from = await centre(option(page, /^intro /));
+  const bar = await option(page, /^bar /).boundingBox();
+  if (!bar) throw new Error("no bar");
+  await touchEvent(page, "pointerdown", from, option(page, /^intro /));
+  // Held still: once the long press is over the region is picked up (no move needed).
+  await expect(status(page)).toHaveText("Moving intro");
+  const to = { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 };
+  for (let i = 1; i <= 6; i++) await touchEvent(page, "pointermove", { x: from.x + ((to.x - from.x) * i) / 6, y: from.y + ((to.y - from.y) * i) / 6 });
+  await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+  await expect(page.locator(".canvas__drop")).not.toHaveClass(/canvas__drop--pending/);
+  await touchEvent(page, "pointerup", to);
+  await expect(status(page)).toHaveText("Moved intro");
+  await expect(row(page, "intro")).toHaveAttribute("data-path", "layout[1].children[2]");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+});
+
+test.describe("touch, with Chromium's touch input", () => {
+  test.use({ hasTouch: true, viewport: { width: 900, height: 420 } });
+
+  test("a long press then a drag moves the region; the page does not scroll under it", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Input.dispatchTouchEvent is Chromium's (CDP)");
+    await openScreen(page, MOVES);
+    await option(page, /^outro /).scrollIntoViewIfNeeded();
+    const before = (await hostFiles(page))[REGISTRY];
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] });
+    const from = await centre(option(page, /^intro /));
+    const bar = await option(page, /^bar /).boundingBox();
+    if (!bar) throw new Error("no bar");
+    const scrolled = await page.evaluate(() => scrollY);
+    await touch("touchStart", from);
+    await expect(status(page)).toHaveText("Moving intro");
+    const to = { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 };
+    for (let i = 1; i <= 8; i++) await touch("touchMove", { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+    await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
+    await touch("touchEnd");
+    await expect(status(page)).toHaveText("Moved intro");
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
+  });
+
+  test("a touch that moves at once over a region scrolls the page, and moves nothing", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Input.dispatchTouchEvent is Chromium's (CDP)");
+    await openScreen(page, MOVES);
+    const before = (await hostFiles(page))[REGISTRY];
+    await option(page, /^intro /).scrollIntoViewIfNeeded();
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] });
+    const from = await centre(option(page, /^outro /));
+    const scrolled = await page.evaluate(() => scrollY);
+    await touch("touchStart", from);
+    for (let i = 1; i <= 10; i++) await touch("touchMove", { x: from.x, y: from.y - i * 15 });
+    await touch("touchEnd");
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    await expect(page.locator(".canvas--moving")).toHaveCount(0);
+    await expect(status(page)).not.toHaveText(/^Moving/);
+    expect((await hostFiles(page))[REGISTRY]).toBe(before);
+  });
+});
+
+test("a palette press that ends without a click, or is cancelled, leaves Enter on the button working", async ({ page }) => {
+  await openScreen(page, EMPTY);
+  const before = (await hostFiles(page))[REGISTRY];
+  const button = kind(page, "text");
+  const at = await centre(button);
+  const down = { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true };
+  const away = { x: 2, y: 2 }; // off the canvas
+  const send = (type: string, p: { x: number; y: number }) =>
+    page.evaluate(([t, i]) => window.dispatchEvent(new PointerEvent(t as string, i as PointerEventInit)), [type, { ...down, button: type === "pointermove" ? -1 : 0, buttons: type === "pointermove" ? 1 : 0, clientX: p.x, clientY: p.y }] as const);
+
+  // A drag cancelled by the browser (pointercancel): no click follows.
+  await button.dispatchEvent("pointerdown", down);
+  await send("pointermove", away);
+  await send("pointercancel", away);
+  await expect(status(page)).toHaveText("Not added");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Added text");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+
+  // A drag released with no click after it (as some browsers do): the next Enter still adds.
+  await button.dispatchEvent("pointerdown", down);
+  await send("pointermove", away);
+  await send("pointerup", away);
+  await expect(status(page)).toHaveText("Not added");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Added text");
 });

@@ -99,6 +99,9 @@ test("switch to dark: the canvas and every thumbnail redraw, and it is announced
 
   await axis(page, "appearance").selectOption("dark");
   await expect(announced(page, "Wireframe theme: dark, standard")).toBeVisible();
+  // The gallery's one live region says it; the switcher has none of its own.
+  await expect(page.locator(".gallery > [role=status]")).toHaveText("Wireframe theme: dark, standard");
+  await expect(switcher(page).getByRole("status")).toHaveCount(0);
   await expect.poll(async () => (await srcs(page)).every((s) => frameFill(s) === DARK)).toBe(true);
   const after = await settled(page);
   expect(after).toHaveLength(before.length);
@@ -131,6 +134,9 @@ test("neutral: the canvas is exactly the drawing of the project without a design
   expect(await canvasImage(page, TIMELINE).getAttribute("src")).not.toBe(unthemed);
   await neutral(page).check();
   await expect(announced(page, "Wireframe theme: neutral")).toBeVisible();
+  // Said in the toolbar's status line, the view's one live region: the switcher has none of its own.
+  await expect(page.locator(".toolbar__status")).toHaveText("Wireframe theme: neutral");
+  await expect(switcher(page).getByRole("status")).toHaveCount(0);
   await expect.poll(() => canvasImage(page, TIMELINE).getAttribute("src")).toBe(unthemed);
   // The axes keep their choice behind it.
   await neutral(page).uncheck();

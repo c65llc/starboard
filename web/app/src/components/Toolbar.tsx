@@ -28,13 +28,15 @@ interface Props {
   status: string | null;
   /** The project's linked design system: shows the wireframe theme switcher. */
   design?: DesignInfo | undefined;
+  /** Puts text in the status line: the theme switcher says its changes there, in the toolbar's one live region. */
+  onSay?: ((text: string) => void) | undefined;
   /** Undo and Redo, each disabled when there is nothing to do. */
   history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status, history, design }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -65,7 +67,7 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
           </button>
         ))}
       </div>
-      <ThemeSwitcher design={design} />
+      <ThemeSwitcher design={design} onSay={onSay} />
       {history ? (
         <div class="toolbar__history">
           <button type="button" class="button button--small" disabled={!history.canUndo} onClick={history.undo}>

@@ -239,6 +239,8 @@ export function Gallery() {
   const files = app.files.value;
   const diagnostics = app.lint.value?.diagnostics;
   const [query, setQuery] = useState("");
+  // What the theme switcher last said, in the gallery's one live region; typing a filter says the count instead.
+  const [themeSaid, setThemeSaid] = useState("");
   const [active, setActive] = useState<string | undefined>(undefined);
   const grid = useRef<HTMLElement>(null);
   const screens = model?.screens;
@@ -339,16 +341,19 @@ export function Gallery() {
     <main id="main" class="view gallery">
       <div class="gallery__head">
         <h1>Gallery</h1>
-        <ThemeSwitcher design={design} />
+        <ThemeSwitcher design={design} onSay={setThemeSaid} />
         {model && model.screens.length > 0 ? (
           <label class="field gallery__filter">
             <span>Filter screens</span>
-            <input type="search" value={query} placeholder="trip.  or  status:proposed" onInput={(e) => setQuery(e.currentTarget.value)} />
+            <input type="search" value={query} placeholder="trip.  or  status:proposed" onInput={(e) => {
+                setThemeSaid("");
+                setQuery(e.currentTarget.value);
+              }} />
           </label>
         ) : null}
       </div>
       <p class="visually-hidden" role="status">
-        {query ? `${plural(total, "screen")} match` : ""}
+        {themeSaid || (query ? `${plural(total, "screen")} match` : "")}
       </p>
       {!model ? (
         <p class="view__note">Reading the project…</p>
