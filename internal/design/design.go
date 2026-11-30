@@ -156,12 +156,21 @@ type Opened struct {
 // a folder inside the project, or one that escapes it, is read as nothing, and
 // so is a contract that cannot be located, read or parsed; Open reports no
 // error because every caller falls back to what it has, and lint says why.
+// An explicit design.contract inside the folder keeps its File even when the
+// folder is missing (Data and Contract stay unset).
 func Open(fsys fs.FS, d config.Design) Opened {
 	var o Opened
 	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
 		return o
 	}
 	if dir, err := fs.Stat(fsys, d.Path); err != nil || !dir.IsDir() {
+		// An explicit contract is known before its folder exists (before the
+		// first token build): its path is kept, though nothing is read.
+		if d.Contract != "" {
+			if file, err := within(d.Path, d.Contract); err == nil {
+				o.File = file
+			}
+		}
 		return o
 	}
 	file, err := Locate(fsys, d)

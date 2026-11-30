@@ -801,3 +801,28 @@ func TestRenderThemeAppliesZeroTokens(t *testing.T) {
 	// No gap between the pinned bar and the next region.
 	assert.InDelta(t, l.Regions[0].Y+l.Regions[0].H, l.Regions[2].Y, 0.01)
 }
+
+func TestModelKeepsAnExplicitContractBeforeItsFolderExists(t *testing.T) {
+	f := trip(t)
+	f["starboard.yaml"] += "design:\n  path: brand\n  contract: build/tokens.json\n"
+	m, err := Model(f)
+	require.NoError(t, err)
+	require.NotNil(t, m.Design)
+	assert.Equal(t, "brand/build/tokens.json", m.Design.Contract)
+	assert.False(t, m.Design.Ok)
+	assert.Empty(t, m.Design.Hash)
+
+	// An escaping contract is still never echoed.
+	f = trip(t)
+	f["starboard.yaml"] += "design:\n  path: brand\n  contract: ../x.json\n"
+	m, err = Model(f)
+	require.NoError(t, err)
+	assert.Empty(t, m.Design.Contract)
+
+	// No explicit contract and no folder: nothing is known, as before.
+	f = trip(t)
+	f["starboard.yaml"] += "design:\n  path: brand\n"
+	m, err = Model(f)
+	require.NoError(t, err)
+	assert.Empty(t, m.Design.Contract)
+}
