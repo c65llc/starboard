@@ -800,7 +800,7 @@ func crowded() *registry.Screen {
 		Layout: []*registry.Region{
 			box("app-bar", "bar", menus...),
 			box("cells", "row", cells...),
-			&registry.Region{Name: "many-tabs", Kind: "menu", Items: items},
+			{Name: "many-tabs", Kind: "menu", Items: items},
 			nested,
 		},
 	}
