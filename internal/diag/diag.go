@@ -97,6 +97,9 @@ var QualityRules = map[string]Severity{
 	"deep-nesting":            Warn,
 	"edge-parity":             Warn,
 	"step-without-ref":        Warn,
+	"design-missing":          Error,
+	"design-token-missing":    Error,
+	"design-token-invalid":    Error,
 }
 
 // Sort orders ds by File, Line, Rule, Path, then Message.

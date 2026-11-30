@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/c65llc/starboard/internal/config"
+	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/registry"
 )
 
@@ -48,7 +49,7 @@ type ScopeResult struct {
 // reports; nothing is in that content root then, as lint reads none. A content root of "." is the project folder itself: its files
 // are then screens.yaml, flows/ and generated/ at the top (see inContent).
 func Scope(f Files) (ScopeResult, error) {
-	_, p, _, err := load(f)
+	fsys, p, _, err := load(f)
 	if err != nil {
 		return ScopeResult{}, err
 	}
@@ -64,7 +65,7 @@ func Scope(f Files) (ScopeResult, error) {
 	} else {
 		res.Content = content
 	}
-	res.Walk, res.Named = reach(p.Config, p.Registry, content)
+	res.Walk, res.Named = reach(p.Config, p.Registry, content, designFiles(p.Config.Design, fsys))
 	inScope := func(name string) bool {
 		_, ok := f[name]
 		return ok && name != config.FileName && !inContent(name, content)
@@ -74,6 +75,11 @@ func Scope(f Files) (ScopeResult, error) {
 	for _, v := range p.Config.Vocabularies {
 		if validName(v.File) && inScope(v.File) {
 			read[v.File] = true
+		}
+	}
+	for _, name := range designFiles(p.Config.Design, fsys) {
+		if inScope(name) {
+			read[name] = true
 		}
 	}
 
@@ -110,13 +116,39 @@ func Scope(f Files) (ScopeResult, error) {
 	return res, nil
 }
 
+// designFiles are the files of a linked design system: airframe.yaml (unless
+// design.contract names the file) and the located token contract. A path that
+// is not inside the project, or a contract that leaves the design folder, names
+// nothing. The contract is located from airframe.yaml's contents, so it is
+// named once a host has read that file; a listed file with no contents yet
+// names only itself.
+func designFiles(d *config.Design, fsys fs.FS) []string {
+	if d == nil || !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
+		return nil
+	}
+	var out []string
+	if d.Contract == "" {
+		af := path.Join(d.Path, "airframe.yaml")
+		out = append(out, af)
+		if info, err := fs.Stat(fsys, af); err != nil || info.Size() == 0 {
+			return out
+		}
+	} else if strings.Contains(d.Contract, `\`) {
+		return nil
+	}
+	if contract, err := design.Locate(fsys, *d); err == nil && validName(contract) {
+		out = append(out, contract)
+	}
+	return out
+}
+
 // reach is where the project's files can be: the directories to walk
 // (everything under the content root and under each root the CLI globs)
 // and, outside them, the files the project names (vocabulary files and
 // each screen's files and screenshots, plus screens.yaml when the content
 // root is the folder itself). A root of "." is walked only as deep as its
 // patterns' literal directories; see literalDir.
-func reach(cfg *config.Config, reg *registry.Registry, content string) (walk, named []string) {
+func reach(cfg *config.Config, reg *registry.Registry, content string, extra []string) (walk, named []string) {
 	dirs := map[string]bool{}
 	names := map[string]bool{}
 	switch content {
@@ -144,6 +176,9 @@ func reach(cfg *config.Config, reg *registry.Registry, content string) (walk, na
 	}
 	for _, v := range cfg.Vocabularies {
 		names[v.File] = true
+	}
+	for _, name := range extra {
+		names[name] = true
 	}
 	for _, s := range reg.Screens {
 		for _, files := range s.Files {

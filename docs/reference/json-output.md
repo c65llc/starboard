@@ -152,7 +152,8 @@ are sorted by ID.
 ## Rules
 
 Correctness rules are always errors. Quality rules default to `warn` (and
-pass `lint` unless you use `--strict`); `lint.rules` in `starboard.yaml`
+pass `lint` unless you use `--strict`), except the three `design-` rules,
+which default to `error`; `lint.rules` in `starboard.yaml`
 can make one an `error` or turn it `off`. Each rule's page says what it
 catches, why it matters and how to fix it.
 
@@ -166,6 +167,9 @@ starboard rules
 RULE                       KIND         DEFAULT  SUMMARY
 config-invalid             correctness  error    starboard.yaml breaks the config schema, such as a missing version, an unknown key or a value of the wrong type.
 deep-nesting               quality      warn     A layout nests regions deeper than the limit, 5 levels by default.
+design-missing             quality      error    The design system linked under design in starboard.yaml cannot be used, because airframe.yaml or its token contract is missing, unreadable or not version 1.
+design-token-invalid       quality      error    A token a wireframe role reads has the wrong type, an unsupported unit or an unsupported colour space.
+design-token-missing       quality      error    A role in design.tokens names a token the design system's contract does not have.
 duplicate-edge             quality      warn     Two links to the same screen sit under the same parent in one layout.
 duplicate-region           correctness  error    A region name is used twice in one layout tree.
 duplicate-screen           correctness  error    screens.yaml defines the same screen ID twice.
@@ -207,6 +211,9 @@ yaml-syntax                correctness  error    starboard.yaml or screens.yaml 
 The pages, by rule:
 [config-invalid](../../rules/config-invalid/),
 [deep-nesting](../../rules/deep-nesting/),
+[design-missing](../../rules/design-missing/),
+[design-token-invalid](../../rules/design-token-invalid/),
+[design-token-missing](../../rules/design-token-missing/),
 [duplicate-edge](../../rules/duplicate-edge/),
 [duplicate-region](../../rules/duplicate-region/),
 [duplicate-screen](../../rules/duplicate-screen/),

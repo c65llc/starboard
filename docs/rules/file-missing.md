@@ -7,6 +7,8 @@ description: A platform root, or a file a screen claims on a platform where it i
 
 - A platform's `roots` entry in `starboard.yaml` that does not exist, or is
   not a directory.
+- The `design.path` folder in `starboard.yaml` that does not exist, or is not
+  a directory.
 - A directory under a root that cannot be listed while looking for screen
   files (reported on the root).
 - A path in a screen's `files` that does not exist or is a directory, on a

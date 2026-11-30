@@ -103,6 +103,9 @@ var allRules = []Rule{
 	quality("duplicate-edge", "Two links to the same screen sit under the same parent in one layout.", ruleDuplicateEdge),
 	quality("deep-nesting", "A layout nests regions deeper than the limit, 5 levels by default.", ruleDeepNesting),
 	quality("edge-parity", "A form factor's layout override drops a link that the default layout has.", ruleEdgeParity),
+	quality("design-missing", "The design system linked under design in starboard.yaml cannot be used, because airframe.yaml or its token contract is missing, unreadable or not version 1.", ruleDesignMissing),
+	quality("design-token-missing", "A role in design.tokens names a token the design system's contract does not have.", ruleDesignTokenMissing),
+	quality("design-token-invalid", "A token a wireframe role reads has the wrong type, an unsupported unit or an unsupported colour space.", ruleDesignTokenInvalid),
 	quality("step-without-ref", "A flow step has no @screen reference saying where it happens.", ruleStepWithoutRef),
 }
 

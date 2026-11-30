@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/c65llc/starboard/internal/config"
+	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/flows"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/render"
@@ -538,4 +539,83 @@ func TestModelFlowScreens(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, m.Flows, 1)
 	assert.Equal(t, []string{"x.y", "p.q", "s.t", "u.v", "w.z"}, m.Flows[0].Screens)
+}
+
+// withDesign is trip plus a linked design system under brand/.
+func withDesign(t *testing.T, extra string) Files {
+	t.Helper()
+	f := trip(t)
+	f["starboard.yaml"] += "design:\n  path: brand\n" + extra
+	f["brand/airframe.yaml"] = readFixture(t, "airframe.yaml")
+	f["brand/design-system/generated/json/tokens.json"] = readFixture(t, "design-system/generated/json/tokens.json")
+	return f
+}
+
+func TestModelSummarisesALinkedDesign(t *testing.T) {
+	m, err := Model(withDesign(t, ""))
+	require.NoError(t, err)
+	require.NotNil(t, m.Design)
+	assert.Equal(t, "brand", m.Design.Path)
+	assert.Equal(t, "brand/design-system/generated/json/tokens.json", m.Design.Contract)
+	assert.True(t, m.Design.Ok)
+	assert.Equal(t, []design.Axis{
+		{Name: "appearance", Values: []string{"light", "dark"}, Base: "light"},
+		{Name: "density", Values: []string{"compact", "standard", "relaxed"}, Base: "standard"},
+	}, m.Design.Axes, "in the file's order")
+	assert.Regexp(t, `^[0-9a-f]{16}$`, m.Design.Hash)
+
+	again, err := Model(withDesign(t, ""))
+	require.NoError(t, err)
+	assert.Equal(t, m.Design.Hash, again.Design.Hash, "stable")
+	f := withDesign(t, "")
+	f["brand/design-system/generated/json/tokens.json"] += " "
+	changed, err := Model(f)
+	require.NoError(t, err)
+	assert.NotEqual(t, m.Design.Hash, changed.Design.Hash, "a change to the contract changes the hash")
+
+	out, err := json.Marshal(m)
+	require.NoError(t, err)
+	var raw map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(out, &raw))
+	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"ok":true}`, string(raw["design"]))
+}
+
+func TestModelOfAnUnusableDesignIsNotOk(t *testing.T) {
+	for name, tc := range map[string]struct {
+		drop string
+		hash bool
+	}{
+		"contract missing":      {drop: "brand/design-system/generated/json/tokens.json"},
+		"airframe.yaml missing": {drop: "brand/airframe.yaml"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := withDesign(t, "")
+			delete(f, tc.drop)
+			m, err := Model(f)
+			require.NoError(t, err)
+			require.NotNil(t, m.Design)
+			assert.False(t, m.Design.Ok)
+			assert.Empty(t, m.Design.Hash)
+			assert.NotNil(t, m.Design.Axes, "never null")
+		})
+	}
+	t.Run("invalid JSON keeps the hash of what was read", func(t *testing.T) {
+		f := withDesign(t, "")
+		f["brand/design-system/generated/json/tokens.json"] = "{nope"
+		m, err := Model(f)
+		require.NoError(t, err)
+		assert.False(t, m.Design.Ok)
+		assert.NotEmpty(t, m.Design.Hash)
+	})
+}
+
+func TestModelWithoutADesignHasNone(t *testing.T) {
+	m, err := Model(trip(t))
+	require.NoError(t, err)
+	assert.Nil(t, m.Design)
+	out, err := json.Marshal(m)
+	require.NoError(t, err)
+	var raw map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(out, &raw))
+	assert.NotContains(t, raw, "design")
 }

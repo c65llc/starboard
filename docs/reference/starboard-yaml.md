@@ -165,8 +165,9 @@ lint:
 ```
 
 `rules` sets the severity of a quality rule to `error`, `warn` or `off`.
-The quality rules are `deep-nesting`, `duplicate-edge`, `edge-parity`,
-`flow-ref-not-in-diagram`, `label-too-long`, `missing-purpose`,
+The quality rules are `deep-nesting`, `design-missing`,
+`design-token-invalid`, `design-token-missing`, `duplicate-edge`,
+`edge-parity`, `flow-ref-not-in-diagram`, `label-too-long`, `missing-purpose`,
 `orphan-screen`, `step-without-ref` and `unreachable-screen`; each one's
 page gives its default. Correctness rules are always errors, and naming one
 here is a `config-invalid` error.

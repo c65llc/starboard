@@ -5,6 +5,8 @@ package core
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -368,4 +370,62 @@ func TestScopedListingLintsAsTheWholeFolder(t *testing.T) {
 	f := hostView(t, Files{"starboard.yaml": scopedConfig, "docs/flows/screens.yaml": scopedRegistry, "dist/Home.tsx": "x", "dist/bundle.tsx": "x"})
 	assert.Contains(t, f, "dist/Home.tsx", "a screen's file outside the walk is listed by name")
 	assert.NotContains(t, f, "dist/bundle.tsx")
+}
+
+// designFolder is a project folder as a host lists it with a design system
+// under brand/: both of its files read.
+func designFolder(t *testing.T, config string) Files {
+	t.Helper()
+	f := folder(config, "")
+	f["brand/airframe.yaml"] = readFixture(t, "airframe.yaml")
+	f["brand/design-system/generated/json/tokens.json"] = readFixture(t, "design-system/generated/json/tokens.json")
+	return f
+}
+
+func readFixture(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "internal", "design", "testdata", name)) //nolint:gosec // G304: a fixture of the design package
+	require.NoError(t, err)
+	return string(data)
+}
+
+func TestScopeReadsALinkedDesignSystem(t *testing.T) {
+	cfg := "version: 1\nplatforms:\n  ios:\n    roots: [ios]\n    screenFiles: ['**/*View.swift']\ndesign:\n  path: brand\n"
+	got, err := Scope(designFolder(t, cfg))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"brand/airframe.yaml", "brand/design-system/generated/json/tokens.json"}, got.Read)
+	assert.Contains(t, got.Named, "brand/airframe.yaml")
+	assert.Contains(t, got.Named, "brand/design-system/generated/json/tokens.json")
+}
+
+func TestScopeNamesTheContractOnceAirframeYamlIsRead(t *testing.T) {
+	cfg := "version: 1\ndesign:\n  path: brand\n"
+	f := Files{"starboard.yaml": cfg, "brand/airframe.yaml": ""}
+	got, err := Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"brand/airframe.yaml"}, got.Read, "airframe.yaml is read first")
+	assert.Equal(t, []string{"brand/airframe.yaml"}, got.Named, "the contract is not guessed before airframe.yaml is read")
+}
+
+func TestScopeWithAnExplicitContractNeedsNoAirframeYaml(t *testing.T) {
+	cfg := "version: 1\ndesign:\n  path: brand\n  contract: out/tokens.json\n"
+	f := Files{"starboard.yaml": cfg, "brand/out/tokens.json": ""}
+	got, err := Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"brand/out/tokens.json"}, got.Read)
+	assert.Equal(t, []string{"brand/out/tokens.json"}, got.Named)
+}
+
+func TestScopeNamesNothingOutsideTheRootForADesign(t *testing.T) {
+	for _, design := range []string{"  path: ../x\n", "  path: /abs\n", "  path: brand\n  contract: ../../etc/x.json\n"} {
+		got, err := Scope(designFolder(t, "version: 1\ndesign:\n"+design))
+		require.NoError(t, err, design)
+		var names []string
+		names = append(append(append(names, got.Read...), got.Named...), got.Present...)
+		for _, name := range names {
+			assert.NotContains(t, name, "..", design)
+			assert.False(t, strings.HasPrefix(name, "/"), design)
+			assert.NotContains(t, name, "etc/x.json", design)
+		}
+	}
 }

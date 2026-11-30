@@ -125,6 +125,9 @@
     "qualityRule": {
       "enum": [
         "deep-nesting",
+        "design-missing",
+        "design-token-invalid",
+        "design-token-missing",
         "duplicate-edge",
         "edge-parity",
         "flow-ref-not-in-diagram",

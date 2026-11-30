@@ -16,6 +16,7 @@ package core
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io/fs"
 	"maps"
 	"path"
@@ -24,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/c65llc/starboard/internal/config"
+	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/flows"
 	"github.com/c65llc/starboard/internal/format"
@@ -353,6 +355,24 @@ type ModelResult struct {
 	FlowKeys      []string `json:"flowKeys"`
 	Kinds         []string `json:"kinds"`
 	Presentations []string `json:"presentations"`
+	// Design summarises the linked design system; it is absent when
+	// starboard.yaml has no design key.
+	Design *DesignInfo `json:"design,omitempty"`
+}
+
+// DesignInfo is a linked design system as the app and the editor see it. Path
+// is the design folder as written and Contract the project path of its token
+// contract (as written under design.contract when it cannot be located). Hash
+// is a hex FNV-64a of the contract file's bytes, "" when it cannot be read, so
+// a host can tell the contract changed. Axes are the contract's mode axes in
+// file order, none when it cannot be used. Ok is false when lint would report
+// design-missing, or the design path does not exist.
+type DesignInfo struct {
+	Path     string        `json:"path"`
+	Contract string        `json:"contract"`
+	Hash     string        `json:"hash"`
+	Axes     []design.Axis `json:"axes"`
+	Ok       bool          `json:"ok"`
 }
 
 // Screen is one registered screen. Status is its status on each of
@@ -459,9 +479,12 @@ type FlowStep struct {
 // that does not parse gives no screens. It returns ErrNotLoaded only when
 // starboard.yaml does not parse.
 func Model(f Files) (ModelResult, error) {
-	p, err := loadAny(f)
+	fsys, p, _, err := load(f)
 	if err != nil {
 		return ModelResult{}, err
+	}
+	if p == nil {
+		return ModelResult{}, ErrNotLoaded
 	}
 	m := ModelResult{
 		Screens: []Screen{}, Flows: []Flow{},
@@ -473,6 +496,7 @@ func Model(f Files) (ModelResult, error) {
 		Kinds:         slices.Sorted(maps.Keys(registry.Kinds)),
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 	}
+	m.Design = designInfo(p.Config.Design, fsys)
 	for _, id := range p.Registry.Order {
 		m.Screens = append(m.Screens, screenOf(p, p.Registry.Screens[id]))
 	}
@@ -481,6 +505,44 @@ func Model(f Files) (ModelResult, error) {
 		m.Flows = append(m.Flows, flowOf(stem, file, p))
 	}
 	return m, nil
+}
+
+// designInfo reads the design system d links, or returns nil for none.
+func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
+	if d == nil {
+		return nil
+	}
+	info := &DesignInfo{Path: d.Path, Contract: d.Contract, Axes: []design.Axis{}}
+	if !fs.ValidPath(d.Path) || strings.Contains(d.Path, `\`) {
+		return info
+	}
+	if dir, err := fs.Stat(fsys, d.Path); err != nil || !dir.IsDir() {
+		return info
+	}
+	file, err := design.Locate(fsys, *d)
+	if err != nil {
+		return info
+	}
+	info.Contract = file
+	data, err := fs.ReadFile(fsys, file)
+	if err != nil {
+		return info
+	}
+	h := fnv.New64a()
+	_, _ = h.Write(data) // a hash.Hash never fails to write
+	info.Hash = fmt.Sprintf("%016x", h.Sum64())
+	if c, err := design.Parse(data); err == nil {
+		info.Axes = nonNilAxes(c.Axes)
+		info.Ok = true
+	}
+	return info
+}
+
+func nonNilAxes(a []design.Axis) []design.Axis {
+	if a == nil {
+		return []design.Axis{}
+	}
+	return a
 }
 
 func screenOf(p *project.Project, s *registry.Screen) Screen {

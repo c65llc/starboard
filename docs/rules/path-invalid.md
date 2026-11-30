@@ -9,8 +9,9 @@ A path that is not a relative path inside the project, written with `/` and
 with no `.` or `..` element (and so no leading `/` or `./`) and no `\`. It is
 checked in:
 
-- `starboard.yaml`: `content`, each platform's `roots`, and each vocabulary's
-  `file`;
+- `starboard.yaml`: `content`, each platform's `roots`, each vocabulary's
+  `file`, and the `design` link's `path` and `contract` (the contract must
+  stay inside the design folder);
 - `screens.yaml`: each screen's `files` and `screenshots`, and each
   `unmapped` entry's `path`.
 
