@@ -100,8 +100,7 @@ script, under a Content Security Policy that allows nothing else.
 If `starboard.yaml` links an Airframe design system, the panels show the same
 "Wireframe theme" control as the web app, and the canvas, the gallery and the
 screen previews follow it. The flow walkthrough stays neutral. The panel
-reads only the design system's contract file, or `airframe.yaml` when the
-link names no contract. See
+reads only the design system's contract file and `airframe.yaml`. See
 [Theming wireframes with a design system](../design-systems/).
 
 ## Editing on the canvas

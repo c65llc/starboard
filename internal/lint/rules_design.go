@@ -32,7 +32,7 @@ func designPathOK(p *project.Project, d *config.Design) bool {
 	if !validPath(d.Path) {
 		return false
 	}
-	if d.Contract != "" && (!validPath(d.Contract) || !designContractInside(d)) {
+	if d.Contract != "" && !designContractOK(d.Contract, d) {
 		return false
 	}
 	info, err := fs.Stat(p.FS, d.Path)
