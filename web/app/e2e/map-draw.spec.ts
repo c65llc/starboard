@@ -27,7 +27,7 @@ async function openLarge(page: Page): Promise<void> {
 
 const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-id") ?? document.activeElement?.tagName);
 
-test("a late screen keeps its focus when a filter lays the map out again, without a long task of 100 ms", async ({ page, browserName }) => {
+test("a late screen keeps its focus when a filter lays the map out again, without a long task of 100 ms", { tag: "@performance" }, async ({ page, browserName }) => {
   await openLarge(page);
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   const nodes = page.locator(".map__canvas a.map-node");

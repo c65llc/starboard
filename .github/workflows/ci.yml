@@ -146,7 +146,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium webkit firefox
         working-directory: web/app
       - name: End-to-end tests (web/app)
-        run: pnpm e2e
+        run: pnpm e2e:ci
         working-directory: web/app
 
   # The extension in a real VS Code, when the change touches it (changes

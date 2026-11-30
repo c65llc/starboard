@@ -19,7 +19,7 @@ import { EDGE_BATCH, NODE_BATCH } from "../src/map/draw.ts";
 
 test.skip(({ browserName }) => browserName !== "chromium", "PerformanceObserver longtask is Chromium-only");
 
-test("a 300-screen project loads without a long task of 100 ms, into a virtualised list", async ({ page }) => {
+test("a 300-screen project loads without a long task of 100 ms, into a virtualised list", { tag: "@performance" }, async ({ page }) => {
   await page.goto("./");
   await page.waitForFunction(() => "__starboardE2E" in globalThis);
   await runAtRunnerSpeed(page, test.info());
@@ -73,7 +73,7 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   expect(links).toBeLessThan(SCREENS / 2);
 });
 
-test("the gallery of a 300-screen project opens, scrolls to the bottom and is left for a screen without a long task of 100 ms, drawing only cards near view", async ({ page }) => {
+test("the gallery of a 300-screen project opens, scrolls to the bottom and is left for a screen without a long task of 100 ms, drawing only cards near view", { tag: "@performance" }, async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("./");
   await page.waitForFunction(() => "__starboardE2E" in globalThis);
@@ -207,7 +207,7 @@ const setValue = (el: Locator, value: string) =>
 /** activate clicks el from inside the page (HTMLElement.click()): the app's handlers run, without Playwright's synthetic mouse input. */
 const activate = (el: Locator) => el.evaluate((e) => (e as HTMLElement).click());
 
-test("the app map of a 300-screen project is laid out in the worker, without a long task of 100 ms", async ({ page }) => {
+test("the app map of a 300-screen project is laid out in the worker, without a long task of 100 ms", { tag: "@performance" }, async ({ page }) => {
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
@@ -305,7 +305,7 @@ test("the app map of a 300-screen project is laid out in the worker, without a l
   await expect(page.getByRole("status").filter({ hasText: `${SCREENS * 3} of ${SCREENS * 3} links shown` })).toHaveCount(1);
 });
 
-test("zooming, panning and focusing the 300-screen map makes no long task of 100 ms", async ({ page }) => {
+test("zooming, panning and focusing the 300-screen map makes no long task of 100 ms", { tag: "@performance" }, async ({ page }) => {
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });

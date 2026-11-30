@@ -14,6 +14,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:ci": "playwright test --grep-invert @performance && playwright test --grep @performance --workers=1",
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
