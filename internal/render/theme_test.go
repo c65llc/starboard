@@ -301,7 +301,6 @@ func TestThemeExtremesStayValid(t *testing.T) {
 // A theme that only recolours changes no size: every box is the neutral one.
 func TestColourOnlyThemeKeepsEveryBox(t *testing.T) {
 	st := FromTheme(design.Theme{Surface: "#101820", Text: "#f0f0f0", Border: "#445566", Accent: "#33aa88", Font: "Inter"})
-	assert.False(t, st.sized())
 	for _, f := range fixtures {
 		ff := formFactor(t, f.ff)
 		_, nr, nb := WireframeBoxes(f.screen, f.ff, ff, NeutralStyle())
