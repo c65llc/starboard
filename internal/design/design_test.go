@@ -64,11 +64,26 @@ func TestLocateOut(t *testing.T) {
 	assert.Equal(t, "brand/build/t.json", got)
 }
 
-func TestLocateOutStringIsIgnored(t *testing.T) {
-	af := "version: 1\ncontent: ds\nplatforms:\n  json: {emit: json, out: build}\n"
+func TestLocateScalarOutOnSingleFormatPlatform(t *testing.T) {
+	for _, emit := range []string{"json", "[json]"} {
+		af := "version: 1\ncontent: ds\nplatforms:\n  json: {emit: " + emit + ", out: build/t.json}\n"
+		got, err := Locate(project(t, af), config.Design{Path: "brand"})
+		require.NoError(t, err)
+		assert.Equal(t, "brand/build/t.json", got, emit)
+	}
+}
+
+func TestLocateScalarOutOnMultiFormatPlatformIsNoOverride(t *testing.T) {
+	af := "version: 1\ncontent: ds\nplatforms:\n  all: {emit: [css, json], out: build}\n"
 	got, err := Locate(project(t, af), config.Design{Path: "brand"})
 	require.NoError(t, err)
 	assert.Equal(t, "brand/ds/generated/json/tokens.json", got)
+}
+
+func TestLocateScalarOutEscapeRefused(t *testing.T) {
+	af := "version: 1\ncontent: ds\nplatforms:\n  json: {emit: json, out: ../../x.json}\n"
+	_, err := Locate(project(t, af), config.Design{Path: "brand"})
+	assert.Error(t, err)
 }
 
 func TestLocateNoJSON(t *testing.T) {

@@ -90,7 +90,8 @@ const airframeFile = "airframe.yaml"
 // Locate returns the contract file of design system d, as a path relative to
 // the project root. With d.Contract set it is that file under d.Path, and
 // airframe.yaml is not read. Otherwise airframe.yaml is read, and the first
-// platform in file order whose emit list holds json gives its out.json, or
+// platform in file order whose emit list holds json gives its out.json (or its
+// scalar out, when json is its only format), or
 // <content>/generated/json/tokens.json. The file's existence is not checked.
 func Locate(fsys fs.FS, d config.Design) (string, error) {
 	if d.Contract != "" {
@@ -114,13 +115,23 @@ func Locate(fsys fs.FS, d config.Design) (string, error) {
 			Emit yaml.Node
 			Out  yaml.Node
 		}
-		if err := p.Content[i+1].Decode(&plat); err != nil || !emitsJSON(&plat.Emit) {
+		if err := p.Content[i+1].Decode(&plat); err != nil {
 			continue
 		}
-		if out := plat.Out; out.Kind == yaml.MappingNode {
+		emit := emitList(&plat.Emit)
+		if !slices.Contains(emit, "json") {
+			continue
+		}
+		switch out := plat.Out; out.Kind {
+		case yaml.MappingNode:
 			var m map[string]string
 			if err := out.Decode(&m); err == nil && m["json"] != "" {
 				return within(d.Path, m["json"])
+			}
+		case yaml.ScalarNode:
+			// Airframe reads a scalar out only for a platform with one format.
+			if len(emit) == 1 && out.Value != "" {
+				return within(d.Path, out.Value)
 			}
 		}
 		return within(d.Path, path.Join(content, "generated", "json", "tokens.json"))
@@ -128,14 +139,21 @@ func Locate(fsys fs.FS, d config.Design) (string, error) {
 	return "", fmt.Errorf("%s: no platform emits json", path.Join(d.Path, airframeFile))
 }
 
-func emitsJSON(n *yaml.Node) bool {
+// emitList is a platform's emit value as a list; it may be one scalar.
+func emitList(n *yaml.Node) []string {
 	switch n.Kind {
 	case yaml.ScalarNode:
-		return n.Value == "json"
+		return []string{n.Value}
 	case yaml.SequenceNode:
-		return slices.ContainsFunc(n.Content, func(c *yaml.Node) bool { return c.Kind == yaml.ScalarNode && c.Value == "json" })
+		var out []string
+		for _, c := range n.Content {
+			if c.Kind == yaml.ScalarNode {
+				out = append(out, c.Value)
+			}
+		}
+		return out
 	}
-	return false
+	return nil
 }
 
 func cmpOr(s, def string) string {

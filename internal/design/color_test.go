@@ -111,10 +111,22 @@ func hexVal(c rune) int {
 }
 
 func TestMixRejectsBadHex(t *testing.T) {
-	for _, bad := range []string{"#fff", "000000", "#gg0000", "#ffffff80"} {
+	for _, bad := range []string{"#fff", "000000", "#gg0000", "#ffffffzz", "#ffffff8"} {
 		_, err := Mix("#ffffff", bad, 0.5)
 		assert.Error(t, err, bad)
 		_, err = Mix(bad, "#ffffff", 0.5)
 		assert.Error(t, err, bad)
 	}
+}
+
+func TestMixAlpha(t *testing.T) {
+	got, err := Mix("#ffffff80", "#000000", 0)
+	require.NoError(t, err)
+	assert.Equal(t, "#ffffff80", got, "an 8-digit colour keeps its alpha")
+	got, err = Mix("#ffffff80", "#000000", 1)
+	require.NoError(t, err)
+	assert.Equal(t, "#000000", got)
+	got, err = Mix("#ffffff00", "#000000", 0.5)
+	require.NoError(t, err)
+	assert.Equal(t, "#63636380", got, "alpha is interpolated linearly, the colour in OKLab")
 }

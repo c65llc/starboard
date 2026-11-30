@@ -36,13 +36,13 @@ func ColorHex(space string, components []float64, alpha float64) (string, error)
 }
 
 // Mix returns the colour t of the way from a to b, mixed in OKLab. a and b
-// are #RRGGBB.
+// are #RRGGBB or #RRGGBBAA; alpha, when either has it, is mixed linearly.
 func Mix(a, b string, t float64) (string, error) {
-	ca, err := parseHex(a)
+	ca, aa, err := parseHex(a)
 	if err != nil {
 		return "", err
 	}
-	cb, err := parseHex(b)
+	cb, ab, err := parseHex(b)
 	if err != nil {
 		return "", err
 	}
@@ -55,7 +55,7 @@ func Mix(a, b string, t float64) (string, error) {
 	for i, v := range lin {
 		lin[i] = encode(v)
 	}
-	return hex(lin, 1), nil
+	return hex(lin, aa+(ab-aa)*t), nil
 }
 
 // hex writes gamma-encoded channels, each clipped to 0..1, as #RRGGBB, with
@@ -75,19 +75,27 @@ func byteOf(v float64) int {
 	return int(math.Round(math.Min(1, math.Max(0, v)) * 255))
 }
 
-func parseHex(s string) ([3]float64, error) {
-	var out [3]float64
-	if len(s) != 7 || s[0] != '#' {
-		return out, fmt.Errorf("%q is not a #RRGGBB colour", s)
+func parseHex(s string) (rgb [3]float64, alpha float64, err error) {
+	bad := fmt.Errorf("%q is not a #RRGGBB or #RRGGBBAA colour", s)
+	if (len(s) != 7 && len(s) != 9) || s[0] != '#' {
+		return rgb, 1, bad
 	}
-	for i := range out {
-		n, err := strconv.ParseUint(s[1+2*i:3+2*i], 16, 8)
-		if err != nil {
-			return out, fmt.Errorf("%q is not a #RRGGBB colour", s)
+	for i := range rgb {
+		n, perr := strconv.ParseUint(s[1+2*i:3+2*i], 16, 8)
+		if perr != nil {
+			return rgb, 1, bad
 		}
-		out[i] = decode(float64(n) / 255)
+		rgb[i] = decode(float64(n) / 255)
 	}
-	return out, nil
+	alpha = 1
+	if len(s) == 9 {
+		n, perr := strconv.ParseUint(s[7:9], 16, 8)
+		if perr != nil {
+			return rgb, 1, bad
+		}
+		alpha = float64(n) / 255
+	}
+	return rgb, alpha, nil
 }
 
 // encode is the sRGB transfer function, linear to gamma. Linear values are
