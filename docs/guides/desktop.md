@@ -25,7 +25,7 @@ checksums of all three:
 | Linux (64-bit) | `Starboard_<version>_amd64.AppImage` |
 
 ```bash
-gh release download v0.2.0 --repo c65llc/starboard --pattern 'Starboard_*' --pattern 'starboard-desktop.sha256'
+gh release download v0.4.0 --repo c65llc/starboard --pattern 'Starboard_*' --pattern 'starboard-desktop.sha256'
 sha256sum --ignore-missing -c starboard-desktop.sha256   # shasum -a 256 on macOS
 ```
 
@@ -57,8 +57,8 @@ each OS asks before it runs one the first time.
 - **Linux:** make the AppImage executable, then run it:
 
   ```bash
-  chmod +x Starboard_0.2.0_amd64.AppImage
-  ./Starboard_0.2.0_amd64.AppImage
+  chmod +x Starboard_0.4.0_amd64.AppImage
+  ./Starboard_0.4.0_amd64.AppImage
   ```
 
   On Ubuntu 24.04 and newer, an AppImage needs `libfuse2`: install it

@@ -9,7 +9,7 @@
 #
 #   - uses: c65llc/starboard@v0
 #     with:
-#       version: v0.1.0
+#       version: v0.4.0
 #       args: lint --json
 name: Starboard
 description: Run the Starboard CLI (lint, fmt, generate, render) on the repository.
@@ -20,7 +20,7 @@ branding:
 
 inputs:
   version:
-    description: The exact Starboard release to run, as vX.Y.Z (for example v0.1.0).
+    description: The exact Starboard release to run, as vX.Y.Z (for example v0.4.0).
     required: true
   args:
     description: >-
@@ -50,7 +50,7 @@ runs:
 
         # 1. Validate the version before anything is downloaded.
         if [[ ! "$SB_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo "::error::starboard: version must be an exact release such as v0.1.0, got '$SB_VERSION'"
+          echo "::error::starboard: version must be an exact release such as v0.4.0, got '$SB_VERSION'"
           exit 1
         fi
 

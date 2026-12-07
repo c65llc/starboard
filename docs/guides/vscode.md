@@ -20,9 +20,9 @@ GitHub release, which carries one `.vsix` per version, named
 `starboard-vscode.sha256`:
 
 ```bash
-gh release download v0.2.0 --repo c65llc/starboard --pattern 'starboard-vscode*'
+gh release download v0.4.0 --repo c65llc/starboard --pattern 'starboard-vscode*'
 sha256sum -c starboard-vscode.sha256        # shasum -a 256 -c on macOS
-code --install-extension starboard-vscode-0.2.0.vsix
+code --install-extension starboard-vscode-0.4.0.vsix
 ```
 
 Or, in VS Code, open the Command Palette and run **Extensions: Install
@@ -162,7 +162,7 @@ pnpm workspace, and needs Node 24 and Go:
 ```bash
 make vscode-test                        # the integration tests, in VS Code 1.105.0
 make vscode-package                     # web/vscode/starboard-vscode-0.0.0-dev.vsix and its checksum
-make vscode-package VERSION=0.2.0
+make vscode-package VERSION=0.4.0
 ```
 
 Each release's `.vsix` is built by the release workflow and attached to
