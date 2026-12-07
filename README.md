@@ -19,9 +19,10 @@ product on several platforms — iOS, Android, web, desktop. It gives you:
 - **agent skills** so Claude Code, Codex, Cursor, Gemini and others know how to
   work with it.
 
-> **Status:** pre-release. The design is in
+> **Status:** pre-1.0. The design is in
 > [`docs/specs/2026-11-26-starboard-design.md`](docs/specs/2026-11-26-starboard-design.md);
-> the first installable release is `v0.1.0`.
+> the first installable release was `v0.2.1`, and the VS Code extension and
+> desktop app first ship in `v0.4.0`.
 
 - **Website and docs:** <https://starboard.uijig.com/> — getting started,
   concepts, the rule reference, example galleries and the blog.
@@ -35,7 +36,6 @@ product on several platforms — iOS, Android, web, desktop. It gives you:
   [the desktop guide](docs/guides/desktop.md).
 
 The site is published from each stable release (and from new blog posts).
-It goes live with the next release, v0.2.0.
 
 ## Install
 
@@ -47,7 +47,7 @@ has `starboard_<version>_<os>_<arch>.tar.gz` (`.zip` for Windows) and a
 `checksums.txt` of SHA-256 sums. Verify before you run it:
 
 ```bash
-v=0.1.0 os=linux arch=amd64   # os: linux | darwin | windows; arch: amd64 | arm64
+v=0.4.0 os=linux arch=amd64   # os: linux | darwin | windows; arch: amd64 | arm64
 base="https://github.com/c65llc/starboard/releases/download/v$v"
 curl -fsSLO "$base/starboard_${v}_${os}_${arch}.tar.gz"
 curl -fsSLO "$base/checksums.txt"
@@ -58,10 +58,10 @@ tar -xzf "starboard_${v}_${os}_${arch}.tar.gz" starboard && ./starboard version
 **Go.** With Go installed:
 
 ```bash
-go install github.com/c65llc/starboard/cmd/starboard@v0.1.0
+go install github.com/c65llc/starboard/cmd/starboard@v0.4.0
 ```
 
-A `go install …@vX.Y.Z` build reports that module version (`v0.1.0`
+A `go install …@vX.Y.Z` build reports that module version (`v0.4.0`
 here); a build from a local checkout reports `dev`.
 
 **GitHub Action.** Run Starboard in CI without installing anything:
@@ -69,7 +69,7 @@ here); a build from a local checkout reports `dev`.
 ```yaml
 - uses: c65llc/starboard@v0
   with:
-    version: v0.1.0          # required: the exact release to download
+    version: v0.4.0          # required: the exact release to download
     args: lint               # default; split on whitespace, e.g. "lint --strict"
     working-directory: .     # default
 ```

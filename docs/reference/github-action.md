@@ -9,7 +9,7 @@ The Action runs one released `starboard` binary in a GitHub Actions job:
 - uses: actions/checkout@v7
 - uses: c65llc/starboard@v0
   with:
-    version: v0.1.0
+    version: v0.4.0
     args: lint --strict
 ```
 
@@ -19,7 +19,7 @@ It works on Linux, macOS and Windows runners, on x64 and arm64.
 
 | Input | Required | Default | Value |
 | --- | --- | --- | --- |
-| `version` | yes | none | The exact Starboard release to run, as `vX.Y.Z`, such as `v0.1.0`. |
+| `version` | yes | none | The exact Starboard release to run, as `vX.Y.Z`, such as `v0.4.0`. |
 | `args` | no | `lint` | The arguments for `starboard`, on one line. |
 | `working-directory` | no | `.` | The directory to run `starboard` in. |
 
@@ -51,7 +51,7 @@ Check the reference on every pull request, warnings included:
 ```yaml
 - uses: c65llc/starboard@v0
   with:
-    version: v0.1.0
+    version: v0.4.0
     args: lint --strict
 ```
 
@@ -60,7 +60,7 @@ A project in a subdirectory of the repository, `app/`:
 ```yaml
 - uses: c65llc/starboard@v0
   with:
-    version: v0.1.0
+    version: v0.4.0
     args: --dir app lint
 ```
 
@@ -71,7 +71,7 @@ Only check that the generated pages are current:
 ```yaml
 - uses: c65llc/starboard@v0
   with:
-    version: v0.1.0
+    version: v0.4.0
     args: generate --check
 ```
 

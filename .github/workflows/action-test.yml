@@ -21,7 +21,7 @@ on:
       version:
         description: Release to test, as vX.Y.Z
         required: false
-        default: v0.1.0
+        default: v0.3.2
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  STARBOARD_TEST_VERSION: ${{ inputs.version || 'v0.1.0' }}
+  STARBOARD_TEST_VERSION: ${{ inputs.version || 'v0.3.2' }}
 
 jobs:
   release:

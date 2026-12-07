@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: c65llc/starboard@v0
         with:
-          version: v0.1.0
+          version: v0.4.0
           args: lint --strict
 ```
 
