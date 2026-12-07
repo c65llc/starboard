@@ -4,7 +4,7 @@ description: Link an Airframe design system in starboard.yaml so wireframes use 
 ---
 
 A wireframe is a grey-box sketch of structure. If your team keeps its design
-tokens in an [Airframe](https://github.com/c65llc/airframe) project, you can
+tokens in an [Airframe](https://airframe.uijig.com/) project, you can
 link it, and Starboard draws the wireframes in those tokens: your colours,
 type, spacing and corner radii, in light or dark, at any density.
 

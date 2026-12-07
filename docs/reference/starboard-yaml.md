@@ -116,7 +116,7 @@ reported as [vocabulary-source-invalid](../../rules/vocabulary-source-invalid/).
 
 ## design
 
-Links an [Airframe](https://github.com/c65llc/airframe) design system, so
+Links an [Airframe](https://airframe.uijig.com/) design system, so
 wireframes can take their colours, type, spacing and radii from its built
 token values. The shapes of the wireframe do not change. Starboard reads the
 design system's built JSON contract; it never runs Airframe.
