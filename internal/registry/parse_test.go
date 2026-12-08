@@ -344,6 +344,11 @@ func TestParseInvalid(t *testing.T) {
 		{"files not mapping", "screens:\n  a.b:\n    files: [x]\n" + req, "schema-invalid", "screens.a.b.files", "screens.a.b.files must be a mapping"},
 		{"files entry not list", "screens:\n  a.b:\n    files: { ios: x }\n" + req, "schema-invalid", "screens.a.b.files.ios", "screens.a.b.files.ios must be a list of strings"},
 		{"screenshot not string", "screens:\n  a.b:\n    screenshots: { ios: [x] }\n" + req, "schema-invalid", "screens.a.b.screenshots.ios", "screens.a.b.screenshots.ios must be a string"},
+		{"comp list", "screens:\n  a.b:\n    comp: [x.png]\n" + req, "schema-invalid", "screens.a.b.comp", "screens.a.b.comp must be a path, or a mapping of form factor to path"},
+		{"comp per form factor not string", "screens:\n  a.b:\n    comp: { phone: [x] }\n" + req, "schema-invalid", "screens.a.b.comp.phone", "screens.a.b.comp.phone must be a string"},
+		{"fidelity unknown", "screens:\n  a.b:\n    comp: x.png\n    fidelity: close\n" + req, "schema-invalid", "screens.a.b.fidelity", "screens.a.b.fidelity must be matched, drifted or waived"},
+		{"fidelity without comp", "screens:\n  a.b:\n    fidelity: matched\n" + req, "schema-invalid", "screens.a.b", "screens.a.b.fidelity needs a comp to compare with; add screens.a.b.comp or remove fidelity"},
+		{"waived without note", "screens:\n  a.b:\n    comp: x.png\n    fidelity: waived\n" + req, "schema-invalid", "screens.a.b", "screens.a.b.fidelity is waived, so screens.a.b.fidelityNote is required: say why the build may differ from the comp"},
 		{"layout not list", "screens:\n  a.b:\n    layout: x\n" + req, "schema-invalid", "screens.a.b.layout", "screens.a.b.layout must be a list of regions"},
 		{"layouts not mapping", "screens:\n  a.b:\n    layouts: [x]\n" + req, "schema-invalid", "screens.a.b.layouts", "screens.a.b.layouts must be a mapping"},
 		{"override not list", "screens:\n  a.b:\n    layouts: { phone: x }\n" + req, "schema-invalid", "screens.a.b.layouts.phone", "screens.a.b.layouts.phone must be a list of regions"},
@@ -442,4 +447,36 @@ func TestParseNullSectionsAreEmpty(t *testing.T) {
 	assert.Equal(t, 2, s.FieldLine("purpose"), "a field not written is on the screen's line")
 	s = parseOK(t, "screens:\n  a.b:\n    layout:\n"+req).Screens["a.b"]
 	assert.Nil(t, s.Layout)
+}
+
+func TestParseComp(t *testing.T) {
+	reg := parseOK(t, `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    comp: comps/a.png
+    fidelity: waived
+    fidelityNote: Live data differs.
+  a.c:
+    title: C
+    area: a
+    presentation: root
+    comp: { web-wide: comps/c.html, phone: comps/c.png }
+    fidelity: drifted
+  a.d:
+    title: D
+    area: a
+    presentation: root
+`)
+	b, c, d := reg.Screens["a.b"], reg.Screens["a.c"], reg.Screens["a.d"]
+	assert.Equal(t, Comp{All: "comps/a.png"}, b.Comp)
+	assert.Equal(t, [][2]string{{"", "comps/a.png"}}, b.Comp.Paths())
+	assert.Equal(t, Waived, b.Fidelity)
+	assert.Equal(t, "Live data differs.", b.FidelityNote)
+	assert.Equal(t, [][2]string{{"phone", "comps/c.png"}, {"web-wide", "comps/c.html"}}, c.Comp.Paths())
+	assert.Equal(t, Drifted, c.Fidelity)
+	assert.False(t, c.Comp.IsZero())
+	assert.True(t, d.Comp.IsZero())
+	assert.Empty(t, d.Comp.Paths())
 }

@@ -245,3 +245,36 @@ func ruleStepWithoutRef(p *project.Project, _ *Context) []diag.Diagnostic {
 	})
 	return out
 }
+
+// ruleCompMissing reports a shipped screen with no comp in an area where
+// another screen has one: once an area has comps, every shipped screen in
+// it is expected to have one too.
+func ruleCompMissing(p *project.Project, _ *Context) []diag.Diagnostic {
+	withComps := map[string]string{} // area to the first screen with a comp
+	screens(p, func(s *registry.Screen) {
+		if !s.Comp.IsZero() && withComps[s.Area] == "" {
+			withComps[s.Area] = s.ID
+		}
+	})
+	var out []diag.Diagnostic
+	screens(p, func(s *registry.Screen) {
+		other := withComps[s.Area]
+		if !s.Comp.IsZero() || other == "" || !shipped(p, s) {
+			return
+		}
+		out = append(out, finding("comp-missing", registryFile(p), s.Line, screenPath(s),
+			"%s is shipped but has no comp, while other screens in area %s have one (such as %s); add comp: with the design it is built to match",
+			s.ID, s.Area, other))
+	})
+	return out
+}
+
+// shipped reports whether s is shipped on any of its platforms. With no
+// platforms configured only a scalar status can say so.
+func shipped(p *project.Project, s *registry.Screen) bool {
+	pls := platformsOf(p, s)
+	if len(pls) == 0 {
+		return s.Status.For("") == registry.Shipped
+	}
+	return slices.ContainsFunc(pls, func(pl string) bool { return s.Status.For(pl) == registry.Shipped })
+}

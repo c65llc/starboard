@@ -69,6 +69,34 @@ A screen can also have `status`, `platforms` with a `platformNote`,
 `states`, `screenshots` and per-form-factor `layouts`. The
 [`screens.yaml` reference](../../reference/screens-yaml/) lists every field.
 
+## Comps
+
+A wireframe shows a screen's structure, not its look: a screen with the
+right regions passes however it is styled. To hold a screen to its design,
+commit the design comp (an image or an HTML board) and name it in `comp`,
+once for every form factor or per form factor, and record `fidelity`:
+whether the build was last judged to have `matched` the comp, `drifted` from
+it, or been `waived` with a `fidelityNote` saying why.
+
+```yaml
+trip.day:
+  title: Day
+  area: trip
+  presentation: push
+  comp:
+    phone: docs/design/comps/day-phone.png
+    desktop: docs/design/comps/day.html
+  fidelity: drifted
+```
+
+Starboard checks that each comp exists
+([comp-unreadable](../../rules/comp-unreadable/)) and, once an area has
+comps, that every shipped screen in it has one
+([comp-missing](../../rules/comp-missing/)). It records `fidelity` but does
+not measure it: capturing the build and comparing it with the comp is a
+separate step. Generated screen pages show image comps inline and link
+HTML boards.
+
 ## Regions
 
 A screen's `layout` is a tree of **regions**: the named parts of the screen.

@@ -106,6 +106,29 @@ func TestRule_screenshot_missing(t *testing.T) {
 	})
 }
 
+func TestRule_comp_unreadable(t *testing.T) {
+	runRule(t, "comp-unreadable", []ruleCase{
+		{
+			name:  "every readable kind",
+			files: map[string]string{screensYML: screen + "    comp: { phone: c/a.PNG, web-wide: c/b.html }\n", "c/a.PNG": "x", "c/b.html": "x"},
+		},
+		{
+			name:  "missing comp, proposed or not",
+			files: map[string]string{screensYML: screen + "    status: proposed\n    comp: gone.png\n"},
+			want:  []at{{screensYML, 7, "screens.a.one.comp"}},
+		},
+		{
+			name:  "a directory, and a file that is not an image or board",
+			files: map[string]string{screensYML: screen + "    comp: { phone: comps, web-wide: c.pdf }\n", "comps/x.png": "x", "c.pdf": "x"},
+			want:  []at{{screensYML, 6, "screens.a.one.comp.phone"}, {screensYML, 6, "screens.a.one.comp.web-wide"}},
+		},
+		{
+			name:  "an invalid path is left to path-invalid",
+			files: map[string]string{screensYML: screen + "    comp: /abs.png\n"},
+		},
+	})
+}
+
 // coverageConfig gives ios a nested pattern and web two patterns that
 // both match XScreen.kt.
 var coverageConfig = coverage(`  ios:
@@ -287,6 +310,11 @@ func TestRule_path_invalid(t *testing.T) {
 			name:  "every kind of path",
 			files: map[string]string{cfgFile: pathInvalidConfig, screensYML: pathInvalidScreens},
 			want:  pathInvalidWant,
+		},
+		{
+			name:  "comp paths",
+			files: map[string]string{screensYML: screen + "    comp: ../c.png\n  a.two:\n    title: B\n    area: trip\n    presentation: root\n    comp: { phone: /c.png, web-wide: ok.png }\n"},
+			want:  []at{{screensYML, 6, "screens.a.one.comp"}, {screensYML, 11, "screens.a.two.comp.phone"}},
 		},
 	})
 }

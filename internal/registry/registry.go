@@ -6,7 +6,11 @@
 // edges.
 package registry
 
-import "regexp"
+import (
+	"maps"
+	"regexp"
+	"slices"
+)
 
 // FileName is the registry's name; diagnostics from Parse carry it.
 const FileName = "screens.yaml"
@@ -33,6 +37,38 @@ func (s Status) For(platform string) string {
 		return s.All
 	}
 	return Shipped
+}
+
+// The fidelity values a screen with a comp may have: how the build compares
+// with the comp, as last judged.
+const (
+	Matched = "matched"
+	Drifted = "drifted"
+	Waived  = "waived"
+)
+
+// Comp is a screen's design comp: one path for every form factor (All), or
+// one per form factor (Per). Paths are exact, repo-relative, and name an
+// image or an HTML board.
+type Comp struct {
+	All string
+	Per map[string]string
+}
+
+// IsZero reports whether the screen names no comp.
+func (c Comp) IsZero() bool { return c.All == "" && len(c.Per) == 0 }
+
+// Paths returns each comp path with its key: "" for All, else the form
+// factor, sorted by key.
+func (c Comp) Paths() [][2]string {
+	var out [][2]string
+	if c.All != "" {
+		out = append(out, [2]string{"", c.All})
+	}
+	for _, ff := range slices.Sorted(maps.Keys(c.Per)) {
+		out = append(out, [2]string{ff, c.Per[ff]})
+	}
+	return out
 }
 
 // NavItem is one entry of a tabs, nav or menu region's items.
@@ -70,6 +106,8 @@ type Screen struct {
 	States                                               []string
 	Files                                                map[string][]string
 	Screenshots                                          map[string]string
+	Comp                                                 Comp
+	Fidelity, FidelityNote                               string
 	Layout                                               []*Region
 	Layouts                                              map[string][]*Region
 	Line                                                 int

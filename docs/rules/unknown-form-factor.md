@@ -1,22 +1,24 @@
 ---
 title: unknown-form-factor
-description: A platform or a layout override names a form factor that is not defined.
+description: A platform, a layout override or a comp names a form factor that is not defined.
 ---
 
 ## What it catches
 
 A form factor name that is neither built in nor defined under `formFactors`
 in `starboard.yaml`. The built-in form factors are `phone`, `tablet`,
-`desktop`, `web-narrow` and `web-wide`. It is checked in two places:
+`desktop`, `web-narrow` and `web-wide`. It is checked in three places:
 
 - a platform's `formFactors` list in `starboard.yaml`;
-- the keys of a screen's `layouts` overrides in `screens.yaml`.
+- the keys of a screen's `layouts` overrides in `screens.yaml`;
+- the keys of a screen's `comp` when it is a mapping of form factor to comp.
 
 ## Why it matters
 
 A form factor is a viewport size: the wireframes are drawn at it. A platform
 that names an unknown one has nothing to draw, and a layout override keyed by
-an unknown one is never drawn or checked, so the override is dead text.
+an unknown one is never drawn or checked, so the override is dead text; a
+comp keyed by one is never compared with anything.
 This is a correctness rule: it is always an error.
 
 ## How to fix

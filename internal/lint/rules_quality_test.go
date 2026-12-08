@@ -184,6 +184,49 @@ func TestRule_missing_purpose(t *testing.T) {
 	}})
 }
 
+func TestRule_comp_missing(t *testing.T) {
+	withComp := func(id, comp string) string {
+		return strings.Replace(qualityScreens, "  "+id+":\n", "  "+id+":\n    comp: "+comp+"\n", 1)
+	}
+	third := `  trip.map:
+    title: Map
+    area: trip
+    purpose: See the map.
+    presentation: push
+`
+	runQuality(t, "comp-missing", []ruleCase{
+		{
+			name:  "the only screen in its area has a comp",
+			files: map[string]string{screensYML: withComp("trip.timeline", "a.png"), "a.png": "x"},
+		},
+		{
+			name:  "a shipped screen in an area with comps",
+			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third, "a.png": "x"},
+			want:  []at{{screensYML, 31, "screens.trip.map"}},
+		},
+		{
+			name:  "proposed screens are exempt",
+			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third + "    status: proposed\n", "a.png": "x"},
+		},
+		{
+			name: "shipped on one platform is shipped",
+			files: map[string]string{
+				screensYML: withComp("trip.timeline", "a.png") + third + "    status: { ios: proposed, web: shipped }\n",
+				"a.png":    "x",
+			},
+			want: []at{{screensYML, 31, "screens.trip.map"}},
+		},
+	})
+}
+
+func TestShippedWithoutPlatforms(t *testing.T) {
+	p := mkProject(t, map[string]string{cfgFile: "version: 1\nareas: [trip]\n", screensYML: screen})
+	s := p.Registry.Screens["a.one"]
+	assert.True(t, shipped(p, s))
+	s.Status.All = "proposed"
+	assert.False(t, shipped(p, s))
+}
+
 func TestRule_label_too_long(t *testing.T) {
 	long := strings.Repeat("é", 41) // 41 runes, 82 bytes
 	ok := strings.Repeat("é", 40)

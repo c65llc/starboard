@@ -111,6 +111,11 @@ func Scope(f Files) (ScopeResult, error) {
 				present[name] = true
 			}
 		}
+		for _, c := range s.Comp.Paths() {
+			if inScope(c[1]) && !read[c[1]] {
+				present[c[1]] = true
+			}
+		}
 	}
 	res.Read = append(res.Read, slices.Sorted(maps.Keys(read))...)
 	res.Present = append(res.Present, slices.Sorted(maps.Keys(present))...)
@@ -189,6 +194,9 @@ func reach(cfg *config.Config, reg *registry.Registry, content string, extra []s
 		}
 		for _, name := range s.Screenshots {
 			names[name] = true
+		}
+		for _, c := range s.Comp.Paths() {
+			names[c[1]] = true
 		}
 	}
 

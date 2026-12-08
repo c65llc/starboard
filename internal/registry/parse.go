@@ -83,6 +83,7 @@ var screenKeys = map[string]bool{
 	"title": true, "area": true, "purpose": true, "presentation": true,
 	"status": true, "platforms": true, "states": true, "files": true,
 	"screenshots": true, "layout": true, "layouts": true, "platformNote": true,
+	"comp": true, "fidelity": true, "fidelityNote": true,
 }
 
 // requiredScreenKeys must be present on every screen. purpose is optional:
@@ -134,12 +135,50 @@ func (p *parser) screen(k, n *yaml.Node, path string, s *Screen) {
 			s.Files = p.files(f)
 		case "screenshots":
 			s.Screenshots = p.screenshots(f)
+		case "comp":
+			s.Comp = p.comp(f)
+		case "fidelity":
+			if v, ok := p.Str(f.V, f.Field); ok {
+				if v == Matched || v == Drifted || v == Waived {
+					s.Fidelity = v
+				} else {
+					p.Invalidf(f.V, f.Field, "%s must be matched, drifted or waived", f.Field)
+				}
+			}
+		case "fidelityNote":
+			s.FidelityNote, _ = p.Str(f.V, f.Field)
 		case "layout":
 			s.Layout = p.tree(f.V, f.Field)
 		case "layouts":
 			s.Layouts = p.layouts(f)
 		}
 	}
+	if s.Fidelity != "" && !present["comp"] {
+		p.Invalidf(k, path, "%s.fidelity needs a comp to compare with; add %s.comp or remove fidelity", path, path)
+	}
+	if s.Fidelity == Waived && !present["fidelityNote"] {
+		p.Invalidf(k, path, "%s.fidelity is waived, so %s.fidelityNote is required: say why the build may differ from the comp", path, path)
+	}
+}
+
+// comp reads a scalar comp path or a mapping of form factor to path.
+func (p *parser) comp(f yamlx.Entry) Comp {
+	switch f.V.Kind {
+	case yaml.ScalarNode:
+		v, _ := p.Str(f.V, f.Field)
+		return Comp{All: v}
+	case yaml.MappingNode:
+		entries, _ := p.Mapping(f.V, f.Field, nil)
+		c := Comp{Per: map[string]string{}}
+		for _, e := range entries {
+			if v, ok := p.Str(e.V, e.Field); ok {
+				c.Per[e.Key] = v
+			}
+		}
+		return c
+	}
+	p.Invalidf(f.V, f.Field, "%s must be a path, or a mapping of form factor to path", f.Field)
+	return Comp{}
 }
 
 // status returns n's value if it is shipped or proposed.
