@@ -357,9 +357,31 @@ func (g *graph) screen(b *strings.Builder, s *registry.Screen, dir string, flows
 	}
 	list(b, "Files", files)
 	list(b, "Screenshots", shots)
+	g.comp(b, s, dir)
 	list(b, "Navigates to", code(g.to[s.ID]))
 	list(b, "Reached from", code(g.from[s.ID]))
 	list(b, "Used in flows", flows)
+}
+
+// comp writes s's comp and fidelity, when it has a comp. A screen without
+// one gets nothing, so pages of projects that use no comps are unchanged.
+func (g *graph) comp(b *strings.Builder, s *registry.Screen, dir string) {
+	if s.Comp.IsZero() {
+		return
+	}
+	var comps []string
+	if s.Comp.All != "" {
+		comps = append(comps, fmt.Sprintf("every form factor: ![%s comp](%s)", s.ID, target(rel(dir, s.Comp.All))))
+	}
+	for _, ff := range keysInOrder(FormFactors(g.p, s), s.Comp.Per) {
+		comps = append(comps, fmt.Sprintf("%s: ![%s comp on %s](%s)", ff, s.ID, ff, target(rel(dir, s.Comp.Per[ff]))))
+	}
+	list(b, "Comp", comps)
+	fidelity := cmp.Or(s.Fidelity, "not judged")
+	if s.FidelityNote != "" {
+		fidelity += ": " + md(s.FidelityNote)
+	}
+	b.WriteString("\nFidelity: " + fidelity + "\n")
 }
 
 // flowsByScreen lists, for each screen ID, a link to every flow that names

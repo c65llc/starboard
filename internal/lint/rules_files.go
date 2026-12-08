@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -167,6 +168,12 @@ func rulePathInvalid(p *project.Project, _ *Context) []diag.Diagnostic {
 					screenPath(s)+".screenshots."+pl, "screenshot %q %s", f, why))
 			}
 		}
+		for _, c := range s.Comp.Paths() {
+			if !validPath(c[1]) {
+				out = append(out, finding(id, registryFile(p), s.FieldLine("comp"),
+					compPath(s, c[0]), "comp %q %s", c[1], why))
+			}
+		}
 	})
 	for i, u := range p.Registry.Unmapped {
 		if !validPath(u.Path) {
@@ -242,6 +249,42 @@ func ruleScreenshotMissing(p *project.Project, _ *Context) []diag.Diagnostic {
 			if why := fileProblem(p.FS, f); why != "" {
 				out = append(out, finding("screenshot-missing", registryFile(p), s.FieldLine("screenshots"),
 					screenPath(s)+".screenshots."+pl, "screenshot %s %s", f, why))
+			}
+		}
+	})
+	return out
+}
+
+// compExts are the file types a comp may be: an image, or an HTML board.
+var compExts = map[string]bool{
+	".png": true, ".jpg": true, ".jpeg": true, ".webp": true, ".gif": true, ".svg": true,
+	".html": true, ".htm": true,
+}
+
+// compPath is the registry path of s's comp for form factor ff ("" for a
+// comp that serves every form factor).
+func compPath(s *registry.Screen, ff string) string {
+	if ff == "" {
+		return screenPath(s) + ".comp"
+	}
+	return screenPath(s) + ".comp." + ff
+}
+
+func ruleCompUnreadable(p *project.Project, _ *Context) []diag.Diagnostic {
+	var out []diag.Diagnostic
+	screens(p, func(s *registry.Screen) {
+		for _, c := range s.Comp.Paths() {
+			f := c[1]
+			if !validPath(f) {
+				continue // path-invalid reports it
+			}
+			why := fileProblem(p.FS, f)
+			if why == "" && !compExts[strings.ToLower(path.Ext(f))] {
+				why = "is not an image (.png, .jpg, .jpeg, .webp, .gif, .svg) or an HTML board (.html, .htm)"
+			}
+			if why != "" {
+				out = append(out, finding("comp-unreadable", registryFile(p), s.FieldLine("comp"),
+					compPath(s, c[0]), "comp %s %s", f, why))
 			}
 		}
 	})

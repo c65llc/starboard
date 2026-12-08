@@ -212,6 +212,15 @@ func TestRule_unknown_form_factor(t *testing.T) {
 `},
 			want: []at{{screensYML, 6, "screens.a.one.layouts.watchface"}},
 		},
+		{
+			name:  "comp keys",
+			files: map[string]string{screensYML: screen + "    comp: { phone: a.png, watchface: a.png }\n", "a.png": "x"},
+			want:  []at{{screensYML, 6, "screens.a.one.comp.watchface"}},
+		},
+		{
+			name:  "a comp for every form factor has no key",
+			files: map[string]string{screensYML: screen + "    comp: a.png\n"},
+		},
 	})
 }
 

@@ -124,6 +124,7 @@
     },
     "qualityRule": {
       "enum": [
+        "comp-missing",
         "deep-nesting",
         "design-missing",
         "design-token-invalid",

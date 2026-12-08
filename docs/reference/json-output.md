@@ -165,6 +165,8 @@ starboard rules
 <!-- output -->
 ```text
 RULE                       KIND         DEFAULT  SUMMARY
+comp-missing               quality      warn     A shipped screen has no comp while other screens in its area do.
+comp-unreadable            correctness  error    A comp named in screens.yaml does not exist or is not an image or HTML file.
 config-invalid             correctness  error    starboard.yaml breaks the config schema, such as a missing version, an unknown key or a value of the wrong type.
 deep-nesting               quality      warn     A layout nests regions deeper than the limit, 5 levels by default.
 design-missing             quality      error    The design system linked under design in starboard.yaml cannot be used, because airframe.yaml or its token contract is missing, unreadable or not version 1.
@@ -195,7 +197,7 @@ shipped-flow-proposed-ref  correctness  error    A shipped flow refers to a scre
 status-conflict            correctness  error    A region or nav item says shipped under a screen that is proposed.
 step-without-ref           quality      warn     A flow step has no @screen reference saying where it happens.
 unknown-area               correctness  error    A screen's area is not listed under areas in starboard.yaml.
-unknown-form-factor        correctness  error    A platform or a layout override names a form factor that is not defined.
+unknown-form-factor        correctness  error    A platform, a layout override or a comp names a form factor that is not defined.
 unknown-kind               correctness  error    A region's kind is not one of the kinds the renderer knows.
 unknown-platform           correctness  error    A screen names a platform that starboard.yaml does not configure.
 unknown-presentation       correctness  error    A screen's presentation is not root, push, tab, sheet, dialog, window or route.
@@ -209,6 +211,8 @@ yaml-syntax                correctness  error    starboard.yaml or screens.yaml 
 ```
 
 The pages, by rule:
+[comp-missing](../../rules/comp-missing/),
+[comp-unreadable](../../rules/comp-unreadable/),
 [config-invalid](../../rules/config-invalid/),
 [deep-nesting](../../rules/deep-nesting/),
 [design-missing](../../rules/design-missing/),

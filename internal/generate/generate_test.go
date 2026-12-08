@@ -598,3 +598,38 @@ func TestRel(t *testing.T) {
 	}
 	assert.Equal(t, "x", path.Clean("x"))
 }
+
+func TestScreensShowComps(t *testing.T) {
+	files := rich()
+	reg := files["ref/screens.yaml"]
+	reg = strings.Replace(reg, "    layout:\n      - {region: add,",
+		"    comp: {web-wide: comps/timeline.html, phone: comps/timeline.png}\n    fidelity: drifted\n    layout:\n      - {region: add,", 1)
+	reg = strings.Replace(reg, "    status: proposed\n",
+		"    status: proposed\n    comp: comps/editor.png\n    fidelity: waived\n    fidelityNote: Uses live data.\n", 1)
+	files["ref/screens.yaml"] = reg
+	p, _ := memProject(t, files)
+	sc := string(All(p)["ref/generated/screens.md"])
+	assert.Contains(t, sc, `
+Comp:
+
+- phone: ![trip.timeline comp on phone](../../comps/timeline.png)
+- web-wide: ![trip.timeline comp on web-wide](../../comps/timeline.html)
+
+Fidelity: drifted
+`)
+	assert.Contains(t, sc, `
+Comp:
+
+- every form factor: ![activity.editor comp](../../comps/editor.png)
+
+Fidelity: waived: Uses live data.
+`)
+	assert.Equal(t, 2, strings.Count(sc, "\nComp:"), "odd.one has no comp, so no Comp section")
+}
+
+func TestScreensCompNotJudged(t *testing.T) {
+	files := rich()
+	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], "    status: proposed\n", "    status: proposed\n    comp: comps/editor.png\n", 1)
+	p, _ := memProject(t, files)
+	assert.Contains(t, string(All(p)["ref/generated/screens.md"]), "\nFidelity: not judged\n")
+}

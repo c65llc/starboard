@@ -50,6 +50,9 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)). Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)). The catalog shows it. |
+| `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
+| `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
 | `layouts` | no | Layouts for particular form factors, keyed by form factor. Each replaces the whole default layout for that form factor ([unknown-form-factor](../../rules/unknown-form-factor/)). |
 

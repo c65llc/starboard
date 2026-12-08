@@ -34,7 +34,7 @@ var (
 	topKeys      = []string{"screens", "unmapped"}
 	screenKeys   = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote",
-		"states", "files", "screenshots", "layout", "layouts",
+		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
 		"region", "kind", "label", "to", "requires", "status", "platformNote", "width",

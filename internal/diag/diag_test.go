@@ -120,12 +120,13 @@ func TestWriteJSONPropagatesWriteError(t *testing.T) {
 }
 
 func TestRuleTables(t *testing.T) {
-	assert.Len(t, CorrectnessRules, 29)
+	assert.Len(t, CorrectnessRules, 30)
 	for _, id := range []string{"config-invalid", "yaml-syntax", "yaml-alias-not-allowed", "generated-stale", "not-formatted"} {
 		assert.True(t, CorrectnessRules[id], id)
 	}
 	assert.Equal(t, map[string]Severity{
 		"unreachable-screen":      Warn,
+		"comp-missing":            Warn,
 		"orphan-screen":           Warn,
 		"missing-purpose":         Warn,
 		"label-too-long":          Warn,

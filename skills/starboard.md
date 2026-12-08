@@ -32,7 +32,7 @@ Starboard keeps a product's screens and user flows as plain text in the repo: a 
 
    Without those tools, read and edit the files and use the CLI, as below.
 
-3. **Read a screen.** Each key under `screens:` is a stable dotted ID such as `trip.timeline`. A screen has `title`, `area`, `purpose`, `presentation` (`root`, `push`, `tab`, `sheet`, `dialog`, `window` or `route`), `status`, optional `platforms` (a subset needs a `platformNote`), `states`, `files` (the source files per platform), `screenshots`, a `layout`, and optional per-form-factor `layouts` that replace the whole tree.
+3. **Read a screen.** Each key under `screens:` is a stable dotted ID such as `trip.timeline`. A screen has `title`, `area`, `purpose`, `presentation` (`root`, `push`, `tab`, `sheet`, `dialog`, `window` or `route`), `status`, optional `platforms` (a subset needs a `platformNote`), `states`, `files` (the source files per platform), `screenshots`, an optional `comp` (the design comp it is built to match, an image or HTML board, once or per form factor) with `fidelity` (`matched`, `drifted`, or `waived` with a `fidelityNote`), a `layout`, and optional per-form-factor `layouts` that replace the whole tree.
    - `status` is `shipped` or `proposed`, either one value or a map per platform such as `{ios: shipped, android: proposed}`. A platform missing from the map counts as `shipped`, so list every platform.
    - `unmapped:` lists screen-pattern files that are deliberately not screens, each with a `reason`.
 
@@ -53,7 +53,7 @@ Starboard keeps a product's screens and user flows as plain text in the repo: a 
    - A `generated-stale` finding: run `starboard generate`, or `starboard lint --fix`, which formats and regenerates.
    - A `not-formatted` finding: run `starboard fmt`.
    - The `edge-unresolved` and `ref-unresolved` rules: a `to` or an `@` reference names a screen or region that does not exist. Fix the ID or register the screen.
-   - The `file-missing` rule: a `files` path does not exist on a platform where the screen is `shipped`, or a platform root does not exist. The `screenshot-missing` rule is the same for a `screenshots` path.
+   - The `file-missing` rule: a `files` path does not exist on a platform where the screen is `shipped`, or a platform root does not exist. The `screenshot-missing` rule is the same for a `screenshots` path, and `comp-unreadable` for a `comp` path, which must also be an image or HTML file. `comp-missing` warns when a shipped screen has no `comp` in an area where other screens have one: commit the comp, never leave the screen without one.
    - The `unregistered-screen-file` rule: a file matching a platform's `screenFiles` is claimed by no screen. Register it, or list it under `unmapped` with a reason.
    - The `status-conflict` and `shipped-flow-proposed-ref` rules: a `shipped` region under a `proposed` screen, or a `shipped` flow that refers to something `proposed`.
    - When a `schema-invalid` or `config-invalid` finding is unclear, run `starboard schema screens` or `starboard schema config` to see the exact grammar.

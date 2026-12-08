@@ -42,6 +42,7 @@
       "pattern": "^[a-z][a-z0-9-]*$"
     },
     "status": { "enum": ["shipped", "proposed"] },
+    "fidelity": { "enum": ["matched", "drifted", "waived"] },
     "presentation": { "enum": ["root", "push", "tab", "sheet", "dialog", "window", "route"] },
     "container": { "enum": ["column", "row", "section", "bar"] },
     "navKind": { "enum": ["tabs", "nav", "menu"] },
@@ -57,6 +58,9 @@
       "type": "object",
       "required": ["title", "area", "presentation"],
       "additionalProperties": false,
+      "dependentRequired": { "fidelity": ["comp"] },
+      "if": { "required": ["fidelity"], "properties": { "fidelity": { "const": "waived" } } },
+      "then": { "required": ["fidelityNote"] },
       "properties": {
         "title": { "$ref": "#/$defs/string" },
         "area": { "$ref": "#/$defs/string" },
@@ -85,6 +89,21 @@
           "additionalProperties": { "$ref": "#/$defs/string" }
         },
         "platformNote": { "$ref": "#/$defs/string" },
+        "comp": {
+          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one.",
+          "oneOf": [
+            { "$ref": "#/$defs/string" },
+            { "type": "object", "additionalProperties": { "$ref": "#/$defs/string" } }
+          ]
+        },
+        "fidelity": {
+          "description": "How the build compares with the comp, as last judged. Needs comp; waived needs fidelityNote.",
+          "$ref": "#/$defs/fidelity"
+        },
+        "fidelityNote": {
+          "description": "Why the build may differ from the comp.",
+          "$ref": "#/$defs/string"
+        },
         "layout": {
           "description": "The default layout, used by every form factor without an override.",
           "$ref": "#/$defs/tree"

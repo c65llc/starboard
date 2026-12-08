@@ -185,6 +185,25 @@ func TestScopeNamesEachScreensFilesAndScreenshotsOutsideTheWalk(t *testing.T) {
 	assert.Equal(t, []string{"caps.json", "dist/Home.swift", "shots/home.png"}, got.Named)
 }
 
+func TestScopeKnowsEachComp(t *testing.T) {
+	reg := `screens:
+  home.main:
+    title: Home
+    area: home
+    purpose: Start here.
+    comp: {phone: comps/home.png, web-wide: ../out.html}
+  home.more:
+    title: More
+    area: home
+    purpose: Start here.
+    comp: comps/more.html
+`
+	got, err := Scope(folder(scopeConfig, reg, "comps/home.png", "comps/more.html", "comps/other.png"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"caps.json", "comps/home.png", "comps/more.html"}, got.Named)
+	assert.Equal(t, []string{"comps/home.png", "comps/more.html"}, got.Present)
+}
+
 func TestScopeWalksRootDotOnlyWhereItsPatternsCanReach(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

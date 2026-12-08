@@ -80,7 +80,7 @@ var allRules = []Rule{
 	loaded("unknown-presentation", "A screen's presentation is not root, push, tab, sheet, dialog, window or route."),
 	loaded("flow-frontmatter-invalid", "A flow's front matter is missing, never closed, or breaks the flow schema."),
 	correctness("unknown-platform", "A screen names a platform that starboard.yaml does not configure.", ruleUnknownPlatform),
-	correctness("unknown-form-factor", "A platform or a layout override names a form factor that is not defined.", ruleUnknownFormFactor),
+	correctness("unknown-form-factor", "A platform, a layout override or a comp names a form factor that is not defined.", ruleUnknownFormFactor),
 	correctness("unknown-area", "A screen's area is not listed under areas in starboard.yaml.", ruleUnknownArea),
 	correctness("platform-note-missing", "A screen on only some of the configured platforms has no platformNote saying why.", rulePlatformNoteMissing),
 	correctness("edge-unresolved", "A to link names a screen that is not registered.", ruleEdgeUnresolved),
@@ -94,6 +94,7 @@ var allRules = []Rule{
 	correctness("path-invalid", "A path or pattern in starboard.yaml or screens.yaml is not a relative path inside the project.", rulePathInvalid),
 	correctness("file-missing", "A platform root, or a file a screen claims on a platform where it is not proposed, does not exist.", ruleFileMissing),
 	correctness("screenshot-missing", "A screenshot named in screens.yaml does not exist.", ruleScreenshotMissing),
+	correctness("comp-unreadable", "A comp named in screens.yaml does not exist or is not an image or HTML file.", ruleCompUnreadable),
 	correctness("unregistered-screen-file", "A file matching a platform's screenFiles is claimed by no screen and not listed under unmapped.", ruleUnregisteredScreenFile),
 	correctness("unmapped-and-claimed", "A file is listed under unmapped and also claimed by a screen.", ruleUnmappedAndClaimed),
 	correctness("not-formatted", "A source file is not in the canonical form starboard fmt writes.", ruleNotFormatted),
@@ -109,6 +110,7 @@ var allRules = []Rule{
 	quality("design-missing", "The design system linked under design in starboard.yaml cannot be used, because airframe.yaml or its token contract is missing, unreadable or not version 1.", ruleDesignMissing),
 	quality("design-token-missing", "A role in design.tokens names a token the design system's contract does not have.", ruleDesignTokenMissing),
 	quality("design-token-invalid", "A token a wireframe role reads has the wrong type, an unsupported unit or an unsupported colour space.", ruleDesignTokenInvalid),
+	quality("comp-missing", "A shipped screen has no comp while other screens in its area do.", ruleCompMissing),
 	quality("step-without-ref", "A flow step has no @screen reference saying where it happens.", ruleStepWithoutRef),
 }
 

@@ -205,6 +205,13 @@ func ruleUnknownFormFactor(p *project.Project, _ *Context) []diag.Diagnostic {
 					"unknown form factor %s; define it under formFactors in %s", ff, config.FileName))
 			}
 		}
+		for _, ff := range slices.Sorted(maps.Keys(s.Comp.Per)) {
+			if _, ok := p.Config.FormFactors[ff]; !ok {
+				out = append(out, finding("unknown-form-factor", registryFile(p), s.FieldLine("comp"),
+					compPath(s, ff),
+					"unknown form factor %s; define it under formFactors in %s", ff, config.FileName))
+			}
+		}
 	})
 	return out
 }
