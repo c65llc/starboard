@@ -166,6 +166,16 @@ var Commands = []Command{
 		},
 	},
 	{
+		Name:    "capture",
+		Args:    "[<screen-id>...]",
+		Summary: "Screenshot every shipped screen with capture.command; record them as Gantry frames.",
+		Flags: []Flag{
+			{Name: "pass", Arg: "N", Summary: "record each capture as a Gantry evidence frame of pass N, through gantry evidence add"},
+			{Name: "no-run", Summary: "do not run capture.command; check and record the captures already written"},
+			{Name: "gantry", Arg: "PATH", Summary: "the gantry program to record frames with (default: gantry on PATH)"},
+		},
+	},
+	{
 		Name:    "schema",
 		Args:    "<config|screens>",
 		Summary: "Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).",
@@ -227,6 +237,7 @@ var handlers = map[string]func(*invocation) int{
 	"rules":    runRules,
 	"generate": runGenerate,
 	"render":   runRender,
+	"capture":  runCapture,
 	"schema":   runSchema,
 	"mcp":      runMCP,
 	"version":  runVersion,

@@ -59,6 +59,26 @@
         }
       }
     },
+    "capture": {
+      "description": "How starboard capture gets screenshots of the running app.",
+      "type": "object",
+      "required": ["command"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "A shell command, run in the project root, that writes one PNG per entry of the capture plan.",
+          "$ref": "#/$defs/string"
+        },
+        "dir": {
+          "description": "Where the plan and the captures go, relative to the project root. Default: .starboard/captures.",
+          "$ref": "#/$defs/string"
+        },
+        "appearance": {
+          "description": "The appearance the captures are taken in, recorded on each Gantry frame. Default: light.",
+          "$ref": "#/$defs/string"
+        }
+      }
+    },
     "lint": {
       "description": "Quality rule severities and limits.",
       "type": ["object", "null"],

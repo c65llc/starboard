@@ -28,9 +28,10 @@ const MaxFlowWidth = 100
 // The canonical key orders. A key not listed keeps its place relative to the
 // other unlisted keys, after the listed ones.
 var (
-	configKeys   = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "lint"}
+	configKeys   = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "capture", "lint"}
 	platformKeys = []string{"formFactors", "roots", "screenFiles"}
 	designKeys   = []string{"path", "contract", "tokens"}
+	captureKeys  = []string{"command", "dir", "appearance"}
 	topKeys      = []string{"screens", "unmapped"}
 	screenKeys   = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote",
@@ -68,6 +69,9 @@ func configShape(root *yaml.Node, _ leafSet) {
 	}
 	for _, d := range values(root, "design") {
 		reorder(d, designKeys)
+	}
+	for _, c := range values(root, "capture") {
+		reorder(c, captureKeys)
 	}
 }
 

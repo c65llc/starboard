@@ -276,3 +276,33 @@ func TestParseDesignInvalid(t *testing.T) {
 		})
 	}
 }
+
+func TestParseCapture(t *testing.T) {
+	cfg, ds := Parse([]byte("version: 1\ncapture: {command: node cap.mjs}\n"))
+	require.Empty(t, ds)
+	assert.Equal(t, &Capture{Command: "node cap.mjs", Dir: ".starboard/captures", Appearance: "light"}, cfg.Capture)
+	cfg, ds = Parse([]byte("version: 1\ncapture: {command: x, dir: shots, appearance: dark}\n"))
+	require.Empty(t, ds)
+	assert.Equal(t, &Capture{Command: "x", Dir: "shots", Appearance: "dark"}, cfg.Capture)
+	cfg, _ = Parse([]byte(minimal))
+	assert.Nil(t, cfg.Capture)
+}
+
+func TestParseCaptureInvalid(t *testing.T) {
+	for name, tc := range map[string]struct{ src, path, msg string }{
+		"unknown key":    {"version: 1\ncapture: {command: x, url: y}\n", "capture.url", "unknown key url"},
+		"scalar":         {"version: 1\ncapture: x\n", "capture", "capture must be a mapping"},
+		"no command":     {"version: 1\ncapture: {dir: a}\n", "capture", "capture.command is required"},
+		"empty command":  {"version: 1\ncapture: {command: \"\"}\n", "capture.command", "capture.command must not be empty"},
+		"dir not string": {"version: 1\ncapture: {command: x, dir: [a]}\n", "capture.dir", "capture.dir must be a string"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg, ds := Parse([]byte(tc.src))
+			require.NotNil(t, cfg)
+			require.Len(t, ds, 1)
+			assert.Equal(t, "config-invalid", ds[0].Rule)
+			assert.Equal(t, tc.path, ds[0].Path)
+			assert.Equal(t, tc.msg, ds[0].Message)
+		})
+	}
+}

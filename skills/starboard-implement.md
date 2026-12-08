@@ -31,11 +31,14 @@ A proposal becomes `shipped` one platform at a time. The code, its file paths in
 
 6. **Check.** Run `starboard fmt`, then `starboard generate`, then `starboard lint --json` (with the MCP tools: `starboard_generate`, then `starboard_lint`), and fix findings by `rule`. Expect the `file-missing` rule if a path is wrong, the `unregistered-screen-file` rule if a new screen file is claimed by nothing, and the `status-conflict` or `shipped-flow-proposed-ref` rules if a status flipped too far. Then run the platform's own tests. Both must pass.
 
+7. **Show what shipped.** For each screen you shipped, run `starboard capture <screen-id>` to screenshot it through the project's `capture.command`, and compare it with the screen's `comp`. When the project also uses Gantry, add `--pass N` to record the screenshots as evidence, run `gantry pr-evidence --base <the PR's base branch>`, and paste the table it prints into the pull request description, so reviewers see each changed screen beside its comp and drift score.
+
 ## Rules
 
 - One platform per change. Leave the other platforms `proposed`.
 - Never set `shipped` before the code and its file paths under `files.<platform>` exist; the status flip, the code and the paths land in the same change.
 - Do not skip `starboard lint` or the platform's tests, and do not report the work done while either fails.
+- When the project uses Gantry, a pull request that changes a screen carries the `gantry pr-evidence` table. Do not open it without one.
 - Never hand-edit `generated/`; `starboard generate` rewrites it.
 - If the code must differ from the proposal, change the reference in the same change and say so in the summary; do not let them drift.
 - Do not change other platforms' code or files.
