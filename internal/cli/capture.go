@@ -4,8 +4,10 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
 	"path/filepath"
@@ -61,6 +63,19 @@ func runCapture(inv *invocation) int {
 		_, _ = fmt.Fprintln(inv.stdout, "nothing to capture: no screen is shipped on a platform with form factors")
 		return ExitOK
 	}
+	gantry := cmp.Or(inv.value("gantry"), "gantry")
+	if pass != "" {
+		// Check the pass before the capture, which can take minutes, rather
+		// than have every frame fail to record into it after.
+		err := runProgram(root, nil, io.Discard, inv.stderr, gantry, "evidence", "ls", "--pass", pass)
+		var exit interface{ ExitCode() int }
+		switch {
+		case err != nil && !errors.As(err, &exit):
+			return inv.captureError("cannot run %s; install Gantry or pass --gantry with its path", gantry)
+		case err != nil:
+			return inv.captureError("gantry cannot record into pass %s (its output is above); open one with gantry new pass, or pass the ID of one", pass)
+		}
+	}
 	planFile := path.Join(c.Dir, capture.PlanFile)
 	if err := d.WriteFile(planFile, plan.JSON()); err != nil {
 		return inv.fail(err)
@@ -94,10 +109,6 @@ func runCapture(inv *invocation) int {
 
 	failed := 0
 	if pass != "" {
-		gantry := inv.value("gantry")
-		if gantry == "" {
-			gantry = "gantry"
-		}
 		for _, s := range plan.Shots {
 			if bad[s.File] {
 				continue
