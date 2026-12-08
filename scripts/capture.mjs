@@ -17,7 +17,8 @@ import { createRequire } from 'node:module';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const require = createRequire(join(root, 'website', 'package.json'));
-const { chromium } = require('playwright');
+// @playwright/test is what website/package.json declares; it re-exports chromium.
+const { chromium } = require('@playwright/test');
 
 const planFile = process.env.STARBOARD_CAPTURE_PLAN;
 if (!planFile) throw new Error('run me through starboard capture: STARBOARD_CAPTURE_PLAN is not set');
@@ -43,14 +44,14 @@ const app = {
 const port = 4400 + Math.floor(Math.random() * 500);
 const server = spawn(process.execPath, [join(root, 'website', 'e2e', 'server.mjs'), '--port', String(port)], { stdio: 'inherit' });
 const base = `http://localhost:${port}`;
-for (let i = 0; ; i++) {
-  try { await fetch(base + '/'); break; } catch { if (i > 100) throw new Error('the site server did not start'); }
-  await new Promise((r) => setTimeout(r, 100));
-}
-
-const browser = await chromium.launch();
+let browser;
 let failed = 0;
 try {
+  for (let i = 0; ; i++) {
+    try { await fetch(base + '/'); break; } catch { if (i > 100) throw new Error('the site server did not start'); }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  browser = await chromium.launch();
   for (const shot of plan.shots) {
     const context = await browser.newContext({
       viewport: { width: shot.width, height: shot.height },
@@ -89,7 +90,7 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   server.kill();
 }
 process.exit(failed > 0 ? 1 : 0);
