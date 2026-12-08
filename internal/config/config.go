@@ -44,6 +44,22 @@ type Design struct {
 	Line     int
 }
 
+// Capture is how starboard capture gets screenshots of the running app:
+// Command, run through the shell in the project root, writes one PNG per
+// screen, platform and form factor into Dir (project-relative), following
+// the plan Starboard writes there first. Appearance labels the frames.
+type Capture struct {
+	Command    string
+	Dir        string
+	Appearance string
+}
+
+// The capture defaults.
+const (
+	DefaultCaptureDir        = ".starboard/captures"
+	DefaultCaptureAppearance = "light"
+)
+
 // DesignRoles are the wireframe roles design.tokens may name, in the order the
 // design package lists them.
 var DesignRoles = []string{"surface", "text", "border", "accent", "spacing", "radius", "font", "text-size"}
@@ -58,6 +74,7 @@ type Config struct {
 	Vocabularies  map[string]Vocabulary
 	Areas         []string
 	Design        *Design                  // nil when starboard.yaml has no design key
+	Capture       *Capture                 // nil when starboard.yaml has no capture key
 	Rules         map[string]diag.Severity // every quality rule's effective severity
 	Limits        map[string]int
 }
@@ -120,6 +137,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
 	"vocabularies": true, "areas": true, "design": true, "lint": true,
+	"capture": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -152,6 +170,8 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.design(e, cfg)
 		case "lint":
 			p.lint(e, cfg)
+		case "capture":
+			p.capture(e, cfg)
 		}
 	}
 	if !hasVersion {
@@ -319,6 +339,38 @@ func (p *parser) design(e *yamlx.Entry, cfg *Config) {
 		return
 	}
 	cfg.Design = &d
+}
+
+var captureKeys = map[string]bool{"command": true, "dir": true, "appearance": true}
+
+func (p *parser) capture(e *yamlx.Entry, cfg *Config) {
+	fields, ok := p.Mapping(e.V, e.Field, captureKeys)
+	if !ok {
+		return
+	}
+	c := Capture{Dir: DefaultCaptureDir, Appearance: DefaultCaptureAppearance}
+	named := false // whether command is written, valid or not
+	for _, f := range fields {
+		named = named || f.Key == "command"
+		v, ok := p.Str(f.V, f.Field)
+		if !ok {
+			continue
+		}
+		switch f.Key {
+		case "command":
+			c.Command = v
+		case "dir":
+			c.Dir = v
+		case "appearance":
+			c.Appearance = v
+		}
+	}
+	if !named {
+		p.Invalidf(e.V, e.Field, "%s.command is required", e.Field)
+	}
+	if c.Command != "" {
+		cfg.Capture = &c
+	}
 }
 
 var lintKeys = map[string]bool{"rules": true, "limits": true}

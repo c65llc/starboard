@@ -14,8 +14,10 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -266,4 +268,26 @@ func inside(root, file string) (string, bool) {
 		return "", false
 	}
 	return filepath.ToSlash(file[len(root):]), true
+}
+
+// Shell runs command through the system shell (sh -c, or cmd /C on
+// Windows) in dir, with env added to this process's environment, and
+// streams its output to stdout and stderr. It is how starboard capture runs
+// the project's own capture command.
+func Shell(dir, command string, env []string, stdout, stderr io.Writer) error {
+	name, flag := "sh", "-c"
+	if runtime.GOOS == "windows" {
+		name, flag = "cmd", "/C"
+	}
+	return Run(dir, env, stdout, stderr, name, flag, command)
+}
+
+// Run runs the program name with args in dir, with env added to this
+// process's environment, streaming its output to stdout and stderr.
+func Run(dir string, env []string, stdout, stderr io.Writer, name string, args ...string) error {
+	cmd := exec.Command(name, args...) //nolint:gosec // G204: the project's own capture command or the gantry the person named
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdout, cmd.Stderr = stdout, stderr
+	return cmd.Run()
 }

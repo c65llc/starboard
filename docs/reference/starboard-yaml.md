@@ -43,6 +43,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `vocabularies` | no | Lists, kept elsewhere in the project, that a registry field's values must come from. See [vocabularies](#vocabularies). |
 | `areas` | no | The product areas, in the order generated pages list them. Each screen's `area` must be one ([unknown-area](../../rules/unknown-area/)). |
 | `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
+| `capture` | no | How `starboard capture` gets screenshots of the running app. See [capture](#capture). |
 | `lint` | no | Quality rule severities and limits. See [lint](#lint). |
 
 Keys are written in this order; `starboard fmt` puts them back in it.
@@ -152,6 +153,26 @@ finding. A role left at its default whose token is absent keeps the neutral
 wireframe value. Colours may be `oklch` or `srgb`; dimensions are `px` or
 `rem` (16 px each). A value of any other kind or unit leaves its role
 neutral.
+
+## capture
+
+How [`starboard capture`](../cli/#starboard-capture) gets a screenshot of
+each shipped screen. Starboard writes a plan and runs `command` to follow
+it; the command starts the app with demo data and screenshots each planned
+screen however suits the platform.
+
+```yaml
+capture:
+  command: node scripts/capture.mjs
+  dir: .starboard/captures
+  appearance: light
+```
+
+| Key | Value |
+| --- | --- |
+| `command` | Required. A shell command, run in the project root, that writes one PNG per shot of the plan. |
+| `dir` | Where the plan and the captures go, relative to the project root. Default `.starboard/captures`. Add it to `.gitignore`: frames worth keeping are recorded as Gantry evidence. |
+| `appearance` | The appearance the captures are taken in, recorded on each Gantry frame. Default `light`. |
 
 ## lint
 

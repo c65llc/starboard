@@ -27,6 +27,7 @@ Commands:
   rules [--json]                                                                   List every lint rule: its ID, kind, default severity and summary.
   generate [--check]                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>  Print one screen's wireframe SVG.
+  capture [--pass N] [--no-run] [--gantry PATH] [<screen-id>...]                   Screenshot every shipped screen with capture.command; record them as Gantry frames.
   schema <config|screens>                                                          Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
   mcp [--read-only]                                                                Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                        Install the skills for each agent the project uses, or each --agent.
@@ -244,6 +245,62 @@ or `#RRGGBBAA` for a translucent one, so any viewer opens it. `--theme` or `--mo
 is a `--mode` that names an axis or a value the contract does not have; the
 message lists the valid ones. A `--mode` that is not `AXIS=VALUE` is also a
 usage error.
+
+## `starboard capture`
+
+```text
+starboard [--dir D] capture [--pass N] [--no-run] [--gantry PATH] [<screen-id>...]
+```
+
+Takes a screenshot of every shipped screen, on each of its platforms, at
+each form factor that platform configures, so the build can be compared with
+its [comp](../../concepts/screens-and-regions/#comps). Starboard does not
+start the app or drive a browser: it writes a plan, runs the project's
+`capture.command` ([starboard.yaml](../starboard-yaml/#capture)) to follow
+it, and checks that every planned PNG was written. With screen IDs it plans
+only those screens.
+
+| Flag | Meaning |
+| --- | --- |
+| `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. |
+| `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
+| `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
+
+The plan is `<capture.dir>/plan.json`. The command runs through the shell
+(`sh -c`, or `cmd /C` on Windows) in the project root, with
+`STARBOARD_CAPTURE_PLAN` set to the plan's absolute path and
+`STARBOARD_CAPTURE_DIR` to the folder's. Its output goes to stderr. The plan
+lists one shot per screenshot:
+
+```json
+{
+  "version": 1,
+  "dir": ".starboard/captures",
+  "appearance": "light",
+  "pass": "004",
+  "shots": [
+    {
+      "screen": "trip.timeline",
+      "title": "Timeline",
+      "presentation": "tab",
+      "platform": "web",
+      "formFactor": "web-wide",
+      "width": 1440,
+      "height": 900,
+      "file": ".starboard/captures/web/trip.timeline.web-wide.png",
+      "label": "004-web-trip-timeline-web-wide"
+    }
+  ]
+}
+```
+
+The command writes each shot's `file`, a PNG of the screen at `width` by
+`height` points, from wherever it knows the screen lives: a route map for a
+web app, a UI test for a native one. A shot it did not write, or wrote as
+something other than a PNG, is reported on stderr and exits 1; so does a
+frame Gantry refuses. A failing command, a missing `capture.command`
+without `--no-run`, an unknown screen, or a `gantry` that cannot be
+started is exit 2.
 
 ## `starboard schema`
 

@@ -494,3 +494,35 @@ func TestAbsFailure(t *testing.T) {
 	_, _, ok := ProjectFile(dir, "a.md")
 	assert.False(t, ok)
 }
+
+func TestShellRunsInDirWithEnv(t *testing.T) {
+	dir := t.TempDir()
+	var out, errOut strings.Builder
+	command := "echo $STARBOARD_TEST && pwd"
+	if runtime.GOOS == "windows" {
+		command = "echo %STARBOARD_TEST%&& cd"
+	}
+	require.NoError(t, Shell(dir, command, []string{"STARBOARD_TEST=hello"}, &out, &errOut))
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	require.Len(t, lines, 2, out.String())
+	assert.Equal(t, "hello", strings.TrimSpace(lines[0]))
+	got, err := filepath.EvalSymlinks(strings.TrimSpace(lines[1]))
+	require.NoError(t, err)
+	want, err := filepath.EvalSymlinks(dir)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+	assert.Empty(t, errOut.String())
+}
+
+func TestShellReportsFailure(t *testing.T) {
+	var out strings.Builder
+	err := Shell(t.TempDir(), "exit 3", nil, &out, &out)
+	var exitErr interface{ ExitCode() int }
+	require.ErrorAs(t, err, &exitErr)
+	assert.Equal(t, 3, exitErr.ExitCode())
+}
+
+func TestRunMissingProgram(t *testing.T) {
+	var out strings.Builder
+	assert.Error(t, Run(t.TempDir(), nil, &out, &out, "starboard-no-such-program"))
+}
