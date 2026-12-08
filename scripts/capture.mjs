@@ -41,6 +41,20 @@ const app = {
   'app.not-found': '#/no-such-route',
 };
 
+// What each view draws after its route renders, so the shot is not of a
+// placeholder: the map lays itself out, Mermaid draws the flow diagram (in
+// a shadow root, which locators pierce) after a pause, and core renders the
+// walk's wireframes and the gallery's thumbnails in a worker.
+const allLoaded = (sel) => (page) => page.waitForFunction(
+  (s) => { const imgs = [...document.querySelectorAll(s)]; return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0); },
+  sel, { timeout: 30_000 });
+const ready = {
+  'app.map': (page) => page.getByText(/\d+ links/).first().waitFor({ timeout: 30_000 }),
+  'app.flow-edit': (page) => page.locator('.diagram__canvas svg').first().waitFor({ timeout: 30_000 }),
+  'app.flow-walk': allLoaded('img.walk__wireframe'),
+  'app.gallery': allLoaded('img.gallery-card__image'),
+};
+
 const port = 4400 + Math.floor(Math.random() * 500);
 const server = spawn(process.execPath, [join(root, 'website', 'e2e', 'server.mjs'), '--port', String(port)], { stdio: 'inherit' });
 const base = `http://localhost:${port}`;
@@ -77,10 +91,9 @@ try {
       }
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
-      // The app map lays itself out after the route renders.
-      if (shot.screen === 'app.map') {
-        await page.getByText(/\d+ links/).first().waitFor({ timeout: 30_000 });
-      }
+      // Some views draw after the route renders: wait for what they draw.
+      const drawn = ready[shot.screen];
+      if (drawn) await drawn(page);
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
       await page.screenshot({ path: out });
