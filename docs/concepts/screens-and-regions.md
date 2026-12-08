@@ -94,7 +94,8 @@ Starboard checks that each comp exists
 comps, that every shipped screen in it has one
 ([comp-missing](../../rules/comp-missing/)). It records `fidelity` but does
 not measure it: capturing the build and comparing it with the comp is a
-separate step.
+separate step. Generated screen pages show image comps inline and link
+HTML boards.
 
 ## Regions
 

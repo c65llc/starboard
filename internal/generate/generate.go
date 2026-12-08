@@ -371,10 +371,10 @@ func (g *graph) comp(b *strings.Builder, s *registry.Screen, dir string) {
 	}
 	var comps []string
 	if s.Comp.All != "" {
-		comps = append(comps, fmt.Sprintf("every form factor: ![%s comp](%s)", s.ID, target(rel(dir, s.Comp.All))))
+		comps = append(comps, "every form factor: "+compLink(s.ID+" comp", rel(dir, s.Comp.All)))
 	}
 	for _, ff := range keysInOrder(FormFactors(g.p, s), s.Comp.Per) {
-		comps = append(comps, fmt.Sprintf("%s: ![%s comp on %s](%s)", ff, s.ID, ff, target(rel(dir, s.Comp.Per[ff]))))
+		comps = append(comps, ff+": "+compLink(s.ID+" comp on "+ff, rel(dir, s.Comp.Per[ff])))
 	}
 	list(b, "Comp", comps)
 	fidelity := cmp.Or(s.Fidelity, "not judged")
@@ -382,6 +382,15 @@ func (g *graph) comp(b *strings.Builder, s *registry.Screen, dir string) {
 		fidelity += ": " + md(s.FidelityNote)
 	}
 	b.WriteString("\nFidelity: " + fidelity + "\n")
+}
+
+// compLink shows an image comp inline and links an HTML board, which an
+// image tag cannot show.
+func compLink(alt, p string) string {
+	if ext := strings.ToLower(path.Ext(p)); ext == ".html" || ext == ".htm" {
+		return "[" + alt + "](" + target(p) + ")"
+	}
+	return "![" + alt + "](" + target(p) + ")"
 }
 
 // flowsByScreen lists, for each screen ID, a link to every flow that names

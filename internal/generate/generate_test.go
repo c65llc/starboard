@@ -613,7 +613,7 @@ func TestScreensShowComps(t *testing.T) {
 Comp:
 
 - phone: ![trip.timeline comp on phone](../../comps/timeline.png)
-- web-wide: ![trip.timeline comp on web-wide](../../comps/timeline.html)
+- web-wide: [trip.timeline comp on web-wide](../../comps/timeline.html)
 
 Fidelity: drifted
 `)
