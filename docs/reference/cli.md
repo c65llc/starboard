@@ -257,8 +257,10 @@ each form factor that platform configures, so the build can be compared with
 its [comp](../../concepts/screens-and-regions/#comps). Starboard does not
 start the app or drive a browser: it writes a plan, runs the project's
 `capture.command` ([starboard.yaml](../starboard-yaml/#capture)) to follow
-it, and checks that every planned PNG was written. With screen IDs it plans
-only those screens.
+it, and checks that every planned PNG was written. It deletes the planned
+PNGs before running the command, so a shot left over from an earlier run
+never passes for this one. A project whose files do not load cleanly is
+refused before anything runs. With screen IDs it plans only those screens.
 
 | Flag | Meaning |
 | --- | --- |

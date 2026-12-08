@@ -36,8 +36,9 @@ func runCapture(inv *invocation) int {
 	if err != nil {
 		return inv.fail(err)
 	}
-	if p == nil {
-		diag.WriteText(inv.stderr, ds)
+	if p == nil || hasErrors(ds) {
+		// A registry that did not load cleanly would plan too few shots.
+		diag.WriteText(inv.stderr, errorsOnly(ds))
 		return ExitFindings
 	}
 	noRun := *inv.bools["no-run"]
@@ -65,6 +66,13 @@ func runCapture(inv *invocation) int {
 		return inv.fail(err)
 	}
 	if !noRun {
+		// Clear last run's screenshots, so a shot the command skips is
+		// reported missing rather than passing (or recorded) stale.
+		for _, s := range plan.Shots {
+			if err := d.Remove(s.File); err != nil {
+				return inv.fail(err)
+			}
+		}
 		env := []string{
 			"STARBOARD_CAPTURE_PLAN=" + filepath.Join(root, filepath.FromSlash(planFile)),
 			"STARBOARD_CAPTURE_DIR=" + filepath.Join(root, filepath.FromSlash(c.Dir)),

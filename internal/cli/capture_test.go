@@ -186,13 +186,29 @@ func TestCaptureErrors(t *testing.T) {
 		{"unknown screen", captureConfig, []string{"trip.gone"}, ExitUsage, "unknown screen trip.gone"},
 		{"command fails", captureConfig, nil, ExitUsage, "capture.command failed: exit status 3"},
 		{"config does not load", "version: [1\n", nil, ExitFindings, "yaml-syntax"},
+		{"screens do not load", captureConfig, nil, ExitFindings, "yaml-syntax"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			code, _, errOut := run(append([]string{"--dir", captureProject(t, tc.cfg), "capture"}, tc.args...)...)
+			dir := captureProject(t, tc.cfg)
+			if tc.name == "screens do not load" {
+				write(t, dir, map[string]string{"docs/flows/screens.yaml": "screens: [\n"})
+			}
+			code, _, errOut := run(append([]string{"--dir", dir, "capture"}, tc.args...)...)
 			assert.Equal(t, tc.code, code, errOut)
 			assert.Contains(t, errOut, tc.msg)
 		})
 	}
+}
+
+func TestCaptureClearsLastRun(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, map[string]bool{".starboard/captures/web/trip.timeline.phone.png": true}, &ran), noProgram(t))
+	dir := captureProject(t, captureConfig)
+	write(t, dir, map[string]string{".starboard/captures/web/trip.timeline.phone.png": png})
+	code, out, errOut := run("--dir", dir, "capture")
+	assert.Equal(t, ExitFindings, code)
+	assert.Contains(t, errOut, "trip.timeline.phone.png was not written", "last run's screenshot does not pass for this one")
+	assert.Equal(t, "captured 1 of 2 screenshots in .starboard/captures\npass --pass N to record them as Gantry evidence frames\n", out)
 }
 
 func TestCaptureNothingShipped(t *testing.T) {
