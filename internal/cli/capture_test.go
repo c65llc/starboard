@@ -120,7 +120,7 @@ func TestCaptureRecordsFramesWithAPass(t *testing.T) {
 	assert.Equal(t, ExitFindings, code)
 	assert.Contains(t, errOut, "starboard capture: .starboard/captures/web/trip.timeline.phone.png was not written (trip.timeline on web at phone)\n")
 	assert.Equal(t, "captured 1 of 2 screenshots in .starboard/captures\nrecorded 1 frames in pass 004\n", out)
-	assert.Equal(t, [][]string{{"/opt/gantry", "evidence", "add", ".starboard/captures/web/trip.timeline.web-wide.png",
+	assert.Equal(t, [][]string{{"/opt/gantry", "evidence", "ls", "--pass", "004"}, {"/opt/gantry", "evidence", "add", ".starboard/captures/web/trip.timeline.web-wide.png",
 		"--pass", "004", "--platform", "web", "--device", "web-wide", "--appearance", "light",
 		"--label", "004-web-trip-timeline-web-wide"}}, calls)
 }
@@ -148,6 +148,21 @@ func TestCaptureGantryMissing(t *testing.T) {
 	code, _, errOut := run("--dir", captureProject(t, captureConfig), "capture", "--pass", "001")
 	assert.Equal(t, ExitUsage, code)
 	assert.Contains(t, errOut, "cannot run gantry; install Gantry or pass --gantry with its path")
+	assert.Empty(t, ran, "nothing is captured")
+}
+
+func TestCaptureChecksThePassFirst(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), func(_ string, _ []string, _, stderr io.Writer, _ string, args ...string) error {
+		assert.Equal(t, "ls", args[1], "only the check runs")
+		_, _ = io.WriteString(stderr, "gantry: no pass 001-x\n")
+		return exitError{1}
+	})
+	code, _, errOut := run("--dir", captureProject(t, captureConfig), "capture", "--pass", "001-x")
+	assert.Equal(t, ExitUsage, code)
+	assert.Contains(t, errOut, "gantry: no pass 001-x\n")
+	assert.Contains(t, errOut, "gantry cannot record into pass 001-x")
+	assert.Empty(t, ran, "nothing is captured")
 }
 
 func TestCaptureNoRun(t *testing.T) {

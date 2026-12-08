@@ -264,7 +264,7 @@ refused before anything runs. With screen IDs it plans only those screens.
 
 | Flag | Meaning |
 | --- | --- |
-| `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. |
+| `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. N is the pass's ID (`001`), not its folder (`001-release`); the pass is checked with `gantry evidence ls` before anything is captured. |
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
 
