@@ -173,6 +173,7 @@ var Commands = []Command{
 			{Name: "pass", Arg: "N", Summary: "record each capture as a Gantry evidence frame of pass N, through gantry evidence add"},
 			{Name: "no-run", Summary: "do not run capture.command; check and record the captures already written"},
 			{Name: "gantry", Arg: "PATH", Summary: "the gantry program to record frames with (default: gantry on PATH)"},
+			{Name: "comps", Summary: "make each capture its screen's comp: write it to the comp path, declaring <content>/comps/<screen>.<form-factor>.png for a screen with none; for a CI job, not a local run"},
 		},
 	},
 	{

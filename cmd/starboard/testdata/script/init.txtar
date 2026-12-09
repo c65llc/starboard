@@ -54,10 +54,12 @@ stderr 'flag needs an argument: -platform'
 starboard.yaml text eol=lf
 docs/flows/** text eol=lf
 docs/flows/generated/** -text
+docs/flows/comps/** binary
 -- want-new-gitattributes --
 starboard.yaml text eol=lf
 docs/flows/** text eol=lf
 docs/flows/generated/** -text
+docs/flows/comps/** binary
 -- want-written.txt --
 .gitattributes
 docs/flows/README.md

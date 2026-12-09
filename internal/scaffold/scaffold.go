@@ -25,13 +25,16 @@ import (
 
 // GitAttributesLines are the .gitattributes entries Init adds, in order.
 // The first two keep the sources LF in a checkout with core.autocrlf, so a
-// Windows checkout lints like any other; the last stops git from touching
-// the generated files at all, so their freshness check holds byte for byte.
-// It must come after the content line, since the later line wins.
+// Windows checkout lints like any other; the third stops git from touching
+// the generated files at all, so their freshness check holds byte for byte;
+// the last keeps the comps starboard capture --comps writes binary, which
+// the content line would otherwise convert as text. Every line after the
+// content line must come after it, since the later line wins.
 var GitAttributesLines = []string{
 	config.FileName + " text eol=lf",
 	config.DefaultContent + "/** text eol=lf",
 	config.DefaultContent + "/generated/** -text",
+	config.DefaultContent + "/comps/** binary",
 }
 
 // gitAttributes is the .gitattributes file's name.
@@ -128,8 +131,8 @@ func Init(w project.WriteFS, opts Options) ([]string, error) {
 // gitAttributesWith returns .gitattributes with the GitAttributesLines it
 // lacks appended, and whether it needs writing. A line is there when one
 // says the same, ignoring surrounding spaces and the gap between pattern and
-// attributes. When the content line is appended, the generated line is
-// appended after it even if it is already there, so that it still wins.
+// attributes. When the content line is appended, the lines after it are
+// appended after it even if they are already there, so that they still win.
 func gitAttributesWith(w fs.FS) ([]byte, bool, error) {
 	data, err := fs.ReadFile(w, gitAttributes)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -145,8 +148,8 @@ func gitAttributesWith(w fs.FS) ([]byte, bool, error) {
 	}
 	var add []string
 	for i, line := range GitAttributesLines {
-		last := i == len(GitAttributesLines)-1
-		if !has(line) || (last && slices.Contains(add, GitAttributesLines[1])) {
+		after := i > 1
+		if !has(line) || (after && slices.Contains(add, GitAttributesLines[1])) {
 			add = append(add, line)
 		}
 	}

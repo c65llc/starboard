@@ -46,7 +46,7 @@ func TestInitWritesFiles(t *testing.T) {
 		assert.NotContains(t, string(fsys[name]), "\r", name)
 		assert.True(t, bytes.HasSuffix(fsys[name], []byte("\n")), name)
 	}
-	assert.Equal(t, "starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\n",
+	assert.Equal(t, "starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\ndocs/flows/comps/** binary\n",
 		string(fsys[".gitattributes"]))
 
 	cfg, ds := config.Parse(fsys["starboard.yaml"])
@@ -103,19 +103,20 @@ func TestInitRewritesGenerated(t *testing.T) {
 }
 
 func TestInitGitAttributes(t *testing.T) {
-	const all = "starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\n"
+	const all = "starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\ndocs/flows/comps/** binary\n"
 	cases := []struct{ before, after string }{
 		{"*.png binary\n", "*.png binary\n" + all},
 		{"*.png binary", "*.png binary\n" + all},
 		{"", all},
 		{"*.png binary\r\n", "*.png binary\r\n" + all},
 		// Only the missing lines are added...
-		{"starboard.yaml text eol=lf\n", "starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\n"},
+		{"starboard.yaml text eol=lf\n", all},
 		{"starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\n", all},
-		// ...except that the generated line must come after the content line,
-		// since the later line wins: a project from an older init gets it again.
-		{"docs/flows/generated/** -text\n",
-			"docs/flows/generated/** -text\nstarboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\n"},
+		// ...except that the generated and comps lines must come after the
+		// content line, since the later line wins: they are added again.
+		{"docs/flows/generated/** -text\n", "docs/flows/generated/** -text\n" + all},
+		// A project from an older init gains the comps line alone.
+		{"starboard.yaml text eol=lf\ndocs/flows/** text eol=lf\ndocs/flows/generated/** -text\n", all},
 	}
 	for _, tc := range cases {
 		fsys := project.MemFS{".gitattributes": []byte(tc.before)}
@@ -129,7 +130,7 @@ func TestInitGitAttributes(t *testing.T) {
 	for _, before := range []string{
 		all,
 		"*.png binary\r\n" + strings.ReplaceAll(all, "\n", "\r\n"),
-		"starboard.yaml  text\teol=lf\n  docs/flows/**   text eol=lf\n  docs/flows/generated/**\t-text  \n*.go text\n",
+		"starboard.yaml  text\teol=lf\n  docs/flows/**   text eol=lf\n  docs/flows/generated/**\t-text  \ndocs/flows/comps/**  binary\n*.go text\n",
 	} {
 		fsys := project.MemFS{".gitattributes": []byte(before)}
 		written, err := Init(fsys, Options{})

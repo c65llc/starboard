@@ -216,7 +216,7 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
 	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>", Commands[5].Synopsis())
-	assert.Equal(t, "capture [--pass N] [--no-run] [--gantry PATH] [<screen-id>...]", Commands[6].Synopsis())
+	assert.Equal(t, "capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]", Commands[6].Synopsis())
 	assert.Equal(t, "schema <config|screens>", Commands[7].Synopsis())
 	assert.Equal(t, "mcp [--read-only]", Commands[8].Synopsis())
 	assert.Equal(t, "version", Commands[10].Synopsis())
