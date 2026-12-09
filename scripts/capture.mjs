@@ -94,6 +94,11 @@ try {
       // Some views draw after the route renders: wait for what they draw.
       const drawn = ready[shot.screen];
       if (drawn) await drawn(page);
+      // Core draws every wireframe in a worker; until one arrives its view
+      // says "Drawing the wireframe…". Shoot none of those placeholders.
+      await page.waitForFunction(
+        () => ![...document.querySelectorAll('p, span, div')].some((e) => e.childElementCount === 0 && e.textContent.includes('Drawing the wireframe')),
+        null, { timeout: 30_000 });
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
       await page.screenshot({ path: out });
