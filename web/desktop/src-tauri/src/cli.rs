@@ -40,6 +40,9 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 /// The menu entry File → Install Command Line Tools….
 pub const ID_INSTALL: &str = "install-cli";
 
+/// Where the user installs again, as the dialogs say it.
+const AGAIN: &str = "File → Install Command Line Tools…";
+
 /// The app's name, as the dialogs say it.
 const APP: &str = "Starboard";
 
@@ -101,7 +104,7 @@ impl Refuse {
                 "{APP} is running from the disk image or a temporary copy, so a \
                  `{CLI}` command installed now would stop working.\n\n\
                  Drag {APP} to the Applications folder, open it from there, and \
-                 choose Install Command Line Tools… again."
+                 choose {AGAIN} again."
             ),
             Refuse::NoFolder => format!(
                 "{APP} could not find your home folder to install the `{CLI}` \
@@ -265,8 +268,8 @@ pub fn installed(plan: &Plan, os: &str, on_path: bool) -> String {
 pub fn failed(error: &str) -> String {
     format!(
         "Could not install the `{CLI}` command: {error}\n\n\
-         Try again from File → Install Command Line Tools…, or download the \
-         command line tools from {RELEASES}."
+         Try again from {AGAIN}, or download the command line tools from \
+         {RELEASES}."
     )
 }
 
