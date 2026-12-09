@@ -88,6 +88,14 @@ jobs:
         run: |
           content=$(sed -n 's/^content:[[:space:]]*//p' starboard.yaml | tr -d "\"'")
           content=${content:-docs/flows}
+          # The commit job only takes the content folder, so a comp declared
+          # anywhere else would be captured and then dropped: say so instead.
+          outside=$(git status --porcelain --untracked-files=all -- . ":(exclude)$content" | sed -n 's/^.. //p' | grep -i '\.png$' || true)
+          if [ -n "$outside" ]; then
+            echo "::error::these comps are outside $content, so this job cannot commit them; declare them under $content/comps:"
+            echo "$outside"
+            exit 1
+          fi
           git add -A -- "$content"
           # A PNG that git diffs as text has had its bytes converted: say
           # which .gitattributes line keeps the comps binary.
