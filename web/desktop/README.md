@@ -22,8 +22,10 @@ native file access confined to the project folder the user opened.
   Core runs in the page's worker, as in the browser. On the Open screen,
   **Open folder…** is the native dialog and **Recent** is the list Rust
   keeps; a folder named on the command line opens at once.
-- **Rust** (`src-tauri/src/`) does file I/O and updates (`update.rs`),
-  and nothing else. It runs no process but the update's installer.
+- **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
+  installs the command line tools (`cli.rs`), and nothing else. It runs no
+  process but the update's installer and, for the command line tools,
+  `osascript` (macOS) or Windows PowerShell.
   - `confine.rs`: the one guard every path goes through. A path is
     project-relative, written with `/`; `..`, absolute paths, backslashes,
     drive and verbatim prefixes, symbolic links and junctions that lead out
@@ -101,12 +103,26 @@ native file access confined to the project folder the user opened.
     asks to restart, saying to save unsaved work first, as quitting would;
     only then is it installed and the app restarted. The check times out
     after 30 s and the download after 15 min.
-    On Windows the install is the release's own NSIS setup, the one
-    process the app ever starts. The page has no part in it: no command,
+    On Windows the install is the release's own NSIS setup. The page has no part in it: no command,
     event or permission. Development builds (`0.0.0…`) and Linux builds
     other than the AppImage do not check, and `STARBOARD_NO_UPDATE_CHECK=1`
     turns the launch check off. The signing side is in
     `docs/releasing.md` (Desktop updates).
+  - `cli.rs`: **File → Install Command Line Tools…**. The app carries the
+    `starboard` CLI beside its own executable (`bundle.externalBin`,
+    built by `make desktop-cli` into `src-tauri/binaries/`, named for the
+    Rust target triple as Tauri expects). On macOS the menu links
+    `/usr/local/bin/starboard` to it, asking for an administrator's
+    password through `osascript` only when the user cannot write there;
+    an app run from the disk image or translocated is asked to move to
+    Applications first. On Windows it copies it to
+    `%LOCALAPPDATA%\uijig\bin` and adds that folder to the user's PATH
+    with PowerShell (the folder passed in an environment variable); on
+    Linux it copies it to `~/.local/bin`. A copy is noted in
+    `<config dir>/starboard/cli-installed` and replaced at each launch when
+    the app carries a different one. Anything at the target the app did not
+    install is replaced only when the user confirms. The page has no part
+    in it.
   - `main.rs`: the commands. A page names a root only by the id that
     `open_dialog` (the native folder dialog), `open_recent` (a path already
     in the recents) or `open_arg` (the folder named on the command line)
@@ -118,6 +134,11 @@ native file access confined to the project folder the user opened.
 
 From the repository root:
 
+- `make desktop-cli`: builds the `starboard` CLI the app carries into
+  `src-tauri/binaries/` (`make desktop-app` runs it; `tauri-build` needs
+  it before any cargo command). `DESKTOP_CLI_VERSION` and
+  `DESKTOP_CLI_TARGET` (default: `dev`, this machine) are what the release
+  sets.
 - `make desktop-test`: builds the desktop bundle, then runs `cargo test`
   here and the tauri host's Vitest in `web/app`.
 - `make desktop-build`: the app and its bundles for this OS (`tauri

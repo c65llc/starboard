@@ -73,3 +73,5 @@ coverage/
 
 # starboard capture output; recorded into Gantry evidence with --pass
 /.starboard/
+# The CLI the desktop app carries (make desktop-cli)
+/web/desktop/src-tauri/binaries/

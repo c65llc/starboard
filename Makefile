@@ -10,7 +10,7 @@ GOLANGCI_LINT ?= $(or $(shell command -v golangci-lint 2>/dev/null),$(shell go e
 
 .DEFAULT_GOAL := help
 
-.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build design-check examples-check docs-kinds docs-kinds-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
+.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build design-check examples-check docs-kinds docs-kinds-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-cli desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
 
 help: ## Show this help message
 	@echo "Available targets:"
@@ -195,7 +195,17 @@ vscode-package: build wasm web-install ## Package web/vscode as starboard-vscode
 # command. The Rust is pinned in Cargo.lock: --locked.
 DESKTOP_CRATE := web/desktop/src-tauri/Cargo.toml
 
-desktop-app: wasm web-install ## Build web/app's desktop bundle into web/app/dist-desktop
+# The starboard CLI the app carries (bundle.externalBin), which File →
+# Install Command Line Tools… puts on PATH: for this machine at version dev
+# unless the release names the version and target (universal-apple-darwin
+# on macOS).
+DESKTOP_CLI_VERSION ?= dev
+DESKTOP_CLI_TARGET ?=
+
+desktop-cli: ## Build the CLI the desktop app carries into web/desktop/src-tauri/binaries
+	sh scripts/build-desktop-cli.sh $(DESKTOP_CLI_VERSION) $(DESKTOP_CLI_TARGET)
+
+desktop-app: wasm web-install desktop-cli ## Build web/app's desktop bundle into web/app/dist-desktop, and the CLI it carries
 	cd web && pnpm --filter "@c65llc/starboard-app^..." build
 	cd web && pnpm --filter @c65llc/starboard-app run build:desktop
 

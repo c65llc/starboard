@@ -11,7 +11,9 @@
 //! - **Open Recent** is a submenu of the recent projects, each of which
 //!   sends `menu-open {kind: "recent", path}`;
 //! - **Check for Updates…** runs update.rs's check, which never involves
-//!   the page.
+//!   the page;
+//! - **Install Command Line Tools…** runs cli.rs's install, which puts the
+//!   `starboard` CLI inside the app on PATH, and never involves the page.
 //!
 //! The page opens each through its own open path, as the start screen's
 //! buttons do: open_dialog, or open_recent, which refuses a path the recent
@@ -114,7 +116,7 @@ fn recent_id(path: &str) -> String {
 /// file_entries is what the menu puts at the top of File, for the recent
 /// list given: Open Folder…, Open Recent with each recent project newest
 /// first (or a disabled line saying there are none), a separator, Check for
-/// Updates…, and a separator.
+/// Updates…, Install Command Line Tools…, and a separator.
 pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
     let mut list: Vec<Entry> = recents
         .iter()
@@ -132,6 +134,12 @@ pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
         },
         Entry::Separator,
         item(crate::update::ID_CHECK, "Check for Updates…", true, None),
+        item(
+            crate::cli::ID_INSTALL,
+            "Install Command Line Tools…",
+            true,
+            None,
+        ),
         Entry::Separator,
     ]
 }
@@ -282,10 +290,15 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// on_event sends the page what a chosen menu entry asks it to open, or
-/// menu-undo or menu-redo; Check for Updates… runs update::check instead.
+/// menu-undo or menu-redo; Check for Updates… runs update::check instead,
+/// and Install Command Line Tools… cli::install.
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     if id == crate::update::ID_CHECK {
         crate::update::check(app, true);
+        return;
+    }
+    if id == crate::cli::ID_INSTALL {
+        crate::cli::install(app);
         return;
     }
     if let Some(event) = edit_event(id) {
@@ -351,8 +364,17 @@ mod tests {
             entries[3],
             item(crate::update::ID_CHECK, "Check for Updates…", true, None)
         );
-        assert_eq!(entries[4], Entry::Separator);
-        assert_eq!(entries.len(), 5);
+        assert_eq!(
+            entries[4],
+            item(
+                crate::cli::ID_INSTALL,
+                "Install Command Line Tools…",
+                true,
+                None
+            )
+        );
+        assert_eq!(entries[5], Entry::Separator);
+        assert_eq!(entries.len(), 6);
     }
 
     #[test]
@@ -392,6 +414,7 @@ mod tests {
             ID_OPEN_RECENT,
             ID_NO_RECENT,
             crate::update::ID_CHECK,
+            crate::cli::ID_INSTALL,
             "quit",
             "",
         ] {
