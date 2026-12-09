@@ -39,13 +39,15 @@ case $kind in
       status=1
     else
       archs=$(lipo -archs "$cli")
-      case " $archs " in
-        *" x86_64 "*" arm64 "* | *" arm64 "*" x86_64 "*) ;;
-        *)
-          echo "check-desktop-cli: the CLI holds '$archs', not x86_64 and arm64" >&2
-          status=1
-          ;;
-      esac
+      for arch in x86_64 arm64; do
+        case " $archs " in
+          *" $arch "*) ;;
+          *)
+            echo "check-desktop-cli: the CLI holds '$archs', not x86_64 and arm64" >&2
+            status=1
+            ;;
+        esac
+      done
       [ "$status" -ne 0 ] || (runs "$cli") || status=1
     fi
     hdiutil detach "$work/mnt" > /dev/null
