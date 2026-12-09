@@ -496,6 +496,9 @@ p {
 .ci-copy h3 {
   margin-bottom: var(--s3);
 }
+.ci-copy .nowrap {
+  white-space: nowrap;
+}
 .ci-copy p {
   color: var(--ink-2);
   font-size: 16px;
