@@ -173,8 +173,23 @@ func (inv *invocation) captureError(format string, args ...any) int {
 func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
+	// A comp is keyed by form factor, not platform: when two platforms share
+	// a form factor, which capture is the comp is ambiguous, so take neither.
+	platforms := map[[2]string][]string{}
+	for _, s := range plan.Shots {
+		k := [2]string{s.Screen, s.FormFactor}
+		if !slices.Contains(platforms[k], s.Platform) {
+			platforms[k] = append(platforms[k], s.Platform)
+		}
+	}
 	for _, s := range plan.Shots {
 		if bad[s.File] {
+			continue
+		}
+		if ps := platforms[[2]string{s.Screen, s.FormFactor}]; len(ps) > 1 {
+			if ps[0] == s.Platform {
+				problems = append(problems, fmt.Sprintf("%s ships on %s, which share the %s form factor, so which capture is its %s comp is ambiguous; left alone", s.Screen, strings.Join(ps, " and "), s.FormFactor, s.FormFactor))
+			}
 			continue
 		}
 		c := p.Registry.Screens[s.Screen].Comp

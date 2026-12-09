@@ -307,3 +307,19 @@ func TestCaptureCompsNotWithPass(t *testing.T) {
 	assert.Equal(t, ExitUsage, code)
 	assert.Contains(t, errOut, "--comps and --pass do not go together")
 }
+
+func TestCaptureCompsSharedFormFactor(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	dir := t.TempDir()
+	config := strings.Replace(captureConfig, "areas:", "  ios:\n    formFactors: [phone]\nareas:", 1)
+	write(t, dir, map[string]string{"starboard.yaml": config, "docs/flows/screens.yaml": captureScreens})
+	code, out, errOut := run("--dir", dir, "capture", "--comps")
+	assert.Equal(t, ExitFindings, code)
+	assert.Contains(t, errOut, "trip.timeline ships on web and ios, which share the phone form factor, so which capture is its phone comp is ambiguous; left alone")
+	assert.Equal(t, 1, strings.Count(errOut, "ambiguous"), "said once per screen and form factor")
+	assert.Contains(t, out, "wrote 1 comps\n")
+	assert.Equal(t, png, read(t, dir, "docs/flows/comps/trip.timeline.web-wide.png"))
+	_, err := os.Stat(filepath.Join(dir, "docs/flows/comps/trip.timeline.phone.png"))
+	assert.True(t, os.IsNotExist(err), "no phone comp")
+}

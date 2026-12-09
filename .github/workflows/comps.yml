@@ -46,9 +46,13 @@ jobs:
       changed: ${{ steps.patch.outputs.changed }}
       content: ${{ steps.patch.outputs.content }}
     steps:
+      # Full history and tags, as site.yml has: the site and the app show the
+      # newest release tag, and without one they say "dev", which the comps
+      # would then show too.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
