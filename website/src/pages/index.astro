@@ -38,6 +38,16 @@ const actionYaml = `- uses: c65llc/starboard@v0
     version: ${pin}
     args: lint --strict`;
 
+// The comps example from docs/concepts/screens-and-regions.md.
+const compYaml = `trip.day:
+  title: Day
+  area: trip
+  presentation: push
+  comp:
+    phone: docs/design/comps/day-phone.png
+    desktop: docs/design/comps/day.html
+  fidelity: drifted`;
+
 const nav = [
   { href: '#features', label: 'Features' },
   { href: '#workflow', label: 'Workflow' },
@@ -208,6 +218,29 @@ const platforms = [
               <pre><code data-action-snippet>{actionYaml}</code></pre>
             </figure>
           </div>
+
+          <div class="ci-card" id="fidelity">
+            <div class="ci-copy">
+              <h3>Held to the design</h3>
+              <p>
+                A wireframe shows a screen's structure, not its look. Commit each screen's design comp,
+                an image or an HTML board, and record its fidelity: whether the build last matched it,
+                drifted from it or was waived with a reason. Once an area has comps, lint asks for one on
+                every shipped screen in it.
+              </p>
+              <p>
+                <code class="nowrap">starboard capture</code> takes a screenshot of every shipped screen, on each platform
+                and form factor, for a comparison with its comp; with <code>--pass</code> it records them as{' '}
+                <a href="https://gantry.uijig.com/">Gantry</a> evidence. In CI, <code class="nowrap">capture --comps</code>{' '}
+                makes those screenshots the comps.
+              </p>
+              <a class="text-link" href="/concepts/screens-and-regions/#comps">Comps and fidelity <span aria-hidden="true">→</span></a>
+            </div>
+            <figure class="code-panel">
+              <figcaption>docs/flows/screens.yaml</figcaption>
+              <pre><code data-comp-snippet>{compYaml}</code></pre>
+            </figure>
+          </div>
         </div>
       </section>
 
@@ -241,7 +274,7 @@ const platforms = [
               <li class="step">
                 <span class="step-number" aria-hidden="true">3</span>
                 <h3>Verify</h3>
-                <p>Lint in CI, and review the generated catalog, wireframes and app map in the pull request.</p>
+                <p>Lint in CI, review the generated catalog, wireframes and app map in the pull request, and capture each shipped screen to hold it to its comp.</p>
               </li>
             </ol>
           </div>
