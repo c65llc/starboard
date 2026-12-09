@@ -102,6 +102,14 @@ try {
         null, { timeout: 30_000 });
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
+      // Every release changes the version the pages print, which is not
+      // drift: shoot each vX.Y.Z as vX.Y.Z, so comps and captures agree.
+      await page.evaluate(() => {
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (/\bv\d+\.\d+\.\d+\b/.test(n.data)) n.data = n.data.replace(/\bv\d+\.\d+\.\d+\b/g, 'vX.Y.Z');
+        }
+      });
       await page.screenshot({ path: out });
       console.error(`capture: ${shot.file}`);
     } finally {
