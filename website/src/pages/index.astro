@@ -31,7 +31,6 @@ const releaseLabel = released ? `Early release · ${version}` : 'Development bui
 // The desktop app's bundles on the release the site was built for (a
 // development build links the newest release's page instead). Once
 // installed, the app updates itself from the newest release.
-const releases = 'https://github.com/c65llc/starboard/releases';
 const bare = version.replace(/^v/, '');
 const desktopDownloads = [
   { os: 'macOS', note: 'Apple silicon and Intel', file: `Starboard_${bare}_universal.dmg` },
