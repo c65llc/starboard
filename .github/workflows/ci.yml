@@ -277,6 +277,8 @@ jobs:
         include:
           - os: macos-latest
             kind: dmg
+            # The CLI the app carries, for both Apple architectures.
+            cli: universal-apple-darwin
             args: --bundles dmg --target universal-apple-darwin
             made: universal-apple-darwin/release/bundle/dmg/*.dmg
             name: Starboard_0.0.0_universal.dmg
@@ -322,11 +324,12 @@ jobs:
       - name: Build the bundle
         env:
           ARGS: ${{ matrix.args }}
+          CLI: ${{ matrix.cli }}
           # linuxdeploy is an AppImage itself; runners have no FUSE.
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           set -euo pipefail
-          make desktop-app
+          make desktop-app DESKTOP_CLI_VERSION=0.0.0 DESKTOP_CLI_TARGET="$CLI"
           cd web/desktop
           # shellcheck disable=SC2086 # ARGS is a flag list, on purpose
           pnpm tauri build $ARGS -- --locked
@@ -346,6 +349,7 @@ jobs:
           fi
           cp "$1" "web/desktop/bundles/$NAME"
           sh scripts/check-desktop-bundles.sh 0.0.0 web/desktop/bundles "$KIND"
+          sh scripts/check-desktop-cli.sh 0.0.0 "$KIND" "web/desktop/bundles/$NAME"
 
   # Whether the website has to be rebuilt and checked: true when the change
   # touches anything the site is built from or checks against, which is
@@ -360,7 +364,7 @@ jobs:
   # as starboard.wasm (internal/config also writes the content scanner's
   # golden), the Makefile or this workflow. The desktop-bundle job, the
   # slow one, runs only when the change touches the bundle itself:
-  # web/desktop/ (its Cargo.lock included), the two desktop scripts, this
+  # web/desktop/ (its Cargo.lock included), the desktop scripts, this
   # workflow or release.yml, or web/pnpm-lock.yaml. A push with no usable
   # "before" commit (a new branch) runs them all.
   changes:
@@ -401,12 +405,12 @@ jobs:
           else
             echo "vscode=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$files" | grep -Eq '^(web/|internal/|cmd/|Makefile$|scripts/(check|stamp)-desktop-.*\.sh$|go\.(mod|sum)$|\.github/workflows/(ci|release)\.yml$)'; then
+          if printf '%s\n' "$files" | grep -Eq '^(web/|internal/|cmd/|Makefile$|scripts/(build|check|stamp)-desktop-.*\.sh$|go\.(mod|sum)$|\.github/workflows/(ci|release)\.yml$)'; then
             echo "desktop=true" >> "$GITHUB_OUTPUT"
           else
             echo "desktop=false" >> "$GITHUB_OUTPUT"
           fi
-          if printf '%s\n' "$files" | grep -Eq '^(web/desktop/|web/pnpm-lock\.yaml$|scripts/(check|stamp)-desktop-.*\.sh$|\.github/workflows/(ci|release)\.yml$)'; then
+          if printf '%s\n' "$files" | grep -Eq '^(web/desktop/|web/pnpm-lock\.yaml$|scripts/(build|check|stamp)-desktop-.*\.sh$|\.github/workflows/(ci|release)\.yml$)'; then
             echo "desktop-bundle=true" >> "$GITHUB_OUTPUT"
           else
             echo "desktop-bundle=false" >> "$GITHUB_OUTPUT"

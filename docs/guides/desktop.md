@@ -1,6 +1,6 @@
 ---
 title: The desktop app
-description: Download Starboard's desktop app from a release for macOS, Windows or Linux, open an unsigned app, open a project folder, and edit it in place with changes from other editors picked up as they land.
+description: Download Starboard's desktop app from a release for macOS, Windows or Linux, open an unsigned app, install the starboard command from it, open a project folder, and edit it in place with changes from other editors picked up as they land.
 ---
 
 Starboard's desktop app is the web app in a window of its own, with the
@@ -53,6 +53,41 @@ Linux. Set `STARBOARD_NO_UPDATE_CHECK=1` to skip the check at launch;
 
 A copy installed before the app could update itself needs one last
 download by hand.
+
+## Command line tools
+
+The app carries the `starboard` command, so installing the app is all it
+takes to get the command line too. Choose **File → Install Command Line
+Tools…**, confirm, then open a new terminal window and run:
+
+```bash
+starboard version
+```
+
+| OS | What it does |
+|----|--------------|
+| macOS | Links `/usr/local/bin/starboard` to the command inside `Starboard.app`. macOS asks for your password if you cannot write to `/usr/local/bin`. Because it is a link, each update of the app updates the command too. |
+| Windows | Copies `starboard.exe` to `%LOCALAPPDATA%\uijig\bin` and adds that folder to your own PATH (no administrator needed). |
+| Linux | Copies `starboard` to `~/.local/bin`. If that folder is not on your PATH yet, the app says how to add it. |
+
+On Windows and Linux the app checks its copy each time it opens and
+replaces it when an update has brought a newer one. If a `starboard`
+that the app did not install is already there, the app asks before it
+replaces it.
+
+On macOS, move the app to Applications and open it from there first: a
+link to an app still on the disk image, or not yet moved, would stop
+working, so the app asks you to move it.
+
+Prefer the terminal? On macOS the same link is one command:
+
+```bash
+sudo ln -sf /Applications/Starboard.app/Contents/MacOS/starboard /usr/local/bin/starboard
+```
+
+The command is also published on its own, for machines without the app:
+each release carries `starboard_<version>_<os>_<arch>` archives, and
+`go install github.com/c65llc/starboard/cmd/starboard@latest` builds it.
 
 ## Open an unsigned app
 

@@ -154,6 +154,8 @@ jobs:
         include:
           - os: macos-latest
             kind: dmg
+            # The CLI the app carries, for both Apple architectures.
+            cli: universal-apple-darwin
             # app too: a dmg-only build deletes the .app the updater tarball needs.
             args: --bundles app,dmg --target universal-apple-darwin
             made: universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -211,7 +213,9 @@ jobs:
 
       - name: Build the bundle
         env:
+          TAG: ${{ github.ref_name }}
           ARGS: ${{ matrix.args }}
+          CLI: ${{ matrix.cli }}
           # The header's version: the tag, a pre-release's included (the
           # shallow checkout has no tag for git describe to find).
           STARBOARD_VERSION: ${{ github.ref_name }}
@@ -219,7 +223,9 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           set -euo pipefail
-          make desktop-app
+          # The CLI the app carries, stamped with the tag's version as the
+          # release's own CLI archives are.
+          make desktop-app DESKTOP_CLI_VERSION="${TAG#v}" DESKTOP_CLI_TARGET="$CLI"
           cd web/desktop
           # shellcheck disable=SC2086 # ARGS is a flag list, on purpose
           pnpm tauri build $ARGS -- --locked
@@ -245,6 +251,7 @@ jobs:
           name="${NAME//@@/$version}"
           cp "$1" "web/desktop/bundles/$name"
           sh scripts/check-desktop-bundles.sh "$version" web/desktop/bundles "$KIND"
+          sh scripts/check-desktop-cli.sh "$version" "$KIND" "web/desktop/bundles/$name"
           # macOS: the updater installs the .app from a tarball whose one
           # top-level entry is Starboard.app (tauri-plugin-updater skips it).
           if [ -n "$APP" ]; then

@@ -9,7 +9,8 @@
 //! (open_dialog), a recent project (open_recent) or the folder the app was
 //! started with (open_arg), and every path goes through confine. Core runs
 //! in the page, as in the browser; Rust does file I/O and nothing else, and
-//! runs no process. While a project is open, watch.rs follows its folder
+//! runs no process but the update's installer and, when the user installs
+//! the command line tools, osascript (macOS) or PowerShell (Windows). While a project is open, watch.rs follows its folder
 //! and sends files-changed, which runs the page's own check for changes on
 //! disk; the page moves the watch to another project (follow) once its
 //! open of that project has succeeded. The native menu
@@ -17,10 +18,13 @@
 //! menu-open, and the page opens them through these same commands.
 //! update.rs checks GitHub for a newer release at launch and from File →
 //! Check for Updates…, and installs it only when the user says yes and its
-//! signature checks out; the page has no part in it.
+//! signature checks out; the page has no part in it. cli.rs puts the
+//! `starboard` CLI the app carries on PATH from File → Install Command Line
+//! Tools…, and keeps a copy it installed up to date at each launch.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cli;
 mod confine;
 mod fsops;
 mod menu;
@@ -519,6 +523,7 @@ fn main() {
                 eprintln!("starboard: could not set the menu: {e}");
             }
             update::check(app.handle(), false);
+            cli::refresh();
             Ok(())
         })
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))

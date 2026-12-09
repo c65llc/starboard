@@ -51,6 +51,7 @@
   "bundle": {
     "active": true,
     "targets": ["app", "dmg", "nsis", "appimage"],
+    "externalBin": ["binaries/starboard"],
     "category": "DeveloperTool",
     "shortDescription": "View and edit a product's screens and flows",
     "license": "AGPL-3.0-only",
