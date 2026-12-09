@@ -154,7 +154,8 @@ jobs:
         include:
           - os: macos-latest
             kind: dmg
-            args: --bundles dmg --target universal-apple-darwin
+            # app too: a dmg-only build deletes the .app the updater tarball needs.
+            args: --bundles app,dmg --target universal-apple-darwin
             made: universal-apple-darwin/release/bundle/dmg/*.dmg
             name: Starboard_@@_universal.dmg
             # The updater's macOS bundle: the same .app, as a tarball.
