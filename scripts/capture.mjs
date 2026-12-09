@@ -95,9 +95,10 @@ try {
       const drawn = ready[shot.screen];
       if (drawn) await drawn(page);
       // Core draws every wireframe in a worker; until one arrives its view
-      // says "Drawing the wireframe…". Shoot none of those placeholders.
+      // says "Drawing the wireframe…". Shoot none of those placeholders (a
+      // hidden one, such as a closed popover's, is not in the shot).
       await page.waitForFunction(
-        () => ![...document.querySelectorAll('p, span, div')].some((e) => e.childElementCount === 0 && e.textContent.includes('Drawing the wireframe')),
+        () => ![...document.querySelectorAll('p, span, div')].some((e) => e.childElementCount === 0 && e.textContent.includes('Drawing the wireframe') && e.checkVisibility()),
         null, { timeout: 30_000 });
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
