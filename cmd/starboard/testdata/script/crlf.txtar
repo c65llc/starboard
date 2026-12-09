@@ -30,6 +30,7 @@ cmp starboard.yaml want-starboard.yaml
 starboard.yaml text eol=lf
 docs/flows/** text eol=lf
 docs/flows/generated/** -text
+docs/flows/comps/** binary
 -- messy.yaml --
 areas:   [home]
 version: 1

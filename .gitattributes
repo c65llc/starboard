@@ -2,3 +2,4 @@
 *.svg -text
 docs/flows/** text eol=lf
 docs/flows/generated/** -text
+docs/flows/comps/** binary
