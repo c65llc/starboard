@@ -22,8 +22,8 @@ native file access confined to the project folder the user opened.
   Core runs in the page's worker, as in the browser. On the Open screen,
   **Open folder…** is the native dialog and **Recent** is the list Rust
   keeps; a folder named on the command line opens at once.
-- **Rust** (`src-tauri/src/`) does file I/O and nothing else. It runs no
-  process.
+- **Rust** (`src-tauri/src/`) does file I/O and updates (`update.rs`),
+  and nothing else. It runs no process but the update's installer.
   - `confine.rs`: the one guard every path goes through. A path is
     project-relative, written with `/`; `..`, absolute paths, backslashes,
     drive and verbatim prefixes, symbolic links and junctions that lead out
@@ -92,6 +92,18 @@ native file access confined to the project folder the user opened.
     (Cmd/Ctrl+O) and **Open Recent** (the recent list, rebuilt whenever it
     changes) at the top of File. Each sends the page `menu-open`, which
     opens it through the start screen's own actions and these commands.
+  - `update.rs`: updates (`tauri-plugin-updater`). At launch and from
+    **File → Check for Updates…**, it reads the newest release's
+    `latest.json` on GitHub and, if it names a newer version, asks in a
+    native dialog before downloading anything. The update is installed only
+    if its signature checks against the public key in `tauri.conf.json`
+    and names that version (`requireSignedVersion`); then the app restarts.
+    On Windows the install is the release's own NSIS setup, the one
+    process the app ever starts. The page has no part in it: no command,
+    event or permission. Development builds (`0.0.0…`) and Linux builds
+    other than the AppImage do not check, and `STARBOARD_NO_UPDATE_CHECK=1`
+    turns the launch check off. The signing side is in
+    `docs/releasing.md` (Desktop updates).
   - `main.rs`: the commands. A page names a root only by the id that
     `open_dialog` (the native folder dialog), `open_recent` (a path already
     in the recents) or `open_arg` (the folder named on the command line)
@@ -107,10 +119,12 @@ From the repository root:
   here and the tauri host's Vitest in `web/app`.
 - `make desktop-build`: the app and its bundles for this OS (`tauri
   build`; `.app` and `.dmg`, NSIS's `-setup.exe` or the AppImage), not
-  signed with a developer certificate.
+  signed with a developer certificate. Its version is `0.0.0-dev`, which
+  never checks for updates.
 
 Every crate is pinned exactly (`=x.y.z`) and locked in the committed
 `Cargo.lock`, each version published at least three days before it was
-added; the only Tauri plugin is `tauri-plugin-dialog`. The icons are made
+added; the only Tauri plugins are `tauri-plugin-dialog` and
+`tauri-plugin-updater`. The icons are made
 from `web/app/public/icons/icon-512.png` with `pnpm tauri icon`, keeping
 those `tauri.conf.json` names and `icon.png`.

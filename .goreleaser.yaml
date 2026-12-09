@@ -72,5 +72,9 @@ release:
     # release.yml builds them on macOS, Windows and Linux runners and
     # downloads them into web/desktop/bundles/ after
     # scripts/check-desktop-bundles.sh passes.
+    # Starboard_* includes the updater's .app.tar.gz and the .sig files
+    # release.yml's desktop-sign job wrote; latest.json is the update
+    # manifest the app reads from the newest release.
     - glob: web/desktop/bundles/Starboard_*
     - glob: web/desktop/bundles/starboard-desktop.sha256
+    - glob: web/desktop/bundles/latest.json
