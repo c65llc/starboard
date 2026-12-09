@@ -7,11 +7,12 @@
 # directory (release.extra_files globs Starboard_*, so a stray file would be
 # attached to the release too).
 # Usage: scripts/check-desktop-bundles.sh VERSION DIR KIND
-# VERSION is the bare version (0.7.0, no v). KIND is dmg, exe or appimage.
+# VERSION is the bare version (0.7.0, no v). KIND is dmg, exe, appimage or
+# app (the updater's macOS bundle, the .app as a tarball).
 set -eu
 
 if [ "$#" -ne 3 ]; then
-  echo "usage: $0 VERSION DIR dmg|exe|appimage" >&2
+  echo "usage: $0 VERSION DIR dmg|exe|appimage|app" >&2
   exit 2
 fi
 version=$1
@@ -22,6 +23,7 @@ case $kind in
   dmg) name="Starboard_${version}_universal.dmg"; ext=dmg ;;
   exe) name="Starboard_${version}_x64-setup.exe"; ext=exe ;;
   appimage) name="Starboard_${version}_amd64.AppImage"; ext=AppImage ;;
+  app) name="Starboard_${version}_universal.app.tar.gz"; ext=app.tar.gz ;;
   *)
     echo "check-desktop-bundles: unknown kind '$kind'" >&2
     exit 2

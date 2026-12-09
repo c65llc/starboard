@@ -28,6 +28,15 @@ const pin = released ? version : 'vX.Y.Z';
 const goRef = released ? version : 'latest';
 const install = `go install github.com/c65llc/starboard/cmd/starboard@${goRef}`;
 const releaseLabel = released ? `Early release · ${version}` : 'Development build';
+// The desktop app's bundles on the release the site was built for (a
+// development build links the newest release's page instead). Once
+// installed, the app updates itself from the newest release.
+const bare = version.replace(/^v/, '');
+const desktopDownloads = [
+  { os: 'macOS', note: 'Apple silicon and Intel', file: `Starboard_${bare}_universal.dmg` },
+  { os: 'Windows', note: '64-bit', file: `Starboard_${bare}_x64-setup.exe` },
+  { os: 'Linux', note: '64-bit AppImage', file: `Starboard_${bare}_amd64.AppImage` },
+].map((d) => ({ ...d, href: released ? `${releases}/download/${version}/${d.file}` : `${releases}/latest` }));
 const entry = await getEntry('site', 'landing');
 if (!entry) throw new Error('Add the homepage content at content/site/landing/index.md.');
 const { title, description, hero, features, workflow, platforms: platformCopy } = entry.data;
@@ -347,9 +356,24 @@ const platforms = [
               <span class="app-card-title">Edit on the desktop <span aria-hidden="true">→</span></span>
               <span class="app-card-body">
                 The desktop app for macOS, Windows and Linux opens a project folder, edits it in place
-                and reloads when another editor changes a file. Download it from a release.
+                and reloads when another editor changes a file, and updates itself when a release
+                comes out.
               </span>
             </a>
+            <div class="downloads">
+              <p class="downloads-title" id="downloads-title">Download the desktop app{released && <> · {version}</>}</p>
+              <ul class="downloads-list">
+                {desktopDownloads.map((d) => (
+                  <li>
+                    <a class="button button-outline button-small" href={d.href}>{d.os}</a>
+                    <span class="downloads-note">{d.note}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="downloads-note">
+                Not code signed yet: <a href="/guides/desktop/#open-an-unsigned-app">how to open it</a>.
+              </p>
+            </div>
           </div>
         </div>
       </section>

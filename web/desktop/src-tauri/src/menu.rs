@@ -9,7 +9,9 @@
 //!
 //! - **Open Folder…** (Cmd/Ctrl+O) sends the page `menu-open {kind: "folder"}`;
 //! - **Open Recent** is a submenu of the recent projects, each of which
-//!   sends `menu-open {kind: "recent", path}`.
+//!   sends `menu-open {kind: "recent", path}`;
+//! - **Check for Updates…** runs update.rs's check, which never involves
+//!   the page.
 //!
 //! The page opens each through its own open path, as the start screen's
 //! buttons do: open_dialog, or open_recent, which refuses a path the recent
@@ -111,7 +113,8 @@ fn recent_id(path: &str) -> String {
 
 /// file_entries is what the menu puts at the top of File, for the recent
 /// list given: Open Folder…, Open Recent with each recent project newest
-/// first (or a disabled line saying there are none), and a separator.
+/// first (or a disabled line saying there are none), a separator, Check for
+/// Updates…, and a separator.
 pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
     let mut list: Vec<Entry> = recents
         .iter()
@@ -127,6 +130,8 @@ pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
             label: "Open Recent".to_string(),
             items: list,
         },
+        Entry::Separator,
+        item(crate::update::ID_CHECK, "Check for Updates…", true, None),
         Entry::Separator,
     ]
 }
@@ -277,8 +282,12 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// on_event sends the page what a chosen menu entry asks it to open, or
-/// menu-undo or menu-redo.
+/// menu-undo or menu-redo; Check for Updates… runs update::check instead.
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    if id == crate::update::ID_CHECK {
+        crate::update::check(app, true);
+        return;
+    }
     if let Some(event) = edit_event(id) {
         if let Err(e) = app.emit_to(MAIN_WINDOW, event, ()) {
             eprintln!("starboard: could not send {event}: {e}");
@@ -338,7 +347,12 @@ mod tests {
             ]
         );
         assert_eq!(entries[2], Entry::Separator);
-        assert_eq!(entries.len(), 3);
+        assert_eq!(
+            entries[3],
+            item(crate::update::ID_CHECK, "Check for Updates…", true, None)
+        );
+        assert_eq!(entries[4], Entry::Separator);
+        assert_eq!(entries.len(), 5);
     }
 
     #[test]
@@ -373,7 +387,14 @@ mod tests {
                 path: "C:\\w\\a & b".to_string()
             })
         );
-        for none in ["recent:", ID_OPEN_RECENT, ID_NO_RECENT, "quit", ""] {
+        for none in [
+            "recent:",
+            ID_OPEN_RECENT,
+            ID_NO_RECENT,
+            crate::update::ID_CHECK,
+            "quit",
+            "",
+        ] {
             assert_eq!(action(none), None, "{none}");
         }
     }

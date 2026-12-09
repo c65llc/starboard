@@ -15,6 +15,9 @@
 //! open of that project has succeeded. The native menu
 //! (menu.rs) has File → Open Folder… and Open Recent, which send the page
 //! menu-open, and the page opens them through these same commands.
+//! update.rs checks GitHub for a newer release at launch and from File →
+//! Check for Updates…, and installs it only when the user says yes and its
+//! signature checks out; the page has no part in it.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -24,6 +27,7 @@ mod menu;
 mod navigation;
 mod recents;
 mod roots;
+mod update;
 mod watch;
 
 use std::collections::BTreeMap;
@@ -484,6 +488,7 @@ async fn write(
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             use tauri::Manager;
             app.manage(Desktop::new(
@@ -513,6 +518,7 @@ fn main() {
             if let Err(e) = menu::install(app.handle()) {
                 eprintln!("starboard: could not set the menu: {e}");
             }
+            update::check(app.handle(), false);
             Ok(())
         })
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))

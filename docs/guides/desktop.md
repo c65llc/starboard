@@ -16,7 +16,9 @@ telemetry.
 
 Each [release](https://github.com/c65llc/starboard/releases) carries one
 bundle per OS, named for its version, and `starboard-desktop.sha256`, the
-checksums of all three:
+checksums of every desktop file. The
+[home page](https://starboard.uijig.com/) links the current release's
+bundles directly:
 
 | OS | File |
 |----|------|
@@ -28,6 +30,28 @@ checksums of all three:
 gh release download v0.4.0 --repo c65llc/starboard --pattern 'Starboard_*' --pattern 'starboard-desktop.sha256'
 sha256sum --ignore-missing -c starboard-desktop.sha256   # shasum -a 256 on macOS
 ```
+
+The release's other desktop files, `Starboard_<version>_universal.app.tar.gz`,
+the `.sig` files and `latest.json`, are for the app's own updates (below);
+there is nothing to do with them by hand.
+
+## Updates
+
+Once installed, the app keeps itself up to date. At launch, and from
+**File → Check for Updates…**, it looks at the newest release on GitHub.
+When there is a newer one, it asks whether to download it; once the
+download is verified, it asks again before it closes to install it, so
+save any unsaved work first. On Windows the release's own installer runs;
+on macOS and Linux the app is replaced in place. Then it opens again.
+
+An update is installed only if it is signed with Starboard's release key:
+the app checks the signature, and that it was made for the version
+offered, before it installs anything. Only the AppImage updates itself on
+Linux. Set `STARBOARD_NO_UPDATE_CHECK=1` to skip the check at launch;
+**Check for Updates…** still works.
+
+A copy installed before the app could update itself needs one last
+download by hand.
 
 ## Open an unsigned app
 
