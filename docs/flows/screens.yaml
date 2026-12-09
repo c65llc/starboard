@@ -6,6 +6,9 @@ screens:
     presentation: root
     files:
       web: [website/src/pages/index.astro]
+    comp:
+      web-narrow: docs/flows/comps/site.home.web-narrow.png
+      web-wide: docs/flows/comps/site.home.web-wide.png
     layout:
       - region: navigation
         kind: nav
@@ -22,6 +25,9 @@ screens:
     presentation: route
     files:
       web: [web/app/src/views/FlowEdit.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.flow-edit.web-narrow.png
+      web-wide: docs/flows/comps/app.flow-edit.web-wide.png
     layout:
       - {region: source, kind: field, label: Flow Markdown}
       - {region: preview, kind: media, label: Flow preview}
@@ -33,6 +39,9 @@ screens:
     presentation: route
     files:
       web: [web/app/src/views/FlowWalk.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.flow-walk.web-narrow.png
+      web-wide: docs/flows/comps/app.flow-walk.web-wide.png
     layout:
       - {region: steps, kind: list, label: Flow steps}
       - {region: current, kind: media, label: Current step preview}
@@ -45,6 +54,9 @@ screens:
     presentation: tab
     files:
       web: [web/app/src/views/Flows.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.flows.web-narrow.png
+      web-wide: docs/flows/comps/app.flows.web-wide.png
     layout:
       - {region: heading, kind: header, label: Flows}
       - region: flow-list
@@ -58,6 +70,9 @@ screens:
     presentation: tab
     files:
       web: [web/app/src/views/Gallery.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.gallery.web-narrow.png
+      web-wide: docs/flows/comps/app.gallery.web-wide.png
     layout:
       - {region: heading, kind: header, label: Gallery}
       - {region: filter, kind: field, label: Filter screens}
@@ -76,6 +91,9 @@ screens:
     presentation: tab
     files:
       web: [web/app/src/views/AppMap.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.map.web-narrow.png
+      web-wide: docs/flows/comps/app.map.web-wide.png
     layout:
       - {region: heading, kind: header, label: App map}
       - {region: filters, kind: form, label: Map filters}
@@ -88,6 +106,9 @@ screens:
     presentation: route
     files:
       web: [web/app/src/views/NotFound.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.not-found.web-narrow.png
+      web-wide: docs/flows/comps/app.not-found.web-wide.png
     layout:
       - {region: recovery, kind: action, label: Go to the screens, to: app.screens}
   app.open:
@@ -97,6 +118,9 @@ screens:
     presentation: root
     files:
       web: [web/app/src/views/Open.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.open.web-narrow.png
+      web-wide: docs/flows/comps/app.open.web-wide.png
     layout:
       - {region: heading, kind: header, label: Open a Starboard project}
       - {region: folder, kind: primary-action, label: Open folder}
@@ -109,6 +133,9 @@ screens:
     presentation: tab
     files:
       web: [web/app/src/views/Screens.tsx]
+    comp:
+      web-narrow: docs/flows/comps/app.screens.web-narrow.png
+      web-wide: docs/flows/comps/app.screens.web-wide.png
     layout:
       - region: navigation
         kind: tabs
