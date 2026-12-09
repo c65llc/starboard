@@ -15,6 +15,7 @@ import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/landing.css';
 import { getEntry } from 'astro:content';
 import C65Credit from '../components/C65Credit.astro';
+import DesktopDownload from '../components/DesktopDownload.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
 import built from '../generated/version.json';
 
@@ -28,15 +29,6 @@ const pin = released ? version : 'vX.Y.Z';
 const goRef = released ? version : 'latest';
 const install = `go install github.com/c65llc/starboard/cmd/starboard@${goRef}`;
 const releaseLabel = released ? `Early release · ${version}` : 'Development build';
-// The desktop app's bundles on the release the site was built for (a
-// development build links the newest release's page instead). Once
-// installed, the app updates itself from the newest release.
-const bare = version.replace(/^v/, '');
-const desktopDownloads = [
-  { os: 'macOS', note: 'Apple silicon and Intel', file: `Starboard_${bare}_universal.dmg` },
-  { os: 'Windows', note: '64-bit', file: `Starboard_${bare}_x64-setup.exe` },
-  { os: 'Linux', note: '64-bit AppImage', file: `Starboard_${bare}_amd64.AppImage` },
-].map((d) => ({ ...d, href: released ? `${releases}/download/${version}/${d.file}` : `${releases}/latest` }));
 const entry = await getEntry('site', 'landing');
 if (!entry) throw new Error('Add the homepage content at content/site/landing/index.md.');
 const { title, description, hero, features, workflow, platforms: platformCopy } = entry.data;
@@ -61,6 +53,7 @@ const nav = [
   { href: '#features', label: 'Features' },
   { href: '#workflow', label: 'Workflow' },
   { href: '#platforms', label: 'Platforms' },
+  { href: '#download', label: 'Download' },
   { href: '/getting-started/install/', label: 'Docs' },
   { href: github, label: 'GitHub' },
 ];
@@ -352,7 +345,7 @@ const platforms = [
                 opens screens and the app map in a panel. Install it from a release.
               </span>
             </a>
-            <a class="app-card" href="/guides/desktop/">
+            <a class="app-card" href="#download">
               <span class="app-card-title">Edit on the desktop <span aria-hidden="true">→</span></span>
               <span class="app-card-body">
                 The desktop app for macOS, Windows and Linux opens a project folder, edits it in place
@@ -360,23 +353,18 @@ const platforms = [
                 comes out.
               </span>
             </a>
-            <div class="downloads">
-              <p class="downloads-title" id="downloads-title">Download the desktop app{released && <> · {version}</>}</p>
-              <ul class="downloads-list">
-                {desktopDownloads.map((d) => (
-                  <li>
-                    <a class="button button-outline button-small" href={d.href}>{d.os}</a>
-                    <span class="downloads-note">{d.note}</span>
-                  </li>
-                ))}
-              </ul>
-              <p class="downloads-note">
-                Not code signed yet: <a href="/guides/desktop/#open-an-unsigned-app">how to open it</a>.
-              </p>
-            </div>
           </div>
         </div>
       </section>
+
+      <DesktopDownload
+        app="Starboard"
+        github={github}
+        version={version}
+        mac={{ file: 'Starboard_@@_universal.dmg', note: 'Apple silicon and Intel' }}
+        windows={{ file: 'Starboard_@@_x64-setup.exe', note: 'Windows 10 or 11, 64-bit' }}
+        linux={{ file: 'Starboard_@@_amd64.AppImage', note: '64-bit AppImage' }}
+      />
 
       <section class="cta" aria-labelledby="cta-title">
         <svg class="cta-art" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">

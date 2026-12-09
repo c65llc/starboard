@@ -17,8 +17,9 @@ telemetry.
 Each [release](https://github.com/c65llc/starboard/releases) carries one
 bundle per OS, named for its version, and `starboard-desktop.sha256`, the
 checksums of every desktop file. The
-[home page](https://starboard.uijig.com/) links the current release's
-bundles directly:
+[home page's Download section](https://starboard.uijig.com/#download)
+links the current release's bundle for each OS, puts yours first and walks
+through installing it:
 
 | OS | File |
 |----|------|
