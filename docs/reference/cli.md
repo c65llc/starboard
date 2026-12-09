@@ -27,7 +27,7 @@ Commands:
   rules [--json]                                                                   List every lint rule: its ID, kind, default severity and summary.
   generate [--check]                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>  Print one screen's wireframe SVG.
-  capture [--pass N] [--no-run] [--gantry PATH] [<screen-id>...]                   Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]         Screenshot every shipped screen with capture.command; record them as Gantry frames.
   schema <config|screens>                                                          Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
   mcp [--read-only]                                                                Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                        Install the skills for each agent the project uses, or each --agent.
@@ -77,7 +77,7 @@ Writes a new project in the directory: `starboard.yaml`,
 `docs/flows/README.md`, `docs/flows/screens.yaml` with one example screen,
 `docs/flows/flows/example.md`, the generated pages, and lines in
 `.gitattributes` that keep the files' line endings the same on every
-operating system. It lists every file it writes. It refuses, changing
+operating system and keep the comps under `docs/flows/comps/` binary. It lists every file it writes. It refuses, changing
 nothing, if any of the files it would write already exists.
 
 | Flag | Meaning |
@@ -249,7 +249,7 @@ usage error.
 ## `starboard capture`
 
 ```text
-starboard [--dir D] capture [--pass N] [--no-run] [--gantry PATH] [<screen-id>...]
+starboard [--dir D] capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]
 ```
 
 Takes a screenshot of every shipped screen, on each of its platforms, at
@@ -267,6 +267,7 @@ refused before anything runs. With screen IDs it plans only those screens.
 | `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. N is the pass's ID (`001`), not its folder (`001-release`); the pass is checked with `gantry evidence ls` before anything is captured. |
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
+| `--comps` | Make each capture its screen's comp: write it over the screen's PNG comp for that form factor, or, for a form factor with no comp, to `<content>/comps/<screen>.<form-factor>.png`, declared in `screens.yaml` (run `starboard generate` after). A comp that is not a PNG, or one comp for every form factor, is left alone and reported. Not with `--pass`. Comps are baselines: capture them in CI (`.github/workflows/comps.yml` here), never from a local run, whose pixels differ. |
 
 The plan is `<capture.dir>/plan.json`. The command runs through the shell
 (`sh -c`, or `cmd /C` on Windows) in the project root, with
@@ -300,7 +301,7 @@ The command writes each shot's `file`, a PNG of the screen at `width` by
 `height` points, from wherever it knows the screen lives: a route map for a
 web app, a UI test for a native one. A shot it did not write, or wrote as
 something other than a PNG, is reported on stderr and exits 1; so does a
-frame Gantry refuses. A failing command, a missing `capture.command`
+frame Gantry refuses. A failing command, `--comps` with `--pass`, a missing `capture.command`
 without `--no-run`, an unknown screen, or a `gantry` that cannot be
 started is exit 2.
 

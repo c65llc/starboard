@@ -9,8 +9,13 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/c65llc/starboard/core"
 
 	"github.com/c65llc/starboard/internal/capture"
 	"github.com/c65llc/starboard/internal/config"
@@ -44,6 +49,10 @@ func runCapture(inv *invocation) int {
 		return ExitFindings
 	}
 	noRun := *inv.bools["no-run"]
+	comps := *inv.bools["comps"]
+	if comps && inv.value("pass") != "" {
+		return inv.captureError("--comps and --pass do not go together: a comp is what the build is compared with, a frame is what the build showed")
+	}
 	c := p.Config.Capture
 	if c == nil {
 		if !noRun {
@@ -108,7 +117,20 @@ func runCapture(inv *invocation) int {
 	_, _ = fmt.Fprintf(inv.stdout, "captured %d of %d screenshots in %s\n", captured, len(plan.Shots), c.Dir)
 
 	failed := 0
-	if pass != "" {
+	if comps {
+		n, declared, compProblems, err := writeComps(d, p, plan, bad)
+		if err != nil {
+			return inv.fail(err)
+		}
+		for _, pr := range compProblems {
+			_, _ = fmt.Fprintf(inv.stderr, "starboard capture: %s\n", pr)
+		}
+		failed += len(compProblems)
+		_, _ = fmt.Fprintf(inv.stdout, "wrote %d comps\n", n)
+		if declared > 0 {
+			_, _ = fmt.Fprintf(inv.stdout, "declared comps for %d screens in %s; run starboard generate\n", declared, path.Join(path.Clean(p.Config.Content), "screens.yaml"))
+		}
+	} else if pass != "" {
 		for _, s := range plan.Shots {
 			if bad[s.File] {
 				continue
@@ -139,4 +161,69 @@ func runCapture(inv *invocation) int {
 func (inv *invocation) captureError(format string, args ...any) int {
 	_, _ = fmt.Fprintf(inv.stderr, "starboard capture: %s\n", fmt.Sprintf(format, args...))
 	return ExitUsage
+}
+
+// writeComps copies each captured shot (bad ones aside) to its screen's
+// comp for that form factor, and declares <content>/comps/<screen>.<ff>.png
+// in screens.yaml for a form factor with none. A comp that is not a PNG
+// (an HTML board, a JPEG from a designer) or one comp for every form
+// factor is left alone, with a problem each: the capture cannot stand in
+// for it. It returns how many comps it wrote and for how many screens it
+// declared one.
+func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
+	content := path.Clean(p.Config.Content)
+	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
+	for _, s := range plan.Shots {
+		if bad[s.File] {
+			continue
+		}
+		c := p.Registry.Screens[s.Screen].Comp
+		dest := c.Per[s.FormFactor]
+		switch {
+		case c.All != "":
+			problems = append(problems, fmt.Sprintf("%s has one comp, %s, for every form factor; give it one per form factor to capture comps (%s at %s left alone)", s.Screen, c.All, s.Platform, s.FormFactor))
+			continue
+		case dest != "" && !strings.EqualFold(path.Ext(dest), ".png"):
+			problems = append(problems, fmt.Sprintf("%s's %s comp is %s, not a PNG; left alone", s.Screen, s.FormFactor, dest))
+			continue
+		case dest == "":
+			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
+			if declare[s.Screen] == nil {
+				declare[s.Screen] = map[string]any{}
+				for ff, f := range c.Per {
+					declare[s.Screen][ff] = f
+				}
+			}
+			declare[s.Screen][s.FormFactor] = dest
+		}
+		data, err := fs.ReadFile(d, s.File)
+		if err != nil {
+			return written, 0, problems, err
+		}
+		if err := d.WriteFile(dest, data); err != nil {
+			return written, 0, problems, err
+		}
+		written++
+	}
+	if len(declare) == 0 {
+		return written, 0, problems, nil
+	}
+	files := core.Files{}
+	for name, data := range p.Sources {
+		files[name] = string(data)
+	}
+	var ops []core.EditOp
+	for _, id := range slices.Sorted(maps.Keys(declare)) {
+		ops = append(ops, core.EditOp{Op: "set", Screen: id, Key: "comp", Value: declare[id]})
+	}
+	res, err := core.Edit(files, ops)
+	if err != nil {
+		return written, 0, problems, err
+	}
+	for _, name := range slices.Sorted(maps.Keys(res.Files)) {
+		if err := d.WriteFile(name, []byte(res.Files[name])); err != nil {
+			return written, 0, problems, err
+		}
+	}
+	return written, len(declare), problems, nil
 }

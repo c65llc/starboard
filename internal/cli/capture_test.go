@@ -249,3 +249,61 @@ func TestCaptureNoProject(t *testing.T) {
 	code, _, _ := run("--dir", filepath.Join(t.TempDir(), "gone"), "capture")
 	assert.Equal(t, ExitUsage, code)
 }
+
+func TestCaptureComps(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	dir := captureProject(t, captureConfig)
+	code, out, errOut := run("--dir", dir, "capture", "--comps")
+	assert.Equal(t, ExitOK, code, errOut)
+	assert.Contains(t, out, "wrote 2 comps\ndeclared comps for 1 screens in docs/flows/screens.yaml; run starboard generate\n")
+	assert.Equal(t, png, read(t, dir, "docs/flows/comps/trip.timeline.phone.png"))
+	assert.Equal(t, png, read(t, dir, "docs/flows/comps/trip.timeline.web-wide.png"))
+	screens := read(t, dir, "docs/flows/screens.yaml")
+	assert.Contains(t, screens, "    comp:\n      phone: docs/flows/comps/trip.timeline.phone.png\n      web-wide: docs/flows/comps/trip.timeline.web-wide.png\n")
+	code, _, errOut = run("--dir", dir, "lint")
+	assert.NotContains(t, errOut, "comp-", "the declared comps resolve")
+	_ = code
+
+	// A second run overwrites the same comps and declares nothing.
+	code, out, errOut = run("--dir", dir, "capture", "--comps")
+	assert.Equal(t, ExitOK, code, errOut)
+	assert.Equal(t, "captured 2 of 2 screenshots in .starboard/captures\nwrote 2 comps\n", out)
+}
+
+func TestCaptureCompsLeavesOtherCompsAlone(t *testing.T) {
+	for name, tc := range map[string]struct {
+		comp, msg string
+		wrote     int
+	}{
+		"html board":  {"    comp:\n      phone: designs/tl.png\n      web-wide: designs/tl.html\n", "trip.timeline's web-wide comp is designs/tl.html, not a PNG; left alone", 1},
+		"one for all": {"    comp: designs/tl.png\n", "trip.timeline has one comp, designs/tl.png, for every form factor", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			dir := t.TempDir()
+			screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n"+tc.comp, 1)
+			write(t, dir, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, "designs/tl.png": "old", "designs/tl.html": "<html>"})
+			code, out, errOut := run("--dir", dir, "capture", "--comps")
+			assert.Equal(t, ExitFindings, code)
+			assert.Contains(t, errOut, tc.msg)
+			assert.Contains(t, out, fmt.Sprintf("wrote %d comps\n", tc.wrote))
+			assert.Equal(t, screens, read(t, dir, "docs/flows/screens.yaml"), "nothing is declared")
+			assert.Equal(t, "<html>", read(t, dir, "designs/tl.html"))
+			if tc.wrote == 1 {
+				assert.Equal(t, png, read(t, dir, "designs/tl.png"), "a PNG comp is replaced")
+			}
+		})
+	}
+}
+
+func TestCaptureCompsNotWithPass(t *testing.T) {
+	stubProcesses(t, func(string, string, []string, io.Writer, io.Writer) error {
+		t.Error("nothing is captured")
+		return nil
+	}, noProgram(t))
+	code, _, errOut := run("--dir", captureProject(t, captureConfig), "capture", "--comps", "--pass", "001")
+	assert.Equal(t, ExitUsage, code)
+	assert.Contains(t, errOut, "--comps and --pass do not go together")
+}
