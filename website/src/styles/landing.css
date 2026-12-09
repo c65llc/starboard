@@ -689,6 +689,36 @@ p {
   display: grid;
   gap: var(--s5);
 }
+.downloads {
+  display: grid;
+  gap: var(--s3);
+}
+.downloads-title {
+  margin: 0;
+  color: var(--on-dark);
+  font-weight: 650;
+}
+.downloads-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.downloads-list li {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+}
+.downloads-note {
+  margin: 0;
+  color: var(--on-dark-2);
+  font-size: 14px;
+}
+.downloads-note a {
+  color: var(--green);
+}
 .terminal {
   background: #0a1524;
   border: 1px solid var(--midnight-3);
