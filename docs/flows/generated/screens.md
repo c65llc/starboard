@@ -20,6 +20,13 @@ Files:
 
 Screenshots: none.
 
+Comp:
+
+- web-narrow: ![site.home comp on web-narrow](../comps/site.home.web-narrow.png)
+- web-wide: ![site.home comp on web-wide](../comps/site.home.web-wide.png)
+
+Fidelity: not judged
+
 Navigates to:
 
 - `app.open`
@@ -47,6 +54,13 @@ Files:
 - web: [web/app/src/views/FlowEdit.tsx](../../../web/app/src/views/FlowEdit.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.flow-edit comp on web-narrow](../comps/app.flow-edit.web-narrow.png)
+- web-wide: ![app.flow-edit comp on web-wide](../comps/app.flow-edit.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
@@ -76,6 +90,13 @@ Files:
 - web: [web/app/src/views/FlowWalk.tsx](../../../web/app/src/views/FlowWalk.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.flow-walk comp on web-narrow](../comps/app.flow-walk.web-narrow.png)
+- web-wide: ![app.flow-walk comp on web-wide](../comps/app.flow-walk.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
@@ -107,6 +128,13 @@ Files:
 
 Screenshots: none.
 
+Comp:
+
+- web-narrow: ![app.flows comp on web-narrow](../comps/app.flows.web-narrow.png)
+- web-wide: ![app.flows comp on web-wide](../comps/app.flows.web-wide.png)
+
+Fidelity: not judged
+
 Navigates to:
 
 - `app.flow-edit`
@@ -134,6 +162,13 @@ Files:
 - web: [web/app/src/views/Gallery.tsx](../../../web/app/src/views/Gallery.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.gallery comp on web-narrow](../comps/app.gallery.web-narrow.png)
+- web-wide: ![app.gallery comp on web-wide](../comps/app.gallery.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
@@ -165,6 +200,13 @@ Files:
 
 Screenshots: none.
 
+Comp:
+
+- web-narrow: ![app.map comp on web-narrow](../comps/app.map.web-narrow.png)
+- web-wide: ![app.map comp on web-wide](../comps/app.map.web-wide.png)
+
+Fidelity: not judged
+
 Navigates to: none.
 
 Reached from:
@@ -192,6 +234,13 @@ Files:
 
 Screenshots: none.
 
+Comp:
+
+- web-narrow: ![app.not-found comp on web-narrow](../comps/app.not-found.web-narrow.png)
+- web-wide: ![app.not-found comp on web-wide](../comps/app.not-found.web-wide.png)
+
+Fidelity: not judged
+
 Navigates to:
 
 - `app.screens`
@@ -217,6 +266,13 @@ Files:
 - web: [web/app/src/views/Open.tsx](../../../web/app/src/views/Open.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.open comp on web-narrow](../comps/app.open.web-narrow.png)
+- web-wide: ![app.open comp on web-wide](../comps/app.open.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
@@ -245,6 +301,13 @@ Files:
 - web: [web/app/src/views/Screens.tsx](../../../web/app/src/views/Screens.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.screens comp on web-narrow](../comps/app.screens.web-narrow.png)
+- web-wide: ![app.screens comp on web-wide](../comps/app.screens.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
