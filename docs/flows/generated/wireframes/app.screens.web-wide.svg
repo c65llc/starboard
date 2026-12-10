@@ -29,35 +29,63 @@
 <text class="name" x="1446" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">toolbar/inspector</text>
 <defs><clipPath id="sb-clip"><rect x="32" y="88" width="1424" height="828"/></clipPath></defs>
 <g clip-path="url(#sb-clip)">
-<rect class="region" x="32" y="88" width="1424" height="326" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="40" y="101" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen registry</text>
-<text class="name" x="1450" y="98" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">screen-list</text>
-<rect class="region" x="36" y="104" width="1416" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
-<rect class="region" x="36" y="152" width="1416" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="165" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
-<rect class="region" x="36" y="200" width="1416" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="213" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
-<rect class="region" x="32" y="422" width="1424" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<path class="placeholder" d="M32 422 L1456 582 M1456 422 L32 582" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="40" y="506" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe previews</text>
-<text class="name" x="1450" y="432" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">wireframes</text>
-<rect class="region" x="32" y="590" width="1424" height="326" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="40" y="603" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen inspector</text>
-<text class="name" x="1450" y="600" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector</text>
-<rect class="region" x="36" y="606" width="1416" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="632" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Name</text>
-<text class="name" x="1446" y="616" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/name</text>
-<rect class="region" x="36" y="658" width="1416" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="684" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Purpose</text>
-<text class="name" x="1446" y="668" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/purpose</text>
-<rect class="region" x="36" y="710" width="1416" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="44" y="723" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Segments</text>
-<text class="name" x="1446" y="720" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/presentation</text>
-<rect class="item" x="40" y="726" width="700" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="48" y="748" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">First</text>
-<rect class="item" x="748" y="726" width="700" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="756" y="748" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Second</text>
+<rect class="region" x="32" y="88" width="1424" height="828" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="40" y="101" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">editor</text>
+<text class="name" x="1450" y="98" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">editor</text>
+<rect class="region" x="36" y="104" width="350" height="808" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="44" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">library</text>
+<text class="name" x="380" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library</text>
+<rect class="region" x="40" y="120" width="342" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="146" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Search library</text>
+<text class="name" x="376" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/search</text>
+<rect class="region" x="40" y="172" width="342" height="704" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="185" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Widgets and regions</text>
+<text class="name" x="376" y="182" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/sections</text>
+<rect class="region" x="44" y="188" width="334" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="201" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
+<rect class="region" x="44" y="236" width="334" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="249" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
+<rect class="region" x="44" y="284" width="334" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="297" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
+<rect class="region" x="40" y="884" width="342" height="24" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="900" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Drag onto the canvas</text>
+<text class="name" x="376" y="894" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/hint</text>
+<rect class="region" x="394" y="104" width="700" height="808" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="402" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">work</text>
+<text class="name" x="1088" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">work</text>
+<rect class="region" x="398" y="120" width="692" height="48" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="406" y="133" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">subbar</text>
+<text class="name" x="1084" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">subbar</text>
+<rect class="region" x="402" y="136" width="168.5" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="410" y="154" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen picker ▾</text>
+<text class="name" x="564.5" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">picker</text>
+<rect class="region" x="578.5" y="136" width="507.5" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="586.5" y="149" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Segments</text>
+<text class="name" x="1080" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">form-factors</text>
+<rect class="item" x="582.5" y="152" width="246" height="8" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="590.5" y="160" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">First</text>
+<rect class="item" x="836" y="152" width="246" height="8" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="844" y="160" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Second</text>
+<rect class="region" x="398" y="176" width="692" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<path class="placeholder" d="M398 176 L1090 336 M1090 176 L398 336" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="406" y="260" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe canvas</text>
+<text class="name" x="1084" y="186" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">wireframes</text>
+<rect class="region" x="1102" y="104" width="350" height="808" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1110" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen inspector</text>
+<text class="name" x="1446" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector</text>
+<rect class="region" x="1106" y="120" width="342" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1114" y="146" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Name</text>
+<text class="name" x="1442" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/name</text>
+<rect class="region" x="1106" y="172" width="342" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1114" y="198" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Purpose</text>
+<text class="name" x="1442" y="182" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/purpose</text>
+<rect class="region" x="1106" y="224" width="342" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1114" y="237" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Segments</text>
+<text class="name" x="1442" y="234" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector/presentation</text>
+<rect class="item" x="1110" y="240" width="163" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1118" y="262" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">First</text>
+<rect class="item" x="1281" y="240" width="163" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1289" y="262" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Second</text>
 </g>
 <rect class="frame" x="24" y="24" width="1440" height="900" rx="8" fill="none" stroke="#9A9A92" stroke-width="2"/>
 </svg>

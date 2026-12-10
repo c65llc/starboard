@@ -188,7 +188,7 @@ screens:
   app.screens:
     title: Screens
     area: app
-    purpose: Browse, inspect and edit the screens in the open project.
+    purpose: Edit a screen by placing widgets and regions from the library onto its canvas, then inspect them; screens are switched from the picker.
     presentation: tab
     files:
       web: [web/app/src/views/Screens.tsx]
@@ -197,15 +197,29 @@ screens:
       web-wide: docs/flows/comps/app.screens.web-wide.png
     layout:
       - {region: toolbar, widget: window-toolbar}
-      - region: screen-list
-        widget: source-list
-        set:
-          rows: {label: Screen registry}
-      - {region: wireframes, kind: media, label: Wireframe previews}
-      - region: inspector
-        widget: inspector-form
-        set:
-          form: {label: Screen inspector}
+      - region: editor
+        kind: row
+        children:
+          - {region: library, widget: library, width: 1/4}
+          - region: work
+            kind: column
+            children:
+              - region: subbar
+                kind: bar
+                children:
+                  - region: picker
+                    kind: menu
+                    label: Screen picker
+                    items:
+                      - {label: Go to screen…}
+                      - {label: New screen…}
+                  - {region: form-factors, widget: segmented}
+              - {region: wireframes, kind: media, label: Wireframe canvas}
+          - region: inspector
+            widget: inspector-form
+            width: 1/4
+            set:
+              form: {label: Screen inspector}
 widgets:
   brand-header:
     title: Brand header
@@ -251,6 +265,19 @@ widgets:
           - {region: heading, kind: header, label: Group title}
           - {region: detail, kind: text, label: What it is for}
           - {region: action, widget: button}
+  library:
+    title: Component library
+    purpose: The screen editor's sidebar; a search field over the project's widgets (those linked to Airframe tokens marked) and the region kinds, each dragged onto the canvas or added with Enter.
+    layout:
+      - region: column
+        kind: column
+        children:
+          - {region: search, kind: field, label: Search library}
+          - region: sections
+            widget: source-list
+            set:
+              rows: {label: Widgets and regions}
+          - {region: hint, kind: text, label: Drag onto the canvas}
   inspector-form:
     title: Inspector form
     purpose: Right-aligned labels beside native fields, in the right pane.

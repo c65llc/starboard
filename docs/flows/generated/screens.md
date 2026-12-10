@@ -214,6 +214,7 @@ Reached from:
 Used in flows:
 
 - [Explore the example project](../flows/explore-example.md)
+- [Place a widget from the library](../flows/place-from-library.md)
 
 ### App map (`app.map`)
 
@@ -356,7 +357,7 @@ Used in flows:
 
 ### Screens (`app.screens`)
 
-- Purpose: Browse, inspect and edit the screens in the open project.
+- Purpose: Edit a screen by placing widgets and regions from the library onto its canvas, then inspect them; screens are switched from the picker.
 - Presentation: tab
 - Status: shipped
 - Platforms: web
@@ -396,4 +397,5 @@ Reached from:
 Used in flows:
 
 - [Explore the example project](../flows/explore-example.md)
+- [Place a widget from the library](../flows/place-from-library.md)
 - [Recover from an invalid app address](../flows/recover-invalid-route.md)
