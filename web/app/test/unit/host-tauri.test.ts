@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeletionRefusedError, InvalidPathError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
-import { DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_OPEN, onMenuOpen, TauriHost } from "../../src/host/tauri.ts";
+import { CLI_CHANGED, DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_OPEN, onMenuOpen, tauriCliSetup, TauriHost } from "../../src/host/tauri.ts";
 import type { Bridge, Events, Opened, RecentProject } from "../../src/host/tauri.ts";
 import { createState, RELOADED_NOTICE } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -844,5 +844,41 @@ describe("watching the design contract the desktop app shows", () => {
     await settled();
     expect(errors).toHaveLength(1);
     expect((errors[0] as DesktopError).name).toBe("InvalidPathError");
+  });
+});
+
+describe("the start screen's offer of the CLI in the desktop app", () => {
+  it("asks Rust, listens for cli-changed once, and never unlistens (no permission for it)", async () => {
+    const calls: string[] = [];
+    const listened: string[] = [];
+    let fire: (() => void) | undefined;
+    const bridge: Bridge = {
+      invoke: (cmd) => {
+        calls.push(cmd);
+        return Promise.resolve(cmd === "cli_offer" ? true : null);
+      },
+    };
+    const events: Events = {
+      listen: (event, handler) => {
+        listened.push(event);
+        fire = () => handler({ payload: null });
+        return Promise.resolve(() => {
+          throw new Error("unlisten is not allowed");
+        });
+      },
+    };
+    const setup = tauriCliSetup(bridge, events);
+    expect(await setup.offered()).toBe(true);
+    await setup.install();
+    expect(calls).toEqual(["cli_offer", "cli_install"]);
+    let a = 0;
+    let b = 0;
+    const stopA = await setup.onInstalled(() => a++);
+    await setup.onInstalled(() => b++);
+    expect(listened).toEqual([CLI_CHANGED]);
+    fire?.();
+    stopA();
+    fire?.();
+    expect([a, b]).toEqual([1, 2]);
   });
 });

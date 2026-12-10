@@ -401,16 +401,29 @@ export async function onMenuOpen(events: Events, actions: MenuActions): Promise<
 /** CLI_CHANGED is what Rust sends once the CLI is installed (cli.rs). */
 export const CLI_CHANGED = "cli-changed";
 
-/** tauriCliSetup is the start screen's offer of the CLI, from Rust (cli_offer, cli_install). */
+/**
+ * tauriCliSetup is the start screen's offer of the CLI, from Rust
+ * (cli_offer, cli_install). It listens for cli-changed once, the first
+ * time it is asked, and never stops (the window has no unlisten
+ * permission): a handler's stop only takes it off the page's own list.
+ */
 export function tauriCliSetup(bridge: Bridge, events: Events): CliSetup {
+  const handlers = new Set<() => void>();
+  let listening: Promise<unknown> | null = null;
   return {
     offered: async () => (await bridge.invoke("cli_offer")) === true,
     install: async () => {
       await bridge.invoke("cli_install");
     },
     onInstalled: async (handler) => {
-      const stop = await events.listen(CLI_CHANGED, () => handler());
-      return typeof stop === "function" ? (stop as () => void) : () => undefined;
+      handlers.add(handler);
+      listening ??= events.listen(CLI_CHANGED, () => {
+        for (const h of [...handlers]) h();
+      });
+      await listening;
+      return () => {
+        handlers.delete(handler);
+      };
     },
   };
 }
