@@ -434,6 +434,8 @@ type Screen struct {
 	Edges        []Edge              `json:"edges"`
 	Files        map[string][]string `json:"files"`
 	Line         int                 `json:"line"`
+	// Properties holds authored screen metadata; absent keys remain distinguishable from defaults.
+	Properties map[string]any `json:"properties"`
 }
 
 // Widget is one reusable region tree. Layout holds its root region, with
@@ -624,8 +626,35 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 		Files:       map[string][]string{},
 		Line:        s.Line,
 	}
+	out.Properties = map[string]any{}
+	var status any = s.Status.All
+	if len(s.Status.Per) > 0 {
+		status = s.Status.Per
+	}
+	var comp any = s.Comp.All
+	if len(s.Comp.Per) > 0 {
+		comp = s.Comp.Per
+	}
+	screenshots := map[string]string{}
+	for platform, file := range s.Screenshots {
+		screenshots[platform] = file
+	}
+	metadata := map[string]any{
+		"title": s.Title, "area": s.Area, "purpose": s.Purpose, "presentation": s.Presentation,
+		"status": status, "platforms": nonNil(s.Platforms), "platformNote": s.PlatformNote,
+		"states": nonNil(s.States), "screenshots": screenshots, "comp": comp,
+		"fidelity": s.Fidelity, "fidelityNote": s.FidelityNote,
+	}
+	for key, value := range metadata {
+		if _, authored := s.FieldLines[key]; authored {
+			out.Properties[key] = value
+		}
+	}
 	for pl, paths := range s.Files {
 		out.Files[pl] = nonNil(paths)
+	}
+	if _, authored := s.FieldLines["files"]; authored {
+		out.Properties["files"] = out.Files
 	}
 	for _, pl := range out.Platforms {
 		out.Status[pl] = s.Status.For(pl)

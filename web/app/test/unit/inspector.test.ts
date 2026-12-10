@@ -116,7 +116,9 @@ describe("the inspector on a widget instance", () => {
 
   it("shows a part of an instance read-only", () => {
     show({ ...base, name: "pro/choose", inWidget: "price-card" });
-    expect(document.querySelectorAll("input, select")).toHaveLength(3); // the screen's fields only
+    const part = document.querySelector('[aria-label="Region · pro/choose"]');
+    expect(part).not.toBeNull();
+    expect(part?.querySelectorAll("input, select, textarea")).toHaveLength(0); // the widget part stays read-only; screen properties remain editable
     expect(document.body.textContent).toContain("Part of an instance of widget price-card");
   });
 });

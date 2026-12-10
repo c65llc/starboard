@@ -125,6 +125,8 @@ export interface Theme {
 
 /** core.Screen. */
 export interface Screen {
+  /** Authored metadata; absent fields inherit schema defaults. */
+  properties?: Record<string, unknown>;
   id: string;
   title: string;
   area: string;
