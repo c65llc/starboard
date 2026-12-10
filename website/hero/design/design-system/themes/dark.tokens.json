@@ -1,0 +1,19 @@
+{
+  "$extensions": {
+    "com.c65llc.airframe": {
+      "mode": "appearance:dark"
+    }
+  },
+  "surface": {
+    "$value": "{harbor.900}"
+  },
+  "ink": {
+    "$value": "{sand.50}"
+  },
+  "border": {
+    "$value": "{harbor.700}"
+  },
+  "accent": {
+    "$value": "{coral.300}"
+  }
+}

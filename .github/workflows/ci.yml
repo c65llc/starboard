@@ -84,6 +84,8 @@ jobs:
         run: make examples-check
       - name: The region-kind pictures in docs/reference/kinds are current
         run: make docs-kinds-check
+      - name: The landing page's hero pictures are current
+        run: make site-hero-check
       - name: go.mod and go.sum are tidy and committed
         run: make tidy-check
 

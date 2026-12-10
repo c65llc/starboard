@@ -1,0 +1,209 @@
+{
+  "sand": {
+    "$type": "color",
+    "50": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.975,
+          0.016,
+          85
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    },
+    "200": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.91,
+          0.035,
+          82
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "lagoon": {
+    "$type": "color",
+    "300": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.8,
+          0.075,
+          200
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    },
+    "600": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.52,
+          0.1,
+          200
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "harbor": {
+    "$type": "color",
+    "700": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.36,
+          0.045,
+          228
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    },
+    "800": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.28,
+          0.06,
+          228
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    },
+    "900": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.2,
+          0.035,
+          228
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "coral": {
+    "$type": "color",
+    "300": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.8,
+          0.12,
+          38
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    },
+    "500": {
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [
+          0.66,
+          0.18,
+          35
+        ]
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "3": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "corner": {
+    "$type": "dimension",
+    "md": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$extensions": {
+        "com.c65llc.airframe": {
+          "tier": "primitive"
+        }
+      }
+    }
+  },
+  "type": {
+    "family": {
+      "$type": "fontFamily",
+      "rounded": {
+        "$value": [
+          "Avenir Next",
+          "Nunito",
+          "Segoe UI",
+          "sans-serif"
+        ],
+        "$extensions": {
+          "com.c65llc.airframe": {
+            "tier": "primitive"
+          }
+        }
+      }
+    },
+    "size": {
+      "$type": "dimension",
+      "body": {
+        "$value": {
+          "value": 14,
+          "unit": "px"
+        },
+        "$extensions": {
+          "com.c65llc.airframe": {
+            "tier": "primitive"
+          }
+        }
+      }
+    }
+  }
+}

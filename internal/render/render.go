@@ -44,44 +44,72 @@ const (
 // widths, the scrim's opacity and the frame's outline never change. Colours
 // are #RRGGBB, or #RRGGBBAA below full opacity; lengths are pixels.
 type Style struct {
-	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
-	Fill       string  // a region's fill
-	StrongFill string  // a primary action's fill, and a window's buttons
-	Stroke     string  // every outline
-	NameFill   string  // a region name, a capability and the padlock
-	LabelFill  string  // a label
-	ScrimFill  string  // the scrim over a sheet's or dialog's parent
-	Outline    string  // the highlight's outline and the badge
-	LabelFont  string  // a font-family list
-	NameFont   string  // a font-family list
-	LabelSize  float64 // a label's font size
-	NameSize   float64 // a name's and a capability's font size
-	Gap        float64 // between siblings
-	Pad        float64 // inside a container, beside and below its children
-	Caption    float64 // the strip at the top of a container for its label and name
-	DialogR    float64 // a dialog panel's corner radius
-	Radius     float64 // a region's corner radius
+	Surface    string // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
+	Fill       string // a region's fill
+	StrongFill string // a primary action's fill, and a window's buttons
+	Stroke     string // every outline
+	NameFill   string // a region name, a capability and the padlock
+	LabelFill  string // a label
+	ScrimFill  string // the scrim over a sheet's or dialog's parent
+	Outline    string // the highlight's outline and the badge
+	// What a design's accent reaches besides the highlight. Neutral, each is
+	// the grey-box colour the same element had before themes drew actions.
+	ActionFill   string // a primary action's fill
+	ActionStroke string // a primary action's outline
+	ActionInk    string // a primary action's label
+	ActionName   string // a primary action's name, capability and padlock
+	ActionEdge   string // an action's (a secondary button's) outline
+	ChromeFill   string // a bar's, a tabs' and a nav's fill: the app's chrome
+	ActionText   string // an action's label, when Finished
+	CardFill     string // a card's and a field's fill, when Finished
+	MediaFill    string // a media's and a map's fill, when Finished
+	CurrentFill  string // the fill of the tabs or nav entry for the screen drawn, when Finished
+	// Finished draws a design's finishes, which the grey box leaves out: a
+	// card and a field on the surface, text and a header with no box (a header
+	// in semibold), an action's and a primary action's label centred, and the
+	// tabs or nav entry that leads to the screen drawn marked as the current
+	// one. A theme with any colour sets it; the neutral style never does.
+	Finished  bool
+	LabelFont string  // a font-family list
+	NameFont  string  // a font-family list
+	LabelSize float64 // a label's font size
+	NameSize  float64 // a name's and a capability's font size
+	Gap       float64 // between siblings
+	Pad       float64 // inside a container, beside and below its children
+	Caption   float64 // the strip at the top of a container for its label and name
+	DialogR   float64 // a dialog panel's corner radius
+	Radius    float64 // a region's corner radius
 }
 
 // neutral is the grey-box style a wireframe has without a theme.
 var neutral = Style{
-	Surface:    "#FFFFFF",
-	Fill:       "#ECECE6",
-	StrongFill: "#C9C9C1",
-	Stroke:     "#9A9A92",
-	NameFill:   "#5B5F66",
-	LabelFill:  "#2E3135",
-	ScrimFill:  "#808080",
-	Outline:    "#0B6B4E",
-	LabelFont:  "system-ui, -apple-system, Segoe UI, sans-serif",
-	NameFont:   "ui-monospace, Menlo, Consolas, monospace",
-	LabelSize:  12,
-	NameSize:   9,
-	Gap:        8,
-	Pad:        4,
-	Caption:    16,
-	DialogR:    12,
-	Radius:     4,
+	Surface:      "#FFFFFF",
+	Fill:         "#ECECE6",
+	StrongFill:   "#C9C9C1",
+	Stroke:       "#9A9A92",
+	NameFill:     "#5B5F66",
+	LabelFill:    "#2E3135",
+	ScrimFill:    "#808080",
+	Outline:      "#0B6B4E",
+	ActionFill:   "#C9C9C1",
+	ActionStroke: "#9A9A92",
+	ActionInk:    "#2E3135",
+	ActionName:   "#5B5F66",
+	ActionEdge:   "#9A9A92",
+	ChromeFill:   "#ECECE6",
+	ActionText:   "#2E3135",
+	CardFill:     "#ECECE6",
+	MediaFill:    "#ECECE6",
+	CurrentFill:  "#ECECE6",
+	LabelFont:    "system-ui, -apple-system, Segoe UI, sans-serif",
+	NameFont:     "ui-monospace, Menlo, Consolas, monospace",
+	LabelSize:    12,
+	NameSize:     9,
+	Gap:          8,
+	Pad:          4,
+	Caption:      16,
+	DialogR:      12,
+	Radius:       4,
 }
 
 // NeutralStyle returns the grey-box style a wireframe has without a theme. It
@@ -155,6 +183,7 @@ type renderer struct {
 	overflow  bool // something was clipped
 
 	rects  map[string]rect // each drawn region's box, by path
+	screen string          // the ID of the screen drawn, for the current tabs or nav entry
 	root   rect            // the area top lays the layout out in
 	repeat int             // inside a list item's repeated copy; boxes not recorded
 }
@@ -226,7 +255,7 @@ func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight s
 }
 
 func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) *renderer {
-	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}}
+	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}, screen: s.ID}
 	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
 	width, height := frame.w+2*margin, frame.h+2*margin
 	radius := frameRadius(ffName)
@@ -614,15 +643,39 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 		r.rects[path] = cut
 	}
 	compact := inBar && rg.Kind == "menu"
-	f := r.st.Fill
-	if rg.Kind == "primary-action" {
-		f = r.st.StrongFill
+	f, edge, ink := r.st.Fill, r.st.Stroke, r.st.inks()
+	switch rg.Kind {
+	case "primary-action":
+		f, edge, ink = r.st.ActionFill, r.st.ActionStroke, inks{label: r.st.ActionInk, name: r.st.ActionName}
+		ink.centre = r.st.Finished
+	case "action":
+		edge = r.st.ActionEdge
+		if r.st.Finished {
+			f, ink.label, ink.centre = r.st.Surface, r.st.ActionText, true
+		}
+	case "bar", "tabs", "nav":
+		f = r.st.ChromeFill
+	}
+	if r.st.Finished {
+		switch rg.Kind {
+		case "card", "field":
+			f = r.st.CardFill
+		case "media", "map":
+			f = r.st.MediaFill
+		case "text":
+			f, edge = "none", "none"
+		case "header":
+			f, edge, ink.weight = "none", "none", "600"
+		}
 	}
 	proposed, requires := rg.Status == registry.Proposed, rg.Requires
 	if compact {
 		proposed, requires = menuProposed(rg), menuRequires(rg)
 	}
-	r.box("region", a, f, proposed)
+	if proposed && edge == "none" {
+		edge = r.st.Stroke // a proposed region keeps its dashed outline
+	}
+	r.box("region", a, f, edge, proposed)
 	if showName && r.highlight != "" && rg.Name == r.highlight {
 		if r.badgeAt == nil {
 			r.badgeAt = &a
@@ -649,7 +702,7 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if compact {
 		label = menuLabel(rg)
 	}
-	r.labels(a, label, baseline, name, requires)
+	r.labels(ink, a, label, baseline, name, requires)
 	if compact {
 		return // a closed menu: its items are behind the button
 	}
@@ -690,23 +743,39 @@ func (r *renderer) item(it registry.NavItem, a rect) {
 	if !r.visible(a) {
 		return
 	}
-	r.box("item", a, r.st.Fill, it.Status == registry.Proposed)
-	r.labels(a, it.Label, a.y+a.h/2+r.st.LabelSize/3, "", it.Requires)
+	f, edge, ink := r.st.Fill, r.st.Stroke, r.st.inks()
+	if r.st.Finished && it.To != "" && it.To == r.screen {
+		f, edge, ink.weight = r.st.CurrentFill, r.st.Outline, "600"
+	}
+	r.box("item", a, f, edge, it.Status == registry.Proposed)
+	r.labels(ink, a, it.Label, a.y+a.h/2+r.st.LabelSize/3, "", it.Requires)
 }
 
-// box draws a grey box.
-func (r *renderer) box(class string, a rect, f string, proposed bool) {
+// box draws a box filled with f and outlined in edge.
+func (r *renderer) box(class string, a rect, f, edge string, proposed bool) {
 	attrs := []string{"class", class, "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
-		"rx", num(r.st.Radius), "fill", f, "stroke", r.st.Stroke, "stroke-width", "1"}
+		"rx", num(r.st.Radius), "fill", f, "stroke", edge, "stroke-width", "1"}
 	if proposed {
 		attrs = append(attrs, "stroke-dasharray", dashPattern)
 	}
 	r.el("rect", attrs...)
 }
 
-// labels draws a box's label at baseline, truncated to the room the region
-// name and capability leave; those sit right-aligned along its top.
-func (r *renderer) labels(a rect, label string, baseline float64, name, requires string) {
+// inks are how a box's text is drawn: the colour of its label, and of its
+// name, capability and padlock; whether the label is centred; and the
+// label's font weight ("" for the default).
+type inks struct {
+	label, name string
+	centre      bool
+	weight      string
+}
+
+// inks are the text colours of a box with the region fill.
+func (st Style) inks() inks { return inks{label: st.LabelFill, name: st.NameFill} }
+
+// labels draws a box's label at baseline, in ink, truncated to the room the
+// region name and capability leave; those sit right-aligned along its top.
+func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name, requires string) {
 	right := a.right() - 6
 	capRight := right // the capability's right edge, left of the name
 	if name != "" {
@@ -717,26 +786,37 @@ func (r *renderer) labels(a rect, label string, baseline float64, name, requires
 		room -= textWidth(requires, r.st.NameSize) + 18
 	}
 	if t := truncate(label, room, r.st.LabelSize); t != "" {
-		r.text(t, "class", "label", "x", num(a.x+8), "y", num(baseline),
-			"font-size", fnum(r.st.LabelSize), "font-family", r.st.LabelFont, "fill", r.st.LabelFill)
+		attrs := []string{"class", "label", "x", num(a.x + 8), "y", num(baseline)}
+		if ink.centre {
+			// Centred in the box, unless the name and capability leave too
+			// little room: then it starts where it always does.
+			if mid := a.x + a.w/2; mid-textWidth(t, r.st.LabelSize)/2 >= a.x+8 && mid+textWidth(t, r.st.LabelSize)/2 <= a.x+8+room {
+				attrs = []string{"class", "label", "x", num(mid), "y", num(baseline), "text-anchor", "middle"}
+			}
+		}
+		attrs = append(attrs, "font-size", fnum(r.st.LabelSize), "font-family", r.st.LabelFont, "fill", ink.label)
+		if ink.weight != "" {
+			attrs = append(attrs, "font-weight", ink.weight)
+		}
+		r.text(t, attrs...)
 	}
 	if name != "" {
 		r.text(name, "class", "name", "x", num(right), "y", num(a.y+r.st.NameSize+1), "text-anchor", "end",
-			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", r.st.NameFill)
+			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", ink.name)
 	}
 	if requires != "" {
-		r.lock(capRight-textWidth(requires, r.st.NameSize)-12, a.y+r.st.NameSize-8)
+		r.lock(capRight-textWidth(requires, r.st.NameSize)-12, a.y+r.st.NameSize-8, ink.name)
 		r.text(requires, "class", "cap", "x", num(capRight), "y", num(a.y+r.st.NameSize+1), "text-anchor", "end",
-			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", r.st.NameFill)
+			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", ink.name)
 	}
 }
 
-// lock draws a 10 px padlock with its top left at x, y.
-func (r *renderer) lock(x, y float64) {
-	r.b.WriteString(`<g class="lock" fill="none" stroke="` + r.st.NameFill + `" stroke-width="1">`)
+// lock draws a 10 px padlock with its top left at x, y, in ink.
+func (r *renderer) lock(x, y float64, ink string) {
+	r.b.WriteString(`<g class="lock" fill="none" stroke="` + ink + `" stroke-width="1">`)
 	r.open("path", "d", "M"+num(x+2)+" "+num(y+5)+" V"+num(y+3)+" A3 3 0 0 1 "+num(x+8)+" "+num(y+3)+" V"+num(y+5))
 	r.b.WriteString("/>")
-	r.open("rect", "x", num(x+1), "y", num(y+5), "width", "8", "height", "5", "rx", "1", "fill", r.st.NameFill)
+	r.open("rect", "x", num(x+1), "y", num(y+5), "width", "8", "height", "5", "rx", "1", "fill", ink)
 	r.b.WriteString("/></g>\n")
 }
 

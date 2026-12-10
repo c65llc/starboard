@@ -10,13 +10,13 @@ GOLANGCI_LINT ?= $(or $(shell command -v golangci-lint 2>/dev/null),$(shell go e
 
 .DEFAULT_GOAL := help
 
-.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build design-check examples-check docs-kinds docs-kinds-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-cli desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
+.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build design-check examples-check docs-kinds docs-kinds-check site-hero site-hero-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-cli desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
 
 help: ## Show this help message
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-ci: fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
+ci: fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
 
 test: ## Run every test with the race detector and write coverage.out
 	go test -race -coverprofile=$(COVERPROFILE) ./...
@@ -134,6 +134,28 @@ docs-kinds-check: build ## Fail if docs/reference/kinds/*.svg differ from what m
 	for f in "$$tmp"/*.svg; do \
 		if ! cmp -s "$$f" "$(KINDS_DIR)/$$(basename "$$f")"; then \
 			echo "docs-kinds-check: $(KINDS_DIR)/$$(basename "$$f") is stale; run make docs-kinds" >&2; exit 1; \
+		fi; \
+	done
+
+# The landing page's hero is trip.timeline from examples/travel-app, drawn
+# in website/hero/design's design system (scripts/site-hero.sh). site-hero renders
+# the pictures into website/public/hero; site-hero-check fails if the
+# committed ones differ from a fresh render, or one is missing or extra.
+HERO_DIR := website/public/hero
+
+site-hero: build ## Render the landing page's hero pictures into website/public/hero
+	./scripts/site-hero.sh bin/starboard $(HERO_DIR)
+
+site-hero-check: build ## Fail if website/public/hero differs from what make site-hero renders
+	@set -euo pipefail; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	./scripts/site-hero.sh bin/starboard "$$tmp"; \
+	if [ "$$(cd "$$tmp" && ls)" != "$$(cd $(HERO_DIR) && ls)" ]; then \
+		echo "site-hero-check: $(HERO_DIR) does not hold exactly the hero pictures; run make site-hero" >&2; exit 1; \
+	fi; \
+	for f in "$$tmp"/*.svg; do \
+		if ! cmp -s "$$f" "$(HERO_DIR)/$$(basename "$$f")"; then \
+			echo "site-hero-check: $(HERO_DIR)/$$(basename "$$f") is stale; run make site-hero" >&2; exit 1; \
 		fi; \
 	done
 

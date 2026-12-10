@@ -43,10 +43,10 @@ and gives each a default token name:
 
 | Role | Default token | Drives |
 | --- | --- | --- |
-| `surface` | `surface` | Frame and panel background. |
+| `surface` | `surface` | Frame and panel background, cards and fields. |
 | `text` | `ink` | Label text, and the derived name text and fills. |
 | `border` | `border` | Strokes. |
-| `accent` | `accent` | The highlight outline and badge. |
+| `accent` | `accent` | Primary actions, action outlines, the chrome's tint, the current tab, and the highlight outline and badge. |
 | `spacing` | `gap-sm` | Gaps, and the derived padding. |
 | `radius` | `radius-sm` | Region corners, and the derived dialog corners. |
 | `font` | `font-sans` | Label and name type. |
@@ -65,7 +65,29 @@ toward the text colour, name text is the text colour at 70% opacity, and
 padding is half the spacing. The dialog radius is three times the radius
 token, capped at 32.
 
-Some things stay neutral, so a wireframe is still recognisably a wireframe:
+A theme also draws the finishes a grey box leaves out, so a themed
+wireframe reads as your product rather than a sketch of it:
+
+- a `primary-action` is filled with the accent, its label in the surface
+  colour, or the text colour, or black or white, whichever first clears
+  4.5:1 on it;
+- an `action` is outlined in the accent on the surface, its label in the
+  accent when that clears 4.5:1 on the surface, else in the text colour;
+- the chrome (`bar`, `tabs` and `nav`) is tinted 12% from the surface
+  toward the accent, and the `tabs` or `nav` entry whose `to` is the screen
+  drawn is the current one: tinted 20%, outlined in the accent, in
+  semibold;
+- `card` and `field` sit on the surface, and `media` and `map` are the
+  surface 35% toward the border;
+- `text` and `header` have no box (a proposed one keeps its dashed
+  outline), and a header is semibold;
+- action and primary-action labels are centred when the region name and
+  capability leave room.
+
+Without an `accent` role, actions and the chrome keep the neutral look in
+the theme's colours.
+
+Some things stay neutral, so a wireframe still shows its structure:
 
 - stroke widths, including the frame's outline (its colour follows the
   `border` role);
