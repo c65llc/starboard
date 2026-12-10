@@ -19,3 +19,8 @@ vocabularies:
     file: capabilities.json
     select: .capabilities[].name
 areas: [auth, home, trip, activity, sharing, settings]
+# The design system the wireframes can be drawn in (design/, an Airframe
+# project). generate stays neutral; starboard render --theme, the apps' theme
+# switcher and the site's hero use these tokens.
+design:
+  path: design

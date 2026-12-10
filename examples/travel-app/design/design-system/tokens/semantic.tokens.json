@@ -1,0 +1,82 @@
+{
+  "surface": {
+    "$type": "color",
+    "$value": "{sand.50}",
+    "$description": "The page and panel background.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "ink": {
+    "$type": "color",
+    "$value": "{harbor.800}",
+    "$description": "Body text and labels.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "border": {
+    "$type": "color",
+    "$value": "{lagoon.300}",
+    "$description": "Card and field outlines.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "accent": {
+    "$type": "color",
+    "$value": "{coral.500}",
+    "$description": "The primary action and the current selection.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "gap-sm": {
+    "$type": "dimension",
+    "$value": "{space.3}",
+    "$description": "The space between items in a list or row.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "radius-sm": {
+    "$type": "dimension",
+    "$value": "{corner.md}",
+    "$description": "The corners of cards, fields and buttons.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "font-sans": {
+    "$type": "fontFamily",
+    "$value": "{type.family.rounded}",
+    "$description": "The interface typeface.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  },
+  "text-sm": {
+    "$type": "dimension",
+    "$value": "{type.size.body}",
+    "$description": "Body and label text.",
+    "$extensions": {
+      "com.c65llc.airframe": {
+        "tier": "semantic"
+      }
+    }
+  }
+}

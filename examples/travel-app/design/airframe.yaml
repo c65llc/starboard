@@ -1,0 +1,10 @@
+# The travel-app example's design system: an Airframe project. Starboard reads
+# the contract it builds (design-system/generated/json/tokens.json) and never
+# runs Airframe; after editing a token file, run `airframe build` here and
+# commit the result.
+version: 1
+content: design-system
+modes:
+  appearance: {values: [light, dark], base: light, binding: runtime}
+platforms:
+  json: {emit: [json]}
