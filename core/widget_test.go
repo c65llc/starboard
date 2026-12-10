@@ -179,6 +179,12 @@ func TestEditWidgetErrors(t *testing.T) {
 			"op 0 (set): invalid edit: layout[0]: the region is an instance of widget price-card, which has no label of its own; change a label or link with set.<region>, or edit widget price-card"},
 		{"kind on an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "kind", Value: "text"}, ErrBadEdit, ""},
 		{"style on an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "style.surface", Value: "accent"}, ErrBadEdit, ""},
+		{"insert into an instance", nil, EditOp{Op: "insertRegion", Screen: "plans.home", Path: "layout[0]", Index: 0,
+			Value: map[string]any{"region": "x", "kind": "text"}}, ErrBadEdit,
+			"op 0 (insertRegion): invalid edit: layout[0]: the region is an instance of widget price-card, whose regions are the widget's; add the region to widget price-card instead"},
+		{"move into an instance", func(f Files) {
+			f[screensFile] = strings.Replace(f[screensFile], "    layout:\n      - region: pro\n", "    layout:\n      - {region: lone, kind: text}\n      - region: pro\n", 1)
+		}, EditOp{Op: "moveRegionTo", Screen: "plans.home", Path: "layout[0]", To: "layout[1]", Index: 0}, ErrBadEdit, ""},
 		{"add without id", nil, EditOp{Op: "addWidget", Value: map[string]any{"title": "T"}}, ErrBadEdit, ""},
 		{"add not a mapping", nil, EditOp{Op: "addWidget", Value: "w"}, ErrBadEdit, ""},
 		{"add bad id", nil, EditOp{Op: "addWidget", Value: map[string]any{"id": "Price Card"}}, ErrBadEdit, ""},

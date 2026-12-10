@@ -84,7 +84,8 @@ export function slots(drawn: Geometry, layout: Region[], root: string, moving?: 
   const containers: Container[] = [{ into: root, name: "the layout", box: drawn.root, kids: layout }];
   for (const b of drawn.regions) {
     const r = regions.get(b.path);
-    if (b.shown && b.axis !== "" && r) containers.push({ into: b.path, name: r.name || "item", box: b, kids: r.children });
+    // An instance and its parts take their regions from the widget, so nothing drops into them.
+    if (b.shown && b.axis !== "" && r && !r.widget && !r.inWidget) containers.push({ into: b.path, name: r.name || "item", box: b, kids: r.children });
   }
 
   const own = moving === undefined ? null : /^(.*)\[(\d+)\]$/.exec(moving);

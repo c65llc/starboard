@@ -284,6 +284,16 @@ func instanceKey(region *yaml.Node, op EditOp) error {
 		ErrBadEdit, op.Path, w.Value, key, w.Value)
 }
 
+// notInstance refuses to put a region into region, the region at path,
+// when it is an instance of a widget: its regions are the widget's.
+func notInstance(region *yaml.Node, path string) error {
+	if w := lookup(region, "widget"); w != nil && w.Kind == yaml.ScalarNode {
+		return fmt.Errorf("%w: %s: the region is an instance of widget %s, whose regions are the widget's; add the region to widget %s instead",
+			ErrBadEdit, path, w.Value, w.Value)
+	}
+	return nil
+}
+
 // moveRegionTo moves the region at op.Path into the list op.To names. It
 // finds the destination list before it removes the region, as removing
 // can shift an index in To's own path.
@@ -328,6 +338,8 @@ func moveDestination(screen *yaml.Node, op EditOp) (*yaml.Node, error) {
 			// A region, or a list of its own children, inside the region moved: the
 			// region would be cut off the tree with what it holds.
 			return nil, fmt.Errorf("%w: a region cannot move into itself", ErrBadEdit)
+		case to.kind == regionKind && notInstance(to.node, op.To) != nil:
+			return nil, notInstance(to.node, op.To)
 		case to.kind == regionKind:
 			if kind := lookup(to.node, "kind"); kind == nil || !registry.Containers[kind.Value] {
 				return nil, fmt.Errorf("%w: %s is not a container, so nothing can move into it", ErrBadEdit, op.To)
@@ -385,6 +397,9 @@ func insertRegion(screen *yaml.Node, op EditOp) error {
 			return nil
 		case t.kind != regionKind:
 			return fmt.Errorf("%w: %s: regions go in a layout or a region's children", ErrBadPath, op.Path)
+		}
+		if err := notInstance(t.node, op.Path); err != nil {
+			return err
 		}
 		list, key = t.node, "children"
 	}
