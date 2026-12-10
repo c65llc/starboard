@@ -16,12 +16,7 @@ flows. It shows:
   sidebar inside a `row`, with a map beside it;
 - flows with a goal, a Mermaid diagram, numbered steps whose every item
   names a screen or region, branches and platform adaptations. Among them is
-  `add-activity`, a five-step flow;
-- a linked design system (`design/`, an Airframe project with a light and a
-  dark appearance). `starboard generate` stays neutral; `starboard render
-  --theme`, the apps' Wireframe theme switcher and the site's hero draw in
-  its tokens. After editing a token file, run `airframe build` in `design/`
-  and `make site-hero` at the repository root, and commit both.
+  `add-activity`, a five-step flow.
 
 The web app opens it from **Explore the example project**, bundled at build
 time. It is kept clean under `starboard lint --strict`, which `make

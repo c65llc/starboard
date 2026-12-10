@@ -1,0 +1,12 @@
+# The design system the landing page's hero is drawn in: an Airframe project.
+# scripts/site-hero.sh links it into a copy of examples/travel-app (which
+# itself stays neutral) and draws trip.timeline in it. Starboard reads the
+# contract it builds (design-system/generated/json/tokens.json) and never runs
+# Airframe: after editing a token file, run `airframe build` here, then
+# `make site-hero` at the repository root, and commit both.
+version: 1
+content: design-system
+modes:
+  appearance: {values: [light, dark], base: light, binding: runtime}
+platforms:
+  json: {emit: [json]}

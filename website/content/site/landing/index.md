@@ -5,7 +5,7 @@ hero:
   heading: One reference. Every platform.
   lede: Canonical screen layouts and user flows, kept as plain text in your repository.
   body: Starboard gives iOS, Android, web and desktop one shared reference to adapt, and tells CI when an implementation and the reference disagree.
-  desktopAlt: "Wireframe of the Timeline screen at web-wide, in the example's sand and teal design system: tabs in a sidebar, the days of the trip in the middle, and a map of the day's places on the right."
+  desktopAlt: "Wireframe of the Timeline screen at web-wide, in a sand and teal design system: tabs in a sidebar, the days of the trip in the middle, and a map of the day's places on the right."
   tabletAlt: "Wireframe of the same screen at web-narrow: an app bar, the day heading, the list of activities, Add activity and a tab bar."
   phoneAlt: "Wireframe of the same screen on a phone, in the design system's dark appearance: the same regions in the same order, with the tab bar at the bottom."
 features:

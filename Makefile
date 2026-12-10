@@ -138,7 +138,7 @@ docs-kinds-check: build ## Fail if docs/reference/kinds/*.svg differ from what m
 	done
 
 # The landing page's hero is trip.timeline from examples/travel-app, drawn
-# in that example's design system (scripts/site-hero.sh). site-hero renders
+# in website/hero/design's design system (scripts/site-hero.sh). site-hero renders
 # the pictures into website/public/hero; site-hero-check fails if the
 # committed ones differ from a fresh render, or one is missing or extra.
 HERO_DIR := website/public/hero

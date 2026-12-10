@@ -144,7 +144,7 @@
   },
   {
     "name": "examples/travel-app",
-    "yaml": "# An invented trip-planning app: the example the web app opens\n# from \"Explore the example project\", and the project the docs walk through.\nversion: 1\nplatforms:\n  ios:\n    formFactors: [phone]\n    roots: [src/ios/Screens]\n    screenFiles: [\"**/*View.swift\"]\n  android:\n    formFactors: [phone]\n    roots: [src/android]\n    screenFiles: [\"*Screen.kt\"]\n  web:\n    formFactors: [web-narrow, web-wide]\n    roots: [src/web/routes]\n    screenFiles: [\"**/+page.svelte\"]\nvocabularies:\n  requires:\n    file: capabilities.json\n    select: .capabilities[].name\nareas: [auth, home, trip, activity, sharing, settings]\n# The design system the wireframes can be drawn in (design/, an Airframe\n# project). generate stays neutral; starboard render --theme, the apps' theme\n# switcher and the site's hero use these tokens.\ndesign:\n  path: design\n",
+    "yaml": "# An invented trip-planning app: the example the web app opens\n# from \"Explore the example project\", and the project the docs walk through.\nversion: 1\nplatforms:\n  ios:\n    formFactors: [phone]\n    roots: [src/ios/Screens]\n    screenFiles: [\"**/*View.swift\"]\n  android:\n    formFactors: [phone]\n    roots: [src/android]\n    screenFiles: [\"*Screen.kt\"]\n  web:\n    formFactors: [web-narrow, web-wide]\n    roots: [src/web/routes]\n    screenFiles: [\"**/+page.svelte\"]\nvocabularies:\n  requires:\n    file: capabilities.json\n    select: .capabilities[].name\nareas: [auth, home, trip, activity, sharing, settings]\n",
     "accept": true,
     "value": "docs/flows"
   },

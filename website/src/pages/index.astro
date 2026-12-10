@@ -3,8 +3,8 @@
 // Copyright 2026 C65 LLC
 //
 // The landing page, built to docs/brand/marketing-site.md: navigation, hero
-// (the same screen of examples/travel-app, drawn in that example's design
-// system at each form factor: website/public/hero, from make site-hero),
+// (the same screen of examples/travel-app, drawn in website/hero/design's
+// tokens at each form factor: website/public/hero, from make site-hero),
 // features, workflow, platforms, developer experience, the closing
 // call to action and the footer. Every command shown is one the docs' tests
 // run, or copied from the docs. No third-party font; the one third-party
@@ -33,7 +33,7 @@ const releaseLabel = released ? `Early release · ${version}` : 'Development bui
 const entry = await getEntry('site', 'landing');
 if (!entry) throw new Error('Add the homepage content at content/site/landing/index.md.');
 const { title, description, hero, features, workflow, platforms: platformCopy } = entry.data;
-// make site-hero draws these with starboard render, in examples/travel-app/design's tokens.
+// make site-hero draws these with starboard render, in website/hero/design's tokens.
 const wire = (form: string) => `/hero/trip.timeline.${form}.svg`;
 
 const actionYaml = `- uses: c65llc/starboard@v0
@@ -156,7 +156,7 @@ const platforms = [
             </div>
             <figcaption>
               Illustrative: <code>trip.timeline</code> from the{' '}
-              <a href="/examples/travel-app/">travel-app example</a>, drawn in the example's{' '}
+              <a href="/examples/travel-app/">travel-app example</a>, drawn in a sample{' '}
               <a href="/guides/design-systems/">design system</a> by <code>starboard render --theme</code>: its colours,
               type, spacing and radii, light on the desktop and tablet, dark on the phone.
             </figcaption>
