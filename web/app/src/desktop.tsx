@@ -33,6 +33,7 @@ import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, cliSetup, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
+import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
 
 startRouter();
@@ -100,8 +101,13 @@ onMenuEdit(events, edits, document).catch((err: unknown) => {
 });
 
 // macOS draws the window's traffic lights over the page (main.rs, the overlay
-// title bar): the chrome leaves room for them (the titlebar mode, data-chrome).
-if (/Mac/.test(navigator.platform)) document.documentElement.dataset["chrome"] = "mac-overlay";
+// title bar): the chrome leaves room for them (the titlebar mode, data-chrome),
+// but for in full screen, where macOS hides them.
+if (/Mac/.test(navigator.platform)) {
+  followMacChrome(tauriWindow(), document.documentElement).catch((err: unknown) => {
+    console.warn("Starboard could not follow the window into full screen; the toolbar keeps room for the window's buttons there.", err);
+  });
+}
 
 const root = document.getElementById("app");
 // About's Docs and Source show as text: the window never leaves the app (D16).

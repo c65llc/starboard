@@ -660,9 +660,10 @@ fn main() {
             let builder = builder
                 .title_bar_style(tauri::TitleBarStyle::Overlay)
                 .hidden_title(true);
+            let dev = navigation::dev_url(app.config().build.dev_url.as_ref());
             builder
-                .on_navigation(|url| {
-                    let ok = navigation::allowed(url);
+                .on_navigation(move |url| {
+                    let ok = navigation::allowed(url, dev.as_ref());
                     if !ok {
                         eprintln!("starboard: refused to leave the app for {url}");
                     }
