@@ -574,6 +574,41 @@ describe("session", () => {
     expect(s.entries.value).toEqual([]);
   });
 
+  it("a stopped run that fails late leaves the newer chat's history alone", async () => {
+    const waits: { resolve: (v: ProviderResponse) => void; reject: (e: Error) => void }[] = [];
+    const sent: ProviderRequest[] = [];
+    const s = createSession({
+      core: { agentTools: () => Promise.resolve(catalog), agentCall: () => Promise.reject(new Error("never")) },
+      files: () => ({}),
+      apply: () => Promise.resolve("saved" as const),
+      transport: (req) => {
+        sent.push(req);
+        return new Promise((resolve, reject) => waits.push({ resolve, reject }));
+      },
+      provider: () => ({ kind: "anthropic", baseUrl: "https://x", model: "m" }),
+      projectName: () => "p",
+    });
+    const tick = async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    const old = s.send("first");
+    await tick();
+    s.stop();
+    const next = s.send("second");
+    await tick();
+    waits[1]?.resolve({ status: 200, body: say("hi") });
+    await next;
+    waits[0]?.reject(new Error("network down"));
+    await old;
+    const last = s.send("third");
+    await tick();
+    waits[2]?.resolve({ status: 200, body: say("ok") });
+    await last;
+    const body = sent[2]?.body as { messages: unknown[] };
+    // The chat still begins with "second": the late failure did not start it afresh.
+    expect(JSON.stringify(body.messages[0])).toContain("second");
+  });
+
   it("toolText names images instead of sending them", () => {
     expect(toolText([{ type: "text", text: "a" }, { type: "image" }, { type: "text" }])).toBe("a\n[image omitted]\n");
   });

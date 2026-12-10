@@ -248,7 +248,8 @@ export function createSession(deps: SessionDeps) {
       if (gen === generation) push({ kind: "note", tone: "error", text: describe(err) });
       // The history may now end on a message the provider will not accept
       // twice (a user turn with no answer), so the next message starts afresh.
-      conversation = null;
+      // A run that Stop or New chat overtook leaves the newer chat alone.
+      if (gen === generation) conversation = null;
     } finally {
       if (gen === generation) busy.value = false;
     }
