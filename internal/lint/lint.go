@@ -105,7 +105,7 @@ var allRules = []Rule{
 	quality("unreachable-screen", "No other screen links to a screen, it is not presentation root, and no flow starts there.", ruleUnreachableScreen),
 	quality("orphan-screen", "No flow references a screen.", ruleOrphanScreen),
 	quality("missing-purpose", "A screen has no purpose.", ruleMissingPurpose),
-	quality("label-too-long", "A region or nav item label is longer than the limit, 40 characters by default.", ruleLabelTooLong),
+	quality("label-too-long", "A region or nav item label, other than a text region's, is longer than the limit, 40 characters by default.", ruleLabelTooLong),
 	quality("flow-ref-not-in-diagram", "A flow refers to a screen that its Mermaid diagram does not show.", ruleFlowRefNotInDiagram),
 	quality("duplicate-edge", "Two links to the same screen sit under the same parent in one layout.", ruleDuplicateEdge),
 	quality("deep-nesting", "A layout nests regions deeper than the limit, 5 levels by default.", ruleDeepNesting),

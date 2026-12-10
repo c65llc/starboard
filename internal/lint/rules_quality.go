@@ -116,7 +116,11 @@ func ruleLabelTooLong(p *project.Project, c *Context) []diag.Diagnostic {
 	screens(p, func(s *registry.Screen) {
 		for _, t := range trees(s) {
 			registry.WalkFrom(t.regions, screenPath(s)+"."+t.path, func(r *registry.Region, at string) {
-				check(r.Label, at, r.Line)
+				// A text region's label may be the copy itself, such as a
+				// tagline: only the other kinds' labels name content.
+				if r.Kind != "text" {
+					check(r.Label, at, r.Line)
+				}
 				for i, it := range r.Items {
 					check(it.Label, fmt.Sprintf("%s.items[%d]", at, i), it.Line)
 				}

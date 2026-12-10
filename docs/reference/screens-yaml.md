@@ -70,7 +70,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `region` | The region's name: lowercase letters, digits and hyphens, starting with a letter. Required everywhere except on a list's `item`. Unique within one layout tree, `item`s included ([duplicate-region](../../rules/duplicate-region/)). |
 | `kind` | Required, except on an instance. One of the [kinds below](#kinds) ([unknown-kind](../../rules/unknown-kind/)). |
 | `widget` | Makes the region an instance of that widget. See [Widgets](#widgets). |
-| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters. |
+| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters, except on a `text` region, whose label may be its copy. |
 | `to` | The ID of the screen it links to (a screen, never `screen#region`). It must be registered ([edge-unresolved](../../rules/edge-unresolved/)) and share a platform with this screen, unless this region has a `platformNote` ([edge-platform-mismatch](../../rules/edge-platform-mismatch/)). |
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
@@ -324,7 +324,8 @@ A heading or title.
 
 ### `text`
 
-A line or paragraph of text.
+A line or paragraph of text. Its label may be the copy itself, such as a
+tagline: [label-too-long](../../rules/label-too-long/) does not apply.
 
 ```yaml
 - {region: summary, kind: text, label: Dates · places · nights}
