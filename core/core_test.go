@@ -600,7 +600,25 @@ func TestModelSummarisesALinkedDesign(t *testing.T) {
 	require.NoError(t, err)
 	var raw map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(out, &raw))
-	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"ok":true}`, string(raw["design"]))
+	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"widgets":[],"ok":true}`, string(raw["design"]))
+}
+
+func TestModelListsTheWidgetsTheContractDeclared(t *testing.T) {
+	f := withDesign(t, "")
+	f["brand/design-system/generated/json/tokens.json"] = `{"version":1,"tokens":{` +
+		`"surface":{"type":"color","value":"#fff"},` +
+		`"row-root-surface":{"type":"color","value":"#fff","widget":"row"},` +
+		`"price-card-name-text":{"type":"color","value":"#000","widget":"price-card"},` +
+		`"price-card-card-surface":{"type":"color","value":"#fff","widget":"price-card"}}}`
+	m, err := Model(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"price-card", "row"}, m.Design.Widgets, "each once, sorted")
+
+	f["brand/design-system/generated/json/tokens.json"] = "{"
+	m, err = Model(f)
+	require.NoError(t, err)
+	assert.False(t, m.Design.Ok)
+	assert.Equal(t, []string{}, m.Design.Widgets, "none when the contract cannot be used")
 }
 
 func TestModelAnAxisWithoutValuesIsAnEmptyAxis(t *testing.T) {

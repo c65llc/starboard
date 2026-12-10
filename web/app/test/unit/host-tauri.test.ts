@@ -749,7 +749,7 @@ describe("following the project the desktop app shows", () => {
 
 /** The design system's contract is the one file the watcher is told to follow, though it lives under a skipped folder (build/). */
 describe("watching the design contract the desktop app shows", () => {
-  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], ok });
+  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], widgets: [], ok });
   const modelWith = (d?: ReturnType<typeof design>): Model => ({
     screens: [],
     flows: [],

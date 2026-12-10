@@ -28,7 +28,7 @@ export const MODEL: Fields<Model> = {
 
 export const WIDGET: Fields<Widget> = { id: true, title: true, purpose: true, tokens: true, layout: true, line: true };
 
-export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, hash: true, axes: true, ok: true };
+export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, hash: true, axes: true, widgets: true, ok: true };
 
 export const DESIGN_AXIS: Fields<DesignAxis> = { name: true, values: true, base: true };
 

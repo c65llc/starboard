@@ -241,6 +241,7 @@ describe("starboard.wasm", () => {
     expect(keysMatch(model.design ?? {}, DESIGN_INFO)).toEqual({ unknown: [], missing: [] });
     expect(keysMatch(at(model.design?.axes ?? [], 0), DESIGN_AXIS)).toEqual({ unknown: [], missing: [] });
     expect(model.design?.ok).toBe(true);
+    expect(model.design?.widgets).toEqual([]);
     expect((await core.model(files)).design).toBeUndefined();
 
     const plain = await core.renderLayout(themed, "trip.timeline", "phone");

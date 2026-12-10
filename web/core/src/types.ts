@@ -112,6 +112,8 @@ export interface DesignInfo {
   contract: string;
   hash: string;
   axes: DesignAxis[];
+  /** The widget IDs the contract declared tokens for (airframe widget declare), sorted; none when not ok. */
+  widgets: string[];
   ok: boolean;
 }
 
