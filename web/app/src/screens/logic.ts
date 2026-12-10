@@ -81,7 +81,7 @@ export interface TreeRow {
   /** The position among its siblings, and how many there are; a list's item is 0 of 1. */
   index: number;
   count: number;
-  /** Whether moveRegion may move it: every region but a list's item. */
+  /** Whether moveRegion may move it: every region but a list's item and a part of a widget instance. */
   movable: boolean;
 }
 
@@ -91,7 +91,7 @@ export function treeRows(layout: Region[]): TreeRow[] {
   const walk = (regions: Region[], depth: number, parent: number) => {
     regions.forEach((region, index) => {
       const at = rows.length;
-      rows.push({ region, depth, parent, index, count: regions.length, movable: true });
+      rows.push({ region, depth, parent, index, count: regions.length, movable: !region.inWidget });
       walk(region.children, depth + 1, at);
       if (region.item) {
         rows.push({ region: region.item, depth: depth + 1, parent: at, index: 0, count: 1, movable: false });
@@ -223,6 +223,13 @@ function instanceValue(r: Region): Mapping {
   }
   return out;
 }
+
+/** instanceHint says why an instance's kind, label and link are not edited in place. */
+export const instanceHint = (widget: string) =>
+  `An instance of widget ${widget}: its kind, labels and links come from the widget. Change them in the widget, or per instance with set.`;
+
+/** widgetPartHint says why a region inside an instance is read-only. */
+export const widgetPartHint = (widget: string) => `Part of an instance of widget ${widget}. Edit the widget to change it.`;
 
 /** layoutValue is a layout as the value of a set of layouts.<form factor>. */
 export function layoutValue(layout: Region[]): Mapping[] {

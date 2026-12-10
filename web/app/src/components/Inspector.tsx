@@ -11,7 +11,7 @@ import type { TargetedEvent } from "preact";
 import { useRef } from "preact/hooks";
 import type { Region, Screen } from "@c65llc/starboard-core";
 
-import { regionName } from "../screens/logic.ts";
+import { instanceHint, regionName, widgetPartHint } from "../screens/logic.ts";
 
 interface Props {
   screen: Screen;
@@ -115,7 +115,12 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
         <TextField label="Purpose" value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
       </form>
 
-      {region ? (
+      {region?.inWidget ? (
+        <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${screen.id}:${region.path}`}>
+          <h2 class="inspector__title">Region · {regionName(region)}</h2>
+          <p class="inspector__hint">{widgetPartHint(region.inWidget)}</p>
+        </div>
+      ) : region ? (
         <form
           class="inspector__form"
           aria-label={`Region · ${regionName(region)}`}
@@ -126,20 +131,26 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
           {region.name ? (
             <TextField label="Name" value={region.name} required commit={(v) => set(region.path, "region", v)} />
           ) : null}
-          <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />
-          <TextField label="Label" value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
-          <TextField
-            label="Navigates to"
-            value={region.to}
-            list="inspector-screen-ids"
-            hint="A screen ID; leave empty for none."
-            commit={(v) => set(region.path, "to", orNull(v))}
-          />
-          <datalist id="inspector-screen-ids">
-            {screenIds.map((id) => (
-              <option key={id} value={id} />
-            ))}
-          </datalist>
+          {region.widget ? (
+            <p class="inspector__hint">{instanceHint(region.widget)}</p>
+          ) : (
+            <>
+              <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />
+              <TextField label="Label" value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
+              <TextField
+                label="Navigates to"
+                value={region.to}
+                list="inspector-screen-ids"
+                hint="A screen ID; leave empty for none."
+                commit={(v) => set(region.path, "to", orNull(v))}
+              />
+              <datalist id="inspector-screen-ids">
+                {screenIds.map((id) => (
+                  <option key={id} value={id} />
+                ))}
+              </datalist>
+            </>
+          )}
           <TextField
             label="Requires capability"
             value={region.requires}

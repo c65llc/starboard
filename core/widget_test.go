@@ -4,6 +4,7 @@
 package core
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -114,6 +115,8 @@ func TestEditWidgetOps(t *testing.T) {
 			"        children:\n          - {region: choose, kind: primary-action, label: Choose plan}\n"},
 		{"set on an instance", []EditOp{{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "set.choose.label", Value: "Go Pro"}},
 			"          choose: {label: Go Pro}\n"},
+		{"status on an instance", []EditOp{{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "status", Value: "proposed"}},
+			"        status: proposed\n"},
 		{"add a widget", []EditOp{{Op: "addWidget", Value: map[string]any{
 			"id": "plan-row", "title": "Plan row",
 			"layout": []any{map[string]any{"region": "row", "kind": "row"}},
@@ -131,6 +134,14 @@ func TestEditWidgetOps(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEditRemovesStrayInstanceKey(t *testing.T) {
+	f := widgetProject()
+	f[screensFile] = strings.Replace(f[screensFile], "        widget: price-card\n", "        widget: price-card\n        label: Stray\n", 1)
+	got, err := Edit(f, []EditOp{{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "label", Value: nil}})
+	require.NoError(t, err)
+	assert.NotContains(t, got.Files[screensFile], "Stray", "removing a key an instance may not have repairs the file")
 }
 
 func TestEditRemoveWidget(t *testing.T) {
@@ -164,6 +175,10 @@ func TestEditWidgetErrors(t *testing.T) {
 			"op 0 (set): invalid region path: layout[3]: widget price-card has no layout[3]"},
 		{"inside an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0].children[0]", Key: "label", Value: "x"}, ErrBadPath,
 			"op 0 (set): invalid region path: layout[0].children[0]: the region is inside an instance of widget price-card, which has no regions of its own in plans.home; edit widget price-card instead"},
+		{"label on an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "label", Value: "x"}, ErrBadEdit,
+			"op 0 (set): invalid edit: layout[0]: the region is an instance of widget price-card, which has no label of its own; change a label or link with set.<region>, or edit widget price-card"},
+		{"kind on an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "kind", Value: "text"}, ErrBadEdit, ""},
+		{"style on an instance", nil, EditOp{Op: "set", Screen: "plans.home", Path: "layout[0]", Key: "style.surface", Value: "accent"}, ErrBadEdit, ""},
 		{"add without id", nil, EditOp{Op: "addWidget", Value: map[string]any{"title": "T"}}, ErrBadEdit, ""},
 		{"add not a mapping", nil, EditOp{Op: "addWidget", Value: "w"}, ErrBadEdit, ""},
 		{"add bad id", nil, EditOp{Op: "addWidget", Value: map[string]any{"id": "Price Card"}}, ErrBadEdit, ""},

@@ -20,7 +20,7 @@ import { canvasFocus } from "../screens/editor.ts";
 import { inkVars } from "../screens/inks.ts";
 import { isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
-import { insertAt, regionName, treeRows } from "../screens/logic.ts";
+import { insertAt, instanceHint, regionName, treeRows, widgetPartHint } from "../screens/logic.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import { Palette } from "./Palette.tsx";
@@ -314,6 +314,11 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     if (!region) return;
     setFocused(path);
     onSelect(path);
+    if (region.widget || region.inWidget) {
+      // An instance's label is its widget's: the inspector says how to change it.
+      setNote({ text: region.widget ? instanceHint(region.widget) : widgetPartHint(region.inWidget), at: path });
+      return;
+    }
     setNote(null);
     editStart.current = { path, files, name: region.name, kind: region.kind, label: region.label };
     setEditing(path);

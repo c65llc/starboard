@@ -280,10 +280,10 @@ var regionKeys = map[string]bool{
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
 }
 
-// instanceKeys are the keys an instance (a region with widget) may have
+// InstanceKeys are the keys an instance (a region with widget) may have
 // besides widget: what it changes is said in set, so the widget stays the
 // one source of its shape.
-var instanceKeys = map[string]bool{
+var InstanceKeys = map[string]bool{
 	"region": true, "widget": true, "set": true,
 	"requires": true, "status": true, "platformNote": true, "width": true,
 }
@@ -404,7 +404,7 @@ func hasKey(fields []yamlx.Entry, key string) bool {
 // subtree come from its widget, when Parse expands it.
 func (p *parser) instance(fields []yamlx.Entry, set *yamlx.Entry, r *Region) {
 	for _, f := range fields {
-		if !instanceKeys[f.Key] {
+		if !InstanceKeys[f.Key] {
 			p.Invalidf(f.K, f.Field, "%s is not allowed on an instance of a widget; an instance takes its shape from the widget, and changes labels and links with set", f.Field)
 		}
 	}

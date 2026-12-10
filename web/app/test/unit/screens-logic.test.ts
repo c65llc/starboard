@@ -204,6 +204,14 @@ describe("the region tree", () => {
     ]);
   });
 
+  it("does not move a part of a widget instance, only the instance", () => {
+    const pro = region("pro", "layout[0]", { widget: "price-card", children: [region("pro/name", "layout[0].children[0]", { inWidget: "price-card" })] });
+    expect(treeRows([pro]).map((r) => [r.region.name, r.movable])).toEqual([
+      ["pro", true],
+      ["pro/name", false],
+    ]);
+  });
+
   it("writes a widget instance as its declaration, not its expanded copy, and keeps a style", () => {
     const pro = region("pro", "layout[0]", {
       kind: "section",

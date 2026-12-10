@@ -249,6 +249,9 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 	}
 	switch {
 	case op.Op == "set" && (t.kind == regionKind || t.kind == navItemKind):
+		if err := instanceKey(t.node, op); err != nil {
+			return err
+		}
 		return setKey(t.node, op.Key, op.Value)
 	case op.Op != "set" && t.parent != nil:
 		if op.Op == "removeRegion" {
@@ -262,6 +265,23 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 		return nil
 	}
 	return fmt.Errorf("%w: %s: %s is not a region the op applies to", ErrBadPath, op.Path, op.Op)
+}
+
+// instanceKey refuses to write a key an instance may not have, such as
+// label or kind, onto region, an instance of a widget: its shape is the
+// widget's, and set changes its regions' labels and links. Removing such
+// a key (a null value) is allowed, as it only repairs the file.
+func instanceKey(region *yaml.Node, op EditOp) error {
+	w := lookup(region, "widget")
+	if w == nil || w.Kind != yaml.ScalarNode || op.Value == nil {
+		return nil
+	}
+	key, _, _ := strings.Cut(op.Key, ".")
+	if registry.InstanceKeys[key] {
+		return nil
+	}
+	return fmt.Errorf("%w: %s: the region is an instance of widget %s, which has no %s of its own; change a label or link with set.<region>, or edit widget %s",
+		ErrBadEdit, op.Path, w.Value, key, w.Value)
 }
 
 // moveRegionTo moves the region at op.Path into the list op.To names. It
