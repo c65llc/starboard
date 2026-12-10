@@ -57,15 +57,21 @@ export interface SessionDeps {
   provider: () => { kind: ProviderKind; baseUrl: string; model: string };
   /** The project's name, for the system prompt. */
   projectName: () => string;
+  /**
+   * Whether the app deletes files (default true). Where it never does,
+   * undo leaves the files the agent's change created and says so.
+   */
+  canDelete?: boolean;
 }
 
 /** How the app's write went: saved, kept for download, kept in memory unsaved, or not made. */
-export type ApplyOutcome = "saved" | "pending" | "failed" | "reloaded" | "discarded";
+export type ApplyOutcome = "saved" | "pending" | "failed" | "reloaded" | "discarded" | "refused";
 
 /** notMade says why a write the app did not make was dropped, or null when it was made (perhaps unsaved). */
 function notMade(outcome: ApplyOutcome): string | null {
   if (outcome === "reloaded") return "a file changed on disk, so the app read the project again and wrote nothing.";
   if (outcome === "discarded") return "another project was opened first.";
+  if (outcome === "refused") return "the files changed since the agent read them, so nothing was written.";
   return null;
 }
 
@@ -266,8 +272,12 @@ export function createSession(deps: SessionDeps) {
   async function undoApplied(): Promise<void> {
     const a = applied.value;
     if (!a) return;
+    // Files the change created stay where the app never deletes.
+    const kept = deps.canDelete === false ? Object.keys(a.before).filter((p) => a.before[p] === null) : [];
+    const back = Object.fromEntries(Object.entries(a.before).filter(([p]) => !kept.includes(p)));
+    const expected = Object.fromEntries(Object.entries(a.after).filter(([p]) => !kept.includes(p)));
     try {
-      const outcome = await deps.apply(a.before, a.after);
+      const outcome = await deps.apply(back, expected);
       const why = notMade(outcome);
       if (why) {
         push({ kind: "note", tone: "error", text: `Could not undo: ${why}` });
@@ -277,7 +287,7 @@ export function createSession(deps: SessionDeps) {
       push({
         kind: "note",
         tone: "info",
-        text: `Undid the agent's last applied changes.${madeNote(outcome)}`,
+        text: `Undid the agent's last applied changes.${kept.length > 0 ? ` The files it created stay: ${kept.sort().join(", ")}.` : ""}${madeNote(outcome)}`,
       });
       conversation?.addUser("(The user undid the changes of yours they had applied.)");
     } catch (err) {

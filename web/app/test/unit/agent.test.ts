@@ -261,7 +261,7 @@ describe("session", () => {
   const REG = "docs/flows/screens.yaml";
 
   /** setup: a fake core whose set tool appends its id to the registry, a scripted model, and a fake app write. */
-  function setup(bodies: unknown[]) {
+  function setup(bodies: unknown[], canDelete?: boolean) {
     let files: Files = { "starboard.yaml": "version: 1\n", [REG]: "screens:\n" };
     const writes: { changes: Record<string, string | null>; expected: Record<string, string | null> }[] = [];
     const seen: Files[] = [];
@@ -297,6 +297,7 @@ describe("session", () => {
       transport,
       provider: () => ({ kind: "anthropic", baseUrl: "https://api.anthropic.com", model: "claude-opus-5-5" }),
       projectName: () => "travel",
+      ...(canDelete === undefined ? {} : { canDelete }),
     });
     return {
       session,
@@ -382,6 +383,21 @@ describe("session", () => {
     await t.session.undoApplied();
     expect(t.session.applied.value).toBeNull();
     expect(t.session.entries.value.at(-1)).toMatchObject({ text: expect.stringContaining("Download") });
+  });
+
+  it("where the app never deletes, undo leaves the files the change created and says so", async () => {
+    const t = setup([use("a"), say("ok")], false);
+    await t.session.send("add");
+    // As if the change had also created a file.
+    const p = t.session.pending.value;
+    if (!p) throw new Error("no proposal");
+    t.session.pending.value = { before: { ...p.before, "new.yaml": null }, after: { ...p.after, "new.yaml": "x\n" } };
+    await t.session.applyPending();
+    expect(t.files()["new.yaml"]).toBe("x\n");
+    await t.session.undoApplied();
+    expect(t.writes.at(-1)).toEqual({ changes: { [REG]: "screens:\n" }, expected: { [REG]: "screens:\n  a\n" } });
+    expect(t.files()["new.yaml"]).toBe("x\n");
+    expect(t.session.entries.value.at(-1)).toMatchObject({ text: expect.stringContaining("The files it created stay: new.yaml.") });
   });
 
   it("an undo that finds the files changed says so", async () => {

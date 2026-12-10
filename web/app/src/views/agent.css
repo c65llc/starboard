@@ -132,6 +132,9 @@
 }
 
 .agent-diff summary {
+  /* A target at least 24px high (WCAG 2.5.8), even in a long list of files. */
+  min-height: 24px;
+  padding-block: 2px;
   cursor: pointer;
   font-size: var(--text-sm);
 }
