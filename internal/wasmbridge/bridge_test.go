@@ -247,7 +247,7 @@ func TestAgentFunctionsMatchTheMCPPackage(t *testing.T) {
 	res, err := mcp.AgentCall(f, "starboard_screen_get", args)
 	ok, value, msg = call(t, "agentCall", map[string]any{"files": f, "name": "starboard_screen_get", "args": args})
 	require.True(t, ok, msg)
-	assert.JSONEq(t, want(t, res, err), string(value))
+	assert.JSONEq(t, sansAudit(t, want(t, res, err)), sansAudit(t, string(value)))
 
 	ok, _, msg = call(t, "agentCall", map[string]any{"files": f, "name": "starboard_generate"})
 	assert.False(t, ok)
@@ -256,4 +256,17 @@ func TestAgentFunctionsMatchTheMCPPackage(t *testing.T) {
 	ok, _, msg = call(t, "agentTools", map[string]any{"x": 1})
 	assert.False(t, ok)
 	assert.Contains(t, msg, "invalid arguments")
+}
+
+// sansAudit is an agentCall result as JSON without its audit line, which
+// names a random session and a duration, so two calls never match on it.
+func sansAudit(t *testing.T, raw string) string {
+	t.Helper()
+	var v map[string]any
+	require.NoError(t, json.Unmarshal([]byte(raw), &v))
+	assert.Contains(t, v["audit"], "class=read", "each call is audit-logged")
+	delete(v, "audit")
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(b)
 }
