@@ -11,7 +11,7 @@ same core as the `starboard` command, compiled to WebAssembly, so it lints,
 formats and draws exactly as the CLI and CI do.
 
 Nothing leaves your device: there is no account, no server and no
-telemetry. Once loaded, the app works offline. (The website around it,
+telemetry. Only if you set up the [Agent panel](../agent-panel/) does the app send anything: the project's files go to the AI provider or coding agent you chose, as the agent reads them. Once loaded, the app works offline. (The website around it,
 starboard.uijig.com's landing page, docs and blog, counts visits with
 Cloudflare Web Analytics, which sets no cookies; the app does not.)
 

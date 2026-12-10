@@ -10,7 +10,7 @@ findings, from the same core as the `starboard` command. The difference
 is the file access: on every OS the app reads and writes your project
 folder directly, with no browser permission prompt to answer again after a
 reload. Nothing leaves your machine: there is no account, no server and no
-telemetry.
+telemetry. Only if you set up the [Agent panel](../agent-panel/) does the app send anything: the project's files go to the AI provider or coding agent you chose, as the agent reads them.
 
 ## Download
 

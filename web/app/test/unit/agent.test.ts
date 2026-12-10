@@ -9,6 +9,7 @@ import { diffLines } from "../../src/agent/linediff.ts";
 import { ProviderError, startConversation } from "../../src/agent/providers.ts";
 import type { ProviderRequest, ProviderResponse, Transport } from "../../src/agent/providers.ts";
 import { createSession, MAX_STEPS, toolText } from "../../src/agent/session.ts";
+import type { ApplyOutcome } from "../../src/agent/session.ts";
 import { createAgentSettings, defaultSettings, parseSettings } from "../../src/agent/settings.ts";
 import { BaseUrlError, checkBaseUrl, fetchTransport, keyHeaders } from "../../src/agent/transport.ts";
 
@@ -264,12 +265,15 @@ describe("session", () => {
     let files: Files = { "starboard.yaml": "version: 1\n", [REG]: "screens:\n" };
     const writes: { changes: Record<string, string | null>; expected: Record<string, string | null> }[] = [];
     const seen: Files[] = [];
+    let outcome: ApplyOutcome = "saved";
+    let during: (() => void) | null = null;
     const { transport, sent } = scripted(bodies);
     const session = createSession({
       core: {
         agentTools: () => Promise.resolve(catalog),
         agentCall: (f: Files, name: string, args: unknown): Promise<AgentResult> => {
           seen.push(f);
+          during?.();
           if (name !== tool.name) return Promise.resolve({ content: [{ type: "text", text: "unknown" }], isError: true, changes: {} });
           const id = (args as { id: string }).id;
           return Promise.resolve({
@@ -286,14 +290,24 @@ describe("session", () => {
       apply: (changes, expected) => {
         for (const [p, t] of Object.entries(expected)) if ((files[p] ?? null) !== t) return Promise.reject(new Error("the files changed since"));
         writes.push({ changes, expected });
+        if (outcome === "reloaded" || outcome === "discarded") return Promise.resolve(outcome);
         files = Object.fromEntries(Object.entries({ ...files, ...changes }).filter((e): e is [string, string] => e[1] !== null));
-        return Promise.resolve("saved");
+        return Promise.resolve(outcome);
       },
       transport,
       provider: () => ({ kind: "anthropic", baseUrl: "https://api.anthropic.com", model: "claude-opus-5-5" }),
       projectName: () => "travel",
     });
-    return { session, sent, writes, seen, files: () => files, setFiles: (f: Files) => (files = f) };
+    return {
+      session,
+      sent,
+      writes,
+      seen,
+      files: () => files,
+      setFiles: (f: Files) => (files = f),
+      setOutcome: (o: ApplyOutcome) => (outcome = o),
+      setDuring: (fn: (() => void) | null) => (during = fn),
+    };
   }
 
   const use = (id: string, name = tool.name) => ({ content: [{ type: "tool_use", id: `u-${id}`, name, input: { id } }], stop_reason: "tool_use" });
@@ -338,6 +352,38 @@ describe("session", () => {
     await t.session.undoApplied(); // nothing applied: a no-op
   });
 
+  it("takes what a change was made from before the tool runs, so an edit meanwhile is not overwritten", async () => {
+    const t = setup([use("a"), say("ok")]);
+    t.setDuring(() => t.setFiles({ ...t.files(), [REG]: "screens:\n  edited\n" }));
+    await t.session.send("add");
+    expect(t.session.pending.value?.before[REG]).toBe("screens:\n");
+    await t.session.applyPending();
+    expect(t.writes).toEqual([]);
+    expect(t.files()[REG]).toBe("screens:\n  edited\n");
+  });
+
+  it("keeps the proposal when the app reloaded instead of writing, and says when a write is unsaved", async () => {
+    const t = setup([use("a"), say("ok")]);
+    await t.session.send("add");
+    t.setOutcome("reloaded");
+    await t.session.applyPending();
+    expect(t.session.pending.value).not.toBeNull();
+    expect(t.session.applied.value).toBeNull();
+    expect(t.session.entries.value.at(-1)).toMatchObject({ kind: "note", tone: "error" });
+    t.setOutcome("failed");
+    await t.session.applyPending();
+    expect(t.session.pending.value).toBeNull();
+    expect(t.session.entries.value.at(-1)).toMatchObject({ kind: "note", tone: "info", text: expect.stringContaining("not saved yet") });
+    t.setOutcome("discarded");
+    await t.session.undoApplied();
+    expect(t.session.applied.value).not.toBeNull();
+    expect(t.session.entries.value.at(-1)).toMatchObject({ kind: "note", tone: "error", text: expect.stringContaining("another project") });
+    t.setOutcome("pending");
+    await t.session.undoApplied();
+    expect(t.session.applied.value).toBeNull();
+    expect(t.session.entries.value.at(-1)).toMatchObject({ text: expect.stringContaining("Download") });
+  });
+
   it("an undo that finds the files changed says so", async () => {
     const t = setup([use("a"), say("ok")]);
     await t.session.send("add");
@@ -367,7 +413,7 @@ describe("session", () => {
         agentCall: () => Promise.resolve({ content: [], isError: false, changes: { [REG]: n++ === 0 ? "x\n" : "screens:\n" } }),
       },
       files: () => ({ [REG]: "screens:\n" }),
-      apply: () => Promise.resolve(),
+      apply: () => Promise.resolve("saved" as const),
       transport: scripted([use("a"), use("b"), say("ok")]).transport,
       provider: () => ({ kind: "anthropic", baseUrl: "https://x", model: "m" }),
       projectName: () => "p",
@@ -383,7 +429,7 @@ describe("session", () => {
     const bad = createSession({
       core: { agentTools: () => Promise.resolve(catalog), agentCall: () => Promise.reject(new Error("never")) },
       files: () => ({}),
-      apply: () => Promise.resolve(),
+      apply: () => Promise.resolve("saved" as const),
       transport: () => Promise.reject(new Error("offline")),
       provider: () => ({ kind: "anthropic", baseUrl: "https://x", model: "m" }),
       projectName: () => "p",
@@ -418,7 +464,7 @@ describe("session", () => {
     const s = createSession({
       core: { agentTools: () => Promise.resolve(catalog), agentCall: () => Promise.reject(new Error("never")) },
       files: () => ({}),
-      apply: () => Promise.resolve(),
+      apply: () => Promise.resolve("saved" as const),
       transport: () => new Promise((r) => (release = r)),
       provider: () => ({ kind: "anthropic", baseUrl: "https://x", model: "m" }),
       projectName: () => "p",

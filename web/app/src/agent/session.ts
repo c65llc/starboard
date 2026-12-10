@@ -47,12 +47,33 @@ export interface SessionDeps {
   core: Pick<StarboardCore, "agentTools" | "agentCall">;
   /** The files the app holds now. */
   files: () => Files;
-  /** The app's checked write: saves changes if the files still hold expected. */
-  apply: (changes: Record<string, string | null>, expected: Record<string, string | null>) => Promise<unknown>;
+  /**
+   * The app's checked write: saves changes if the files still hold
+   * expected, and says how it went (state.ts EditOutcome); it rejects when
+   * they no longer do.
+   */
+  apply: (changes: Record<string, string | null>, expected: Record<string, string | null>) => Promise<ApplyOutcome>;
   transport: Transport;
   provider: () => { kind: ProviderKind; baseUrl: string; model: string };
   /** The project's name, for the system prompt. */
   projectName: () => string;
+}
+
+/** How the app's write went: saved, kept for download, kept in memory unsaved, or not made. */
+export type ApplyOutcome = "saved" | "pending" | "failed" | "reloaded" | "discarded";
+
+/** notMade says why a write the app did not make was dropped, or null when it was made (perhaps unsaved). */
+function notMade(outcome: ApplyOutcome): string | null {
+  if (outcome === "reloaded") return "a file changed on disk, so the app read the project again and wrote nothing.";
+  if (outcome === "discarded") return "another project was opened first.";
+  return null;
+}
+
+/** madeNote is what to add when a write was made but not saved to disk. */
+function madeNote(outcome: ApplyOutcome): string {
+  if (outcome === "failed") return " They are not saved yet: see the app's notice, then save again.";
+  if (outcome === "pending") return " Download the project to keep them.";
+  return "";
 }
 
 /** MAX_STEPS caps the model turns one message may take. */
@@ -167,10 +188,14 @@ export function createSession(deps: SessionDeps) {
         if (turn.calls.length === 0) break;
         const replies: ToolReply[] = [];
         for (const call of turn.calls) {
+          // Both taken before the tool runs: a file the user edits or the
+          // app reloads meanwhile must not become what the change was made
+          // from, or applying it would overwrite that edit unchecked.
+          const project = deps.files();
           const base = working();
           const result = await deps.core.agentCall(base, call.name, call.input);
           if (gen !== generation) return;
-          merge(result, deps.files());
+          merge(result, project);
           push({
             kind: "tool",
             name: call.name,
@@ -201,7 +226,12 @@ export function createSession(deps: SessionDeps) {
     const p = pending.value;
     if (!p) return;
     try {
-      await deps.apply(p.after, p.before);
+      const outcome = await deps.apply(p.after, p.before);
+      const why = notMade(outcome);
+      if (why) {
+        push({ kind: "note", tone: "error", text: `Not applied: ${why} Discard the changes and ask the agent again.` });
+        return;
+      }
       batch(() => {
         applied.value = { before: p.before, after: p.after };
         pending.value = null;
@@ -209,7 +239,7 @@ export function createSession(deps: SessionDeps) {
       push({
         kind: "note",
         tone: "info",
-        text: `Applied the agent's changes to ${count(Object.keys(p.after).length)}.`,
+        text: `Applied the agent's changes to ${count(Object.keys(p.after).length)}.${madeNote(outcome)}`,
       });
     } catch (err) {
       push({
@@ -237,12 +267,17 @@ export function createSession(deps: SessionDeps) {
     const a = applied.value;
     if (!a) return;
     try {
-      await deps.apply(a.before, a.after);
+      const outcome = await deps.apply(a.before, a.after);
+      const why = notMade(outcome);
+      if (why) {
+        push({ kind: "note", tone: "error", text: `Could not undo: ${why}` });
+        return;
+      }
       applied.value = null;
       push({
         kind: "note",
         tone: "info",
-        text: "Undid the agent's last applied changes.",
+        text: `Undid the agent's last applied changes.${madeNote(outcome)}`,
       });
       conversation?.addUser("(The user undid the changes of yours they had applied.)");
     } catch (err) {
