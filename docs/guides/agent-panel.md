@@ -46,6 +46,31 @@ The project's files go to the provider you chose as the agent reads them.
 
 ## Where it is offered
 
-The panel is in the web app and the desktop app. Your own Claude Code,
-Codex or Gemini CLI as the agent in the desktop app, and the VS Code panel,
-follow.
+The panel is in the web app and the desktop app. The VS Code panel
+follows.
+
+## Your own coding agent (desktop app)
+
+In the desktop app, **Settings** offers a second kind of agent: **your
+coding agent on this computer**. Pick Claude Code, Codex or Gemini CLI,
+or type the command of any agent that speaks the
+[Agent Client Protocol](https://agentclientprotocol.com). The app runs it
+in the open project's folder through your login shell, so it finds what
+your terminal finds and uses your own sign-in; no API key is needed.
+
+| Agent | Command the app runs |
+|-------|----------------------|
+| Claude Code | `npx -y --package=@agentclientprotocol/claude-agent-acp -- claude-agent-acp` |
+| Codex | `npx -y --package=@agentclientprotocol/codex-acp -- codex-acp` |
+| Gemini CLI | `gemini --acp` |
+
+The agent gets Starboard's own tools (the `starboard` CLI the app carries,
+as an MCP server on the project) and its own. It edits the files on disk,
+and the app shows each change as it lands. Before each step the agent
+asks permission for, the panel shows what it would do and waits for
+**Allow** or **Reject**. **Stop** asks the agent to end its turn; **New
+chat** ends the agent. There is no Apply or Undo for this kind: use your
+version control to review and take back its changes.
+
+The command comes only from the app's settings, never from a project, so
+opening a project cannot make the app run anything.

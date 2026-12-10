@@ -1,6 +1,6 @@
 # Agent chat panel: design
 
-- **Status:** accepted (approved 2026-12-10); phases 1 and 2 implemented
+- **Status:** accepted (approved 2026-12-10); phases 1 to 3 implemented
 - **Date:** 2026-12-10
 - **Related:** [MCP server design](2026-11-27-mcp-server-design.md), [VS Code and desktop clients](2026-11-28-vscode-and-desktop-clients-design.md)
 

@@ -9,7 +9,9 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { agent, agentKeyReady, agentKeys, agentOpen, agentSettings, refreshKeyReady } from "../agent/store.ts";
+import { agent, agentKeyReady, agentKeys, agentOpen, agentSettings, localAgent, localChoice, refreshKeyReady, usingLocal } from "../agent/store.ts";
+import { CUSTOM_AGENT } from "../agent/local.ts";
+import type { LocalAgentList, LocalEntry, LocalSession, PermissionAsk } from "../agent/local.ts";
 import { diffLines } from "../agent/linediff.ts";
 import { checkBaseUrl } from "../agent/transport.ts";
 import { DEFAULT_BASE_URLS, DEFAULT_MODELS } from "../agent/providers.ts";
@@ -34,6 +36,26 @@ function Settings({ onDone }: { onDone: () => void }) {
   const [remember, setRemember] = useState(agentSettings.rememberKey.value);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const local = localAgent.value;
+  const [mode, setMode] = useState(local ? localChoice.choice.value.mode : "api");
+  const [agentId, setAgentId] = useState(localChoice.choice.value.agentId);
+  const [agents, setAgents] = useState<LocalAgentList | null>(null);
+  const [custom, setCustom] = useState("");
+  useEffect(() => {
+    if (!local) return;
+    let live = true;
+    local.list().then(
+      (l) => {
+        if (!live) return;
+        setAgents(l);
+        setCustom(l.custom);
+      },
+      (err: unknown) => live && setProblem(err instanceof Error ? err.message : String(err)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [local]);
   // Whether the keychain already holds a key for the address being typed.
   const [saved, setSaved] = useState(false);
   useEffect(() => {
@@ -67,11 +89,22 @@ function Settings({ onDone }: { onDone: () => void }) {
     if (saving) return;
     setSaving(true);
     try {
+      if (local && mode === "local") {
+        if (agentId === CUSTOM_AGENT) {
+          if (!custom.trim()) throw new Error("Type the command that starts your agent in ACP mode.");
+          await local.setCustom(custom.trim());
+        }
+        local.reset();
+        localChoice.save({ mode: "local", agentId });
+        onDone();
+        return;
+      }
       const url = checkBaseUrl(baseUrl);
       if (!model.trim()) throw new Error("Name a model, such as the one your provider's docs list for chat with tools.");
       if (!key.trim() && !(external && saved)) throw new Error("Paste an API key from your provider.");
       if (key.trim()) await agentKeys.value.saveKey(url, key.trim(), remember);
       agentSettings.save({ kind, baseUrl: url, model: model.trim() });
+      if (local) localChoice.save({ ...localChoice.choice.value, mode: "api" });
       agent.reset();
       await refreshKeyReady();
       onDone();
@@ -87,48 +120,97 @@ function Settings({ onDone }: { onDone: () => void }) {
       <h3 id="agent-settings-title" class="agent-settings__title">
         Agent settings
       </h3>
-      <label class="agent-field">
-        <span>Provider</span>
-        <select value={kind} onChange={(e) => changeKind(e.currentTarget.value as ProviderKind)}>
-          {(Object.keys(PROVIDER_LABELS) as ProviderKind[]).map((k) => (
-            <option key={k} value={k}>
-              {PROVIDER_LABELS[k]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label class="agent-field">
-        <span>API address</span>
-        <input type="url" value={baseUrl} spellcheck={false} autocomplete="off" onInput={(e) => setBaseUrl(e.currentTarget.value)} />
-      </label>
-      <label class="agent-field">
-        <span>Model</span>
-        <input type="text" value={model} spellcheck={false} autocomplete="off" onInput={(e) => setModel(e.currentTarget.value)} />
-      </label>
-      <label class="agent-field">
-        <span>API key</span>
-        <input
-          type="password"
-          value={key}
-          autocomplete="off"
-          placeholder={external && saved ? "Saved in the keychain; paste a new one to replace it" : ""}
-          onInput={(e) => setKey(e.currentTarget.value)}
-        />
-      </label>
-      {external ? null : (
-        <label class="agent-check">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.currentTarget.checked)} />
-          <span>Remember the key in this browser</span>
-        </label>
+      {local ? (
+        <fieldset class="agent-mode">
+          <legend>Agent</legend>
+          <label class="agent-check">
+            <input type="radio" name="agent-mode" checked={mode === "local"} onChange={() => setMode("local")} />
+            <span>Your coding agent on this computer</span>
+          </label>
+          <label class="agent-check">
+            <input type="radio" name="agent-mode" checked={mode === "api"} onChange={() => setMode("api")} />
+            <span>An AI provider, with an API key</span>
+          </label>
+        </fieldset>
+      ) : null}
+      {local && mode === "local" ? (
+        <>
+          <label class="agent-field">
+            <span>Coding agent</span>
+            <select value={agentId} onChange={(e) => setAgentId(e.currentTarget.value)}>
+              {(agents?.presets ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value={CUSTOM_AGENT}>Another agent (type its command)</option>
+            </select>
+          </label>
+          {agentId === CUSTOM_AGENT ? (
+            <label class="agent-field">
+              <span>Command</span>
+              <input
+                type="text"
+                value={custom}
+                spellcheck={false}
+                autocomplete="off"
+                placeholder="my-agent --acp"
+                onInput={(e) => setCustom(e.currentTarget.value)}
+              />
+            </label>
+          ) : null}
+          <p class="agent-hint">
+            The app runs the agent {agentId === CUSTOM_AGENT ? "command" : <code>{agents?.presets.find((p) => p.id === agentId)?.command ?? ""}</code>} in this
+            project's folder, signed in as you are in your terminal, and gives it Starboard's tools. It edits the files on disk; the app asks you before each
+            step the agent asks permission for.
+          </p>
+        </>
+      ) : (
+        <>
+          <label class="agent-field">
+            <span>Provider</span>
+            <select value={kind} onChange={(e) => changeKind(e.currentTarget.value as ProviderKind)}>
+              {(Object.keys(PROVIDER_LABELS) as ProviderKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {PROVIDER_LABELS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class="agent-field">
+            <span>API address</span>
+            <input type="url" value={baseUrl} spellcheck={false} autocomplete="off" onInput={(e) => setBaseUrl(e.currentTarget.value)} />
+          </label>
+          <label class="agent-field">
+            <span>Model</span>
+            <input type="text" value={model} spellcheck={false} autocomplete="off" onInput={(e) => setModel(e.currentTarget.value)} />
+          </label>
+          <label class="agent-field">
+            <span>API key</span>
+            <input
+              type="password"
+              value={key}
+              autocomplete="off"
+              placeholder={external && saved ? "Saved in the keychain; paste a new one to replace it" : ""}
+              onInput={(e) => setKey(e.currentTarget.value)}
+            />
+          </label>
+          {external ? null : (
+            <label class="agent-check">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.currentTarget.checked)} />
+              <span>Remember the key in this browser</span>
+            </label>
+          )}
+          <p class="agent-hint">
+            {external
+              ? "The key is kept in your system's keychain, and only the app itself reads it, not this window."
+              : remember
+                ? "The key is stored in this browser's local storage, where other code on this site could read it. Leave this off on a shared computer."
+                : "The key is kept only while this tab is open."}{" "}
+            It is sent only to the API address above. The project's files go to that provider as the agent reads them.
+          </p>
+        </>
       )}
-      <p class="agent-hint">
-        {external
-          ? "The key is kept in your system's keychain, and only the app itself reads it, not this window."
-          : remember
-            ? "The key is stored in this browser's local storage, where other code on this site could read it. Leave this off on a shared computer."
-            : "The key is kept only while this tab is open."}{" "}
-        It is sent only to the API address above. The project's files go to that provider as the agent reads them.
-      </p>
       {problem ? (
         <p class="agent-problem" role="alert">
           {problem}
@@ -138,7 +220,7 @@ function Settings({ onDone }: { onDone: () => void }) {
         <button type="submit" class="button button--small button--primary" disabled={saving}>
           Save
         </button>
-        {agentKeyReady.value ? (
+        {agentKeyReady.value || usingLocal() ? (
           <button type="button" class="button button--small" onClick={onDone}>
             Cancel
           </button>
@@ -209,24 +291,92 @@ function PendingCard({ pending, busy }: { pending: Pending; busy: boolean }) {
   );
 }
 
+/** localName is how the header names the local agent. */
+function localName(id: string): string {
+  const names: Record<string, string> = { claude: "Claude Code", codex: "Codex", gemini: "Gemini CLI" };
+  return `${names[id] ?? "Your agent"} · on this computer`;
+}
+
+function LocalEntryView({ entry }: { entry: LocalEntry }) {
+  switch (entry.kind) {
+    case "user":
+      return <li class="agent-msg agent-msg--user">{entry.text}</li>;
+    case "assistant":
+      return <li class="agent-msg agent-msg--assistant">{entry.text}</li>;
+    case "thought":
+      return <li class="agent-note agent-note--info">{entry.text}</li>;
+    case "tool":
+      return (
+        <li class={`agent-tool${entry.status === "failed" ? " agent-tool--error" : ""}`}>
+          <span class="agent-tool__name">{entry.title}</span> · {entry.status.replace(/_/g, " ")}
+        </li>
+      );
+    case "note":
+      return <li class={`agent-note agent-note--${entry.tone}`}>{entry.text}</li>;
+  }
+}
+
+function PermissionCard({ ask, session }: { ask: PermissionAsk; session: LocalSession }) {
+  const allows = ask.options.filter((o) => o.kind.startsWith("allow"));
+  const rejects = ask.options.filter((o) => !o.kind.startsWith("allow"));
+  return (
+    <section class="agent-pending" aria-labelledby="agent-permission-title">
+      <h3 id="agent-permission-title" class="agent-pending__title">
+        The agent asks to: {ask.title}
+      </h3>
+      {ask.detail ? (
+        <pre class="agent-diff__body" tabIndex={0} aria-label="What the agent would run">
+          {ask.detail}
+        </pre>
+      ) : null}
+      <div class="agent-pending__actions">
+        {allows.map((o, i) => (
+          <button
+            key={o.optionId}
+            type="button"
+            class={`button button--small${i === 0 ? " button--primary" : ""}`}
+            onClick={() => void session.answer(o.optionId)}
+          >
+            {o.name || "Allow"}
+          </button>
+        ))}
+        {rejects.length > 0 ? (
+          rejects.map((o) => (
+            <button key={o.optionId} type="button" class="button button--small" onClick={() => void session.answer(o.optionId)}>
+              {o.name || "Reject"}
+            </button>
+          ))
+        ) : (
+          <button type="button" class="button button--small" onClick={() => void session.answer(null)}>
+            Reject
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function AgentPanel() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const entries = agent.entries.value;
-  const busy = agent.busy.value;
-  const pending = agent.pending.value;
-  const applied = agent.applied.value;
+  const local = usingLocal() ? localAgent.value : null;
+  const localId = localChoice.choice.value.agentId;
+  const entries: readonly (Entry | LocalEntry)[] = local ? local.entries.value : agent.entries.value;
+  const busy = local ? local.busy.value : agent.busy.value;
+  const ask = local?.permission.value ?? null;
+  const pending = local ? null : agent.pending.value;
+  const applied = local ? null : agent.applied.value;
   const settings = agentSettings.settings.value;
-  const configured = agentKeyReady.value === true;
+  const configured = local !== null || agentKeyReady.value === true;
   useEffect(() => {
     if (agentOpen.value && agentKeyReady.value === null) void refreshKeyReady();
   }, [agentOpen.value]);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [entries.length, pending]);
+  }, [entries, pending, ask]);
   useEffect(() => {
     if (agentOpen.value && configured && !editing) input.current?.focus();
   }, [configured, editing]);
@@ -235,7 +385,8 @@ export function AgentPanel() {
 
   const send = () => {
     if (!draft.trim() || busy) return;
-    void agent.send(draft);
+    if (local) void local.send(localId, draft);
+    else void agent.send(draft);
     setDraft("");
   };
 
@@ -251,14 +402,16 @@ export function AgentPanel() {
         <h2 id="agent-title" class="agent-panel__title">
           Agent
         </h2>
-        <span class="agent-panel__model">{configured ? `${PROVIDER_LABELS[settings.kind]} · ${settings.model}` : "Not set up"}</span>
+        <span class="agent-panel__model">
+          {local ? localName(localId) : configured ? `${PROVIDER_LABELS[settings.kind]} · ${settings.model}` : "Not set up"}
+        </span>
         <div class="agent-panel__actions">
           {configured ? (
             <button type="button" class="button button--small" onClick={() => setEditing(!editing)} aria-expanded={editing}>
               Settings
             </button>
           ) : null}
-          <button type="button" class="button button--small" onClick={agent.reset} disabled={entries.length === 0 && !pending}>
+          <button type="button" class="button button--small" onClick={local ? local.reset : agent.reset} disabled={entries.length === 0 && !pending}>
             New chat
           </button>
           <button type="button" class="button button--small" aria-label="Close the agent panel" onClick={() => (agentOpen.value = false)}>
@@ -274,15 +427,16 @@ export function AgentPanel() {
             <ol class="agent-log__list">
               {entries.length === 0 ? (
                 <li class="agent-note agent-note--info">
-                  Ask the agent to add or change screens, regions and flows. It proposes changes; nothing is saved until you apply them.
+                  {local
+                    ? "Ask your agent to add or change screens, regions and flows. It works on the files on disk, and asks you before each step it needs permission for."
+                    : "Ask the agent to add or change screens, regions and flows. It proposes changes; nothing is saved until you apply them."}
                 </li>
               ) : null}
-              {entries.map((e, i) => (
-                <EntryView key={i} entry={e} />
-              ))}
+              {entries.map((e, i) => (local ? <LocalEntryView key={i} entry={e as LocalEntry} /> : <EntryView key={i} entry={e as Entry} />))}
               {busy ? <li class="agent-note agent-note--info">Working…</li> : null}
             </ol>
           </div>
+          {local && ask ? <PermissionCard ask={ask} session={local} /> : null}
           {pending ? <PendingCard pending={pending} busy={busy} /> : null}
           {applied && !pending ? (
             <div class="agent-applied">
@@ -317,7 +471,7 @@ export function AgentPanel() {
               }}
             />
             {busy ? (
-              <button type="button" class="button button--small" onClick={agent.stop}>
+              <button type="button" class="button button--small" onClick={local ? local.stop : agent.stop}>
                 Stop
               </button>
             ) : (

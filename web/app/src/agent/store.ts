@@ -8,6 +8,8 @@ import { effect, signal } from "@preact/signals";
 import { getCore } from "../core.ts";
 import { app } from "../store.ts";
 import { browserKeys } from "./keys.ts";
+import { createLocalChoice } from "./local.ts";
+import type { LocalSession } from "./local.ts";
 import type { KeyBackend } from "./keys.ts";
 import { createSession } from "./session.ts";
 import { createAgentSettings } from "./settings.ts";
@@ -31,6 +33,25 @@ export async function refreshKeyReady(): Promise<void> {
   }
 }
 
+/** The user's own coding agent, run by the desktop app (src/desktop.tsx installs it); null elsewhere. */
+export const localAgent = signal<LocalSession | null>(null);
+
+/** Whether the panel talks to a provider with a key or to the local agent, and which one. */
+export const localChoice = createLocalChoice(
+  (() => {
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  })(),
+);
+
+/** usingLocal: the panel talks to the local agent now. */
+export function usingLocal(): boolean {
+  return localAgent.value !== null && localChoice.choice.value.mode === "local";
+}
+
 /** The panel is open. */
 export const agentOpen = signal(false);
 
@@ -50,6 +71,7 @@ effect(() => {
   if (host === lastHost) return;
   lastHost = host;
   agent.reset();
+  localAgent.value?.reset();
   if (!host) agentOpen.value = false;
 });
 
