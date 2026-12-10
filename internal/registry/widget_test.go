@@ -121,13 +121,32 @@ screens:
 	assert.Equal(t, "row", item.Kind)
 	assert.Equal(t, "plan-row", item.Widget)
 	require.Len(t, item.Children, 1)
-	assert.Equal(t, "/left", item.Children[0].Name[len(item.Children[0].Name)-5:])
+	assert.Equal(t, "list/left", item.Children[0].Name, "a list item instance's regions take the list's name")
+	assert.Equal(t, "list/left/name", item.Children[0].Children[0].Name)
 	wide := reg.Screens["plans.home"].Layouts["desktop"][0]
 	left := wide.Children[0]
 	assert.Equal(t, "wide/left", left.Name)
 	assert.Equal(t, "price-card", left.Widget)
 	assert.Equal(t, "plan-row", left.InWidget)
 	assert.Equal(t, "wide/left/name", left.Children[0].Name)
+}
+
+func TestWidgetInNamelessList(t *testing.T) {
+	reg := parseOK(t, priceCard+`screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - region: groups
+        kind: list
+        item:
+          kind: list
+          item: {widget: price-card}
+`)
+	item := reg.Screens["plans.home"].Layout[0].Item.Item
+	assert.Empty(t, item.Name)
+	assert.Equal(t, "item/name", item.Children[0].Name, "a list that is itself an item has no name, so the prefix is item")
 }
 
 func TestWidgetProblems(t *testing.T) {

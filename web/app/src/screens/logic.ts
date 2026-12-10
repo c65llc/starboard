@@ -171,6 +171,7 @@ function widthValue(width: string): number | string {
 
 /** regionValue is r as the mapping screens.yaml holds, with only the fields it sets. */
 export function regionValue(r: Region): Mapping {
+  if (r.widget) return instanceValue(r);
   const out: Mapping = {};
   if (r.name) out["region"] = r.name;
   out["kind"] = r.kind;
@@ -178,6 +179,7 @@ export function regionValue(r: Region): Mapping {
     if (r[key]) out[key] = r[key];
   }
   if (r.width) out["width"] = widthValue(r.width);
+  if (Object.keys(r.style).length > 0) out["style"] = { ...r.style };
   if (r.children.length > 0) out["children"] = r.children.map(regionValue);
   if (r.item) out["item"] = regionValue(r.item);
   if (r.empty) out["empty"] = { label: r.empty.label };
@@ -189,6 +191,35 @@ export function regionValue(r: Region): Mapping {
       if (it.status) item["status"] = it.status;
       return item;
     });
+  }
+  return out;
+}
+
+/**
+ * instanceValue is a widget instance as screens.yaml holds it: its name, its
+ * widget and its set, never the expanded copy of the widget's regions, so a
+ * copied layout keeps following the widget. Width, status, requires and
+ * platformNote are written as drawn, which pins the widget root's values.
+ */
+function instanceValue(r: Region): Mapping {
+  const out: Mapping = {};
+  if (r.name) out["region"] = r.name;
+  out["widget"] = r.widget;
+  for (const key of ["requires", "status", "platformNote"] as const) {
+    if (r[key]) out[key] = r[key];
+  }
+  if (r.width) out["width"] = widthValue(r.width);
+  const names = Object.keys(r.set);
+  if (names.length > 0) {
+    const set: Mapping = {};
+    for (const name of names) {
+      const f = r.set[name];
+      const m: Mapping = {};
+      if (f?.label !== undefined) m["label"] = f.label;
+      if (f?.to !== undefined) m["to"] = f.to;
+      set[name] = m;
+    }
+    out["set"] = set;
   }
   return out;
 }

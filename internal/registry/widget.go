@@ -143,7 +143,7 @@ func (x *expander) tree(rs []*Region, at string) {
 	for i, r := range rs {
 		path := fmt.Sprintf("%s[%d]", at, i)
 		if r.Widget != "" {
-			rs[i] = x.instance(r, path)
+			rs[i] = x.instance(r, path, r.Name)
 			continue
 		}
 		x.region(r, path)
@@ -155,16 +155,27 @@ func (x *expander) region(r *Region, at string) {
 	x.tree(r.Children, at+".children")
 	if r.Item != nil {
 		if r.Item.Widget != "" {
-			r.Item = x.instance(r.Item, at+".item")
+			r.Item = x.instance(r.Item, at+".item", itemPrefix(r))
 		} else {
 			x.region(r.Item, at+".item")
 		}
 	}
 }
 
-// instance returns the expansion of the instance inst at path, or inst
-// itself when its widget is unknown or part of a cycle.
-func (x *expander) instance(inst *Region, path string) *Region {
+// itemPrefix names the regions inside a list's item instance, which has no
+// name of its own: they take the list's name, or "item" when the list has
+// none, so a flow can still reach them as list/inner.
+func itemPrefix(list *Region) string {
+	if list.Name != "" {
+		return list.Name
+	}
+	return "item"
+}
+
+// instance returns the expansion of the instance inst at path, its inner
+// regions named prefix/inner, or inst itself when its widget is unknown or
+// part of a cycle.
+func (x *expander) instance(inst *Region, path, prefix string) *Region {
 	w, ok := x.reg.Widgets[inst.Widget]
 	if !ok {
 		x.report("widget-unknown", inst, path, "%s is an instance of widget %s, which is not defined under widgets%s",
@@ -176,7 +187,7 @@ func (x *expander) instance(inst *Region, path string) *Region {
 	if root == nil || x.cycled[w.ID] || slices.Contains(x.active, w.ID) {
 		return inst
 	}
-	out := instantiate(inst, root, w.ID)
+	out := instantiate(inst, root, w.ID, prefix)
 	names := map[string]bool{}
 	Walk([]*Region{root}, func(r *Region, _ string) {
 		if r.Name != "" {
@@ -219,10 +230,10 @@ func suggestWidget(reg *Registry, _ string) string {
 // instantiate copies root as the instance inst of widget id: the copy's root
 // keeps inst's name and line, and inst's width, status, requires and
 // platformNote where written; every region inside it is renamed
-// inst/inner, marked InWidget, and given inst's line. set is applied by
+// prefix/inner, marked InWidget, and given inst's line. set is applied by
 // each region's name in the widget.
-func instantiate(inst, root *Region, id string) *Region {
-	out := copyRegion(root, inst.Name, id, inst.Line, inst.Set)
+func instantiate(inst, root *Region, id, prefix string) *Region {
+	out := copyRegion(root, prefix, id, inst.Line, inst.Set)
 	out.Name, out.Widget, out.InWidget, out.Set = inst.Name, id, "", inst.Set
 	if inst.Width != (Width{}) {
 		out.Width = inst.Width

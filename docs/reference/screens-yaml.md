@@ -177,7 +177,9 @@ An instance is drawn as a copy of its widget's root region:
 - `set` changes the `label` or `to` of the widget's regions, keyed by their
   names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
 - Each region inside it is named `instance/inner`, such as `pro/choose`, so a
-  flow can point at one part of one use: `@plans.home#pro/choose`.
+  flow can point at one part of one use: `@plans.home#pro/choose`. A list's
+  `item` instance has no name, so its regions take the list's name instead,
+  such as `plans/choose`, or `item/choose` when the list has none.
 
 A widget may hold instances of other widgets, but not of itself
 ([widget-cycle](../../rules/widget-cycle/)). An instance of a widget that

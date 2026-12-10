@@ -203,6 +203,22 @@ describe("the region tree", () => {
       { region: "main", kind: "text", width: "1/3" },
     ]);
   });
+
+  it("writes a widget instance as its declaration, not its expanded copy, and keeps a style", () => {
+    const pro = region("pro", "layout[0]", {
+      kind: "section",
+      widget: "price-card",
+      status: "planned",
+      set: { choose: { label: "Go Pro" }, name: { to: "plans.home" } },
+      children: [region("pro/choose", "layout[0].children[0]", { inWidget: "price-card", kind: "primary-action" })],
+    });
+    const styled = region("hero", "layout[1]", { style: { surface: "color.surface.raised" } });
+    expect(layoutValue([pro, styled])).toEqual([
+      { region: "pro", widget: "price-card", status: "planned", set: { choose: { label: "Go Pro" }, name: { to: "plans.home" } } },
+      { region: "hero", kind: "text", style: { surface: "color.surface.raised" } },
+    ]);
+    expect(layoutValue([region("bare", "layout[0]", { widget: "price-card" })])).toEqual([{ region: "bare", widget: "price-card" }]);
+  });
 });
 
 describe("references", () => {
