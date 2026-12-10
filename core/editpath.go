@@ -111,6 +111,9 @@ func resolve(screen *yaml.Node, id, p string) (target, error) {
 		if st.key != "" {
 			t.parent = nil
 		}
+		if w := lookup(t.node, "widget"); next == nil && t.kind == regionKind && w != nil && w.Kind == yaml.ScalarNode {
+			return bad(fmt.Sprintf("the region is inside an instance of widget %s, which has no regions of its own in %s; edit widget %s instead", w.Value, id, w.Value))
+		}
 		if next == nil || next.Kind != want {
 			return bad(fmt.Sprintf("%s has no %s", id, p))
 		}

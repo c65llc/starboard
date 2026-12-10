@@ -51,6 +51,8 @@ var (
 	ErrNotLoaded = errors.New("the project has load errors; fix the errors lint reports, then retry")
 	// ErrUnknownScreen: no screen has the ID asked for.
 	ErrUnknownScreen = errors.New("unknown screen")
+	// ErrUnknownWidget: no widget has the ID asked for.
+	ErrUnknownWidget = errors.New("unknown widget")
 	// ErrUnknownFormFactor: no form factor has the name asked for.
 	ErrUnknownFormFactor = errors.New("unknown form factor")
 	// ErrNoFormFactor: no form factor was asked for and the screen has
@@ -386,6 +388,10 @@ type ModelResult struct {
 	FlowKeys      []string `json:"flowKeys"`
 	Kinds         []string `json:"kinds"`
 	Presentations []string `json:"presentations"`
+	// Widgets are the registry's widgets in file order.
+	Widgets []Widget `json:"widgets"`
+	// StyleRoles are the keys a region's style may set, sorted.
+	StyleRoles []string `json:"styleRoles"`
 	// Design summarises the linked design system; it is absent when
 	// starboard.yaml has no design key.
 	Design *DesignInfo `json:"design,omitempty"`
@@ -430,25 +436,57 @@ type Screen struct {
 	Line         int                 `json:"line"`
 }
 
+// Widget is one reusable region tree. Layout holds its root region, with
+// paths below the widget, such as "layout[0].children[1]", which Edit
+// takes with EditOp.Widget. Tokens names the Airframe widget its style was
+// declared as, or "". Line is the line of its ID in screens.yaml.
+type Widget struct {
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Purpose string   `json:"purpose"`
+	Tokens  string   `json:"tokens"`
+	Layout  []Region `json:"layout"`
+	Line    int      `json:"line"`
+}
+
 // Region is one node of a layout tree. Width is as written: pixels such
 // as "240", a fraction such as "1/3", or "". Path locates it in
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
+//
+// Style maps a paint role to the design token it reads, as written. Widget
+// is set on an instance of a widget, which is drawn expanded: its Children
+// and its other fields come from the widget, and Set is what it changes,
+// by the widget's region names. A region inside an instance has InWidget
+// set to the widget it was copied from and no node of its own in
+// screens.yaml: its Path is where it is drawn, and Edit refuses it, so an
+// editor shows it read-only and edits the widget instead.
 type Region struct {
-	Name         string      `json:"name"`
-	Kind         string      `json:"kind"`
-	Label        string      `json:"label"`
-	To           string      `json:"to"`
-	Requires     string      `json:"requires"`
-	Status       string      `json:"status"`
-	PlatformNote string      `json:"platformNote"`
-	Width        string      `json:"width"`
-	Children     []Region    `json:"children"`
-	Item         *Region     `json:"item"`
-	Empty        *EmptyState `json:"empty"`
-	Items        []NavItem   `json:"items"`
-	Path         string      `json:"path"`
-	Line         int         `json:"line"`
+	Name         string               `json:"name"`
+	Kind         string               `json:"kind"`
+	Label        string               `json:"label"`
+	To           string               `json:"to"`
+	Requires     string               `json:"requires"`
+	Status       string               `json:"status"`
+	PlatformNote string               `json:"platformNote"`
+	Width        string               `json:"width"`
+	Style        map[string]string    `json:"style"`
+	Widget       string               `json:"widget"`
+	InWidget     string               `json:"inWidget"`
+	Set          map[string]SetFields `json:"set"`
+	Children     []Region             `json:"children"`
+	Item         *Region              `json:"item"`
+	Empty        *EmptyState          `json:"empty"`
+	Items        []NavItem            `json:"items"`
+	Path         string               `json:"path"`
+	Line         int                  `json:"line"`
+}
+
+// SetFields is what an instance changes on one region of its widget. A
+// field the instance does not set is absent.
+type SetFields struct {
+	Label *string `json:"label,omitempty"`
+	To    *string `json:"to,omitempty"`
 }
 
 // EmptyState is a list's empty state.
@@ -528,6 +566,15 @@ func Model(f Files) (ModelResult, error) {
 		FlowKeys:      slices.Clone(flows.Keys),
 		Kinds:         slices.Sorted(maps.Keys(registry.Kinds)),
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
+		Widgets:       []Widget{},
+		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
+	}
+	for _, id := range p.Registry.WidgetOrder {
+		w := p.Registry.Widgets[id]
+		m.Widgets = append(m.Widgets, Widget{
+			ID: w.ID, Title: w.Title, Purpose: w.Purpose, Tokens: w.Tokens,
+			Layout: regionsOf(w.Layout, "layout"), Line: w.Line,
+		})
 	}
 	m.Design = designInfo(p.Config.Design, fsys)
 	for _, id := range p.Registry.Order {
@@ -613,6 +660,7 @@ func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Requires: r.Requires, Status: r.Status,
 		PlatformNote: r.PlatformNote, Width: widthOf(r.Width),
+		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
 		Items:    make([]NavItem, 0, len(r.Items)),
 		Path:     at, Line: r.Line,
@@ -629,6 +677,29 @@ func regionOf(r *registry.Region, at string) Region {
 			Label: it.Label, To: it.To, Requires: it.Requires, Status: it.Status,
 			Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
+	}
+	return out
+}
+
+// styleOf copies a region's style, never nil.
+func styleOf(st map[string]string) map[string]string {
+	out := map[string]string{}
+	maps.Copy(out, st)
+	return out
+}
+
+// setOf converts an instance's set, never nil.
+func setOf(set map[string]registry.WidgetSet) map[string]SetFields {
+	out := map[string]SetFields{}
+	for name, ws := range set {
+		var f SetFields
+		if ws.HasLabel {
+			f.Label = &ws.Label
+		}
+		if ws.HasTo {
+			f.To = &ws.To
+		}
+		out[name] = f
 	}
 	return out
 }

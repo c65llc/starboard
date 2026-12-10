@@ -59,6 +59,10 @@ var (
 //     file's stem as Model gives it; a null Value removes it.
 //   - writeFlowBody: Value is the flow's new body, everything after the
 //     front matter, which is kept.
+//   - addWidget: Value is a mapping holding the new widget's id and its
+//     fields: title, purpose and a layout of one region.
+//   - removeWidget: removes the widget Widget. Its instances become
+//     widget-unknown findings until they are removed or the widget is back.
 //   - addFlow: creates <content>/flows/<Flow>.md, Flow being a new flow ID
 //     (flows.IDPattern), with front matter id: Flow plus Value's keys (a
 //     mapping holding at least a title; only flow front matter keys) and an
@@ -66,6 +70,12 @@ var (
 //
 // Path is a region path as Model gives it: layout[2].children[0],
 // layout[1].item, layout[3].items[0] or layouts.tablet[0].
+//
+// Widget, when set, points set, insertRegion, removeRegion, moveRegion and
+// moveRegionTo at that widget instead of a screen: Path is then a path in
+// the widget's layout, as Model's Widgets give it, and Screen is ignored.
+// A region inside an instance has no node of its own, so its path is
+// refused (ErrBadPath); edit its widget instead.
 type EditOp struct {
 	Op     string `json:"op"`
 	Screen string `json:"screen"`
@@ -75,6 +85,7 @@ type EditOp struct {
 	Index  int    `json:"index"`
 	To     string `json:"to"`
 	Flow   string `json:"flow"`
+	Widget string `json:"widget"`
 }
 
 // EditResult is an edit's outcome: the files it changed, in canonical
@@ -151,7 +162,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "addWidget", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
 
 func (e *editor) apply(op EditOp, f Files) error {
 	switch op.Op {
@@ -176,6 +187,30 @@ func (e *editor) apply(op EditOp, f Files) error {
 		return e.addScreen(op.Value)
 	case "addFlow":
 		return e.addFlow(op.Flow, op.Value, f)
+	case "addWidget":
+		return e.addWidget(op.Value)
+	case "removeWidget":
+		widgets, i, err := e.widget(op.Widget)
+		if err != nil {
+			return err
+		}
+		widgets.Content = slices.Delete(widgets.Content, i, i+2)
+		return nil
+	case "set", "insertRegion", "removeRegion", "moveRegion", "moveRegionTo":
+		if op.Widget == "" {
+			break
+		}
+		widgets, i, err := e.widget(op.Widget)
+		if err != nil {
+			return err
+		}
+		if widgets.Content[i+1].Kind != yaml.MappingNode {
+			return fmt.Errorf("%w: widget %s is not a mapping", ErrBadEdit, op.Widget)
+		}
+		op.Screen = "widget " + op.Widget
+		return regionOp(op, widgets.Content[i+1])
+	}
+	switch op.Op {
 	case "set", "removeScreen", "insertRegion", "removeRegion", "moveRegion", "moveRegionTo":
 		screens, err := e.screens()
 		if err != nil {
@@ -377,6 +412,75 @@ func (e *editor) addScreen(v any) error {
 		return fmt.Errorf("%w: screen %s already exists", ErrBadEdit, id)
 	}
 	setPair(screens, id, n)
+	return nil
+}
+
+// widgets returns the registry's widgets mapping, created when create is
+// set and there is none; nil and no error when there is none to read.
+func (e *editor) widgets(create bool) (*yaml.Node, error) {
+	if _, err := e.screens(); err != nil { // decodes the registry
+		return nil, err
+	}
+	root := e.reg.Content[0]
+	widgets := lookup(root, "widgets")
+	if widgets == nil || yamlx.IsNull(widgets) {
+		if !create {
+			return nil, nil
+		}
+		widgets = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		setPair(root, "widgets", widgets)
+	}
+	if widgets.Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("%w: %s: widgets must be a mapping", ErrNotLoaded, e.regName)
+	}
+	return widgets, nil
+}
+
+// widget returns the widgets mapping and the index of id's key in it.
+func (e *editor) widget(id string) (*yaml.Node, int, error) {
+	widgets, err := e.widgets(false)
+	if err != nil {
+		return nil, 0, err
+	}
+	i := -1
+	var ids []string
+	if widgets != nil {
+		i, ids = pairIndex(widgets, id), mapKeys(widgets)
+	}
+	if i < 0 && len(ids) == 0 {
+		return nil, 0, fmt.Errorf("%w: %s; there are no widgets yet, so add one with addWidget", ErrUnknownWidget, id)
+	}
+	if i < 0 {
+		return nil, 0, unknown(ErrUnknownWidget, id, ids)
+	}
+	return widgets, i, nil
+}
+
+func (e *editor) addWidget(v any) error {
+	n, err := valueNode(v)
+	if err != nil {
+		return err
+	}
+	if n.Kind != yaml.MappingNode {
+		return fmt.Errorf("%w: a new widget must be a mapping with an id", ErrBadEdit)
+	}
+	i := pairIndex(n, "id")
+	if i < 0 || n.Content[i+1].Kind != yaml.ScalarNode || n.Content[i+1].Value == "" {
+		return fmt.Errorf("%w: a new widget needs an id", ErrBadEdit)
+	}
+	id := n.Content[i+1].Value
+	if !registry.WidgetPattern.MatchString(id) {
+		return fmt.Errorf("%w: a widget ID is lowercase letters, digits and hyphens, starting with a letter, such as price-card; not %q", ErrBadEdit, id)
+	}
+	n.Content = slices.Delete(n.Content, i, i+2)
+	widgets, err := e.widgets(true)
+	if err != nil {
+		return err
+	}
+	if pairIndex(widgets, id) >= 0 {
+		return fmt.Errorf("%w: widget %s already exists", ErrBadEdit, id)
+	}
+	setPair(widgets, id, n)
 	return nil
 }
 
