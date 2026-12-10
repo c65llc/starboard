@@ -23,9 +23,24 @@ native file access confined to the project folder the user opened.
   **Open folder…** is the native dialog and **Recent** is the list Rust
   keeps; a folder named on the command line opens at once.
 - **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
-  installs the command line tools (`cli.rs`), and nothing else. It runs no
-  process but the update's installer and, for the command line tools,
-  `osascript` (macOS) or Windows PowerShell.
+  installs the command line tools (`cli.rs`), and sends the agent panel's
+  provider requests (`agent.rs`) and runs its local agent (`acp.rs`), and
+  nothing else. It runs no process but the update's installer, for the
+  command line tools `osascript` (macOS) or Windows PowerShell, and the
+  user's own coding agent.
+  - `agent.rs`: the agent panel's provider keys, in the OS keychain
+    (`keyring`), and its requests: the page sends each without a key, and
+    Rust adds the key saved for that origin and sends it with `reqwest`.
+    Only the provider's own API path and three page headers are allowed,
+    over https or to this machine, so the page can't send a key elsewhere.
+  - `acp.rs`: the agent panel's local agent: a preset (Claude Code, Codex,
+    Gemini CLI) or the command the user typed, kept in the app's config
+    folder and never read from a project, run through the login shell in
+    the project's folder. Rust is its Agent Client Protocol client (JSON
+    lines on stdio), offers it no file system or terminal, hands it the
+    bundled `starboard` CLI as its MCP server, and passes its progress and
+    permission requests to the page (agent-update, agent-permission,
+    agent-exit).
   - `confine.rs`: the one guard every path goes through. A path is
     project-relative, written with `/`; `..`, absolute paths, backslashes,
     drive and verbatim prefixes, symbolic links and junctions that lead out

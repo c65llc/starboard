@@ -7,6 +7,8 @@
 
 import type { FnName, FromWorker, ToWorker } from "./protocol.ts";
 import type {
+  AgentCatalog,
+  AgentResult,
   EditOp,
   EditResult,
   Files,
@@ -63,6 +65,14 @@ export interface StarboardCore {
    * with or without contents.
    */
   scope(files: Files): Promise<ScopeResult>;
+  /** The agent chat panel's tools: the MCP server's, less starboard_generate. */
+  agentTools(): Promise<AgentCatalog>;
+  /**
+   * Runs one of agentTools' tools on files, as the MCP server would on a
+   * folder, and returns its result and the files it would change. Nothing
+   * is written. A tool that fails is a result with isError, not a rejection.
+   */
+  agentCall(files: Files, name: string, args: unknown): Promise<AgentResult>;
   /** Stops the worker and rejects what is in flight; a later call starts a new one. */
   close(): void;
 }
@@ -229,6 +239,8 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
       call("walkthrough", theme ? { files, flow, formFactor, theme } : { files, flow, formFactor }),
     edit: (files, ops) => call("edit", { files, ops }),
     scope: (files) => call("scope", { files }),
+    agentTools: () => call("agentTools", {}),
+    agentCall: (files, name, args) => call("agentCall", { files, name, args: args ?? {} }),
     close: () => stop(new Error("starboard core closed")),
   };
 }

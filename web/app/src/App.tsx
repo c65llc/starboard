@@ -7,6 +7,7 @@
 
 import type { ComponentType } from "preact";
 
+import { AgentPanel } from "./components/AgentPanel.tsx";
 import { AppFooter } from "./components/AppFooter.tsx";
 import { OpenHeader, ProjectHeader } from "./components/AppHeader.tsx";
 import { Toasts } from "./components/Toasts.tsx";
@@ -49,6 +50,7 @@ export function App({ externalLinks = true }: { externalLinks?: boolean }) {
       </a>
       {View ? <ProjectHeader /> : <OpenHeader />}
       {View ? <View route={r} /> : <Open />}
+      {View ? <AgentPanel /> : null}
       <AppFooter externalLinks={externalLinks} />
       <Toasts />
     </>

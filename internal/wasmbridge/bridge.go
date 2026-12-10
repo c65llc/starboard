@@ -21,10 +21,11 @@ import (
 	"io"
 
 	"github.com/c65llc/starboard/core"
+	"github.com/c65llc/starboard/internal/mcp"
 )
 
 // Names are the functions the bridge exposes, in the order of core's API.
-var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout"}
+var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall"}
 
 // funcs maps each of Names to its decoder and core call.
 var funcs = map[string]func(arg []byte) (any, error){
@@ -90,6 +91,26 @@ var funcs = map[string]func(arg []byte) (any, error){
 			return nil, err
 		}
 		return core.Walkthrough(a.Files, a.Flow, a.FormFactor, a.Theme)
+	},
+	// agentTools and agentCall are the app's agent chat panel's tools: the
+	// MCP server's, run on the files the page holds (internal/mcp/agent.go).
+	"agentTools": func(arg []byte) (any, error) {
+		var a struct{}
+		if err := decode(arg, &a); err != nil {
+			return nil, err
+		}
+		return mcp.AgentTools(), nil
+	},
+	"agentCall": func(arg []byte) (any, error) {
+		var a struct {
+			Files core.Files      `json:"files"`
+			Name  string          `json:"name"`
+			Args  json.RawMessage `json:"args"`
+		}
+		if err := decode(arg, &a); err != nil {
+			return nil, err
+		}
+		return mcp.AgentCall(a.Files, a.Name, a.Args)
 	},
 	"edit": func(arg []byte) (any, error) {
 		var a struct {

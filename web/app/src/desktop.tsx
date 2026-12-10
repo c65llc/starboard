@@ -22,6 +22,9 @@ import { render } from "preact";
 import "./tokens.css";
 import "./app.css";
 import { App } from "./App.tsx";
+import { desktopKeys } from "./agent/keys.ts";
+import { createLocalSession } from "./agent/local.ts";
+import { agentKeys, localAgent } from "./agent/store.ts";
 import { getCore } from "./core.ts";
 import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
@@ -30,6 +33,17 @@ import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativ
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 
 startRouter();
+const events = tauriEvents();
+// The agent panel's key is the keychain's, read only by Rust (src-tauri/src/agent.rs).
+agentKeys.value = desktopKeys(tauriBridge());
+// The user's own coding agent, run by Rust in the project's folder (src-tauri/src/acp.rs).
+localAgent.value = createLocalSession({
+  bridge: { invoke: (cmd, args) => tauriBridge().invoke(cmd, args), listen: (event, handler) => events.listen(event, handler) },
+  rootId: () => {
+    const host = app.host.value;
+    return host?.kind === "tauri" && "rootId" in host && typeof host.rootId === "number" ? host.rootId : null;
+  },
+});
 nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(files));
 
 // An agent or an editor may have changed the files: when Rust's watcher
@@ -45,7 +59,6 @@ const showCheckFailed = (err: unknown) => {
   app.notice.value = checkFailedNotice(err);
 };
 addEventListener("focus", () => void answerFilesChanged(app).catch(showCheckFailed));
-const events = tauriEvents();
 followProject(events, app, showCheckFailed).catch((err: unknown) => {
   console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
 });
