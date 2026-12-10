@@ -209,6 +209,14 @@ func TestRule_comp_missing(t *testing.T) {
 			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third + "    status: proposed\n", "a.png": "x"},
 		},
 		{
+			name:  "comp: pending is not reported",
+			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third + "    comp: pending\n", "a.png": "x"},
+		},
+		{
+			name:  "a pending comp does not give its area comps",
+			files: map[string]string{screensYML: withComp("trip.timeline", "pending") + third},
+		},
+		{
 			name: "shipped on one platform is shipped",
 			files: map[string]string{
 				screensYML: withComp("trip.timeline", "a.png") + third + "    status: { ios: proposed, web: shipped }\n",

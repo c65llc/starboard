@@ -252,11 +252,12 @@ func ruleStepWithoutRef(p *project.Project, _ *Context) []diag.Diagnostic {
 
 // ruleCompMissing reports a shipped screen with no comp in an area where
 // another screen has one: once an area has comps, every shipped screen in
-// it is expected to have one too.
+// it is expected to have one too. comp: pending says the comp is still to
+// be made, so it is not reported; it does not make its area one with comps.
 func ruleCompMissing(p *project.Project, _ *Context) []diag.Diagnostic {
 	withComps := map[string]string{} // area to the first screen with a comp
 	screens(p, func(s *registry.Screen) {
-		if !s.Comp.IsZero() && withComps[s.Area] == "" {
+		if len(s.Comp.Paths()) > 0 && withComps[s.Area] == "" {
 			withComps[s.Area] = s.ID
 		}
 	})
@@ -267,7 +268,7 @@ func ruleCompMissing(p *project.Project, _ *Context) []diag.Diagnostic {
 			return
 		}
 		out = append(out, finding("comp-missing", registryFile(p), s.Line, screenPath(s),
-			"%s is shipped but has no comp, while other screens in area %s have one (such as %s); add comp: with the design it is built to match",
+			"%s is shipped but has no comp, while other screens in area %s have one (such as %s); add comp: with the design it is built to match, or comp: pending until it is made",
 			s.ID, s.Area, other))
 	})
 	return out

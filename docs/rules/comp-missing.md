@@ -8,7 +8,8 @@ description: A shipped screen has no comp while other screens in its area do.
 A screen shipped on at least one platform that has no `comp`, in an area
 where another screen has one. Areas with no comps at all are not checked,
 so a project adopts comps one area at a time, and proposed screens are
-exempt until they ship.
+exempt until they ship. A screen with `comp: pending` is not reported, and
+a pending comp does not count as an area's comp.
 
 ## Why it matters
 
@@ -22,6 +23,11 @@ never committed, or the screen was added after the comps were drawn.
 Commit the screen's comp and name it in `comp`, one path for every form
 factor or one per form factor. If the screen has no design of its own, point
 `comp` at the nearest board that shows it.
+
+If the comp is still to be made, such as a new screen's that the comps job
+will capture, write `comp: pending`. The screen's page says so until
+`starboard capture --comps` writes the comp and replaces `pending` with its
+paths. Quoted, `"pending"` is a path like any other.
 
 ## Example
 
