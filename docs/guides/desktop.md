@@ -1,6 +1,6 @@
 ---
 title: The desktop app
-description: Download Starboard's desktop app from a release for macOS, Windows or Linux, open an unsigned app, install the starboard command from it, open a project folder, and edit it in place with changes from other editors picked up as they land.
+description: Download Starboard's desktop app from a release for macOS, Windows or Linux, open it the first time, install the starboard command from it, open a project folder, and edit it in place with changes from other editors picked up as they land.
 ---
 
 Starboard's desktop app is the web app in a window of its own, with the
@@ -89,29 +89,15 @@ The command is also published on its own, for machines without the app:
 each release carries `starboard_<version>_<os>_<arch>` archives, and
 `go install github.com/c65llc/starboard/cmd/starboard@latest` builds it.
 
-## Open an unsigned app
+## Open it the first time
 
-The bundles are not signed with a developer certificate or notarised, so
-each OS asks before it runs one the first time.
+The macOS app is signed with a Developer ID and notarised by Apple; the
+Windows and Linux bundles are not code signed yet, so those ask before
+they run one the first time.
 
 - **macOS:** open the `.dmg` and drag Starboard to Applications, then open
-  it. The app is signed ad hoc, not notarised, so macOS does not trust it.
-  Since macOS 15 the right-click **Open** route is gone. The first time,
-  macOS says **“Starboard” Not Opened**; choose **Done**. Then open
-  **System Settings → Privacy & Security**, scroll to **Security**, where
-  it says “Starboard” was blocked, and choose **Open Anyway**. Confirm with
-  your password or Touch ID, then choose **Open Anyway** once more in the
-  dialog that follows. macOS remembers this; later launches open straight
-  away.
-
-  If macOS says the app **is damaged and can’t be opened**, which has no
-  **Open Anyway** button, or you prefer the terminal, clear the quarantine
-  flag once instead:
-
-  ```bash
-  xattr -dr com.apple.quarantine /Applications/Starboard.app
-  ```
-
+  it. macOS checks it once and asks whether to open an app downloaded from
+  the internet; choose **Open**. Later launches open straight away.
 - **Windows:** run the installer. SmartScreen says it protected your PC;
   choose **More info**, then **Run anyway**.
 - **Linux:** make the AppImage executable, then run it:
