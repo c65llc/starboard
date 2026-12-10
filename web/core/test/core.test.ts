@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -295,6 +295,7 @@ describe("starboard.wasm", () => {
     expect(keysMatch(screen, SCREEN)).toEqual(none);
     expect(keysMatch(at(screen.layout, 0), REGION)).toEqual(none);
     expect(keysMatch(at(model.flows, 0), FLOW)).toEqual(none);
+    expect(keysMatch(at(model.kindInfo, 0), KIND_INFO)).toEqual(none);
     const lint = await core.lint(files);
     expect(keysMatch(lint, LINT)).toEqual(none);
     for (const d of lint.diagnostics) expect(keysMatch(d, DIAGNOSTIC)).toEqual(none);

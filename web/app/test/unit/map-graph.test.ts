@@ -40,6 +40,7 @@ function app(): Model {
     presentations: [],
     widgets: [],
     styleRoles: [],
+    kindInfo: [],
   };
 }
 

@@ -392,9 +392,38 @@ type ModelResult struct {
 	Widgets []Widget `json:"widgets"`
 	// StyleRoles are the keys a region's style may set, sorted.
 	StyleRoles []string `json:"styleRoles"`
+	// KindInfo describes every region kind, grouped, in the reference's
+	// order (registry.KindGroups).
+	KindInfo []KindInfo `json:"kindInfo"`
 	// Design summarises the linked design system; it is absent when
 	// starboard.yaml has no design key.
 	Design *DesignInfo `json:"design,omitempty"`
+}
+
+// KindInfo is one region kind for an editor's library: its group (an ID
+// and a label), what it is in one sentence, and whether it holds children
+// (Container) or items (Nav).
+type KindInfo struct {
+	Kind       string `json:"kind"`
+	Group      string `json:"group"`
+	GroupLabel string `json:"groupLabel"`
+	Summary    string `json:"summary"`
+	Container  bool   `json:"container"`
+	Nav        bool   `json:"nav"`
+}
+
+// kindInfo is KindInfo for every kind, in registry.KindGroups' order.
+func kindInfo() []KindInfo {
+	var out []KindInfo
+	for _, g := range registry.KindGroups {
+		for _, k := range g.Kinds {
+			out = append(out, KindInfo{
+				Kind: k.Kind, Group: g.ID, GroupLabel: g.Label, Summary: k.Summary,
+				Container: registry.Containers[k.Kind], Nav: registry.NavKinds[k.Kind],
+			})
+		}
+	}
+	return out
 }
 
 // DesignInfo is a linked design system as the app and the editor see it. Path
@@ -571,6 +600,7 @@ func Model(f Files) (ModelResult, error) {
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 		Widgets:       []Widget{},
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
+		KindInfo:      kindInfo(),
 	}
 	for _, id := range p.Registry.WidgetOrder {
 		w := p.Registry.Widgets[id]

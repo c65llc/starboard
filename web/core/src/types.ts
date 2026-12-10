@@ -74,6 +74,22 @@ export interface Model {
   widgets: Widget[];
   /** The roles a region's style may give a token, sorted (registry.StyleRoles). */
   styleRoles: string[];
+  /** Every region kind, grouped, in the reference's order (registry.KindGroups). */
+  kindInfo: KindInfo[];
+}
+
+/** core.KindInfo: one region kind for an editor's library. */
+export interface KindInfo {
+  kind: string;
+  /** The group's key (layout, navigation, content, controls) and its name. */
+  group: string;
+  groupLabel: string;
+  /** What the kind is, in one sentence: its reference section's first. */
+  summary: string;
+  /** It holds children (a column, row, section or bar). */
+  container: boolean;
+  /** It holds items (tabs, nav or menu). */
+  nav: boolean;
 }
 
 /** core.Widget: a reusable region tree that screens place as instances. */

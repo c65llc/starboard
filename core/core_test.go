@@ -490,7 +490,7 @@ func TestModelEmptyProject(t *testing.T) {
 	m, err := Model(Files{config.FileName: "version: 1\n"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"screens":[],"flows":[],"areas":[],"idPattern":`+marshal(t, m.IDPattern)+
-		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`}`, marshal(t, m))
+		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`,"kindInfo":`+marshal(t, m.KindInfo)+`}`, marshal(t, m))
 }
 
 // The vocabularies the app's inspector offers are the registry's, sorted.
@@ -505,6 +505,17 @@ func TestModelVocabularies(t *testing.T) {
 	assert.Equal(t, flows.RefPattern.String(), m.RefPattern)
 	assert.Equal(t, flows.IDPattern.String(), m.FlowIDPattern)
 	assert.Equal(t, []string{"id", "title", "status", "entry", "actors", "platforms"}, m.FlowKeys)
+
+	// kindInfo has every kind once, grouped, with the registry's flags.
+	require.Len(t, m.KindInfo, len(m.Kinds))
+	byKind := map[string]KindInfo{}
+	for _, k := range m.KindInfo {
+		byKind[k.Kind] = k
+	}
+	assert.Equal(t, KindInfo{Kind: "column", Group: "layout", GroupLabel: "Layout", Summary: "A container that stacks its children top to bottom.", Container: true}, byKind["column"])
+	assert.Equal(t, KindInfo{Kind: "tabs", Group: "navigation", GroupLabel: "Navigation", Summary: "A tab bar: its items side by side.", Nav: true}, byKind["tabs"])
+	assert.Equal(t, "controls", byKind["primary-action"].Group)
+	assert.Equal(t, "column", m.KindInfo[0].Kind, "in the reference's order")
 }
 
 // The web app derives every reference regular expression from RefPattern;
