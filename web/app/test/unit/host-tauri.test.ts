@@ -377,7 +377,7 @@ const stateCore: StateCore = {
     Promise.resolve({ files: Object.fromEntries(ops.map((op) => [op.key ?? "", String(op.value)])), diagnostics: [] }),
   lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
   model: (): Promise<Model> =>
-    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [] }),
+    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [] }),
   fix: () => Promise.resolve({ write: {}, remove: [] }),
 };
 
@@ -760,6 +760,8 @@ describe("watching the design contract the desktop app shows", () => {
     flowKeys: [],
     kinds: [],
     presentations: [],
+    widgets: [],
+    styleRoles: [],
     ...(d ? { design: d } : {}),
   });
 

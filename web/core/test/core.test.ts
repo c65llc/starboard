@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP } from "./keys.ts";
+import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -282,6 +282,10 @@ describe("starboard.wasm", () => {
     expect(Object.keys(walk)).toEqual(["steps"]);
     expect(keysMatch(at(walk.steps, 0), WALK_STEP)).toEqual(none);
     expect(keysMatch(await core.scope(files), SCOPE)).toEqual(none);
+    const widgets = { ...files, "docs/flows/screens.yaml": `${files["docs/flows/screens.yaml"]}widgets:\n  pro:\n    title: Pro\n    layout:\n      - name: box\n        kind: section\n        style: { surface: color.surface }\n` };
+    const withWidget = await core.model(widgets);
+    expect(keysMatch(at(withWidget.widgets, 0), WIDGET)).toEqual(none);
+    expect(keysMatch(at(at(withWidget.widgets, 0).layout, 0), REGION)).toEqual(none);
   });
 
   it("error surfaces as a rejected promise, and the worker carries on", async () => {

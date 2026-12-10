@@ -23,6 +23,10 @@ function region(name: string, path: string, more: Partial<Region> = {}): Region 
     status: "",
     platformNote: "",
     width: "",
+    style: {},
+    widget: "",
+    inWidget: "",
+    set: {},
     children: [],
     item: null,
     empty: null,
@@ -66,6 +70,8 @@ function model(screens: Screen[], flows: Flow[] = []): Model {
     flowKeys: [],
     kinds: [],
     presentations: [],
+    widgets: [],
+    styleRoles: [],
   };
 }
 

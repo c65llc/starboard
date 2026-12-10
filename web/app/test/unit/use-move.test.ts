@@ -17,7 +17,7 @@ import type { Slot } from "../../src/screens/canvas.ts";
 import type { EditOutcome, Selection } from "../../src/state.ts";
 
 function region(name: string, path: string, children: Region[] = []): Region {
-  return { name, kind: "text", label: "", to: "", requires: "", status: "", platformNote: "", width: "", children, item: null, empty: null, items: [], path, line: 1 };
+  return { name, kind: "text", label: "", to: "", requires: "", status: "", platformNote: "", width: "", style: {}, widget: "", inWidget: "", set: {}, children, item: null, empty: null, items: [], path, line: 1 };
 }
 
 const box = (path: string, x: number, y: number, w: number, h: number, axis: RegionBox["axis"] = ""): RegionBox => ({ path, x, y, w, h, axis, shown: true });
