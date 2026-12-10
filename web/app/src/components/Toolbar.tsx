@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The screen's subbar, under the window's toolbar: a tab per form factor (marked when it has its own
+// The screen's subbar, under the window's toolbar: the screen picker, a tab per form factor (marked when it has its own
 // layout) and the Source tab, Override layout for a form factor drawn from
 // the default layout, the wireframe theme switcher (for a project that links a
 // design system), and the status line saying what the last change
 // came to. Left and Right move between the tabs, as the APG tabs pattern
 // has it.
 
-import type { TargetedKeyboardEvent } from "preact";
+import type { ComponentChildren, TargetedKeyboardEvent } from "preact";
 import type { DesignInfo } from "@c65llc/starboard-core";
 
 import { Icon } from "./icons.tsx";
@@ -33,11 +33,13 @@ interface Props {
   onSay?: ((text: string) => void) | undefined;
   /** Undo and Redo, each disabled when there is nothing to do. */
   history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
+  /** The screen picker, first in the bar. */
+  picker?: ComponentChildren;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay, picker }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -50,6 +52,7 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
   };
   return (
     <div class="subbar screen-toolbar">
+      {picker}
       <div class="segmented segmented--small screen-toolbar__tabs" role="tablist" aria-label="View">
         {tabs.map((t, at) => (
           <button

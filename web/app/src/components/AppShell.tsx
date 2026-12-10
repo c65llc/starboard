@@ -20,7 +20,8 @@ import { canOpenInPlace, restoreRecent } from "../host/fsaccess.ts";
 import type { RecentEntry } from "../host/fsaccess.ts";
 import type { NativeRecent } from "../host/host.ts";
 import { ReadonlyHost } from "../host/readonly.ts";
-import { hrefFor, route } from "../router.ts";
+import { hrefFor, navigate, route } from "../router.ts";
+import { newScreenOpen } from "../screens/editor.ts";
 import type { Route, RouteName } from "../router.ts";
 import { aboutOpen, closeProject, inspectorSlot, paneOpen, paneShows, sidebarOpen, sidebarSlot, togglePane } from "../shell.ts";
 import { app, cliSetup, nativeOpener, openInPlace, openNativeFolder, openNativeRecent, openRecent } from "../store.ts";
@@ -113,7 +114,21 @@ function ProjectMenu({ name, subtitle, externalLinks }: { name: string; subtitle
     if (refocus) setTimeout(() => button.current?.focus(), 0);
   };
   const cli = cliSetup.value;
+  // New Screen… opens the screen editor's dialog; not while screens.yaml cannot be read into a model.
+  const canAddScreen = app.model.value !== null;
   const entries: MenuEntry[] = [
+    ...(canAddScreen
+      ? ([
+          {
+            label: "New Screen…",
+            run: () => {
+              if (route.value.name !== "screens") navigate({ name: "screens" });
+              newScreenOpen.value = true;
+            },
+          },
+          "separator",
+        ] as MenuEntry[])
+      : []),
     {
       label: "Open Folder…",
       kbd: desktop ? "⌘O" : undefined,

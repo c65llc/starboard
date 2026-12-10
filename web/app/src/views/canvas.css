@@ -221,39 +221,3 @@
   transform: translateY(calc(-100% - var(--space-2)));
 }
 
-/* The palette of kinds above the canvas ("Insert"): a strip of plain
-   items that wraps, each a toolbar button. */
-.palette {
-  align-self: stretch;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--bg-window);
-  box-shadow: var(--shadow-control);
-}
-
-.palette::before {
-  content: "Insert";
-  margin: 0 6px 0 4px;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  color: var(--label-secondary);
-}
-
-.palette__kind.button {
-  height: 22px;
-  padding: 0 7px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-
-.palette__kind.button:hover {
-  background: var(--fill-hover);
-}

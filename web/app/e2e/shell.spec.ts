@@ -51,7 +51,8 @@ test("the chrome has no colour accent: the primary button, the selection and the
     await page.getByRole("button", { name: "Open Example Project" }).click();
     await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
     await page.goto("./#/screens/trip.timeline");
-    const selected = page.getByRole("navigation", { name: "Screens" }).locator('[aria-current="page"]');
+    await page.getByRole("tree", { name: "Library" }).getByRole("treeitem", { name: "text", exact: true }).click();
+    const selected = page.getByRole("tree", { name: "Library" }).locator('[aria-selected="true"]');
     await expect(selected).toBeVisible();
     expect(isGrey(await colourOf(selected, "background-color"))).toBe(true);
     const current = page.getByRole("navigation", { name: "Project" }).locator('[aria-current="page"]');
@@ -141,10 +142,10 @@ test("the toolbar holds the project menu, the view switcher, problems and the pa
 test("the sidebar is a source list: the view's navigator, its selected row grey, and it hides and shows", async ({ page }) => {
   await openExample(page);
   const sidebar = page.getByRole("complementary", { name: "Navigator" });
-  const list = sidebar.getByRole("navigation", { name: "Screens" });
-  await expect(list.getByRole("link").first()).toBeVisible();
-  await list.getByRole("link").first().click();
-  const row = list.locator('[aria-current="page"]');
+  const list = sidebar.getByRole("tree", { name: "Library" });
+  await expect(list.getByRole("treeitem").first()).toBeVisible();
+  await list.getByRole("treeitem", { name: "header", exact: true }).click();
+  const row = list.locator('[aria-selected="true"]');
   expect(isGrey(await colourOf(row, "background-color"))).toBe(true);
   const sidebarBg = await style(sidebar, "background-color");
   const main = await style(page.locator(".window-main"), "background-color");
@@ -172,11 +173,11 @@ test("controls are the system's: buttons, segmented controls, search fields and 
   await openExample(page);
   await page.goto("./#/screens/trip.timeline");
   const height = async (el: Locator) => Math.round((await el.boundingBox())?.height ?? 0);
-  // The segmented view switcher, the filter's search field and the inspector's selects share one height.
+  // The segmented view switcher, the library's search field and the inspector's selects share one height.
   const segmented = page.getByRole("navigation", { name: "Project" });
   expect(await height(segmented)).toBeGreaterThanOrEqual(22);
   expect(await height(segmented)).toBeLessThanOrEqual(30);
-  const search = page.getByRole("searchbox", { name: "Filter screens" });
+  const search = page.getByRole("searchbox", { name: "Search library" });
   expect(await height(search)).toBeGreaterThanOrEqual(22);
   expect(await height(search)).toBeLessThanOrEqual(30);
   await page.getByRole("option", { name: /^add-activity / }).click();

@@ -15,6 +15,7 @@ import { DEFAULT_CONTENT } from "../host/host.ts";
 import { navigate } from "../router.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
+import type { Placeable } from "./library.ts";
 import { placeTarget } from "./logic.ts";
 import type { Target } from "./logic.ts";
 
@@ -148,3 +149,20 @@ export function goTo(target: Target): void {
   selectRegion(target.screen, region);
   navigate({ name: "screens", screen: target.screen });
 }
+
+/** What the canvas showing offers the library (components/Library.tsx), which is drawn in another part of the window. */
+export interface CanvasPort {
+  /** add puts what place places where "+ Region" would; false when the canvas cannot add now (a label edit, a move). */
+  add(place: Placeable): boolean;
+  /** drag hands a press on a library item to the canvas, which says where it may land and adds it there. */
+  drag(place: Placeable, e: PointerEvent): void;
+}
+
+/** The canvas showing, or null when none is (the Source tab, a screen on no platform). */
+export const canvasPort = signal<CanvasPort | null>(null);
+
+/** The screen picker's popover is open (Mod+P, or its button in the subbar). */
+export const pickerOpen = signal(false);
+
+/** The New screen dialog is asked for: by the picker, the project menu or a button; the dialog clears it as it opens. */
+export const newScreenOpen = signal(false);

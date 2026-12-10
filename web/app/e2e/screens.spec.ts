@@ -8,11 +8,11 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
-import { changedPaths, coreFormat, cspViolations, expectNoAxeViolations, hostFiles, openExample, REGISTRY } from "./helpers.ts";
+import { changedPaths, coreFormat, cspViolations, expectNoAxeViolations, hostFiles, openExample, pickScreen, REGISTRY, screenPicker } from "./helpers.ts";
 
 async function openTimeline(page: Page): Promise<void> {
   await openExample(page);
-  await page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^trip\.timeline/ }).click();
+  await pickScreen(page, "trip.timeline");
   await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
 }
@@ -59,16 +59,40 @@ test("shows a screen: header, form factors, wireframe as an image, references; a
   expect(csp).toEqual([]);
 });
 
-test("the screen list filters by text and by status:proposed", async ({ page }) => {
+test("the screen picker (Mod+P) filters by text and by status:proposed, groups by area, and Enter opens the screen", async ({ page }) => {
   await openExample(page);
-  const list = page.getByRole("navigation", { name: "Screens" });
-  const filter = list.getByRole("searchbox", { name: "Filter screens" });
+  await page.keyboard.press("ControlOrMeta+p");
+  const filter = page.getByRole("combobox", { name: "Go to screen" });
+  await expect(filter).toBeFocused();
+  const list = page.getByRole("listbox", { name: "Screens" });
+  await expect(list.getByRole("group").first()).toBeVisible();
   await filter.fill("activity.");
-  await expect(list.getByRole("link")).toHaveText([/^activity\.add/, /^activity\.detail/, /^activity\.invite/, /^activity\.place-search/]);
+  await expect(list.getByRole("option")).toHaveText([/^activity\.add/, /^activity\.detail/, /^activity\.invite/, /^activity\.place-search/]);
+  await expect(list.getByRole("group")).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(filter).toHaveAttribute("aria-activedescendant", "screen-pick-activity_detail");
+  await expectNoAxeViolations(page);
   await filter.fill("status:proposed");
-  await expect(list.getByRole("link")).toHaveText([/^trip\.packing.*proposed/, /^sharing\.invite.*proposed/]);
+  await expect(list.getByRole("option")).toHaveText([/^trip\.packing.*proposed/, /^sharing\.invite.*proposed/]);
   await filter.fill("nothing-matches-this");
-  await expect(list).toContainText("No screens match");
+  await expect(page.getByRole("dialog", { name: "Go to screen" })).toContainText("No screens match");
+  await filter.fill("activity.detail");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/screens\/activity\.detail$/);
+  await expect(filter).toBeHidden();
+  await expect(screenPicker(page)).toBeFocused();
+  await expect(screenPicker(page)).toContainText("activity.detail");
+
+  // Escape closes it and gives focus back; a deep link still opens its screen.
+  await page.keyboard.press("ControlOrMeta+p");
+  await page.keyboard.press("Escape");
+  await expect(filter).toBeHidden();
+  await expect(screenPicker(page)).toBeFocused();
+  await page.evaluate(() => {
+    location.hash = "#/screens/trip.timeline";
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
+  await expect(screenPicker(page)).toContainText("trip.timeline");
 });
 
 test("edit label: changes the memory host's screens.yaml and nothing else, formatted as core.format would", async ({ page }) => {
@@ -245,7 +269,7 @@ test("lint click selects the region a finding is about; Fix automatically regene
   await expect(lint.getByRole("listitem").getByRole("link")).toHaveCount(await lint.getByRole("listitem").count());
 
   // Go elsewhere, then let the finding bring the editor back.
-  await page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^home\.trips/ }).click();
+  await pickScreen(page, "home.trips");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your trips");
   await finding.click();
   await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
@@ -301,20 +325,19 @@ test("Add region inserts after the selected region, and Remove takes it out agai
   expect((await hostFiles(page))[REGISTRY]).not.toContain("region: region");
 });
 
-test("Tab through the screen list: each focused row, and its ring, sits clear of the scrolling pane's edges", async ({ page }) => {
+test("Down through the library: each focused row, and its ring, sits clear of the scrolling pane's edges", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 520 });
   await openTimeline(page);
-  const pane = page.locator(".screen-list__scroll");
-  await page.getByRole("navigation", { name: "Screens" }).getByLabel("Filter screens").focus();
-  const links = await page.getByRole("navigation", { name: "Screens" }).getByRole("link").count();
-  expect(links).toBeGreaterThan(5);
-  // Far enough that the pane scrolls (the list is windowed: its links are drawn as they come into view).
+  const pane = page.locator(".library__tree");
+  await page.getByRole("searchbox", { name: "Search library" }).focus();
+  await page.keyboard.press("ArrowDown");
+  // Far enough that the pane scrolls.
   for (let i = 0; i < 16; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowDown");
     const gap = await page.evaluate(() => {
       const a = document.activeElement;
-      const p = document.querySelector(".screen-list__scroll")?.getBoundingClientRect();
-      if (!a?.matches(".screen-list__link") || !p) return null;
+      const p = document.querySelector(".library__tree")?.getBoundingClientRect();
+      if (!a?.matches(".library__row") || !p) return null;
       const b = a.getBoundingClientRect();
       return Math.min(b.top - p.top, p.bottom - b.bottom);
     });

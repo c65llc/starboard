@@ -3,8 +3,8 @@
 
 // Review Focus 4: 300 screens and 60 flows stay responsive. Lint and
 // model run in the worker; the main thread never holds a task for 100 ms
-// or more while the project loads and a screen is opened, and the screen
-// list renders only the rows in view. Long tasks are a Chromium API. Each
+// or more while the project loads and a screen is opened through the
+// screen picker. Long tasks are a Chromium API. Each
 // spec runs at the CI runner's speed (e2e/cpu.ts), so a budget met here is
 // met there.
 
@@ -20,7 +20,7 @@ import { EDGE_BATCH, NODE_BATCH } from "../src/map/draw.ts";
 
 test.skip(({ browserName }) => browserName !== "chromium", "PerformanceObserver longtask is Chromium-only");
 
-test("a 300-screen project loads without a long task of 100 ms, into a virtualised list", { tag: "@performance" }, async ({ page }) => {
+test("a 300-screen project loads without a long task of 100 ms, and the screen picker opens a screen far down the list", { tag: "@performance" }, async ({ page }) => {
   await page.goto("./");
   await page.waitForFunction(() => "__starboardE2E" in globalThis);
   await runAtRunnerSpeed(page, test.info());
@@ -41,24 +41,24 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   const started = Date.now();
   await openFiles(page, largeProject(), "large");
   await expect(page.locator('a.problems[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
-  const list = page.locator('nav[aria-label="Screens"]');
-  const rows = list.locator("a.screen-list__link");
-  await expect(rows.first()).toBeVisible();
+  const picker = page.locator("button.screen-picker__button");
+  await expect(page.locator("section.library .library__row--item").first()).toBeVisible();
   const loadMs = Date.now() - started;
 
-  // Open a screen far down the list, through the filter.
-  const filter = list.locator('input[type="search"]');
+  // Open a screen far down the list, through the picker's filter.
+  await activate(picker);
+  const filter = page.locator("input.screen-picker__field");
+  await expect(filter).toBeVisible();
+  const rendered = await page.locator(".screen-picker__option").count();
   await setValue(filter, "screen-299");
-  await activate(list.locator("a.screen-list__link", { hasText: /^area9\.screen-299/ }));
+  await activate(page.locator(".screen-picker__option", { hasText: /^area9\.screen-299/ }));
   await expect(page.locator("h1")).toHaveText("Screen 299");
   await expect(page.locator('img.canvas__image[alt^="Wireframe of area9.screen-299 "]')).toBeVisible();
-  await setValue(filter, "");
-  await expect(rows.nth(1)).toBeVisible();
-  const rendered = await rows.count();
+  await expect(filter).toHaveCount(0);
 
   const { longTasks, frames } = await mainThread(page);
   const said = longTasks.map(([at, ms]) => `${ms} ms at +${at} ms`).join(", ");
-  test.info().annotations.push({ type: "perf", description: `load ${loadMs} ms; long tasks [${said}]; ${rendered} rows rendered` });
+  test.info().annotations.push({ type: "perf", description: `load ${loadMs} ms; long tasks [${said}]; ${rendered} picker options` });
   if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
 
   // The measured window is over: the budget, then the roles.
@@ -66,12 +66,9 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Screen 299");
   await expect(page.getByRole("img", { name: /Wireframe of area9\.screen-299/ })).toBeVisible();
-  const screens = page.getByRole("navigation", { name: "Screens" });
-  await expect(screens.getByRole("searchbox", { name: "Filter screens" })).toHaveValue("");
-  const links = await screens.getByRole("link").count();
-  expect(links).toBe(rendered);
-  expect(links).toBeGreaterThan(0);
-  expect(links).toBeLessThan(SCREENS / 2);
+  expect(rendered).toBe(SCREENS);
+  await expect(page.getByRole("button", { name: /^Screen: area9\.screen-299\b/ })).toBeVisible();
+  await expect(page.getByRole("tree", { name: "Library" })).toBeVisible();
 });
 
 test("the gallery of a 300-screen project opens, scrolls to the bottom and is left for a screen without a long task of 100 ms, drawing only cards near view", { tag: "@performance" }, async ({ page }) => {
@@ -133,7 +130,7 @@ test("the gallery of a 300-screen project opens, scrolls to the bottom and is le
   const lastId = (await cards.last().getAttribute("data-id")) as string;
   const leftAt = Date.now();
   await activate(cards.last());
-  await expect(page.locator('nav[aria-label="Screens"] a.screen-list__link').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("section.library .library__row--item").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(`img.canvas__image[alt^="Wireframe of ${lastId} "]`)).toBeVisible({ timeout: 60_000 });
   const leftMs = Date.now() - leftAt;
   const { longTasks, frames } = await mainThread(page);

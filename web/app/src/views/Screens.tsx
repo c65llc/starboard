@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The screen editor (#/screens/<id>): the screen list, the screen's
-// header, a tab per form factor with its wireframe and references, the
+// The screen editor (#/screens/<id>): the library of widgets and region
+// kinds in the sidebar (dragged onto the canvas, or added with Enter), the
+// screen picker (Mod+P) and a tab per form factor with its wireframe and references, the
 // Source tab, the lint panel, and beside them the region tree and the
 // inspector. Every change is an edit through core (src/screens/editor.ts),
 // so what lands on disk is core's formatted output. When screens.yaml does
@@ -18,14 +19,15 @@ import { Icon } from "../components/icons.tsx";
 import { Inspector } from "../components/Inspector.tsx";
 import { NewScreen } from "../components/NewScreen.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
-import { ScreenList } from "../components/ScreenList.tsx";
+import { focusLibrarySearch, Library } from "../components/Library.tsx";
+import { ScreenPicker } from "../components/ScreenPicker.tsx";
 import { ScreenRefs } from "../components/ScreenRefs.tsx";
 import { SourceEditor } from "../components/SourceEditor.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
-import { canvasFocus, chosen, formFactorOf, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
+import { canvasFocus, chosen, formFactorOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { canRedo, canUndo, edit, editsRunning, redo, undo, undoKey } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
@@ -55,6 +57,9 @@ function undoKeys(e: KeyboardEvent): void {
     if (sel.screen !== undefined) canvasFocus.value = sel.region !== undefined ? { screen: sel.screen, path: sel.region } : { screen: sel.screen };
   });
 }
+
+/** isMod is the platform's command key alone with key: Cmd on macOS, Ctrl elsewhere (either is taken). */
+const isMod = (e: KeyboardEvent, key: string) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === key;
 
 /** undoKeysOnBody hears the undo keys when nothing has focus (the focused control went away): they still undo. */
 function undoKeysOnBody(e: KeyboardEvent): void {
@@ -214,19 +219,38 @@ export function Screens({ route }: { route: Route }) {
     document.addEventListener("keydown", undoKeysOnBody);
     return () => document.removeEventListener("keydown", undoKeysOnBody);
   }, []);
+  // Mod+P opens the screen picker; Mod+F, from the layout (not the Source tab, whose editor has its own find), the library's search.
+  const hasModel = model !== null && model !== undefined;
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (isMod(e, "p") && hasModel) {
+        e.preventDefault();
+        pickerOpen.value = true;
+      } else if (isMod(e, "f") && !showSource && !(e.target instanceof Element && e.target.closest(".cm-editor"))) {
+        if (focusLibrarySearch()) e.preventDefault();
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, [hasModel, showSource]);
+  // The picker is about this view: it does not stay open behind another.
+  useEffect(() => () => void (pickerOpen.value = false), []);
+  const contract = model?.design?.ok ? files[model.design.contract] : undefined;
   return (
     <div class="screens" onKeyDown={undoKeys}>
       <InSidebar>
-        <ScreenList
-          screens={screens}
-          current={screen?.id}
-          withErrors={withErrors}
-          actions={model && !broken ? <NewScreen model={model} /> : undefined}
-        />
+        {model && !broken ? (
+          <Library kinds={model.kinds} widgets={model.widgets} contract={contract} onViewKeys={undoKeys} />
+        ) : (
+          <p class="library__empty library__empty--alone">{broken ? "The library opens once screens.yaml parses." : "Reading the project…"}</p>
+        )}
       </InSidebar>
+      {model && !broken ? <NewScreen model={model} button={false} /> : null}
       <main id="main" class="screens__main">
         <h1 class="visually-hidden">{screen ? screen.title || screen.id : "Screens"}</h1>
         <Toolbar
+          picker={<ScreenPicker screens={screens} current={screen} withErrors={withErrors} canAdd={model !== null && !broken} />}
           tabs={tabs}
           current={current}
           panel={PANEL}
@@ -251,7 +275,7 @@ export function Screens({ route }: { route: Route }) {
           ) : wanted !== undefined && !screen ? (
             <p class="screens__note">There is no screen {wanted} in screens.yaml.</p>
           ) : screens.length === 0 ? (
-            <p class="screens__note">No screens yet: add one with New screen.</p>
+            <p class="screens__note">No screens yet: add one with New screen… in the screen picker or the project menu.</p>
           ) : null}
         </div>
         <div class="screens__panel" id={PANEL} role="tabpanel" aria-labelledby={tabId(current)}>
@@ -271,7 +295,6 @@ export function Screens({ route }: { route: Route }) {
                   formFactor={formFactor}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
-                  kinds={model?.kinds ?? []}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
                 />
