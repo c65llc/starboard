@@ -99,7 +99,7 @@ jobs:
           pnpm -r --filter '!starboard-vscode' build
         working-directory: web
         env:
-          # The app's header shows this version, as the landing page does.
+          # The app's About shows this version, as the landing page does.
           STARBOARD_VERSION: ${{ inputs.version }}
       - name: Install the website's dependencies
         run: pnpm install --frozen-lockfile
