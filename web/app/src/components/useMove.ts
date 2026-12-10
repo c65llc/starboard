@@ -282,6 +282,7 @@ export function useMove(options: MoveOptions): MoveApi {
       const now = o.current.context;
       if (now.stale || !now.drawing) return false;
       d.started = true;
+      window.getSelection()?.removeAllRanges();
       suppressClick.current = kind === undefined;
       try {
         d.el.setPointerCapture(d.id);
@@ -378,6 +379,11 @@ export function useMove(options: MoveOptions): MoveApi {
       if (d.started && ev.cancelable) ev.preventDefault();
     };
     const onMenu = (ev: Event) => ev.preventDefault();
+    // A press that drags is not a text selection, nor a drag of one: left to
+    // the browser, a drag from the library over the page selects its text,
+    // and the next press there drags that selection (an HTML drag, which
+    // takes the pointer: WebKit then sends no pointerup, and the move never ends).
+    const onSelect = (ev: Event) => ev.preventDefault();
     const timer = touch ? window.setTimeout(() => drag.current === d && !d.started && start(), LONG_PRESS_MS) : undefined;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
@@ -385,6 +391,8 @@ export function useMove(options: MoveOptions): MoveApi {
     window.addEventListener("mouseup", onMouseUp);
     d.el.addEventListener("lostpointercapture", onLost);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("selectstart", onSelect, true);
+    window.addEventListener("dragstart", onSelect, true);
     if (touch) {
       window.addEventListener("touchmove", onTouchMove, { passive: false });
       window.addEventListener("contextmenu", onMenu, true);
@@ -397,6 +405,8 @@ export function useMove(options: MoveOptions): MoveApi {
       window.removeEventListener("mouseup", onMouseUp);
       d.el.removeEventListener("lostpointercapture", onLost);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("selectstart", onSelect, true);
+      window.removeEventListener("dragstart", onSelect, true);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("contextmenu", onMenu, true);
     };
