@@ -22,6 +22,8 @@ import { render } from "preact";
 import "./tokens.css";
 import "./app.css";
 import { App } from "./App.tsx";
+import { desktopKeys } from "./agent/keys.ts";
+import { agentKeys } from "./agent/store.ts";
 import { getCore } from "./core.ts";
 import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
@@ -30,6 +32,8 @@ import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativ
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 
 startRouter();
+// The agent panel's key is the keychain's, read only by Rust (src-tauri/src/agent.rs).
+agentKeys.value = desktopKeys(tauriBridge());
 nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(files));
 
 // An agent or an editor may have changed the files: when Rust's watcher

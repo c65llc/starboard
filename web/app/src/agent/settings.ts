@@ -62,16 +62,21 @@ export function createAgentSettings(store: Store | null = storage()) {
   const key = signal(remembered);
   const rememberKey = signal(remembered !== "");
 
-  function save(next: AgentSettings, nextKey: string, remember: boolean): void {
+  /** save keeps the provider, address and model. */
+  function save(next: AgentSettings): void {
     settings.value = next;
+    store?.setItem(SETTINGS_KEY, JSON.stringify(next));
+  }
+
+  /** saveKey keeps the browser's key in memory, and in storage only when remember is set. */
+  function saveKey(nextKey: string, remember: boolean): void {
     key.value = nextKey;
     rememberKey.value = remember;
-    store?.setItem(SETTINGS_KEY, JSON.stringify(next));
     if (remember && nextKey) store?.setItem(KEY_KEY, nextKey);
     else store?.removeItem(KEY_KEY);
   }
 
-  return { settings, key, rememberKey, save };
+  return { settings, key, rememberKey, save, saveKey };
 }
 
 export type AgentSettingsStore = ReturnType<typeof createAgentSettings>;

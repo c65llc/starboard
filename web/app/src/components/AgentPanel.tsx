@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { agent, agentOpen, agentSettings } from "../agent/store.ts";
+import { agent, agentKeyReady, agentKeys, agentOpen, agentSettings, refreshKeyReady } from "../agent/store.ts";
 import { diffLines } from "../agent/linediff.ts";
 import { checkBaseUrl } from "../agent/transport.ts";
 import { DEFAULT_BASE_URLS, DEFAULT_MODELS } from "../agent/providers.ts";
@@ -28,9 +28,32 @@ function Settings({ onDone }: { onDone: () => void }) {
   const [kind, setKind] = useState<ProviderKind>(current.kind);
   const [baseUrl, setBaseUrl] = useState(current.baseUrl);
   const [model, setModel] = useState(current.model);
-  const [key, setKey] = useState(agentSettings.key.value);
+  const external = agentKeys.value.external;
+  // The page holds no key on the desktop, so there is none to show.
+  const [key, setKey] = useState(external ? "" : agentSettings.key.value);
   const [remember, setRemember] = useState(agentSettings.rememberKey.value);
   const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Whether the keychain already holds a key for the address being typed.
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!external) return;
+    let live = true;
+    let url: string;
+    try {
+      url = checkBaseUrl(baseUrl);
+    } catch {
+      setSaved(false);
+      return;
+    }
+    agentKeys.value.hasKey(url).then(
+      (has) => live && setSaved(has),
+      () => live && setSaved(false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [external, baseUrl]);
 
   const changeKind = (next: ProviderKind) => {
     // Switching provider moves the defaults along, unless the user changed them.
@@ -39,22 +62,28 @@ function Settings({ onDone }: { onDone: () => void }) {
     setKind(next);
   };
 
-  const submit = (e: Event) => {
+  const submit = async (e: Event) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const url = checkBaseUrl(baseUrl);
       if (!model.trim()) throw new Error("Name a model, such as the one your provider's docs list for chat with tools.");
-      if (!key.trim()) throw new Error("Paste an API key from your provider.");
-      agentSettings.save({ kind, baseUrl: url, model: model.trim() }, key.trim(), remember);
+      if (!key.trim() && !(external && saved)) throw new Error("Paste an API key from your provider.");
+      if (key.trim()) await agentKeys.value.saveKey(url, key.trim(), remember);
+      agentSettings.save({ kind, baseUrl: url, model: model.trim() });
       agent.reset();
+      await refreshKeyReady();
       onDone();
     } catch (err) {
       setProblem(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <form class="agent-settings" onSubmit={submit} aria-labelledby="agent-settings-title">
+    <form class="agent-settings" onSubmit={(e) => void submit(e)} aria-labelledby="agent-settings-title">
       <h3 id="agent-settings-title" class="agent-settings__title">
         Agent settings
       </h3>
@@ -78,16 +107,26 @@ function Settings({ onDone }: { onDone: () => void }) {
       </label>
       <label class="agent-field">
         <span>API key</span>
-        <input type="password" value={key} autocomplete="off" onInput={(e) => setKey(e.currentTarget.value)} />
+        <input
+          type="password"
+          value={key}
+          autocomplete="off"
+          placeholder={external && saved ? "Saved in the keychain; paste a new one to replace it" : ""}
+          onInput={(e) => setKey(e.currentTarget.value)}
+        />
       </label>
-      <label class="agent-check">
-        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.currentTarget.checked)} />
-        <span>Remember the key in this browser</span>
-      </label>
+      {external ? null : (
+        <label class="agent-check">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.currentTarget.checked)} />
+          <span>Remember the key in this browser</span>
+        </label>
+      )}
       <p class="agent-hint">
-        {remember
-          ? "The key is stored in this browser's local storage, where other code on this site could read it. Leave this off on a shared computer."
-          : "The key is kept only while this tab is open."}{" "}
+        {external
+          ? "The key is kept in your system's keychain, and only the app itself reads it, not this window."
+          : remember
+            ? "The key is stored in this browser's local storage, where other code on this site could read it. Leave this off on a shared computer."
+            : "The key is kept only while this tab is open."}{" "}
         It is sent only to the API address above. The project's files go to that provider as the agent reads them.
       </p>
       {problem ? (
@@ -96,10 +135,10 @@ function Settings({ onDone }: { onDone: () => void }) {
         </p>
       ) : null}
       <div class="agent-settings__actions">
-        <button type="submit" class="button button--small button--primary">
+        <button type="submit" class="button button--small button--primary" disabled={saving}>
           Save
         </button>
-        {agentSettings.key.value ? (
+        {agentKeyReady.value ? (
           <button type="button" class="button button--small" onClick={onDone}>
             Cancel
           </button>
@@ -180,7 +219,10 @@ export function AgentPanel() {
   const pending = agent.pending.value;
   const applied = agent.applied.value;
   const settings = agentSettings.settings.value;
-  const configured = agentSettings.key.value !== "";
+  const configured = agentKeyReady.value === true;
+  useEffect(() => {
+    if (agentOpen.value && agentKeyReady.value === null) void refreshKeyReady();
+  }, [agentOpen.value]);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });

@@ -7,11 +7,29 @@ import { effect, signal } from "@preact/signals";
 
 import { getCore } from "../core.ts";
 import { app } from "../store.ts";
+import { browserKeys } from "./keys.ts";
+import type { KeyBackend } from "./keys.ts";
 import { createSession } from "./session.ts";
 import { createAgentSettings } from "./settings.ts";
-import { fetchTransport } from "./transport.ts";
 
 export const agentSettings = createAgentSettings();
+
+/** Where the key lives: the page's own, until the desktop entry installs the keychain's (src/desktop.tsx). */
+export const agentKeys = signal<KeyBackend>(browserKeys(agentSettings));
+
+/** A key is ready for the address in the settings; null while that is being checked. */
+export const agentKeyReady = signal<boolean | null>(null);
+
+/** refreshKeyReady asks the backend whether a key is ready for the current address. */
+export async function refreshKeyReady(): Promise<void> {
+  const url = agentSettings.settings.value.baseUrl;
+  try {
+    const ready = await agentKeys.value.hasKey(url);
+    if (agentSettings.settings.value.baseUrl === url) agentKeyReady.value = ready;
+  } catch {
+    agentKeyReady.value = false;
+  }
+}
 
 /** The panel is open. */
 export const agentOpen = signal(false);
@@ -20,7 +38,7 @@ export const agent = createSession({
   core: getCore(),
   files: () => app.files.value,
   apply: (changes, expected) => app.applyChanges(changes, undefined, expected),
-  transport: fetchTransport(() => agentSettings.key.value),
+  transport: (req) => agentKeys.value.transport(req),
   provider: () => agentSettings.settings.value,
   projectName: () => app.host.value?.name ?? "project",
 });
@@ -36,10 +54,9 @@ effect(() => {
 });
 
 /**
- * agentAvailable: the panel is offered where the page can reach a provider
- * itself. The desktop app's and the VS Code panel's own ways in (their key
- * stores) come later; until then they do not offer it.
+ * agentAvailable: the panel is offered in the browser and the desktop app.
+ * The VS Code panel's own way in (the editor's models) comes later.
  */
 export function agentAvailable(kind: string | undefined): boolean {
-  return kind === "fsaccess" || kind === "readonly" || kind === "memory";
+  return kind === "fsaccess" || kind === "readonly" || kind === "memory" || kind === "tauri";
 }

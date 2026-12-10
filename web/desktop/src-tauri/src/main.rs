@@ -8,7 +8,8 @@
 //! its root_id: a root is added only through the folder dialog
 //! (open_dialog), a recent project (open_recent) or the folder the app was
 //! started with (open_arg), and every path goes through confine. Core runs
-//! in the page, as in the browser; Rust does file I/O and nothing else, and
+//! in the page, as in the browser; Rust does file I/O (and the agent
+//! panel's provider requests, agent.rs) and nothing else, and
 //! runs no process but the update's installer and, when the user installs
 //! the command line tools, osascript (macOS) or PowerShell (Windows). While a project is open, watch.rs follows its folder
 //! and sends files-changed, which runs the page's own check for changes on
@@ -21,9 +22,13 @@
 //! signature checks out; the page has no part in it. cli.rs puts the
 //! `starboard` CLI the app carries on PATH from File → Install Command Line
 //! Tools…, and keeps a copy it installed up to date at each launch.
+//! agent.rs keeps the agent panel's provider keys in the OS keychain and
+//! sends the panel's requests to the provider with them, so the page never
+//! holds a key.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent;
 mod cli;
 mod confine;
 mod fsops;
@@ -489,12 +494,43 @@ async fn write(
     desktop.write(root_id, &changes)
 }
 
+/// agent_key_status says whether a key is saved for base_url's origin.
+#[tauri::command]
+async fn agent_key_status(agent: tauri::State<'_, agent::Agent>, base_url: String) -> Reply<bool> {
+    agent.has_key(&base_url)
+}
+
+/// agent_key_set saves key in the keychain for base_url's origin.
+#[tauri::command]
+async fn agent_key_set(
+    agent: tauri::State<'_, agent::Agent>,
+    base_url: String,
+    key: String,
+) -> Reply<()> {
+    agent.set_key(&base_url, &key)
+}
+
+#[tauri::command]
+async fn agent_key_delete(agent: tauri::State<'_, agent::Agent>, base_url: String) -> Reply<()> {
+    agent.delete_key(&base_url)
+}
+
+/// agent_request sends the panel's request with the saved key added.
+#[tauri::command]
+async fn agent_request(
+    agent: tauri::State<'_, agent::Agent>,
+    request: agent::AgentRequest,
+) -> Reply<agent::AgentResponse> {
+    agent.send(&request).await
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             use tauri::Manager;
+            app.manage(agent::Agent::new(Box::new(agent::Keychain)));
             app.manage(Desktop::new(
                 recents::recents_file(),
                 project_arg(std::env::args_os()),
@@ -537,7 +573,11 @@ fn main() {
             list,
             read_text,
             stat,
-            write
+            write,
+            agent_key_status,
+            agent_key_set,
+            agent_key_delete,
+            agent_request
         ])
         .run(tauri::generate_context!())
         .expect("error while running Starboard");

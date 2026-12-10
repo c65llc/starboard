@@ -4,6 +4,7 @@
 import type { AgentCatalog, AgentResult, Files } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
+import { browserKeys, desktopKeys } from "../../src/agent/keys.ts";
 import { diffLines } from "../../src/agent/linediff.ts";
 import { ProviderError, startConversation } from "../../src/agent/providers.ts";
 import type { ProviderRequest, ProviderResponse, Transport } from "../../src/agent/providers.ts";
@@ -213,13 +214,15 @@ describe("settings", () => {
   it("keeps the key out of storage unless asked", () => {
     const { m, store } = memoryStore();
     const s = createAgentSettings(store);
-    s.save({ kind: "anthropic", baseUrl: "https://api.anthropic.com", model: "m" }, "secret", false);
+    s.save({ kind: "anthropic", baseUrl: "https://api.anthropic.com", model: "m" });
+    s.saveKey("secret", false);
     expect(s.key.value).toBe("secret");
     expect([...m.values()].join()).not.toContain("secret");
-    s.save(s.settings.value, "secret", true);
+    expect(createAgentSettings(store).settings.value.model).toBe("m");
+    s.saveKey("secret", true);
     expect(createAgentSettings(store).key.value).toBe("secret");
     expect(createAgentSettings(store).rememberKey.value).toBe(true);
-    s.save(s.settings.value, "secret", false);
+    s.saveKey("secret", false);
     expect(createAgentSettings(store).key.value).toBe("");
     expect(createAgentSettings(null).settings.value).toEqual(defaultSettings());
   });
@@ -437,5 +440,53 @@ describe("session", () => {
 
   it("toolText names images instead of sending them", () => {
     expect(toolText([{ type: "text", text: "a" }, { type: "image" }, { type: "text" }])).toBe("a\n[image omitted]\n");
+  });
+});
+
+describe("key backends", () => {
+  it("the browser's keeps the key in the page and sends with fetch", async () => {
+    const settings = createAgentSettings(null);
+    const seen: string[] = [];
+    const fake = ((_url: string, init: RequestInit) => {
+      seen.push((init.headers as Record<string, string>)["x-api-key"] ?? "");
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    const keys = browserKeys(settings, fake);
+    expect(keys.external).toBe(false);
+    expect(await keys.hasKey("https://api.anthropic.com")).toBe(false);
+    await keys.saveKey("https://api.anthropic.com", "k", false);
+    expect(await keys.hasKey("https://api.anthropic.com")).toBe(true);
+    await keys.transport({ kind: "anthropic", baseUrl: "https://api.anthropic.com", path: "/v1/messages", headers: {}, body: {} });
+    expect(seen).toEqual(["k"]);
+  });
+
+  it("the desktop's leaves the key to Rust: the page sends requests without one", async () => {
+    const calls: [string, Record<string, unknown> | undefined][] = [];
+    let fail = false;
+    const keys = desktopKeys({
+      invoke: (cmd, args) => {
+        calls.push([cmd, args]);
+        if (fail) return Promise.reject({ name: "AgentError", message: "No API key is saved for https://x.com" });
+        if (cmd === "agent_key_status") return Promise.resolve(true);
+        if (cmd === "agent_request") return Promise.resolve({ status: 200, body: { ok: 1 } });
+        return Promise.resolve(null);
+      },
+    });
+    expect(keys.external).toBe(true);
+    expect(await keys.hasKey("https://api.openai.com/v1/")).toBe(true);
+    await keys.saveKey("https://api.openai.com/v1", "sk", false);
+    const req = { kind: "openai" as const, baseUrl: "https://api.openai.com/v1", path: "/chat/completions", headers: {}, body: {} };
+    expect(await keys.transport(req)).toEqual({ status: 200, body: { ok: 1 } });
+    expect(calls).toEqual([
+      ["agent_key_status", { baseUrl: "https://api.openai.com/v1" }],
+      ["agent_key_set", { baseUrl: "https://api.openai.com/v1", key: "sk" }],
+      ["agent_request", { request: req }],
+    ]);
+    fail = true;
+    await expect(keys.transport(req)).rejects.toThrow("No API key is saved for https://x.com");
+    const odd = desktopKeys({ invoke: () => Promise.resolve("nope") });
+    await expect(odd.transport(req)).rejects.toThrow(/no answer/);
+    await expect(desktopKeys({ invoke: () => Promise.reject(new Error("ipc")) }).hasKey("https://x.com")).rejects.toThrow("ipc");
+    await expect(desktopKeys({ invoke: () => Promise.reject("plain") }).hasKey("https://x.com")).rejects.toThrow("plain");
   });
 });

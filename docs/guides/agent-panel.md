@@ -17,11 +17,15 @@ file it would touch, and apply or discard it.
    `http://localhost`.
 3. Check the API address and model, paste an API key, and **Save**.
 
-The key stays in the tab's memory and is gone when you close it, unless you
-tick **Remember the key in this browser**, which keeps it in the browser's
-local storage. It is sent only to the API address you gave, which must be
-https or this machine. The page's content security policy lets it reach only
-Anthropic, OpenAI, OpenRouter and `localhost`.
+In the browser, the key stays in the tab's memory and is gone when you
+close it, unless you tick **Remember the key in this browser**, which keeps
+it in the browser's local storage. In the desktop app it is saved in your
+system's keychain (Keychain on macOS, Credential Manager on Windows, the
+Secret Service on Linux), and the app sends each request itself: the window
+never sees the key. It is sent only to the API address you gave, which must be
+https or this machine. In the browser, the page's content security policy
+lets it reach only Anthropic, OpenAI, OpenRouter and `localhost`; the
+desktop app sends a key only to the address it was saved for.
 
 ## How a change is made
 
@@ -42,6 +46,6 @@ The project's files go to the provider you chose as the agent reads them.
 
 ## Where it is offered
 
-The panel is in the web app today. The desktop app (keys kept in the
-operating system's keychain, and your own Claude Code, Codex or Gemini CLI
-as the agent) and the VS Code panel follow.
+The panel is in the web app and the desktop app. Your own Claude Code,
+Codex or Gemini CLI as the agent in the desktop app, and the VS Code panel,
+follow.

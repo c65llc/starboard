@@ -23,9 +23,15 @@ native file access confined to the project folder the user opened.
   **Open folder…** is the native dialog and **Recent** is the list Rust
   keeps; a folder named on the command line opens at once.
 - **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
-  installs the command line tools (`cli.rs`), and nothing else. It runs no
+  installs the command line tools (`cli.rs`), and sends the agent panel's
+  provider requests (`agent.rs`), and nothing else. It runs no
   process but the update's installer and, for the command line tools,
   `osascript` (macOS) or Windows PowerShell.
+  - `agent.rs`: the agent panel's provider keys, in the OS keychain
+    (`keyring`), and its requests: the page sends each without a key, and
+    Rust adds the key saved for that origin and sends it with `reqwest`.
+    Only the provider's own API path and three page headers are allowed,
+    over https or to this machine, so the page can't send a key elsewhere.
   - `confine.rs`: the one guard every path goes through. A path is
     project-relative, written with `/`; `..`, absolute paths, backslashes,
     drive and verbatim prefixes, symbolic links and junctions that lead out

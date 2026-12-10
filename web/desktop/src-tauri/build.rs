@@ -17,6 +17,10 @@ fn main() {
             "read_text",
             "stat",
             "write",
+            "agent_key_status",
+            "agent_key_set",
+            "agent_key_delete",
+            "agent_request",
         ]),
     ))
     .expect("failed to run tauri-build");

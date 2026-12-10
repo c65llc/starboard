@@ -1,6 +1,6 @@
 # Agent chat panel: design
 
-- **Status:** accepted (approved 2026-12-10); phase 1 implemented
+- **Status:** accepted (approved 2026-12-10); phases 1 and 2 implemented
 - **Date:** 2026-12-10
 - **Related:** [MCP server design](2026-11-27-mcp-server-design.md), [VS Code and desktop clients](2026-11-28-vscode-and-desktop-clients-design.md)
 
@@ -28,9 +28,12 @@ checked write as a hand edit.
    `state.applyChanges` with the texts the agent started from as `expected`,
    so a file changed meanwhile refuses the write. Undo is the reverse apply.
 4. **Keys.** Browser: in memory, or local storage when the user ticks
-   Remember. Desktop (phase 2): the OS keychain, read only by Rust, which
-   makes the HTTPS call; the page never sees the key and its CSP stays
-   IPC-only.
+   Remember. Desktop: the OS keychain (`keyring`), read only by Rust
+   (`src-tauri/src/agent.rs`), which makes the HTTPS call with `reqwest`
+   and `rustls`, the updater's own; the page never sees the key and its
+   CSP stays IPC-only. A key is filed under its origin and sent only
+   there, only on its provider's API path, with only the page headers that
+   API needs (content-type, anthropic-version, anthropic-beta).
 5. **Agent command (phase 3).** Comes only from the app's own settings,
    never from a project file, so a cloned repository cannot choose what runs.
 6. **Raw HTTP, not provider SDKs.** The panel speaks two wire formats and,
@@ -44,7 +47,7 @@ checked write as a hand edit.
 ## Phases
 
 1. Starboard web: tool catalog, panel, API-key mode. (This change.)
-2. Starboard desktop: keychain and Rust-relayed requests.
+2. Starboard desktop: keychain and Rust-relayed requests. (This change.)
 3. Starboard desktop: ACP local agents.
 4. Airframe and Gantry: port 1 to 3; add Gantry's ruling-new and Airframe's
    token delete/rename tools.
