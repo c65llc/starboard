@@ -87,6 +87,14 @@ func TestRefWithRegion(t *testing.T) {
 	}, f.Refs)
 }
 
+func TestRefIntoWidgetInstance(t *testing.T) {
+	f := parseOK(t, fm+"Choose @plans.home#pro/choose, or @plans.home#pro/ then.\n")
+	assert.Equal(t, []Ref{
+		{Screen: "plans.home", Region: "pro/choose", Line: 7},
+		{Screen: "plans.home", Region: "pro", Line: 7},
+	}, f.Refs)
+}
+
 func TestRefForms(t *testing.T) {
 	f := parseOK(t, fm+"@a.b at the start, `@c.d` in code,@e.f after a comma, @g not an id, @h.i#.\n")
 	assert.Equal(t, []Ref{

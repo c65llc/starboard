@@ -182,6 +182,14 @@ var agreement = []struct {
 	{"lint unknown key", "config", "version: 1\nlint:\n  strict: true\n", false},
 
 	// screens.yaml
+	{"widget and instance", "screens", "widgets:\n  w: {title: W, layout: [{region: r, kind: section, style: {surface: s}, children: [{region: a, kind: text}]}]}\nscreens:\n  a.b: {title: A, area: a, presentation: root, layout: [{region: x, widget: w, width: 1/2, set: {a: {label: L, to: a.b}}}]}\n", true},
+	{"widget two roots", "screens", "widgets:\n  w: {title: W, layout: [{region: a, kind: text}, {region: b, kind: text}]}\n", false},
+	{"widget no title", "screens", "widgets:\n  w: {layout: [{region: a, kind: text}]}\n", false},
+	{"widget bad id", "screens", "widgets:\n  W: {title: W, layout: [{region: a, kind: text}]}\n", false},
+	{"instance with kind", "screens", "screens:\n  a.b: {title: A, area: a, presentation: root, layout: [{region: x, widget: w, kind: card}]}\n", false},
+	{"set on a region", "screens", "screens:\n  a.b: {title: A, area: a, presentation: root, layout: [{region: x, kind: card, set: {a: {label: L}}}]}\n", false},
+	{"style role unknown", "screens", "screens:\n  a.b: {title: A, area: a, presentation: root, layout: [{region: x, kind: card, style: {spacing: g}}]}\n", false},
+	{"set unknown key", "screens", "widgets:\n  w: {title: W, layout: [{region: a, kind: text}]}\nscreens:\n  a.b: {title: A, area: a, presentation: root, layout: [{region: x, widget: w, set: {a: {text: T}}}]}\n", false},
 	{"empty registry", "screens", "", true},
 	{"null screens", "screens", "screens:\nunmapped:\n", true},
 	{"registry not a mapping", "screens", "- a\n", false},

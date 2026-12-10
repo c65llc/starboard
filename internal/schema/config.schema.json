@@ -156,6 +156,7 @@
         "missing-purpose",
         "orphan-screen",
         "step-without-ref",
+        "style-token-missing",
         "unreachable-screen"
       ]
     },
