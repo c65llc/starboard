@@ -56,13 +56,20 @@ problems count, which opens the lint panel under Screens.
   note instead of a wireframe. Wireframes are drawn as a card comes near
   view, so a project with hundreds of screens still opens at once. Click a
   card to open its screen. **Filter screens** narrows the cards the way the
-  Screens list's filter does: words match the ID or title, and
+  screen picker does: words match the ID or title, and
   `status:proposed` shows the proposed screens. The cards are one Tab stop:
   the arrow keys move between them, Home and End go to the first and last,
   and Enter opens one. The Walk through links are a Tab stop of their own,
   with the same keys. A project with no screens offers **New screen**.
 - **Screens:** each screen's wireframe for every form factor, its region
-  tree, its fields, and the flows and links that use it.
+  tree, its fields, and the flows and links that use it. The sidebar is the
+  **library** of what you can put on a screen (see
+  [Editing on the canvas](#editing-on-the-canvas)). To switch screens, use
+  the **screen picker** at the start of the bar above the canvas, or press
+  **Cmd+P** (**Ctrl+P**): it lists every screen by area, filters as you
+  type (the ID or title, or `status:proposed`), and Enter opens the one
+  highlighted. **New screen…** is at its foot and in the project menu.
+  `#/screens/<id>` links still open a screen directly.
 - **Flows:** each flow with its diagram drawn and its references
   clickable, in two modes: **Edit**, the Markdown beside the diagram, and
   **Walk through**, a storyboard of the steps, each showing its screen with
@@ -121,12 +128,22 @@ the formatter, as every edit is.
   down. From the keyboard, select the region and press M, or choose
   **Move**; the arrow keys step through the places it can go, Enter drops
   it there and Escape cancels. Each place is announced.
-- **Add a region.** The row of kinds above the canvas is a toolbar: Tab to
-  it, Left and Right move along it (Home and End jump), and Enter or Space
-  adds a region of that kind right after the selected region, or at the
-  end of the layout if nothing is selected, and selects it. Or press a
-  kind and drag it onto the canvas: it lands where the line shows, by the
-  same rules as a move.
+- **Add from the library.** The sidebar lists what you can place:
+  **Widgets**, the project's own (`widgets:` in `screens.yaml`), with those
+  linked to the design system's tokens under **Airframe** (see
+  [Widgets](../../reference/screens-yaml/#widgets)), and **Regions**, the
+  built-in kinds grouped as Layout, Navigation, Content and Controls. Each
+  shows a small drawing of its regions and, for a widget, how many it has.
+  **Search** (Cmd+F or Ctrl+F from the editor; Escape clears it) matches
+  the name, title, kind, description and source, such as `airframe` or
+  `built-in`. The list is one Tab stop: Up and Down move along it, Right
+  and Left open and close a section, and Enter, Space or a double-click
+  adds the item right after the selected region, or at the end of the
+  layout if nothing is selected, and selects it. A widget is added as an
+  instance (`widget: <id>`). Or drag an item onto the canvas: it lands
+  where the line shows, by the same rules as a move. A layout is a flow of
+  regions, so an item goes before, after or inside a region, never at a
+  point you choose.
 - **Undo and redo.** **Ctrl+Z** (**Cmd+Z** on macOS) undoes the last
   change, going back to the screen and form factor it was made on, and
   puts the selection back where it was; **Ctrl+Shift+Z**
