@@ -9,7 +9,7 @@
 // #/screens/<id> link, so deep links stay what they were), Escape closes
 // and gives focus back. The gallery stays the place to browse screens.
 
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Screen } from "@c65llc/starboard-core";
 
 import { navigate } from "../router.ts";
@@ -39,7 +39,9 @@ export function ScreenPicker({ screens, current, withErrors, canAdd }: Props) {
   const shown = useMemo(() => rows.flatMap((r) => (r.kind === "screen" ? [r.screen] : [])), [rows]);
   const activeId = shown.some((s) => s.id === active) ? active : shown[0]?.id;
 
-  useEffect(() => {
+  // A layout effect, so the field has focus as soon as the popover is drawn:
+  // an Escape typed right after Mod+P reaches the field, not the button.
+  useLayoutEffect(() => {
     if (!open) return;
     setQuery("");
     setActive(current?.id);
