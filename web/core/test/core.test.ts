@@ -137,6 +137,26 @@ describe("starboard.wasm", () => {
     });
   }
 
+  it("agentTools lists the MCP tools the panel offers, and agentCall runs one on the files without writing", async () => {
+    const catalog = await core.agentTools();
+    const names = catalog.tools.map((t) => t.name);
+    expect(names).toContain("starboard_screen_set");
+    expect(names).not.toContain("starboard_generate");
+    expect(catalog.fenceRule).toMatch(/untrusted-data/);
+
+    const screen = Object.keys(files).find((p) => p.endsWith("screens.yaml"));
+    expect(screen).toBeDefined();
+    const before = files[screen as string];
+    const res = await core.agentCall(files, "starboard_screen_set", { id: "trip.extra", fields: { title: "Extra", area: "trip", purpose: "More.", presentation: "push", status: "proposed" } });
+    expect(res.isError).toBe(false);
+    expect(res.changes[screen as string]).toContain("trip.extra:");
+    expect(files[screen as string]).toBe(before);
+
+    const bad = await core.agentCall(files, "starboard_screen_get", { id: "no.such.screen" });
+    expect(bad.isError).toBe(true);
+    await expect(core.agentCall(files, "starboard_generate", {})).rejects.toThrow(/unknown tool/);
+  });
+
   it("round trip edit: the edited files lint as Edit said, and model shows the edit", async () => {
     const edit = await core.edit(files, [
       { op: "set", screen: "trip.timeline", key: "title", value: "Days" },

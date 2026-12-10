@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// One chat with the agent: the loop that asks the model for a turn, runs
+// the tools it calls in core on the files the app holds, and keeps every
+// change those tools make as a pending proposal. The model reads its own
+// pending changes; the project changes only when the user applies them,
+// through the app's own checked write (state.ts applyChanges), with the
+// texts the changes were made from as what the files must still hold.
+
+import { batch, signal } from "@preact/signals";
+import type { AgentContent, AgentResult, Files, StarboardCore } from "@c65llc/starboard-core";
+
+import { startConversation } from "./providers.ts";
+import type { Conversation, ProviderKind, ToolReply, Transport } from "./providers.ts";
+
+/** One line of the chat as the panel shows it. */
+export type Entry =
+  | { kind: "user"; text: string }
+  | { kind: "assistant"; text: string }
+  | {
+      kind: "tool";
+      name: string;
+      title: string;
+      isError: boolean;
+      changed: string[];
+    }
+  | { kind: "note"; text: string; tone: "info" | "error" };
+
+/**
+ * The changes the agent proposes, merged across its tool calls: each
+ * path's text before the agent first touched it (null: absent) and after
+ * its last change (null: removed).
+ */
+export interface Pending {
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+}
+
+/** A change the user applied, which undo can take back while the files still hold it. */
+export interface Applied {
+  before: Record<string, string | null>;
+  after: Record<string, string | null>;
+}
+
+export interface SessionDeps {
+  core: Pick<StarboardCore, "agentTools" | "agentCall">;
+  /** The files the app holds now. */
+  files: () => Files;
+  /** The app's checked write: saves changes if the files still hold expected. */
+  apply: (changes: Record<string, string | null>, expected: Record<string, string | null>) => Promise<unknown>;
+  transport: Transport;
+  provider: () => { kind: ProviderKind; baseUrl: string; model: string };
+  /** The project's name, for the system prompt. */
+  projectName: () => string;
+}
+
+/** MAX_STEPS caps the model turns one message may take. */
+export const MAX_STEPS = 25;
+
+/** toolText is a tool result's content as text for the model; an image is named, not sent. */
+export function toolText(content: AgentContent[]): string {
+  return content.map((c) => (c.type === "text" ? (c.text ?? "") : `[${c.mimeType ?? "image"} omitted]`)).join("\n");
+}
+
+export function createSession(deps: SessionDeps) {
+  const entries = signal<Entry[]>([]);
+  const busy = signal(false);
+  const pending = signal<Pending | null>(null);
+  const applied = signal<Applied | null>(null);
+  let conversation: Conversation | null = null;
+  // Bumped by stop and reset, so a run that is waiting on the model or a
+  // tool drops what comes back instead of adding it to a newer chat.
+  let generation = 0;
+
+  const push = (e: Entry) => {
+    entries.value = [...entries.value, e];
+  };
+
+  /** working is the files with the pending changes laid over them: what the agent sees. */
+  function working(): Files {
+    const after = pending.value?.after ?? {};
+    const kept = Object.entries(deps.files()).filter(([path]) => !Object.hasOwn(after, path));
+    const added = Object.entries(after).filter((e): e is [string, string] => e[1] !== null);
+    return Object.fromEntries([...kept, ...added]);
+  }
+
+  function merge(result: AgentResult, base: Files): void {
+    const paths = Object.keys(result.changes);
+    if (paths.length === 0) return;
+    const was = pending.value ?? { before: {}, after: {} };
+    const before = new Map(Object.entries(was.before));
+    const after = new Map(Object.entries(was.after));
+    for (const path of paths) {
+      if (!before.has(path)) before.set(path, Object.hasOwn(base, path) ? (base[path] as string) : null);
+      after.set(path, result.changes[path] as string | null);
+    }
+    // A change the agent made and then undid itself is no change.
+    for (const [path, text] of after) {
+      if (before.get(path) === text) {
+        after.delete(path);
+        before.delete(path);
+      }
+    }
+    pending.value =
+      after.size > 0
+        ? {
+            before: Object.fromEntries(before),
+            after: Object.fromEntries(after),
+          }
+        : null;
+  }
+
+  async function begin(): Promise<Conversation> {
+    if (conversation) return conversation;
+    const catalog = await deps.core.agentTools();
+    const p = deps.provider();
+    conversation = startConversation({
+      ...p,
+      tools: catalog.tools,
+      transport: deps.transport,
+      system: [
+        `You are the agent in Starboard's chat panel, working on the project "${deps.projectName()}" with its user.`,
+        catalog.instructions,
+        catalog.fenceRule,
+        "Keep replies short. When you change the project, say in a sentence what you changed and why.",
+      ].join("\n\n"),
+    });
+    return conversation;
+  }
+
+  /** send gives the agent the user's message and runs its turns until it stops. */
+  async function send(text: string): Promise<void> {
+    const message = text.trim();
+    if (!message || busy.value) return;
+    const gen = generation;
+    busy.value = true;
+    push({ kind: "user", text: message });
+    try {
+      const conv = await begin();
+      if (gen !== generation) return;
+      conv.addUser(message);
+      for (let step = 0; ; step++) {
+        if (step >= MAX_STEPS) {
+          push({
+            kind: "note",
+            tone: "info",
+            text: `Stopped after ${MAX_STEPS} steps. Send another message to let the agent go on.`,
+          });
+          break;
+        }
+        const turn = await conv.next();
+        if (gen !== generation) return;
+        if (turn.text.trim()) push({ kind: "assistant", text: turn.text.trim() });
+        if (turn.stopped === "refusal")
+          push({
+            kind: "note",
+            tone: "error",
+            text: "The model declined this request.",
+          });
+        if (turn.stopped === "length")
+          push({
+            kind: "note",
+            tone: "error",
+            text: "The model's reply hit its length limit and was cut short.",
+          });
+        if (turn.calls.length === 0) break;
+        const replies: ToolReply[] = [];
+        for (const call of turn.calls) {
+          const base = working();
+          const result = await deps.core.agentCall(base, call.name, call.input);
+          if (gen !== generation) return;
+          merge(result, deps.files());
+          push({
+            kind: "tool",
+            name: call.name,
+            title: call.name.replace(/^starboard_/, "").replace(/_/g, " "),
+            isError: result.isError,
+            changed: Object.keys(result.changes),
+          });
+          replies.push({
+            id: call.id,
+            text: toolText(result.content),
+            isError: result.isError,
+          });
+        }
+        conv.addToolReplies(replies);
+      }
+    } catch (err) {
+      if (gen === generation) push({ kind: "note", tone: "error", text: describe(err) });
+      // The history may now end on a message the provider will not accept
+      // twice (a user turn with no answer), so the next message starts afresh.
+      conversation = null;
+    } finally {
+      if (gen === generation) busy.value = false;
+    }
+  }
+
+  /** applyPending writes the agent's changes, if the files still hold what they were made from. */
+  async function applyPending(): Promise<void> {
+    const p = pending.value;
+    if (!p) return;
+    try {
+      await deps.apply(p.after, p.before);
+      batch(() => {
+        applied.value = { before: p.before, after: p.after };
+        pending.value = null;
+      });
+      push({
+        kind: "note",
+        tone: "info",
+        text: `Applied the agent's changes to ${count(Object.keys(p.after).length)}.`,
+      });
+    } catch (err) {
+      push({
+        kind: "note",
+        tone: "error",
+        text: `Not applied: ${describe(err)} Discard the changes and ask the agent again.`,
+      });
+    }
+  }
+
+  function discardPending(): void {
+    if (!pending.value) return;
+    pending.value = null;
+    push({
+      kind: "note",
+      tone: "info",
+      text: "Discarded the agent's changes.",
+    });
+    // The model still remembers making them; tell it they are gone.
+    conversation?.addUser("(The user discarded all your pending changes; the project is as it was before them.)");
+  }
+
+  /** undoApplied writes back what the last applied change replaced, if the files still hold that change. */
+  async function undoApplied(): Promise<void> {
+    const a = applied.value;
+    if (!a) return;
+    try {
+      await deps.apply(a.before, a.after);
+      applied.value = null;
+      push({
+        kind: "note",
+        tone: "info",
+        text: "Undid the agent's last applied changes.",
+      });
+      conversation?.addUser("(The user undid the changes of yours they had applied.)");
+    } catch (err) {
+      push({
+        kind: "note",
+        tone: "error",
+        text: `Could not undo: ${describe(err)}`,
+      });
+    }
+  }
+
+  /** stop drops the run in progress; what it already proposed stays pending. */
+  function stop(): void {
+    if (!busy.value) return;
+    generation++;
+    conversation = null;
+    busy.value = false;
+    push({ kind: "note", tone: "info", text: "Stopped." });
+  }
+
+  /** reset starts a new chat, dropping the pending changes. */
+  function reset(): void {
+    generation++;
+    conversation = null;
+    batch(() => {
+      entries.value = [];
+      busy.value = false;
+      pending.value = null;
+      applied.value = null;
+    });
+  }
+
+  return {
+    entries,
+    busy,
+    pending,
+    applied,
+    send,
+    applyPending,
+    discardPending,
+    undoApplied,
+    stop,
+    reset,
+    working,
+  };
+}
+
+export type AgentSession = ReturnType<typeof createSession>;
+
+function count(n: number): string {
+  return `${n} file${n === 1 ? "" : "s"}`;
+}
+
+function describe(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message.endsWith(".") ? err.message : `${err.message}.`;
+  return `${String(err)}.`;
+}

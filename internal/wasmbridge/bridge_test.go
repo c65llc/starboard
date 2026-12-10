@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/c65llc/starboard/core"
+	"github.com/c65llc/starboard/internal/mcp"
 )
 
 // trip is core/testdata/trip.txtar as Files.
@@ -52,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -234,4 +235,25 @@ func TestThemeRefusesUnknownFields(t *testing.T) {
 	// Modes are strings.
 	out := Call("render", `{"files":{},"theme":{"modes":{"appearance":3}}}`)
 	assert.Contains(t, out, "invalid arguments")
+}
+
+func TestAgentFunctionsMatchTheMCPPackage(t *testing.T) {
+	f := trip(t)
+	ok, value, msg := call(t, "agentTools", map[string]any{})
+	require.True(t, ok, msg)
+	assert.JSONEq(t, want(t, mcp.AgentTools(), nil), string(value))
+
+	args := json.RawMessage(`{"id":"trip.timeline"}`)
+	res, err := mcp.AgentCall(f, "starboard_screen_get", args)
+	ok, value, msg = call(t, "agentCall", map[string]any{"files": f, "name": "starboard_screen_get", "args": args})
+	require.True(t, ok, msg)
+	assert.JSONEq(t, want(t, res, err), string(value))
+
+	ok, _, msg = call(t, "agentCall", map[string]any{"files": f, "name": "starboard_generate"})
+	assert.False(t, ok)
+	assert.Contains(t, msg, "unknown tool")
+
+	ok, _, msg = call(t, "agentTools", map[string]any{"x": 1})
+	assert.False(t, ok)
+	assert.Contains(t, msg, "invalid arguments")
 }
