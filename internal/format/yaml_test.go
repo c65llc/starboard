@@ -357,6 +357,10 @@ func zeroLines(reg *registry.Registry) {
 			zeroRegions(l)
 		}
 	}
+	for _, w := range reg.Widgets {
+		w.Line = 0
+		zeroRegions(w.Layout)
+	}
 }
 
 func zeroRegions(rs []*registry.Region) {
