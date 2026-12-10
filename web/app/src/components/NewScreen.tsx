@@ -61,7 +61,7 @@ export function NewScreen({ model }: { model: Model }) {
 
   return (
     <>
-      <button type="button" class="button button--primary button--small" ref={opener} onClick={show}>
+      <button type="button" class="button button--plain button--small new-screen" ref={opener} onClick={show}>
         New screen
       </button>
       <dialog

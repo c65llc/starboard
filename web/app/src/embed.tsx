@@ -20,9 +20,9 @@ import { render } from "preact";
 import type { ComponentType } from "preact";
 import type { EditOp } from "@c65llc/starboard-core";
 
-import "./tokens.css";
+import "./generated/chrome.css";
 import "./app.css";
-import { lintSummary } from "./components/AppHeader.tsx";
+import { lintSummary } from "./components/lint-summary.ts";
 import { Toasts } from "./components/Toasts.tsx";
 import { FlowSession } from "./flows/session.ts";
 import { edit, redo, undo } from "./screens/history.ts";

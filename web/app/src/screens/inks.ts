@@ -14,28 +14,29 @@
 // (the one between them, near #777777) gets sqrt((l + 0.05) / (d + 0.05)).
 // Every pair here is d = 0.022, l = 0.70, so each holds at least 3.2:1 on
 // the worst surface (before this pass focus fell to 3.1). Within those
-// luminances, each ink is the most chromatic sRGB colour of its hue (OKLCH
-// hue 155 green, 255 blue, 27 red): hue is all that is left to tell them
-// apart by colour, and pushing either luminance toward the middle to buy
-// more of it would break the guarantee. Measured, the better ring of the
+// luminances, the invalid inks are the most chromatic sRGB red (OKLCH hue
+// 27); pushing either luminance toward the middle to buy more hue would
+// break the guarantee. Measured, the better ring of the
 // two (the one that must hold 3:1), selected / focus / invalid:
 //   #ffffff 14.6 / 14.6 / 14.6   (the dark ink, inside)
 //   #777777  3.3 /  3.3 /  3.3   (near the worst case, 3.24 on a grey)
 //   #121212 13.4 / 13.4 / 13.4   (the light ink, inside)
 //   #3b82f6  4.0 /  4.0 /  4.0
 //   #e11d48  3.4 /  3.4 /  3.4
-// The select ink is a vivid mint on dark surfaces and a near-black green
-// with a mint halo on light ones; focus is navy with a pale-blue halo. So
-// selected reads green and focused blue at a glance, and they still differ
-// by geometry (canvas.css; ruling O), never by ink alone. Hover shares the
+// The chrome has no colour accent (@ruling:chrome-no-accent, Dec 2026):
+// selected and focused are both near-black with a light-grey halo (or the
+// reverse on a dark surface), at the same luminances (#2a2a2a is 0.023,
+// #dadada 0.70), and differ by geometry alone (canvas.css; ruling O):
+// selected sits at offset 0, focused at offset 2px. Invalid keeps its red,
+// as the chrome's error glyphs do. Hover shares the
 // select inks, as a thin dashed ring: a preview of selecting, told apart
 // by its weight and dashes rather than a fourth hue.
 
 export type Kind = "select" | "focus" | "invalid";
 
 /** DARK_INK is what is drawn over a light surface; LIGHT_INK over a dark one. */
-export const DARK_INK: Readonly<Record<Kind, string>> = { select: "#013018", focus: "#012855", invalid: "#5a0004" };
-export const LIGHT_INK: Readonly<Record<Kind, string>> = { select: "#0ef992", focus: "#c2dcfe", invalid: "#fecfc9" };
+export const DARK_INK: Readonly<Record<Kind, string>> = { select: "#2a2a2a", focus: "#2a2a2a", invalid: "#5a0004" };
+export const LIGHT_INK: Readonly<Record<Kind, string>> = { select: "#dadada", focus: "#dadada", invalid: "#fecfc9" };
 
 export const KINDS: readonly Kind[] = ["select", "focus", "invalid"];
 

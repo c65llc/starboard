@@ -135,7 +135,7 @@ test("neutral: the canvas is exactly the drawing of the project without a design
   await neutral(page).check();
   await expect(announced(page, "Wireframe theme: neutral")).toBeVisible();
   // Said in the toolbar's status line, the view's one live region: the switcher has none of its own.
-  await expect(page.locator(".toolbar__status")).toHaveText("Wireframe theme: neutral");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Wireframe theme: neutral");
   await expect(switcher(page).getByRole("status")).toHaveCount(0);
   await expect.poll(() => canvasImage(page, TIMELINE).getAttribute("src")).toBe(unthemed);
   // The axes keep their choice behind it.

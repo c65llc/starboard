@@ -19,7 +19,7 @@
 
 import { render } from "preact";
 
-import "./tokens.css";
+import "./generated/chrome.css";
 import "./app.css";
 import { App } from "./App.tsx";
 import { desktopKeys } from "./agent/keys.ts";
@@ -92,7 +92,7 @@ onMenuEdit(events, edits, document).catch((err: unknown) => {
 });
 
 const root = document.getElementById("app");
-// The footer's Docs and Source show as text: the window never leaves the app (D16).
+// About's Docs and Source show as text: the window never leaves the app (D16).
 if (root) render(<App externalLinks={false} />, root);
 
 // A folder named on the command line opens at once; without one, Open shows.

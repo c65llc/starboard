@@ -16,6 +16,7 @@ import type { TargetedFocusEvent, TargetedKeyboardEvent } from "preact";
 import type { Flow, Screen } from "@c65llc/starboard-core";
 
 import { Batch } from "../components/Batch.ts";
+import { InSidebar } from "../components/Slots.tsx";
 import { NewScreen } from "../components/NewScreen.tsx";
 import { StatusPills } from "../components/StatusPills.tsx";
 import { ThemeSwitcher } from "../components/ThemeSwitcher.tsx";
@@ -341,17 +342,22 @@ export function Gallery() {
     <main id="main" class="view gallery">
       <div class="gallery__head">
         <h1>Gallery</h1>
-        <ThemeSwitcher design={design} onSay={setThemeSaid} />
-        {model && model.screens.length > 0 ? (
-          <label class="field gallery__filter">
-            <span>Filter screens</span>
-            <input type="search" value={query} placeholder="trip.  or  status:proposed" onInput={(e) => {
-                setThemeSaid("");
-                setQuery(e.currentTarget.value);
-              }} />
-          </label>
-        ) : null}
       </div>
+      <InSidebar>
+        <div class="sidebar-filters">
+            <ThemeSwitcher design={design} onSay={setThemeSaid} />
+            {model && model.screens.length > 0 ? (
+              <label class="field gallery__filter">
+                <span>Filter screens</span>
+                <input type="search" value={query} placeholder="trip.  or  status:proposed" onInput={(e) => {
+                    setThemeSaid("");
+                    setQuery(e.currentTarget.value);
+                  }} />
+              </label>
+            ) : null}
+
+        </div>
+      </InSidebar>
       <p class="visually-hidden" role="status">
         {themeSaid || (query ? `${plural(total, "screen")} match` : "")}
       </p>

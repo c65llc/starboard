@@ -15,7 +15,7 @@ test("a broken screens.yaml opens, says where it breaks, and the Source tab fixe
   const csp = cspViolations(page);
   await page.goto("./");
   // The example project, as the app bundles it, with its registry broken.
-  await page.getByRole("button", { name: "Explore the example project" }).click();
+  await page.getByRole("button", { name: "Open Example Project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   const good: Files = await hostFiles(page);
   const original = good[REGISTRY] ?? "";

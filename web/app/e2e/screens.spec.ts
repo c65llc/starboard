@@ -39,7 +39,7 @@ test("shows a screen: header, form factors, wireframe as an image, references; a
   await expect(wireframe).toBeVisible();
   const src = await wireframe.getAttribute("src");
   expect(src?.startsWith("data:image/svg+xml,")).toBe(true);
-  expect(await page.locator("main svg").count()).toBe(0); // never inlined
+  expect(await page.locator("main svg:not(.icon)").count()).toBe(0); // never inlined (the glyphs are the chrome's icons)
 
   const refs = page.getByRole("region", { name: "References" });
   await expect(refs).toContainText("Used in flows");
@@ -287,10 +287,10 @@ test("the Source tab shows screens.yaml, read-only while it parses", async ({ pa
   expect(csp).toEqual([]);
 });
 
-test("+ Region inserts after the selected region, and Remove takes it out again", async ({ page }) => {
+test("Add region inserts after the selected region, and Remove takes it out again", async ({ page }) => {
   await openTimeline(page);
   await region(page, "add-activity").click();
-  await page.getByRole("button", { name: "Region", exact: true }).click();
+  await page.getByRole("button", { name: "Add region" }).click();
   await expect(saveStatus(page)).toHaveText(/Saved/);
   await expect.poll(() => treeOrder(page)).toEqual(["app-bar", "title", "info", "day-heading", "days", "item", "add-activity", "region", "tabs"]);
   await expect(region(page, "region")).toHaveAttribute("aria-selected", "true");

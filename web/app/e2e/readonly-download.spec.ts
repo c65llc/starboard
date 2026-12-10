@@ -55,7 +55,7 @@ const onDisk = (path: string): string | undefined => {
 
 async function openViewOnly(page: Page): Promise<void> {
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Open folder (view only)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Folder (View Only)…" })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(dir);
   await expect(page.getByRole("banner")).toContainText("View only");
   await expect(page.getByRole("banner")).toContainText("travel-app");
@@ -79,7 +79,7 @@ test("an undo on a view-only folder says both that it was undone and that it was
   await editTimelineLabel(page, "Plan it");
   await page.getByRole("button", { name: "Undo" }).click();
   // "Undone" alone would hide that the change is still one to download.
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone. Change kept for download");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone. Change kept for download");
 });
 
 /** toFlows leaves the screen editor for the Flows view; the header, and its panel, stay. */

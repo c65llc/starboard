@@ -181,6 +181,17 @@ test("End on the last option, then a click in the tree: focus stays in the tree"
   await expect(options.last()).not.toBeFocused();
 });
 
+/**
+ * paneScroll is how far the canvas's scroller has scrolled: the window's
+ * view pane (the shell scrolls inside it, not the document), or the page.
+ */
+const paneScroll = (page: Page) =>
+  page.evaluate(() => {
+    let n: Element | null = document.querySelector(".canvas");
+    while (n && !(n.scrollHeight > n.clientHeight && /(auto|scroll)/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+    return n ? n.scrollTop : scrollY;
+  });
+
 /** outlineOf is the computed outline colour of el, or of its ::before or ::after ring. */
 const outlineOf = (el: Locator, pseudo?: "::before" | "::after") => el.evaluate((node, p) => getComputedStyle(node, p ?? null).outlineColor, pseudo);
 
@@ -220,7 +231,9 @@ for (const scheme of ["light", "dark"] as const) {
     await page.keyboard.press("Tab");
     await expect(target).toBeFocused();
     const focusInk = await outlineOf(target);
-    expect(focusInk).not.toBe(selectedInk);
+    // Both inks are neutral (@ruling:chrome-no-accent): focus differs from the
+    // selection by geometry, a ring set 2px off the edge where the selection's is on it.
+    expect(await target.evaluate((n) => getComputedStyle(n).outlineOffset)).toBe("2px");
     expect(contrastWithWhite(focusInk)).toBeGreaterThanOrEqual(3);
     // Focused and selected: the selection keeps the outline, and the focus ring is drawn
     // outside it (::before) in the same focus ink.
@@ -806,7 +819,7 @@ test("undo goes back to the screen and form factor of the edit, and says where i
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: /^Wireframe of trip\.timeline on web-wide/ })).toBeVisible();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on trip.timeline · web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on trip.timeline · web-wide");
 
   await page.evaluate((s) => {
     location.hash = `#/screens/${s}`;
@@ -815,7 +828,7 @@ test("undo goes back to the screen and form factor of the edit, and says where i
   await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".toolbar__status")).toHaveText("Redone on trip.timeline · web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Redone on trip.timeline · web-wide");
 });
 
 test("undo on the same screen names the form factor it went back to, and the Source tab it left", async ({ page }) => {
@@ -828,15 +841,15 @@ test("undo on the same screen names the form factor it went back to, and the Sou
   await page.getByRole("tab", { name: "phone", exact: true }).click();
   await expect(page.getByRole("img", { name: /on phone/ })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on web-wide");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
   // Already on web-wide: a redo there names nothing.
   await page.getByRole("button", { name: "Redo" }).click();
-  await expect(page.locator(".toolbar__status")).toHaveText("Redone");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Redone");
   await page.getByRole("tab", { name: "Source" }).click();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on web-wide");
 });
 
 test("selecting a region named as the one selected is still announced: each says its place among them", async ({ page }) => {
@@ -933,7 +946,7 @@ test.describe("touch, with Chromium's touch input", () => {
     const from = await centre(option(page, /^intro /));
     const bar = await option(page, /^bar /).boundingBox();
     if (!bar) throw new Error("no bar");
-    const scrolled = await page.evaluate(() => scrollY);
+    const scrolled = await paneScroll(page);
     await touch("touchStart", from);
     await expect(status(page)).toHaveText("Moving intro");
     const to = { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 };
@@ -941,7 +954,7 @@ test.describe("touch, with Chromium's touch input", () => {
     await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
     await touch("touchEnd");
     await expect(status(page)).toHaveText("Moved intro");
-    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    expect(await paneScroll(page)).toBe(scrolled);
     await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
   });
 
@@ -954,11 +967,11 @@ test.describe("touch, with Chromium's touch input", () => {
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] });
     const from = await centre(option(page, /^outro /));
-    const scrolled = await page.evaluate(() => scrollY);
+    const scrolled = await paneScroll(page);
     await touch("touchStart", from);
     for (let i = 1; i <= 10; i++) await touch("touchMove", { x: from.x, y: from.y - i * 15 });
     await touch("touchEnd");
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    await expect.poll(() => paneScroll(page)).toBeGreaterThan(scrolled);
     await expect(page.locator(".canvas--moving")).toHaveCount(0);
     await expect(status(page)).not.toHaveText(/^Moving/);
     expect((await hostFiles(page))[REGISTRY]).toBe(before);

@@ -40,7 +40,7 @@ test("a 300-screen project loads without a long task of 100 ms, into a virtualis
 
   const started = Date.now();
   await openFiles(page, largeProject(), "large");
-  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('a.problems[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
   const list = page.locator('nav[aria-label="Screens"]');
   const rows = list.locator("a.screen-list__link");
   await expect(rows.first()).toBeVisible();
@@ -92,7 +92,7 @@ test("the gallery of a 300-screen project opens, scrolls to the bottom and is le
   });
   const started = Date.now();
   await openFilesGallery(page, largeProject(), "large");
-  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('a.problems[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
   const cards = page.locator("a.gallery-card");
   const thumbs = page.locator("a.gallery-card img");
   await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
@@ -117,8 +117,12 @@ test("the gallery of a 300-screen project opens, scrolls to the bottom and is le
 
   await page.evaluate(async () => {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
-    while (window.scrollY + window.innerHeight < document.documentElement.scrollHeight - 1) {
-      window.scrollBy(0, window.innerHeight);
+    // The window's view pane scrolls, not the document.
+    let pane: Element | null = document.querySelector(".gallery-card");
+    while (pane && !(pane.scrollHeight > pane.clientHeight && /(auto|scroll)/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
+    const scroller = pane ?? document.documentElement;
+    while (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1) {
+      scroller.scrollBy(0, scroller.clientHeight);
       await frame();
       await frame();
     }
@@ -154,7 +158,7 @@ test("switching the wireframe theme on the gallery of a 300-screen project draws
   await runAtRunnerSpeed(page, test.info());
   // As above: driven from inside, found by CSS selector, the roles checked after.
   await openFilesGallery(page, designedLarge(), "large");
-  await expect(page.locator('a.pill[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('a.problems[aria-label^="Lint: "]')).toBeVisible({ timeout: 60_000 });
   const cards = page.locator("a.gallery-card");
   await expect(cards).toHaveCount(SCREENS, { timeout: 60_000 });
   const thumbs = page.locator("a.gallery-card img");
@@ -532,7 +536,7 @@ for (const drag of DRAGS) {
     const pendingMs = Date.now() - stopped;
     await page.mouse.up();
     await expect(page.locator(".canvas__drop")).toHaveCount(0);
-    await expect(page.locator('.toolbar__history button:has-text("Undo"):not([disabled])')).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator('.screen-toolbar__history button[aria-label="Undo"]:not([disabled])')).toHaveCount(1, { timeout: 30_000 });
     await expect(page.locator(".canvas__stage[aria-busy]")).toHaveCount(0, { timeout: 30_000 });
 
     const { longTasks, frames } = await mainThread(page);

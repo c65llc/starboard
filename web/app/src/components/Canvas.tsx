@@ -18,7 +18,7 @@ import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 import { dryEdit, getCore } from "../core.ts";
 import { canvasFocus } from "../screens/editor.ts";
 import { inkVars } from "../screens/inks.ts";
-import { isDark } from "../screens/surface.ts";
+import { cssHex, isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
 import { insertAt, instanceHint, regionName, treeRows, widgetPartHint } from "../screens/logic.ts";
 import { wireframeTheme } from "../state/theme.ts";
@@ -61,9 +61,9 @@ const isRegion = (start: { name: string; kind: string; label: string }, region: 
 const LABEL_MIN_W = "96px";
 const LABEL_MIN_H = "28px";
 
-/** The page's ground, under the stage, as tokens.css has it for the colour scheme showing: a translucent surface is judged over it. */
+/** The canvas ground under the stage (--bg-canvas, src/generated/chrome.css) for the colour scheme showing: a translucent surface is judged over it. */
 function useChrome(): string {
-  const read = () => getComputedStyle(document.documentElement).getPropertyValue("--color-ground").trim() || "#ffffff";
+  const read = () => cssHex(getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas"));
   const [chrome, setChrome] = useState(read);
   useEffect(() => {
     const scheme = matchMedia("(prefers-color-scheme: dark)");

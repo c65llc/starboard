@@ -14,13 +14,14 @@ import { useEffect, useMemo } from "preact/hooks";
 import type { EditOp, Model, Screen } from "@c65llc/starboard-core";
 
 import { Canvas } from "../components/Canvas.tsx";
+import { Icon } from "../components/icons.tsx";
 import { Inspector } from "../components/Inspector.tsx";
 import { NewScreen } from "../components/NewScreen.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
 import { ScreenList } from "../components/ScreenList.tsx";
 import { ScreenRefs } from "../components/ScreenRefs.tsx";
 import { SourceEditor } from "../components/SourceEditor.tsx";
-import { StatusPills } from "../components/StatusPills.tsx";
+import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
@@ -104,8 +105,45 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
   };
   const label = `Layout · ${formFactor}${override ? "" : " (default layout)"}`;
   return (
-    <aside class="screens__aside" aria-label="Inspector">
-      <h2 class="screens__aside-title">{label}</h2>
+    <aside class="screens__aside" aria-label="Inspector" onKeyDown={undoKeys}>
+      <div class="screens__aside-head">
+        <h2 class="screens__aside-title">{label}</h2>
+        <div class="screens__tree-actions" role="toolbar" aria-label="Layout">
+          <button type="button" class="tb-btn tb-btn--small" aria-label="Add region" title="Add region" onClick={add}>
+            <Icon name="plus" />
+          </button>
+          <button
+            type="button"
+            class="tb-btn tb-btn--small"
+            aria-label={`Remove${region ? ` ${regionName(region)}` : ""}`}
+            title="Remove region"
+            disabled={!selectedRow?.movable}
+            onClick={remove}
+          >
+            <Icon name="minus" />
+          </button>
+          <button
+            type="button"
+            class="tb-btn tb-btn--small"
+            aria-label="Move up"
+            title="Move up"
+            disabled={!selectedRow || !moveTarget(selectedRow, -1)}
+            onClick={() => selectedRow && void move(selectedRow, -1)}
+          >
+            <Icon name="up" />
+          </button>
+          <button
+            type="button"
+            class="tb-btn tb-btn--small"
+            aria-label="Move down"
+            title="Move down"
+            disabled={!selectedRow || !moveTarget(selectedRow, 1)}
+            onClick={() => selectedRow && void move(selectedRow, 1)}
+          >
+            <Icon name="down" />
+          </button>
+        </div>
+      </div>
       <RegionTree
         label={label}
         rows={rows}
@@ -113,30 +151,6 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         onSelect={(path) => selectRegion(screen.id, path)}
         onMove={move}
       />
-      <div class="screens__tree-actions">
-        <button type="button" class="button button--small" onClick={add}>
-          <span aria-hidden="true">+</span> Region
-        </button>
-        <button
-          type="button"
-          class="button button--small"
-          disabled={!selectedRow || !moveTarget(selectedRow, -1)}
-          onClick={() => selectedRow && void move(selectedRow, -1)}
-        >
-          Move up
-        </button>
-        <button
-          type="button"
-          class="button button--small"
-          disabled={!selectedRow || !moveTarget(selectedRow, 1)}
-          onClick={() => selectedRow && void move(selectedRow, 1)}
-        >
-          Move down
-        </button>
-        <button type="button" class="button button--small" disabled={!selectedRow?.movable} onClick={remove}>
-          Remove{region ? ` ${regionName(region)}` : ""}
-        </button>
-      </div>
       <Inspector
         screen={screen}
         region={region}
@@ -202,25 +216,31 @@ export function Screens({ route }: { route: Route }) {
   }, []);
   return (
     <div class="screens" onKeyDown={undoKeys}>
-      <ScreenList
-        screens={screens}
-        current={screen?.id}
-        withErrors={withErrors}
-        actions={model && !broken ? <NewScreen model={model} /> : undefined}
-      />
+      <InSidebar>
+        <ScreenList
+          screens={screens}
+          current={screen?.id}
+          withErrors={withErrors}
+          actions={model && !broken ? <NewScreen model={model} /> : undefined}
+        />
+      </InSidebar>
       <main id="main" class="screens__main">
-        <div class="screens__head">
-          <div class="screens__title-row">
-            <h1>{screen ? screen.title || screen.id : "Screens"}</h1>
-            {screen ? (
-              <>
-                <code class="screens__id">{screen.id}</code>
-                <StatusPills screen={screen} />
-              </>
-            ) : null}
-          </div>
-          {screen?.purpose ? <p class="screens__purpose">{screen.purpose}</p> : null}
-          {broken ? (
+        <h1 class="visually-hidden">{screen ? screen.title || screen.id : "Screens"}</h1>
+        <Toolbar
+          tabs={tabs}
+          current={current}
+          panel={PANEL}
+          onTab={onTab}
+          override={override}
+          history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
+          status={saveStatus.value}
+          design={model?.design}
+          onSay={(text) => {
+            saveStatus.value = text;
+          }}
+        />
+        <div class="screens__notes">
+                    {broken ? (
             <p class="alert" role="alert">
               screens.yaml does not parse: {broken.message}
               {broken.line ? ` (line ${broken.line})` : ""}.{" "}
@@ -233,19 +253,6 @@ export function Screens({ route }: { route: Route }) {
           ) : screens.length === 0 ? (
             <p class="screens__note">No screens yet: add one with New screen.</p>
           ) : null}
-          <Toolbar
-            tabs={tabs}
-            current={current}
-            panel={PANEL}
-            onTab={onTab}
-            override={override}
-            history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
-            status={saveStatus.value}
-            design={model?.design}
-            onSay={(text) => {
-              saveStatus.value = text;
-            }}
-          />
         </div>
         <div class="screens__panel" id={PANEL} role="tabpanel" aria-labelledby={tabId(current)}>
           {showSource ? (
@@ -277,7 +284,11 @@ export function Screens({ route }: { route: Route }) {
         </div>
         <LintPanel />
       </main>
-      {screen && model && !showSource ? <Aside screen={screen} formFactor={formFactor} model={model} /> : null}
+      {screen && model && !showSource ? (
+        <InInspector>
+          <Aside screen={screen} formFactor={formFactor} model={model} />
+        </InInspector>
+      ) : null}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { useEffect, useMemo } from "preact/hooks";
 
 import { FlowDiagram } from "../components/FlowDiagram.tsx";
 import { errorsByFile, FlowList } from "../components/FlowList.tsx";
+import { InSidebar } from "../components/Slots.tsx";
 import { FlowModes } from "../components/FlowModes.tsx";
 import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
@@ -108,7 +109,9 @@ export function FlowEdit({ route }: { route: Route }) {
 
   return (
     <div class="flows">
-      <FlowList flows={model?.flows ?? []} current={id} errors={errors} model={model} />
+      <InSidebar>
+        <FlowList flows={model?.flows ?? []} current={id} errors={errors} model={model} />
+      </InSidebar>
       <main id="main" class="flow-edit">
         {!model ? (
           <p class="view__note">Reading the project…</p>

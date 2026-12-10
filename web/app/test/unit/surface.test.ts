@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DARK_INK, inkVars, KINDS, LIGHT_INK } from "../../src/screens/inks.ts";
-import { composite, contrast, isDark, luminance, ring, weakest } from "../../src/screens/surface.ts";
+import { composite, contrast, isDark, luminance, ring, weakest, cssHex } from "../../src/screens/surface.ts";
 
 /** Every grey from #000 to #fff in steps of 0x11, and a saturated brand blue. */
 const SURFACES = [...Array.from({ length: 16 }, (_, i) => `#${(i * 17).toString(16).padStart(2, "0").repeat(3)}`), "#ffffff", "#3b82f6"];
@@ -92,5 +92,25 @@ describe("surface", () => {
       expect(contrast(DARK_INK[kind], "#ffffff")).toBeGreaterThanOrEqual(4.5);
     }
     expect(Object.keys(inkVars)).toHaveLength(6);
+  });
+});
+
+describe("cssHex", () => {
+  it("reads the chrome's oklch greys as #rrggbb", () => {
+    expect(cssHex("oklch(100% 0 0)")).toBe("#ffffff");
+    expect(cssHex("oklch(0% 0 0)")).toBe("#000000");
+    // bg-canvas: #ebebeb in the proposal, written as OKLCH by Airframe.
+    expect(cssHex(" oklch(94.01% 0 0) ")).toBe("#ebebeb");
+  });
+
+  it("converts a hue, and keeps a hex as it is", () => {
+    expect(cssHex("oklch(55.82% 0.2046 29.78)")).toBe("#d1291b");
+    expect(cssHex("#ABCDEF")).toBe("#abcdef");
+  });
+
+  it("falls back on anything else", () => {
+    expect(cssHex("")).toBe("#ffffff");
+    expect(cssHex("oklch(0% 0 0 / 0.5)", "#123456")).toBe("#123456");
+    expect(cssHex("var(--x)")).toBe("#ffffff");
   });
 });
