@@ -42,11 +42,15 @@ A choice among fixed values is a native select at the control height, on the con
 
 ### [Source lists](../../rulings/chrome-source-list.md)
 
-A view's list of items (screens, flows, recent projects) is a source list in the sidebar: rows of the row height, an icon or a status glyph, a one-line or two-line label, and a grey selected row.
+A view's list of items (library items, flows, recent projects) is a source list in the sidebar: rows of the row height, an icon or a status glyph, a one-line or two-line label, and a grey selected row.
 
 ### [System fonts](../../rulings/chrome-system-fonts.md)
 
 The chrome is set in the platform's own UI font (San Francisco, Segoe UI, Cantarell or the system-ui fallback) and its own monospace; the app ships no web fonts.
+
+### [The screen editor's library](../../rulings/chrome-library.md)
+
+In the screen editor the sidebar is a component library, not a list of screens: a search field (Command-F) over collapsible, counted sections of the project's widgets (those linked to the design system's tokens badged Airframe) and the region kinds grouped as Layout, Navigation, Content and Controls. An item is dragged onto the canvas, landing before, after or inside a region as the drop indicator shows, or added with Enter after the selection. Screens are switched from the screen picker in the subbar (Command-P), which also offers New screen.
 
 ### [The sidebar](../../rulings/chrome-sidebar.md)
 
