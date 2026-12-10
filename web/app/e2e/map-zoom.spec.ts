@@ -219,7 +219,8 @@ test("the zoom controls sit after Focus and right before the map in the Tab orde
     await page.keyboard.press(tab);
     const at = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
-      if (el.closest(".map__canvas")) return "map";
+      // Firefox makes the map's scroll box a Tab stop of its own, before the drawing in it: either is the map.
+      if (el.closest(".map__scroll")) return "map";
       return el.getAttribute("aria-label") ?? el.closest("label")?.textContent?.trim() ?? el.textContent?.trim() ?? el.tagName;
     });
     names.push(at);

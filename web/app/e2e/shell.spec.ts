@@ -32,21 +32,27 @@ const colourOf = (el: Locator, prop: string) =>
     return [...ctx.getImageData(0, 0, 1, 1).data].join(",");
   }, prop);
 
+/** openFolder is the start screen's primary button: Open Folder… where the browser edits in place, Open Folder (View Only)… elsewhere. */
+const openFolder = (page: Page) => page.getByRole("button", { name: /^Open Folder/ });
+
 /** projectMenu opens the toolbar's project menu, the open project's name. */
 async function projectMenu(page: Page): Promise<Locator> {
   await page.getByRole("banner").getByRole("button", { name: /^travel-app/ }).click();
   return page.getByRole("menu", { name: "Project travel-app" });
 }
 
-test("the chrome has no colour accent: the primary button, the selection and the focus ring are grey, light and dark", async ({ page }) => {
+test("the chrome has no colour accent: the primary button, the selection and the focus ring are grey, light and dark", async ({ page, browserName }) => {
+  // Safari's Tab skips buttons unless the user turns on "Press Tab to
+  // highlight each item"; Option-Tab is its key for every control.
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.goto("./");
-    const primary = page.getByRole("button", { name: "Open Folder…" });
+    const primary = openFolder(page);
     expect(isGrey(await colourOf(primary, "background-color"))).toBe(true);
     await primary.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(`Shift+${tab}`);
+    await page.keyboard.press(tab);
     expect(isGrey(await colourOf(primary, "outline-color"))).toBe(true);
     await page.getByRole("button", { name: "Open Example Project" }).click();
     await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
@@ -195,7 +201,7 @@ test("the start screen's toolbar row is the window's ground, not a band, in dark
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.goto("./");
-    await expect(page.getByRole("button", { name: "Open Folder…" })).toBeVisible();
+    await expect(openFolder(page)).toBeVisible();
     expect(await style(page.locator(".window--start .window-toolbar"), "background-color")).toBe("rgba(0, 0, 0, 0)");
   }
 });
@@ -221,10 +227,13 @@ test("on a narrow window the sidebar starts hidden, so the project menu is not u
   const menu = await projectMenu(page);
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Show sidebar" }).click();
-  await expect(sidebar).toBeVisible();
+  // Each crossing of the breakpoint is seen before the next: WebKit tells
+  // the page of a media query's change at its next frame, so a crossing back
+  // before then is no change at all.
   await page.setViewportSize({ width: 1280, height: 700 });
   await expect(sidebar).toBeVisible();
   await page.setViewportSize({ width: 800, height: 700 });
   await expect(sidebar).toBeHidden();
+  await page.getByRole("button", { name: "Show sidebar" }).click();
+  await expect(sidebar).toBeVisible();
 });
