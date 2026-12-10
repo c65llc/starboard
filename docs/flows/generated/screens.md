@@ -55,6 +55,13 @@ Files:
 
 Screenshots: none.
 
+Comp:
+
+- web-narrow: ![app.about comp on web-narrow](../comps/app.about.web-narrow.png)
+- web-wide: ![app.about comp on web-wide](../comps/app.about.web-wide.png)
+
+Fidelity: not judged
+
 Navigates to:
 
 - `app.project-window`
@@ -337,6 +344,13 @@ Files:
 - web: [web/app/src/App.tsx](../../../web/app/src/App.tsx)
 
 Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.project-window comp on web-narrow](../comps/app.project-window.web-narrow.png)
+- web-wide: ![app.project-window comp on web-wide](../comps/app.project-window.web-wide.png)
+
+Fidelity: not judged
 
 Navigates to:
 
