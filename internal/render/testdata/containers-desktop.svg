@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1328" height="848" viewBox="0 0 1328 848" role="img" aria-label="Containers — desktop">
+<title>Containers — desktop</title>
+<rect class="card" x="0" y="0" width="1328" height="848" fill="#FFFFFF"/>
+<rect class="region" x="32" y="32" width="1264" height="48" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="40" y="45" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">top</text>
+<text class="name" x="1290" y="42" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">top</text>
+<rect class="region" x="36" y="48" width="1256" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="44" y="66" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Containers</text>
+<text class="name" x="1286" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">title</text>
+<defs><clipPath id="sb-clip"><rect x="32" y="88" width="1264" height="728"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="32" y="88" width="1264" height="728" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="40" y="101" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">columns</text>
+<text class="name" x="1290" y="98" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">columns</text>
+<rect class="region" x="36" y="104" width="624" height="708" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="44" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">left</text>
+<text class="name" x="654" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">left</text>
+<rect class="region" x="40" y="120" width="616" height="172" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="133" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">grid</text>
+<text class="name" x="650" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">grid</text>
+<rect class="region" x="44" y="136" width="197.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="176" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 0</text>
+<text class="name" x="235.5" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">cell-0</text>
+<rect class="region" x="249.5" y="136" width="197.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="257.5" y="176" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 1</text>
+<text class="name" x="440.5" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">cell-1</text>
+<rect class="region" x="454.5" y="136" width="197.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="462.5" y="176" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 2</text>
+<text class="name" x="646" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">cell-2</text>
+<rect class="region" x="44" y="216" width="197.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="256" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 3</text>
+<text class="name" x="235.5" y="226" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">cell-3</text>
+<rect class="region" x="249.5" y="216" width="197.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="257.5" y="256" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 4</text>
+<text class="name" x="440.5" y="226" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">cell-4</text>
+<rect class="region" x="40" y="300" width="616" height="108" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="313" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">chips</text>
+<text class="name" x="650" y="310" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">chips</text>
+<rect class="region" x="44" y="316" width="78.5" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="340" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Food</text>
+<text class="name" x="116.5" y="326" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">food</text>
+<rect class="region" x="130.5" y="316" width="116" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="138.5" y="340" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Museums</text>
+<text class="name" x="240.5" y="326" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">museums</text>
+<rect class="region" x="254.5" y="316" width="141.5" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="262.5" y="340" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Nightlife</text>
+<text class="name" x="390" y="326" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">nightlife</text>
+<rect class="region" x="404" y="316" width="129" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="412" y="340" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Outdoors</text>
+<text class="name" x="527" y="326" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">outdoors</text>
+<rect class="region" x="44" y="364" width="129" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="52" y="388" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Shopping</text>
+<text class="name" x="167" y="374" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">shopping</text>
+<rect class="region" x="668" y="104" width="624" height="708" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="676" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">right</text>
+<text class="name" x="1286" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">right</text>
+<rect class="region" x="672" y="120" width="616" height="284" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="680" y="133" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">panes</text>
+<text class="name" x="1282" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">panes</text>
+<rect class="region" x="676" y="136" width="200" height="264" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="684" y="149" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">side</text>
+<text class="name" x="870" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">side</text>
+<rect class="region" x="680" y="152" width="192" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="688" y="178" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Search</text>
+<text class="name" x="866" y="162" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">search</text>
+<rect class="region" x="680" y="204" width="192" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="688" y="217" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">places</text>
+<text class="name" x="866" y="214" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">places</text>
+<rect class="item" x="684" y="220" width="184" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="692" y="242" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Notes</text>
+<rect class="region" x="884" y="136" width="400" height="264" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="892" y="272" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Detail</text>
+<text class="name" x="1278" y="146" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">detail</text>
+<path class="splitter" d="M880 136 V400" stroke="#9A9A92" stroke-width="1"/>
+<rect class="grip" x="878" y="260" width="4" height="16" rx="2" fill="#C9C9C1" stroke="#9A9A92" stroke-width="1"/>
+<rect class="region" x="672" y="412" width="616" height="284" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="680" y="425" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">scroller</text>
+<text class="name" x="1282" y="422" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">scroller</text>
+<defs><clipPath id="sb-clip-1"><rect x="676" y="428" width="608" height="264"/></clipPath></defs>
+<g clip-path="url(#sb-clip-1)">
+<rect class="region" x="676" y="428" width="608" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="684" y="452" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Terms</text>
+<text class="name" x="1278" y="438" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">terms</text>
+<rect class="region" x="676" y="476" width="608" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<path class="placeholder" d="M676 476 L1284 636 M1284 476 L676 636" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="684" y="560" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Legal</text>
+<text class="name" x="1278" y="486" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">legal</text>
+<rect class="region" x="676" y="644" width="608" height="48" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<path class="placeholder" d="M676 644 L1284 692 M1284 644 L676 692" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="684" y="672" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">More</text>
+<text class="name" x="1278" y="654" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">more</text>
+</g>
+<rect class="scrollbar" x="1280" y="428" width="3" height="264" rx="1.5" fill="#ECECE6" stroke="none"/>
+<rect class="thumb" x="1280" y="428" width="3" height="185.5" rx="1.5" fill="#9A9A92" stroke="none"/>
+<rect class="region" x="672" y="704" width="616" height="104" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="680" y="717" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">slides</text>
+<text class="name" x="1282" y="714" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">slides</text>
+<defs><clipPath id="sb-clip-2"><rect x="676" y="720" width="608" height="72"/></clipPath></defs>
+<g clip-path="url(#sb-clip-2)">
+<rect class="region" x="676" y="720" width="486.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="684" y="760" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 0</text>
+<text class="name" x="1156.5" y="730" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">slide-0</text>
+<rect class="region" x="1170.5" y="720" width="113.5" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="1178.5" y="760" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Card 1</text>
+<text class="name" x="1278" y="730" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">slide-1</text>
+</g>
+<circle class="dot" cx="975" cy="798" r="3" fill="#9A9A92" stroke="#9A9A92" stroke-width="1"/>
+<circle class="dot" cx="985" cy="798" r="3" fill="none" stroke="#9A9A92" stroke-width="1"/>
+</g>
+<rect class="frame" x="24" y="24" width="1280" height="800" rx="8" fill="none" stroke="#9A9A92" stroke-width="2"/>
+</svg>

@@ -1,0 +1,6 @@
+- region: featured
+  kind: carousel
+  children:
+    - {region: first, kind: card, label: Featured trip}
+    - {region: second, kind: card, label: Featured trip}
+    - {region: third, kind: card, label: Featured trip}

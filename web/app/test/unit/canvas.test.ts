@@ -253,6 +253,65 @@ describe("slotAt", () => {
   });
 });
 
+describe("grid slots", () => {
+  /**
+   * A 100 x 100 grid of three 40 x 40 cells, two to a line:
+   *   [0] at (0, 0), [1] at (50, 0), [2] at (0, 50).
+   */
+  function grid() {
+    const kids = [region("a", "layout[0].children[0]"), region("b", "layout[0].children[1]"), region("c", "layout[0].children[2]")];
+    const layout = [region("g", "layout[0]", kids)];
+    const drawn: RenderLayout = {
+      svg: "",
+      surface: "#ffffff",
+      width: 100,
+      height: 100,
+      root: box("", 0, 0, 100, 100, "column"),
+      regions: [
+        box("layout[0]", 0, 0, 100, 100, "grid"),
+        box("layout[0].children[0]", 0, 0, 40, 40),
+        box("layout[0].children[1]", 50, 0, 40, 40),
+        box("layout[0].children[2]", 0, 50, 40, 40),
+      ],
+    };
+    return { drawn, layout };
+  }
+
+  it("draws each slot upright at the start of the child after it, or the end of the last", () => {
+    const { drawn, layout } = grid();
+    const all = slots(drawn, layout, "").filter((s) => s.into === "layout[0]");
+    expect(all.map((s) => s.line)).toEqual([
+      { x1: 0, y1: 0, x2: 0, y2: 40 },
+      { x1: 50, y1: 0, x2: 50, y2: 40 },
+      { x1: 0, y1: 50, x2: 0, y2: 90 },
+      { x1: 40, y1: 50, x2: 40, y2: 90 },
+    ]);
+  });
+
+  it("finds the nearest slot in both directions", () => {
+    const { drawn, layout } = grid();
+    const all = slots(drawn, layout, "");
+    // On the second line, by the end of its one cell: after c, not between a and b.
+    expect(slotAt(drawn, all, 44, 70)?.index).toBe(3);
+    expect(slotAt(drawn, all, 2, 70)?.index).toBe(2);
+    expect(slotAt(drawn, all, 48, 10)?.index).toBe(1);
+  });
+
+  it("puts an empty grid's one slot in its middle", () => {
+    const layout = [region("g", "layout[0]")];
+    const drawn: RenderLayout = {
+      svg: "",
+      surface: "#ffffff",
+      width: 100,
+      height: 100,
+      root: box("", 0, 0, 100, 100, "column"),
+      regions: [box("layout[0]", 0, 0, 100, 100, "grid")],
+    };
+    const mine = slots(drawn, layout, "").filter((s) => s.into === "layout[0]");
+    expect(mine.map((s) => s.line)).toEqual([{ x1: 50, y1: 0, x2: 50, y2: 100 }]);
+  });
+});
+
 describe("refusalText", () => {
   it("strips core's op prefix", () => {
     expect(refusalText("op 0 (moveRegionTo): invalid edit: a region cannot move into itself")).toBe("a region cannot move into itself");

@@ -228,8 +228,8 @@ func suggestWidget(reg *Registry, _ string) string {
 }
 
 // instantiate copies root as the instance inst of widget id: the copy's root
-// keeps inst's name and line, and inst's width, status, requires and
-// platformNote where written; every region inside it is renamed
+// keeps inst's name and line, and inst's width, position, status, requires
+// and platformNote where written; every region inside it is renamed
 // prefix/inner, marked InWidget, and given inst's line. set is applied by
 // each region's name in the widget.
 func instantiate(inst, root *Region, id, prefix string) *Region {
@@ -237,6 +237,9 @@ func instantiate(inst, root *Region, id, prefix string) *Region {
 	out.Name, out.Widget, out.InWidget, out.Set = inst.Name, id, "", inst.Set
 	if inst.Width != (Width{}) {
 		out.Width = inst.Width
+	}
+	if inst.Position != nil {
+		out.Position = inst.Position
 	}
 	if inst.Status != "" {
 		out.Status = inst.Status

@@ -108,12 +108,16 @@ The kinds are a small fixed vocabulary that the renderer knows how to draw:
 
 | Group | Kinds |
 | --- | --- |
-| containers | `column`, `row`, `section`, `bar` |
+| containers | `column`, `row`, `section`, `bar`, `footer`, `card`, `grid`, `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`, `accordion`, `disclosure`, `popover`, `freeform` |
+| spacing | `spacer`, `divider` |
 | navigation | `tabs`, `nav` (a sidebar), `menu` |
-| content | `header`, `text`, `list`, `card`, `media`, `map`, `banner`, `form`, `field` |
+| content | `header`, `text`, `list`, `media`, `map`, `banner`, `form`, `field` (and `card`, a container) |
 | actions | `action`, `primary-action` |
 
-Only containers hold `children`. A `list` has an `item`, the region each of
+Only containers hold `children`; a `grid` also has `columns`. A container's
+`align`, `justify`, `padding` and `gap` lay its children out as a design
+tool's auto layout does, and only a child of a `freeform` may have a fixed
+`position` (see [Layout](../../reference/screens-yaml/#layout)). A `list` has an `item`, the region each of
 its rows is drawn as, and an `empty` state. `tabs`, `nav` and `menu` have
 `items`, each with a `label` and usually a `to`.
 

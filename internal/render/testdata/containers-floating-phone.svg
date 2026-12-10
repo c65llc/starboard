@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="438" height="892" viewBox="0 0 438 892" role="img" aria-label="Containers — phone">
+<title>Containers — phone</title>
+<rect class="card" x="0" y="0" width="438" height="892" fill="#FFFFFF"/>
+<defs><clipPath id="sb-clip"><rect x="38" y="38" width="362" height="696"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="shadow" x="41" y="41" width="280" height="64" rx="4" fill="#9A9A92" fill-opacity="0.25"/>
+<rect class="region" x="38" y="38" width="280" height="64" rx="4" fill="#FFFFFF" stroke="#9A9A92" stroke-width="1"/>
+<path class="pointer" d="M54 38 L60 32 L66 38" fill="#FFFFFF" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="51" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">filters</text>
+<text class="name" x="312" y="48" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">filters</text>
+<rect class="region" x="42" y="54" width="272" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="80" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Date range</text>
+<text class="name" x="308" y="64" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">when</text>
+<rect class="region" x="38" y="110" width="362" height="100" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="123" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">plan</text>
+<text class="name" x="394" y="120" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">plan</text>
+<rect class="region" x="42" y="126" width="354" height="24" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="142" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Price</text>
+<text class="name" x="390" y="136" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">price</text>
+<rect class="region" x="42" y="158" width="354" height="48" rx="4" fill="#C9C9C1" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="186" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Choose</text>
+<text class="name" x="390" y="168" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">choose</text>
+<rect class="region" x="38" y="218" width="362" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="242" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Account</text>
+<text class="name" x="394" y="228" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">account</text>
+<rect class="region" x="38" y="266" width="362" height="221.5" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="279" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">actions</text>
+<text class="name" x="394" y="276" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">actions</text>
+<rect class="region" x="42" y="282" width="164.5" height="201.5" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="387" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Edit</text>
+<text class="name" x="200.5" y="292" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">edit</text>
+<rect class="region" x="214.5" y="282" width="9" height="201.5" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<path class="rule" d="M219 282 V483.5" stroke="#9A9A92" stroke-width="1"/>
+<rect class="region" x="231.5" y="282" width="164.5" height="201.5" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="239.5" y="387" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Share</text>
+<text class="name" x="390" y="292" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">share</text>
+<rect class="region" x="38" y="495.5" width="362" height="9" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<path class="rule" d="M38 500 H400" stroke="#9A9A92" stroke-width="1"/>
+<rect class="region" x="38" y="512.5" width="362" height="221.5" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="name" x="394" y="522.5" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">gap</text>
+</g>
+<rect class="region" x="38" y="798" width="362" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="811" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">tabs</text>
+<text class="name" x="394" y="808" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">tabs</text>
+<rect class="item" x="42" y="814" width="173" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="836" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Home</text>
+<rect class="item" x="223" y="814" width="173" height="36" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="231" y="836" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Search</text>
+<rect class="region" x="38" y="742" width="362" height="48" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="46" y="755" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">checkout</text>
+<text class="name" x="394" y="752" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">checkout</text>
+<rect class="region" x="42" y="758" width="173" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="50" y="776" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Total</text>
+<text class="name" x="209" y="768" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">total</text>
+<rect class="region" x="223" y="758" width="173" height="28" rx="4" fill="#C9C9C1" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="231" y="776" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Pay</text>
+<text class="name" x="390" y="768" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">pay</text>
+<rect class="frame" x="24" y="24" width="390" height="844" rx="28" fill="none" stroke="#9A9A92" stroke-width="2"/>
+</svg>

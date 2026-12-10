@@ -81,6 +81,7 @@ var allRules = []Rule{
 	loaded("widget-unknown", "A region is an instance of a widget that is not defined under widgets."),
 	loaded("widget-cycle", "A widget contains an instance of itself, directly or through another widget."),
 	loaded("widget-set-unknown", "An instance's set names a region its widget does not have."),
+	loaded("position-outside-freeform", "A region has a fixed position but is not a child of a freeform."),
 	loaded("flow-frontmatter-invalid", "A flow's front matter is missing, never closed, or breaks the flow schema."),
 	correctness("unknown-platform", "A screen names a platform that starboard.yaml does not configure.", ruleUnknownPlatform),
 	correctness("unknown-form-factor", "A platform, a layout override or a comp names a form factor that is not defined.", ruleUnknownFormFactor),

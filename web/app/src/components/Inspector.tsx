@@ -20,7 +20,7 @@ interface Props {
   presentations: string[];
   screenIds: string[];
   /** set sets key on the region at path, or on the screen when path is "". */
-  set(path: string, key: string, value: string | null): void;
+  set(path: string, key: string, value: string | number | null): void;
 }
 
 interface TextProps {
@@ -99,6 +99,45 @@ function Select({ label, value, options, commit }: { label: string; value: strin
 
 const orNull = (v: string) => (v === "" ? null : v);
 
+/** The column counts a grid may have (registry.MaxColumns). */
+const GRID_COLUMNS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+
+/** The kinds that hold children (registry.Containers): they take padding and gap. */
+const CONTAINERS = new Set([
+  "column", "row", "section", "bar", "footer", "card", "grid", "wrap", "split", "sidebar",
+  "scroll", "carousel", "overlay", "tab-group", "accordion", "disclosure", "popover", "freeform",
+]);
+
+/** The containers that align and justify their children (registry.Aligned). */
+const ALIGNED = new Set(["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]);
+
+/**
+ * pixels reads a pixel field as screens.yaml takes it: a whole number, or
+ * null (removing the key) when empty; undefined when it is neither, which
+ * commits nothing.
+ */
+export function pixels(v: string, least = 0): number | null | undefined {
+  if (v === "") return null;
+  if (!/^\d+$/.test(v)) return undefined;
+  const n = Number(v);
+  return n >= least && n <= 10000 ? n : undefined;
+}
+
+/** PixelsField is a TextField of whole pixels, committing a number, or null when emptied. */
+function PixelsField({ label, value, least, commit }: { label: string; value: number | undefined; least?: number; commit(v: number | null): void }) {
+  return (
+    <TextField
+      label={label}
+      value={value === undefined ? "" : String(value)}
+      hint="Pixels; leave empty for the default."
+      commit={(v) => {
+        const n = pixels(v, least);
+        if (n !== undefined) commit(n);
+      }}
+    />
+  );
+}
+
 export function Inspector({ screen, region, kinds, presentations, screenIds, set }: Props) {
   const noSubmit = (e: Event) => e.preventDefault();
   return (
@@ -137,6 +176,36 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
             <>
               <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />
               <TextField label="Label" value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
+              {region.kind === "grid" ? (
+                <Select
+                  label="Columns"
+                  value={String(region.columns ?? 2)}
+                  options={GRID_COLUMNS}
+                  commit={(v) => set(region.path, "columns", Number(v))}
+                />
+              ) : null}
+              {ALIGNED.has(region.kind) ? (
+                <>
+                  <Select
+                    label="Align"
+                    value={region.align ?? "stretch"}
+                    options={["stretch", "start", "center", "end"]}
+                    commit={(v) => set(region.path, "align", v === "stretch" ? null : v)}
+                  />
+                  <Select
+                    label="Justify"
+                    value={region.justify ?? "start"}
+                    options={["start", "center", "end", "space-between"]}
+                    commit={(v) => set(region.path, "justify", v === "start" ? null : v)}
+                  />
+                </>
+              ) : null}
+              {CONTAINERS.has(region.kind) ? (
+                <>
+                  <PixelsField label="Padding" value={region.padding} commit={(v) => set(region.path, "padding", v)} />
+                  <PixelsField label="Gap" value={region.gap} commit={(v) => set(region.path, "gap", v)} />
+                </>
+              ) : null}
               <TextField
                 label="Navigates to"
                 value={region.to}
@@ -151,6 +220,15 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
               </datalist>
             </>
           )}
+          {region.position ? (
+            <fieldset class="inspector__position">
+              <legend>Position in the freeform</legend>
+              <PixelsField label="X" value={region.position.x} commit={(v) => v !== null && set(region.path, "position.x", v)} />
+              <PixelsField label="Y" value={region.position.y} commit={(v) => v !== null && set(region.path, "position.y", v)} />
+              <PixelsField label="Width" least={1} value={region.position.width} commit={(v) => set(region.path, "position.width", v)} />
+              <PixelsField label="Height" least={1} value={region.position.height} commit={(v) => set(region.path, "position.height", v)} />
+            </fieldset>
+          ) : null}
           <TextField
             label="Requires capability"
             value={region.requires}

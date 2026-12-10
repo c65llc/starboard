@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1328" height="848" viewBox="0 0 1328 848" role="img" aria-label="Containers — desktop">
+<title>Containers — desktop</title>
+<rect class="card" x="0" y="0" width="1328" height="848" fill="#121212"/>
+<rect class="region" x="32" y="32" width="1264" height="50" rx="4" fill="#27221b" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="40" y="47" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">top</text>
+<text class="name" x="1290" y="44" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">top</text>
+<rect class="region" x="36" y="50" width="1256" height="28" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="44" y="68.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Containers</text>
+<text class="name" x="1286" y="62" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">title</text>
+<defs><clipPath id="sb-clip"><rect x="32" y="90" width="1264" height="726"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="32" y="90" width="1264" height="726" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="40" y="105" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">columns</text>
+<text class="name" x="1290" y="102" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">columns</text>
+<rect class="region" x="36" y="108" width="624" height="704" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="44" y="123" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">left</text>
+<text class="name" x="654" y="120" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">left</text>
+<rect class="region" x="40" y="126" width="616" height="174" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="48" y="141" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">grid</text>
+<text class="name" x="650" y="138" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">grid</text>
+<rect class="region" x="44" y="144" width="197.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="52" y="184.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 0</text>
+<text class="name" x="235.5" y="156" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">cell-0</text>
+<rect class="region" x="249.5" y="144" width="197.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="257.5" y="184.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 1</text>
+<text class="name" x="440.5" y="156" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">cell-1</text>
+<rect class="region" x="454.5" y="144" width="197.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="462.5" y="184.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 2</text>
+<text class="name" x="646" y="156" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">cell-2</text>
+<rect class="region" x="44" y="224" width="197.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="52" y="264.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 3</text>
+<text class="name" x="235.5" y="236" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">cell-3</text>
+<rect class="region" x="249.5" y="224" width="197.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="257.5" y="264.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 4</text>
+<text class="name" x="440.5" y="236" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">cell-4</text>
+<rect class="region" x="40" y="308" width="616" height="110" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="48" y="323" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">chips</text>
+<text class="name" x="650" y="320" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">chips</text>
+<rect class="region" x="44" y="326" width="88" height="40" rx="4" fill="#121212" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="52" y="350.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#e4ac59">Food</text>
+<text class="name" x="126" y="338" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">food</text>
+<rect class="region" x="140" y="326" width="133" height="40" rx="4" fill="#121212" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="148" y="350.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#e4ac59">Museums</text>
+<text class="name" x="267" y="338" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">museums</text>
+<rect class="region" x="281" y="326" width="163" height="40" rx="4" fill="#121212" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="289" y="350.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#e4ac59">Nightlife</text>
+<text class="name" x="438" y="338" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">nightlife</text>
+<rect class="region" x="452" y="326" width="148" height="40" rx="4" fill="#121212" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="460" y="350.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#e4ac59">Outdoors</text>
+<text class="name" x="594" y="338" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">outdoors</text>
+<rect class="region" x="44" y="374" width="148" height="40" rx="4" fill="#121212" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="52" y="398.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#e4ac59">Shopping</text>
+<text class="name" x="186" y="386" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">shopping</text>
+<rect class="region" x="668" y="108" width="624" height="704" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="676" y="123" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">right</text>
+<text class="name" x="1286" y="120" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">right</text>
+<rect class="region" x="672" y="126" width="616" height="280" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="680" y="141" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">panes</text>
+<text class="name" x="1282" y="138" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">panes</text>
+<rect class="region" x="676" y="144" width="200" height="258" rx="4" fill="#27221b" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="684" y="159" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">side</text>
+<text class="name" x="870" y="156" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">side</text>
+<rect class="region" x="680" y="162" width="192" height="44" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="688" y="188.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Search</text>
+<text class="name" x="866" y="174" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">search</text>
+<rect class="region" x="680" y="214" width="192" height="58" rx="4" fill="#27221b" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="688" y="229" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">places</text>
+<text class="name" x="866" y="226" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">places</text>
+<rect class="item" x="684" y="232" width="184" height="36" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="692" y="254.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Notes</text>
+<rect class="region" x="884" y="144" width="400" height="258" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="892" y="277.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Detail</text>
+<text class="name" x="1278" y="156" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">detail</text>
+<path class="splitter" d="M880 144 V402" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="grip" x="878" y="265" width="4" height="16" rx="2" fill="#3b3b3b" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="672" y="414" width="616" height="280" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="680" y="429" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">scroller</text>
+<text class="name" x="1282" y="426" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">scroller</text>
+<defs><clipPath id="sb-clip-1"><rect x="676" y="432" width="608" height="258"/></clipPath></defs>
+<g clip-path="url(#sb-clip-1)">
+<rect class="region" x="676" y="432" width="608" height="40" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="684" y="456.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Terms</text>
+<text class="name" x="1278" y="444" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">terms</text>
+<rect class="region" x="676" y="480" width="608" height="160" rx="4" fill="#1f1f1f" stroke="#3a3a3a" stroke-width="1"/>
+<path class="placeholder" d="M676 480 L1284 640 M1284 480 L676 640" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="684" y="564.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Legal</text>
+<text class="name" x="1278" y="492" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">legal</text>
+<rect class="region" x="676" y="648" width="608" height="42" rx="4" fill="#1f1f1f" stroke="#3a3a3a" stroke-width="1"/>
+<path class="placeholder" d="M676 648 L1284 690 M1284 648 L676 690" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="684" y="673.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">More</text>
+<text class="name" x="1278" y="660" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">more</text>
+</g>
+<rect class="scrollbar" x="1280" y="432" width="3" height="258" rx="1.5" fill="#202020" stroke="none"/>
+<rect class="thumb" x="1280" y="432" width="3" height="177" rx="1.5" fill="#3a3a3a" stroke="none"/>
+<rect class="region" x="672" y="702" width="616" height="106" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="680" y="717" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">slides</text>
+<text class="name" x="1282" y="714" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">slides</text>
+<defs><clipPath id="sb-clip-2"><rect x="676" y="720" width="608" height="72"/></clipPath></defs>
+<g clip-path="url(#sb-clip-2)">
+<rect class="region" x="676" y="720" width="486.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="684" y="760.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 0</text>
+<text class="name" x="1156.5" y="732" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">slide-0</text>
+<rect class="region" x="1170.5" y="720" width="113.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="1178.5" y="760.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card…</text>
+<text class="name" x="1278" y="732" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">slide-1</text>
+</g>
+<circle class="dot" cx="975" cy="798" r="3" fill="#3a3a3a" stroke="#3a3a3a" stroke-width="1"/>
+<circle class="dot" cx="985" cy="798" r="3" fill="none" stroke="#3a3a3a" stroke-width="1"/>
+</g>
+<rect class="frame" x="24" y="24" width="1280" height="800" rx="8" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+</svg>

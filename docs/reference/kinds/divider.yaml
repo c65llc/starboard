@@ -1,0 +1,3 @@
+- {region: account, kind: action, label: Account}
+- {region: rule, kind: divider}
+- {region: sign-out, kind: action, label: Sign out}
