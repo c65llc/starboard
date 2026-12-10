@@ -38,6 +38,8 @@ function app(): Model {
     flowKeys: [],
     kinds: [],
     presentations: [],
+    widgets: [],
+    styleRoles: [],
   };
 }
 

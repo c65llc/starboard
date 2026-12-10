@@ -173,7 +173,7 @@ func TestEditErrors(t *testing.T) {
 		msg  string
 	}{
 		{"unknown op", EditOp{Op: "rename"}, ErrUnknownOp,
-			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, set, setFlowMeta, writeFlowBody"},
+			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, addWidget, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, removeWidget, set, setFlowMeta, writeFlowBody"},
 		{"unknown screen", EditOp{Op: "removeScreen", Screen: "nope"}, ErrUnknownScreen,
 			"op 0 (removeScreen): unknown screen: nope; use one of activity.editor, odd.layouts, odd.scalar, odd.screen, trip.timeline"},
 		{"unknown flow", EditOp{Op: "setFlowMeta", Flow: "nope", Key: "title", Value: "x"}, ErrUnknownFlow,

@@ -120,7 +120,7 @@ func TestWriteJSONPropagatesWriteError(t *testing.T) {
 }
 
 func TestRuleTables(t *testing.T) {
-	assert.Len(t, CorrectnessRules, 30)
+	assert.Len(t, CorrectnessRules, 33)
 	for _, id := range []string{"config-invalid", "yaml-syntax", "yaml-alias-not-allowed", "generated-stale", "not-formatted"} {
 		assert.True(t, CorrectnessRules[id], id)
 	}
@@ -138,6 +138,7 @@ func TestRuleTables(t *testing.T) {
 		"design-missing":          Error,
 		"design-token-missing":    Error,
 		"design-token-invalid":    Error,
+		"style-token-missing":     Error,
 	}, QualityRules)
 	for id := range QualityRules {
 		assert.False(t, CorrectnessRules[id], "%s is in both tables", id)

@@ -15,6 +15,7 @@ import (
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/project"
+	"github.com/c65llc/starboard/internal/registry"
 )
 
 // designState is what a linked design system turned out to be: why it cannot
@@ -22,6 +23,7 @@ import (
 type designState struct {
 	unusable string
 	problems []design.Problem
+	contract *design.Contract
 }
 
 // designPathOK reports whether the design folder and contract name can be
@@ -103,6 +105,7 @@ func readDesignState(p *project.Project) (st designState, ok bool) {
 		st.unusable = fmt.Sprintf("%s: %v", file, err)
 		return st, true
 	}
+	st.contract = c
 	seen := map[string]bool{}
 	for _, modes := range designModeSets(c, d.Tokens) {
 		_, problems := design.Resolve(c, d.Tokens, modes)
@@ -192,5 +195,41 @@ func designProblems(p *project.Project, c *Context, id, kind string) []diag.Diag
 		line, where := designFindingAt(p, pr.Role)
 		out = append(out, finding(id, config.FileName, line, where, "%s", pr.Message))
 	}
+	return out
+}
+
+// ruleStyleTokenMissing reports each region style that names a token the
+// contract lacks: in screens, and in widgets once, where the widget is
+// written, not at each instance.
+func ruleStyleTokenMissing(p *project.Project, c *Context) []diag.Diagnostic {
+	st, ok := checkDesign(p, c)
+	if !ok || st.contract == nil {
+		return nil
+	}
+	var out []diag.Diagnostic
+	check := func(tree []*registry.Region, base string) {
+		registry.WalkFrom(tree, base, func(r *registry.Region, at string) {
+			if r.InWidget != "" || r.Widget != "" {
+				return // drawn from a widget: reported where the widget is written
+			}
+			for _, role := range slices.Sorted(maps.Keys(r.Style)) {
+				name := r.Style[role]
+				if _, has := st.contract.Tokens[name]; !has {
+					out = append(out, finding("style-token-missing", registryFile(p), r.Line, at+".style."+role,
+						"style %s names token %s, which the design system's contract does not have; name one of its tokens, or rebuild the contract if the token is new",
+						role, name))
+				}
+			}
+		})
+	}
+	for _, id := range p.Registry.WidgetOrder {
+		check(p.Registry.Widgets[id].Layout, "widgets."+id+".layout")
+	}
+	screens(p, func(s *registry.Screen) {
+		check(s.Layout, screenPath(s)+".layout")
+		for _, ff := range slices.Sorted(maps.Keys(s.Layouts)) {
+			check(s.Layouts[ff], screenPath(s)+".layouts."+ff)
+		}
+	})
 	return out
 }

@@ -80,8 +80,9 @@ func (f *Flow) Screens() []string {
 
 // RefPattern finds references. The leading group stops e-mail addresses
 // (and @ or . run-ons) from matching; submatch 2 is the screen ID and
-// submatch 3 the region.
-var RefPattern = regexp.MustCompile(`(^|[^\w@.])@([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*))?`)
+// submatch 3 the region. A region inside a widget's instance is named
+// instance/inner, so the region may hold slashes.
+var RefPattern = regexp.MustCompile(`(^|[^\w@.])@([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*))?`)
 
 var (
 	headingRE = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$`)

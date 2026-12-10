@@ -41,7 +41,7 @@ vi.mock("../../src/store.ts", async () => {
     },
     lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
     model: (): Promise<Model> =>
-      Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [] }),
+      Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [] }),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
   };
   return { app: createState(core) };

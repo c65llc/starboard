@@ -32,11 +32,12 @@ func Parse(data []byte) (*Registry, []diag.Diagnostic) {
 	p := parser{yamlx.Parser{File: FileName, Invalid: "schema-invalid"}}
 	reg := &Registry{Screens: map[string]*Screen{}}
 	p.root(root, reg)
+	p.expand(reg)
 	diag.Sort(p.Diags)
 	return reg, p.Diags
 }
 
-var topKeys = map[string]bool{"screens": true, "unmapped": true}
+var topKeys = map[string]bool{"screens": true, "widgets": true, "unmapped": true}
 
 func (p *parser) root(n *yaml.Node, reg *Registry) {
 	entries, _ := p.Mapping(n, "", topKeys)
@@ -44,6 +45,8 @@ func (p *parser) root(n *yaml.Node, reg *Registry) {
 		switch e.Key {
 		case "screens":
 			p.screens(e, reg)
+		case "widgets":
+			p.widgets(e, reg)
 		case "unmapped":
 			p.unmapped(e, reg)
 		}
@@ -274,7 +277,15 @@ func (p *parser) regions(n *yaml.Node, path string, names map[string]bool) []*Re
 var regionKeys = map[string]bool{
 	"region": true, "kind": true, "label": true, "to": true, "requires": true,
 	"status": true, "platformNote": true, "width": true, "children": true,
-	"item": true, "empty": true, "items": true,
+	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
+}
+
+// InstanceKeys are the keys an instance (a region with widget) may have
+// besides widget: what it changes is said in set, so the widget stays the
+// one source of its shape.
+var InstanceKeys = map[string]bool{
+	"region": true, "widget": true, "set": true,
+	"requires": true, "status": true, "platformNote": true, "width": true,
 }
 
 // region reads one region node; named says whether its region name is
@@ -285,7 +296,7 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 		return nil
 	}
 	r := &Region{Line: n.Line}
-	var children, item, empty, items *yamlx.Entry
+	var children, item, empty, items, set *yamlx.Entry
 	hasName, hasKind := false, false
 	for i := range fields {
 		f := &fields[i]
@@ -316,6 +327,14 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.Status, _ = p.status(f.V, f.Field)
 		case "width":
 			r.Width = p.width(f.V, f.Field)
+		case "style":
+			r.Style = p.style(f.V, f.Field)
+		case "widget":
+			if v, ok := p.Str(f.V, f.Field); ok {
+				r.Widget = v
+			}
+		case "set":
+			set = f
 		case "children":
 			children = f
 		case "item":
@@ -328,6 +347,13 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 	}
 	if named && !hasName {
 		p.Invalidf(n, path, "%s.region is required", path)
+	}
+	if hasKey(fields, "widget") {
+		p.instance(fields, set, r)
+		return r
+	}
+	if set != nil {
+		p.Invalidf(n, set.Field, "set is allowed only on an instance, a region with widget")
 	}
 	if !hasKind {
 		p.Invalidf(n, path, "%s.kind is required", path)
@@ -363,6 +389,67 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 		}
 	}
 	return r
+}
+
+func hasKey(fields []yamlx.Entry, key string) bool {
+	for _, f := range fields {
+		if f.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// instance checks an instance's keys and reads its set. Its kind and
+// subtree come from its widget, when Parse expands it.
+func (p *parser) instance(fields []yamlx.Entry, set *yamlx.Entry, r *Region) {
+	for _, f := range fields {
+		if !InstanceKeys[f.Key] {
+			p.Invalidf(f.K, f.Field, "%s is not allowed on an instance of a widget; an instance takes its shape from the widget, and changes labels and links with set", f.Field)
+		}
+	}
+	if set == nil {
+		return
+	}
+	entries, _ := p.Mapping(set.V, set.Field, nil)
+	r.Set = map[string]WidgetSet{}
+	for _, e := range entries {
+		fs, ok := p.Mapping(e.V, e.Field, setKeys)
+		if !ok {
+			continue
+		}
+		var ws WidgetSet
+		for _, f := range fs {
+			switch f.Key {
+			case "label":
+				ws.Label, ws.HasLabel = p.Str(f.V, f.Field)
+			case "to":
+				ws.To, ws.HasTo = p.Str(f.V, f.Field)
+			}
+		}
+		r.Set[e.Key] = ws
+	}
+}
+
+var setKeys = map[string]bool{"label": true, "to": true}
+
+// style reads a mapping of style role to token name.
+func (p *parser) style(n *yaml.Node, path string) map[string]string {
+	entries, ok := p.Mapping(n, path, nil)
+	if !ok || len(entries) == 0 {
+		return nil
+	}
+	out := map[string]string{}
+	for _, e := range entries {
+		if !StyleRoles[e.Key] {
+			p.Invalidf(e.K, e.Field, "%s is not a style role; style sets surface, text, border, accent, radius or font", e.Field)
+			continue
+		}
+		if v, ok := p.Str(e.V, e.Field); ok {
+			out[e.Key] = v
+		}
+	}
+	return out
 }
 
 // name checks a region name's form and its uniqueness within the tree.

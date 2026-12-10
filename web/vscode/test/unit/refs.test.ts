@@ -12,7 +12,7 @@ import { refSyntax } from "@c65llc/starboard-app/src/flows/refs.ts";
 import { cardText, completionContext, escape, findRegion } from "../../src/refs.ts";
 
 /** internal/flows.RefPattern, as core.model reports it. */
-const syntax = refSyntax("(^|[^\\w@.])@([a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*))?");
+const syntax = refSyntax("(^|[^\\w@.])@([a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*))?");
 
 describe("completionContext", () => {
   it("completes right after @, in a partial ID, and after #", () => {

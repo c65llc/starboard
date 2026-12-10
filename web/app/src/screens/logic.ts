@@ -81,7 +81,7 @@ export interface TreeRow {
   /** The position among its siblings, and how many there are; a list's item is 0 of 1. */
   index: number;
   count: number;
-  /** Whether moveRegion may move it: every region but a list's item. */
+  /** Whether moveRegion may move it: every region but a list's item and a part of a widget instance. */
   movable: boolean;
 }
 
@@ -91,7 +91,7 @@ export function treeRows(layout: Region[]): TreeRow[] {
   const walk = (regions: Region[], depth: number, parent: number) => {
     regions.forEach((region, index) => {
       const at = rows.length;
-      rows.push({ region, depth, parent, index, count: regions.length, movable: true });
+      rows.push({ region, depth, parent, index, count: regions.length, movable: !region.inWidget });
       walk(region.children, depth + 1, at);
       if (region.item) {
         rows.push({ region: region.item, depth: depth + 1, parent: at, index: 0, count: 1, movable: false });
@@ -125,7 +125,8 @@ export function moveTarget(row: TreeRow, by: -1 | 1): { index: number; path: str
  * the selected row, the layout's root path ("" for the default layout,
  * layouts.<form factor> for an override) and its length: right after the
  * selected region among its siblings; after the list, when the selection
- * is a list's item (which has no siblings); at the end with nothing
+ * is a list's item (which has no siblings); after the instance, when the
+ * selection is a part of a widget instance; at the end with nothing
  * selected. path is the new region's path.
  */
 export function insertAt(
@@ -134,7 +135,10 @@ export function insertAt(
   root: string,
   length: number,
 ): { into: string; index: number; path: string } {
-  const after = selected && !selected.movable ? rows[selected.parent] : selected;
+  // Climb out of what cannot have siblings added: a list's item, and every
+  // part of a widget instance, to the nearest region that can.
+  let after = selected;
+  while (after && !after.movable) after = rows[after.parent];
   const parent = after && after.parent >= 0 ? rows[after.parent] : undefined;
   const into = parent ? parent.region.path : root;
   const index = after ? after.index + 1 : length;
@@ -171,6 +175,7 @@ function widthValue(width: string): number | string {
 
 /** regionValue is r as the mapping screens.yaml holds, with only the fields it sets. */
 export function regionValue(r: Region): Mapping {
+  if (r.widget) return instanceValue(r);
   const out: Mapping = {};
   if (r.name) out["region"] = r.name;
   out["kind"] = r.kind;
@@ -178,6 +183,7 @@ export function regionValue(r: Region): Mapping {
     if (r[key]) out[key] = r[key];
   }
   if (r.width) out["width"] = widthValue(r.width);
+  if (Object.keys(r.style).length > 0) out["style"] = { ...r.style };
   if (r.children.length > 0) out["children"] = r.children.map(regionValue);
   if (r.item) out["item"] = regionValue(r.item);
   if (r.empty) out["empty"] = { label: r.empty.label };
@@ -192,6 +198,42 @@ export function regionValue(r: Region): Mapping {
   }
   return out;
 }
+
+/**
+ * instanceValue is a widget instance as screens.yaml holds it: its name, its
+ * widget and its set, never the expanded copy of the widget's regions, so a
+ * copied layout keeps following the widget. Width, status, requires and
+ * platformNote are written as drawn, which pins the widget root's values.
+ */
+function instanceValue(r: Region): Mapping {
+  const out: Mapping = {};
+  if (r.name) out["region"] = r.name;
+  out["widget"] = r.widget;
+  for (const key of ["requires", "status", "platformNote"] as const) {
+    if (r[key]) out[key] = r[key];
+  }
+  if (r.width) out["width"] = widthValue(r.width);
+  const names = Object.keys(r.set);
+  if (names.length > 0) {
+    const set: Mapping = {};
+    for (const name of names) {
+      const f = r.set[name];
+      const m: Mapping = {};
+      if (f?.label !== undefined) m["label"] = f.label;
+      if (f?.to !== undefined) m["to"] = f.to;
+      set[name] = m;
+    }
+    out["set"] = set;
+  }
+  return out;
+}
+
+/** instanceHint says why an instance's kind, label and link are not edited in place. */
+export const instanceHint = (widget: string) =>
+  `An instance of widget ${widget}: its kind, labels and links come from the widget. Change them in the widget, or per instance with set.`;
+
+/** widgetPartHint says why a region inside an instance is read-only. */
+export const widgetPartHint = (widget: string) => `Part of an instance of widget ${widget}. Edit the widget to change it.`;
 
 /** layoutValue is a layout as the value of a set of layouts.<form factor>. */
 export function layoutValue(layout: Region[]): Mapping[] {

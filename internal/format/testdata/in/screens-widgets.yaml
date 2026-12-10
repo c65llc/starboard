@@ -1,0 +1,23 @@
+# Reusable parts, kept after the screens.
+widgets:
+  pro-card:
+    layout:
+      - kind: section
+        region: box
+        style: {font: type.body, surface: color.surface.raised, accent: color.accent}
+        children:
+          - region: cta
+            kind: button
+            to: pro.checkout
+            label: Upgrade
+    purpose: Sells the Pro plan.
+    tokens: pro-card
+    title: Pro card
+screens:
+  home:
+    title: Home
+    layout:
+      - set:
+          cta: {to: pro.compare, label: Compare plans}
+        widget: pro-card
+        region: pro

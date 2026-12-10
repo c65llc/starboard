@@ -70,6 +70,28 @@ export interface Model {
   presentations: string[];
   /** The linked design system; absent when starboard.yaml has no design key. */
   design?: DesignInfo;
+  /** The widgets screens.yaml defines, in file order. */
+  widgets: Widget[];
+  /** The roles a region's style may give a token, sorted (registry.StyleRoles). */
+  styleRoles: string[];
+}
+
+/** core.Widget: a reusable region tree that screens place as instances. */
+export interface Widget {
+  id: string;
+  title: string;
+  purpose: string;
+  /** The Airframe widget its tokens were declared as, or "". */
+  tokens: string;
+  /** Exactly one root region; paths read "layout[0]...", as a screen's do. */
+  layout: Region[];
+  line: number;
+}
+
+/** core.SetFields: what an instance changes on one of its widget's regions. */
+export interface SetFields {
+  label?: string;
+  to?: string;
 }
 
 /** design.Axis: one mode axis of a design system's contract, e.g. appearance: light | dark. */
@@ -135,6 +157,14 @@ export interface Region {
   platformNote: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
+  /** Paint role to token path, such as { surface: "color.surface.raised" }; {} when unstyled. */
+  style: Record<string, string>;
+  /** The widget this region is an instance of, or "". */
+  widget: string;
+  /** The widget whose instance this region sits inside, or ""; such a region is edited through its widget. */
+  inWidget: string;
+  /** An instance's per-region overrides, keyed by the widget's region names; {} otherwise. */
+  set: Record<string, SetFields>;
   children: Region[];
   item: Region | null;
   empty: EmptyState | null;
@@ -231,7 +261,9 @@ export type EditOpName =
   | "moveRegionTo"
   | "setFlowMeta"
   | "writeFlowBody"
-  | "addFlow";
+  | "addFlow"
+  | "addWidget"
+  | "removeWidget";
 
 /** core.EditOp. Fields an op does not use may be left out. */
 export interface EditOp {
@@ -248,6 +280,8 @@ export interface EditOp {
   to?: string;
   /** A flow file's stem, as Flow.id. */
   flow?: string;
+  /** A widget's ID: addWidget and removeWidget name it, and the region ops edit its layout instead of a screen's. */
+  widget?: string;
 }
 
 /** core.EditResult: the files the edit changed, formatted, and the lint of the result. */

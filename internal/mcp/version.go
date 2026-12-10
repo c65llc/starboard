@@ -51,6 +51,30 @@ func screenVersion(p *project.Project, id string) string {
 	return hash([]byte(strings.Join(lines[start:end], "")))
 }
 
+// widgetVersion is the version of the widget id, as screenVersion is a
+// screen's: a hash of its entry in the formatted registry, or "" when
+// there is no such widget.
+func widgetVersion(p *project.Project, id string) string {
+	if _, ok := p.Registry.Widgets[id]; !ok {
+		return ""
+	}
+	src := p.Sources[path.Join(path.Clean(p.Config.Content), registry.FileName)]
+	if formatted, err := format.Screens(src, p.Config.Areas); err == nil {
+		src = formatted
+	}
+	reg, _ := registry.Parse(src)
+	if reg == nil || reg.Widgets[id] == nil { // the formatter keeps every widget; this is belt and braces
+		return hash(src)
+	}
+	lines := strings.SplitAfter(string(src), "\n")
+	start := reg.Widgets[id].Line - 1
+	end := start + 1
+	for end < len(lines) && (strings.HasPrefix(lines[end], "   ") || strings.TrimSpace(lines[end]) == "") {
+		end++
+	}
+	return hash([]byte(strings.Join(lines[start:end], "")))
+}
+
 // flowVersion is the version of the flow whose stem is id, or "" when
 // there is none.
 func flowVersion(p *project.Project, id string) string {

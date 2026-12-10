@@ -78,6 +78,9 @@ var allRules = []Rule{
 	loaded("duplicate-region", "A region name is used twice in one layout tree."),
 	loaded("unknown-kind", "A region's kind is not one of the kinds the renderer knows."),
 	loaded("unknown-presentation", "A screen's presentation is not root, push, tab, sheet, dialog, window or route."),
+	loaded("widget-unknown", "A region is an instance of a widget that is not defined under widgets."),
+	loaded("widget-cycle", "A widget contains an instance of itself, directly or through another widget."),
+	loaded("widget-set-unknown", "An instance's set names a region its widget does not have."),
 	loaded("flow-frontmatter-invalid", "A flow's front matter is missing, never closed, or breaks the flow schema."),
 	correctness("unknown-platform", "A screen names a platform that starboard.yaml does not configure.", ruleUnknownPlatform),
 	correctness("unknown-form-factor", "A platform, a layout override or a comp names a form factor that is not defined.", ruleUnknownFormFactor),
@@ -110,6 +113,7 @@ var allRules = []Rule{
 	quality("design-missing", "The design system linked under design in starboard.yaml cannot be used, because airframe.yaml or its token contract is missing, unreadable or not version 1.", ruleDesignMissing),
 	quality("design-token-missing", "A role in design.tokens names a token the design system's contract does not have.", ruleDesignTokenMissing),
 	quality("design-token-invalid", "A token a wireframe role reads has the wrong type, an unsupported unit or an unsupported colour space.", ruleDesignTokenInvalid),
+	quality("style-token-missing", "A region's style names a token the design system's contract does not have.", ruleStyleTokenMissing),
 	quality("comp-missing", "A shipped screen has no comp while other screens in its area do.", ruleCompMissing),
 	quality("step-without-ref", "A flow step has no @screen reference saying where it happens.", ruleStepWithoutRef),
 }

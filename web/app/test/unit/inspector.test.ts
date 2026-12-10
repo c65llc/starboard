@@ -4,7 +4,7 @@
 
 import { h, render } from "preact";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Screen } from "@c65llc/starboard-core";
+import type { Region, Screen } from "@c65llc/starboard-core";
 
 import { Inspector } from "../../src/components/Inspector.tsx";
 
@@ -78,5 +78,45 @@ describe("the inspector's text fields", () => {
       ["", "title", "Days"],
       ["", "title", "Days"],
     ]);
+  });
+});
+
+describe("the inspector on a widget instance", () => {
+  const base: Region = {
+    name: "pro",
+    kind: "section",
+    label: "",
+    to: "",
+    requires: "",
+    status: "",
+    platformNote: "",
+    width: "",
+    style: {},
+    widget: "",
+    inWidget: "",
+    set: {},
+    children: [],
+    item: null,
+    empty: null,
+    items: [],
+    path: "layout[0]",
+    line: 1,
+  };
+  const show = (region: Region) =>
+    render(h(Inspector, { screen, region, kinds: ["section"], presentations: ["push"], screenIds: [], set: () => undefined }), document.body);
+  const fields = () => [...document.querySelectorAll("label")].map((l) => l.textContent?.trim().split(/\s/)[0]);
+
+  it("offers only the fields an instance may set, and says where its kind, labels and links come from", () => {
+    show({ ...base, widget: "price-card" });
+    expect(fields()).not.toContain("Kind");
+    expect(fields()).not.toContain("Label");
+    expect(fields()).toContain("Name");
+    expect(document.body.textContent).toContain("An instance of widget price-card");
+  });
+
+  it("shows a part of an instance read-only", () => {
+    show({ ...base, name: "pro/choose", inWidget: "price-card" });
+    expect(document.querySelectorAll("input, select")).toHaveLength(3); // the screen's fields only
+    expect(document.body.textContent).toContain("Part of an instance of widget price-card");
   });
 });

@@ -26,6 +26,7 @@ unmapped:
 | Key | Value |
 | --- | --- |
 | `screens` | The screens, keyed by screen ID. |
+| `widgets` | Reusable region trees, keyed by widget ID. See [Widgets](#widgets). |
 | `unmapped` | Files that match a platform's `screenFiles` but are deliberately not screens, each with a `path` and a `reason`. A file listed here must not also be claimed by a screen ([unmapped-and-claimed](../../rules/unmapped-and-claimed/)). |
 
 `starboard fmt` sorts screens by their area's place in `areas`, then by ID,
@@ -67,13 +68,16 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | Field | Value |
 | --- | --- |
 | `region` | The region's name: lowercase letters, digits and hyphens, starting with a letter. Required everywhere except on a list's `item`. Unique within one layout tree, `item`s included ([duplicate-region](../../rules/duplicate-region/)). |
-| `kind` | Required. One of the [kinds below](#kinds) ([unknown-kind](../../rules/unknown-kind/)). |
+| `kind` | Required, except on an instance. One of the [kinds below](#kinds) ([unknown-kind](../../rules/unknown-kind/)). |
+| `widget` | Makes the region an instance of that widget. See [Widgets](#widgets). |
 | `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters. |
 | `to` | The ID of the screen it links to (a screen, never `screen#region`). It must be registered ([edge-unresolved](../../rules/edge-unresolved/)) and share a platform with this screen, unless this region has a `platformNote` ([edge-platform-mismatch](../../rules/edge-platform-mismatch/)). |
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
 | `platformNote` | Why this region links to a screen on other platforms. |
 | `width` | For a child of a `row`: pixels (`220`) or a fraction of the row (`1/3`). |
+| `style` | The design tokens that paint this region and everything inside it, by role. See [Style](#style). |
+| `set` | On an instance only: the labels and links it changes, by the widget's region names. See [Widgets](#widgets). |
 | `children` | Containers only: the regions inside, a list of regions. |
 | `item` | `list` only: the one region each row is drawn as. |
 | `empty` | `list` only: the empty state, `{label: …}`. |
@@ -90,6 +94,96 @@ the same parts of the screen, so a flow's `@screen#region` reference holds
 on every form factor. [edge-parity](../../rules/edge-parity/) warns when an
 override drops a link the default layout has. See
 [Desktop and web layouts](../../guides/desktop-and-web/).
+
+## Style
+
+When `starboard.yaml` links a design system, a region's `style` names the
+tokens that paint it and everything inside it, in place of the project's
+role tokens ([Theming wireframes](../../guides/design-systems/)):
+
+```yaml
+- region: plan
+  kind: section
+  style: {surface: surface-raised, border: accent}
+  children:
+    - {region: price, kind: text, label: Price / month, style: {text: accent}}
+```
+
+| Key | Paints |
+| --- | --- |
+| `surface` | The region's background and what derives from it. |
+| `text` | Labels and names. |
+| `border` | Outlines. |
+| `accent` | Actions, primary actions and the chrome. |
+| `radius` | Corner radii. |
+| `font` | Label type. |
+
+A style changes how a region is painted, never its size, so the roles that
+size a wireframe (`spacing` and `text-size`) are not style keys. Any other
+key is [schema-invalid](../../rules/schema-invalid/). A token the contract
+does not have is [style-token-missing](../../rules/style-token-missing/),
+and that role keeps the project's token. The neutral wireframe, and
+`starboard generate`, ignore styles.
+
+## Widgets
+
+A **widget** is a region tree you use on many screens: a price card, a
+search bar, a row of filters. Define it once under `widgets`, then place an
+**instance** of it with `widget:`.
+
+```yaml
+screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - region: pro
+        widget: price-card
+        set:
+          name: {label: Pro}
+          choose: {to: checkout.pro}
+      - {region: basic, widget: price-card}
+widgets:
+  price-card:
+    title: Price card
+    purpose: A plan's name, its price and the button to choose it.
+    layout:
+      - region: card
+        kind: section
+        style: {surface: surface-raised}
+        children:
+          - {region: name, kind: header, label: Plan name}
+          - {region: price, kind: text, label: Price / month}
+          - {region: choose, kind: primary-action, label: Choose plan}
+```
+
+| Widget field | Required | Value |
+| --- | --- | --- |
+| `title` | yes | The widget's name for people. |
+| `purpose` | no | One sentence on what it is for. |
+| `tokens` | no | The Airframe widget its style tokens were declared as. |
+| `layout` | yes | Exactly one region, the widget's root. Wrap several in a `column`, `row` or `section`. |
+
+A widget ID is lowercase letters, digits and hyphens, starting with a
+letter ([id-invalid](../../rules/id-invalid/)).
+
+An instance is drawn as a copy of its widget's root region:
+
+- It keeps its own `region` name, and its own `width`, `status`, `requires`
+  and `platformNote` when it has them.
+- It may not have `kind`, `label`, `to`, `style`, `children`, `item`,
+  `empty` or `items`: its shape is the widget's, so every use stays the same.
+- `set` changes the `label` or `to` of the widget's regions, keyed by their
+  names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
+- Each region inside it is named `instance/inner`, such as `pro/choose`, so a
+  flow can point at one part of one use: `@plans.home#pro/choose`. A list's
+  `item` instance has no name, so its regions take the list's name instead,
+  such as `plans/choose`, or `item/choose` when the list has none.
+
+A widget may hold instances of other widgets, but not of itself
+([widget-cycle](../../rules/widget-cycle/)). An instance of a widget that
+is not defined is [widget-unknown](../../rules/widget-unknown/).
 
 ## Kinds
 

@@ -86,14 +86,62 @@ type Width struct{ Px, Num, Den int }
 
 // Region is one node of a layout tree. Children is set only on containers,
 // Item and Empty only on lists, and Items only on navigation kinds.
+//
+// Style maps a style role (StyleRoles) to the design token that paints this
+// region and its children in place of the project's role token.
+//
+// A region written with widget is an instance of that widget. Parse expands
+// it: the instance takes the widget's root region's kind, fields and
+// subtree, keeps its own name, width, status, requires and platformNote
+// when written, and applies Set. Widget stays set on the instance's root.
+// Each region inside an expanded instance is renamed instance/inner and has
+// InWidget set to the widget's ID; it has no node of its own in
+// screens.yaml, so an editor treats it as read-only. Set is the instance's
+// set as written, by inner region name.
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
 	Width                                                 Width
+	Style                                                 map[string]string
+	Widget, InWidget                                      string
+	Set                                                   map[string]WidgetSet
 	Children                                              []*Region
 	Item                                                  *Region
 	Empty                                                 *Empty
 	Items                                                 []NavItem
 	Line                                                  int
+}
+
+// WidgetSet is what an instance changes on one region of its widget: its
+// label and its to link, each only when written (HasLabel, HasTo).
+type WidgetSet struct {
+	Label, To       string
+	HasLabel, HasTo bool
+}
+
+// StyleRoles are the keys a region's style may set: the design roles that
+// paint a wireframe. The roles that size it (spacing and text-size) are left
+// out, so a styled region is laid out exactly as an unstyled one.
+var StyleRoles = map[string]bool{
+	"surface": true, "text": true, "border": true, "accent": true, "radius": true, "font": true,
+}
+
+// Widget is one reusable region tree, defined under widgets in
+// screens.yaml. Layout holds exactly one root region (Parse reports any
+// other count as schema-invalid and keeps the first). Line is the line of
+// its ID; Tokens names the Airframe widget its style tokens were declared
+// as, when it has been.
+type Widget struct {
+	ID, Title, Purpose, Tokens string
+	Layout                     []*Region
+	Line                       int
+}
+
+// Root returns the widget's root region, or nil when it has none.
+func (w *Widget) Root() *Region {
+	if len(w.Layout) == 0 {
+		return nil
+	}
+	return w.Layout[0]
 }
 
 // Screen is one registered screen. Files and Screenshots are keyed by
@@ -152,7 +200,14 @@ type Registry struct {
 	Screens  map[string]*Screen
 	Order    []string
 	Unmapped []Unmapped
+	// Widgets are the reusable region trees, by ID; WidgetOrder is their IDs
+	// in file order.
+	Widgets     map[string]*Widget
+	WidgetOrder []string
 }
+
+// WidgetPattern is the form of a widget ID: one kebab-case word.
+var WidgetPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Containers are the kinds that may hold children.
 var Containers = map[string]bool{"column": true, "row": true, "section": true, "bar": true}

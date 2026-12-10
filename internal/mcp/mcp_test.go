@@ -286,7 +286,7 @@ func TestToolsList(t *testing.T) {
 		for _, tl := range r.Tools {
 			assert.Equal(t, "object", tl.InputSchema["type"], tl.Name)
 			assert.NotEmpty(t, tl.Description, tl.Name)
-			writes := tl.Name == "starboard_screen_set" || tl.Name == "starboard_flow_set" || tl.Name == "starboard_generate"
+			writes := strings.HasSuffix(tl.Name, "_set") || tl.Name == "starboard_generate"
 			assert.Equal(t, !writes, tl.Annotations["readOnlyHint"], tl.Name)
 			if writes {
 				assert.Equal(t, true, tl.Annotations["destructiveHint"], tl.Name)
@@ -299,8 +299,8 @@ func TestToolsList(t *testing.T) {
 		}
 		return out
 	}
-	reads := []string{"starboard_screen_get", "starboard_flow_get", "starboard_query", "starboard_refs", "starboard_lint", "starboard_render", "starboard_rules"}
-	assert.Equal(t, append(reads, "starboard_screen_set", "starboard_flow_set", "starboard_generate"), names(Options{}))
+	reads := []string{"starboard_screen_get", "starboard_flow_get", "starboard_widget_get", "starboard_query", "starboard_refs", "starboard_lint", "starboard_render", "starboard_rules"}
+	assert.Equal(t, append(reads, "starboard_screen_set", "starboard_widget_set", "starboard_flow_set", "starboard_generate"), names(Options{}))
 	assert.Equal(t, reads, names(Options{ReadOnly: true}))
 }
 
@@ -685,5 +685,5 @@ func TestToolsRegistry(t *testing.T) {
 			writes++
 		}
 	}
-	assert.Equal(t, 3, writes)
+	assert.Equal(t, 4, writes)
 }

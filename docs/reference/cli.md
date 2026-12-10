@@ -335,7 +335,7 @@ references, lint, render wireframes and make formatted edits; the
 
 | Flag | Meaning |
 | --- | --- |
-| `--read-only` | Leave out the tools that write files: `starboard_screen_set`, `starboard_flow_set` and `starboard_generate`. |
+| `--read-only` | Leave out the tools that write files: `starboard_screen_set`, `starboard_widget_set`, `starboard_flow_set` and `starboard_generate`. |
 
 Stdout carries only the protocol. Stderr gets one line naming the project,
 then one line per tool call, with its outcome.

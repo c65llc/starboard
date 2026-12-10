@@ -420,7 +420,7 @@ func TestModelTimeline(t *testing.T) {
 	require.Len(t, bar.Children, 1)
 	assert.Equal(t, Region{
 		Name: "title", Kind: "text", Label: "Trip name", Path: "layout[0].children[0]", Line: 11,
-		Children: []Region{}, Items: []NavItem{},
+		Style: map[string]string{}, Set: map[string]SetFields{}, Children: []Region{}, Items: []NavItem{},
 	}, bar.Children[0])
 
 	list := tl.Layout[1]
@@ -490,7 +490,7 @@ func TestModelEmptyProject(t *testing.T) {
 	m, err := Model(Files{config.FileName: "version: 1\n"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"screens":[],"flows":[],"areas":[],"idPattern":`+marshal(t, m.IDPattern)+
-		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`}`, marshal(t, m))
+		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`}`, marshal(t, m))
 }
 
 // The vocabularies the app's inspector offers are the registry's, sorted.

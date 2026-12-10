@@ -35,6 +35,10 @@ function region(name: string, path: string, more: Partial<Region> = {}): Region 
     status: "",
     platformNote: "",
     width: "",
+    style: {},
+    widget: "",
+    inWidget: "",
+    set: {},
     children: [],
     item: null,
     empty: null,
@@ -198,6 +202,40 @@ describe("the region tree", () => {
       { region: "side", kind: "nav", width: 240 },
       { region: "main", kind: "text", width: "1/3" },
     ]);
+  });
+
+  it("does not move a part of a widget instance, only the instance", () => {
+    const pro = region("pro", "layout[0]", { widget: "price-card", children: [region("pro/name", "layout[0].children[0]", { inWidget: "price-card" })] });
+    expect(treeRows([pro]).map((r) => [r.region.name, r.movable])).toEqual([
+      ["pro", true],
+      ["pro/name", false],
+    ]);
+  });
+
+  it("inserts after a widget instance when one of its nested parts is selected", () => {
+    const leaf = region("pro/choose", "layout[1].children[0].children[0]", { inWidget: "price-card" });
+    const box = region("pro/box", "layout[1].children[0]", { kind: "section", inWidget: "price-card", children: [leaf] });
+    const pro = region("pro", "layout[1]", { kind: "section", widget: "price-card", children: [box] });
+    const layout = [region("title", "layout[0]"), pro];
+    const rows = treeRows(layout);
+    const selected = rows.find((r) => r.region === leaf);
+    expect(insertAt(rows, selected, "", layout.length)).toEqual({ into: "", index: 2, path: "layout[2]" });
+  });
+
+  it("writes a widget instance as its declaration, not its expanded copy, and keeps a style", () => {
+    const pro = region("pro", "layout[0]", {
+      kind: "section",
+      widget: "price-card",
+      status: "planned",
+      set: { choose: { label: "Go Pro" }, name: { to: "plans.home" } },
+      children: [region("pro/choose", "layout[0].children[0]", { inWidget: "price-card", kind: "primary-action" })],
+    });
+    const styled = region("hero", "layout[1]", { style: { surface: "color.surface.raised" } });
+    expect(layoutValue([pro, styled])).toEqual([
+      { region: "pro", widget: "price-card", status: "planned", set: { choose: { label: "Go Pro" }, name: { to: "plans.home" } } },
+      { region: "hero", kind: "text", style: { surface: "color.surface.raised" } },
+    ]);
+    expect(layoutValue([region("bare", "layout[0]", { widget: "price-card" })])).toEqual([{ region: "bare", widget: "price-card" }]);
   });
 });
 

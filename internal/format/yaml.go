@@ -32,14 +32,17 @@ var (
 	platformKeys = []string{"formFactors", "roots", "screenFiles"}
 	designKeys   = []string{"path", "contract", "tokens"}
 	captureKeys  = []string{"command", "dir", "appearance"}
-	topKeys      = []string{"screens", "unmapped"}
+	topKeys      = []string{"screens", "widgets", "unmapped"}
+	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
+	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
+	setKeys      = []string{"label", "to"}
 	screenKeys   = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote",
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "label", "to", "requires", "status", "platformNote", "width",
-		"children", "item", "empty", "items",
+		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width",
+		"style", "set", "children", "item", "empty", "items",
 	}
 	navItemKeys  = []string{"label", "to", "requires", "status"}
 	unmappedKeys = []string{"path", "reason"}
@@ -101,6 +104,14 @@ func screensShape(areaOrder []string) shaper {
 				}
 			}
 		}
+		for _, widgets := range values(root, "widgets") {
+			for _, w := range mapValues(widgets) {
+				reorder(w, widgetKeys)
+				for _, l := range values(w, "layout") {
+					regions(l, leaves)
+				}
+			}
+		}
 		for _, u := range values(root, "unmapped") {
 			for _, e := range seqItems(u) {
 				reorder(e, unmappedKeys)
@@ -139,6 +150,15 @@ func region(n *yaml.Node, leaves leafSet) {
 		case "item":
 			leaf = false
 			region(v, leaves)
+		case "style":
+			reorder(v, styleKeys)
+			leaves[v] = true
+		case "set":
+			leaf = false
+			for _, e := range mapValues(v) {
+				reorder(e, setKeys)
+				leaves[e] = true
+			}
 		case "items":
 			leaf = false
 			for _, it := range seqItems(v) {

@@ -72,6 +72,12 @@ var tools = []tool{
 		run:         flowGet,
 	},
 	{
+		name: "starboard_widget_get", title: "Get a widget",
+		description: "One widget, a reusable region tree: its title, purpose, the Airframe widget its tokens were declared as, and its layout (one root region, each region with its path and style); every instance of it (screen, layout path and region name); and recordVersion, to pass to starboard_widget_set as baseVersion. With no id, lists every widget's id, title and instance count.",
+		input:       object(nil, map[string]any{"id": str("The widget ID, such as price-card. Leave it out to list the widgets.")}),
+		run:         widgetGet,
+	},
+	{
 		name: "starboard_query", title: "Find screens and flows",
 		description: "List the screens and flows that match every filter given; with none, list them all. A flow matches an area when it names a screen in it, and a platform when it applies to it. Flows have no presentation, so that filter leaves only screens.",
 		input: object(nil, map[string]any{
@@ -126,6 +132,19 @@ var tools = []tool{
 			"baseVersion": str("The recordVersion your read returned. If the record has changed since, the edit is refused as a conflict and nothing is written."),
 		}),
 		run: screenSet,
+	},
+	{
+		name: "starboard_widget_set", title: "Create, update or delete a widget", write: true,
+		description: "Create a widget, set or remove fields of one, or delete one, in the registry. A widget is a reusable region tree; place it in a screen with starboard_screen_set as a region {\"region\": \"pro\", \"widget\": \"price-card\", \"set\": {\"name\": {\"label\": \"Pro\"}}}. Call it with preview: true first. Each key of fields is set to its value; a key may be dotted, and null removes it. layout is the whole tree: a list of exactly one root region, whose regions may carry style, a mapping of role (surface, text, border, accent, radius, font) to a design token. The result lists the files written, the widget's new recordVersion and the project's lint report.",
+		input: object([]string{"id"}, map[string]any{
+			"id":          str("The widget ID: lowercase letters, digits and hyphens, such as price-card. A new ID creates the widget."),
+			"fields":      map[string]any{"type": "object", "description": "Fields to set: title, purpose, tokens, layout. Not id."},
+			"delete":      map[string]any{"type": "boolean", "description": "Delete the widget instead. Its instances are left for lint to report as widget-unknown."},
+			"preview":     map[string]any{"type": "boolean", "description": "Write nothing; return the files the edit would write, in full, and the lint report they would give. Preview first, then repeat the call without it."},
+			"format":      formatProperty,
+			"baseVersion": str("The recordVersion your read returned. If the record has changed since, the edit is refused as a conflict and nothing is written."),
+		}),
+		run: widgetSet,
 	},
 	{
 		name: "starboard_flow_set", title: "Create or update a flow", write: true,
@@ -281,6 +300,76 @@ func screenGet(s *server, raw json.RawMessage) (toolResult, error) {
 		Screen        core.Screen `json:"screen"`
 		Flows         []flowRef   `json:"flows"`
 	}{1, screenVersion(p, a.ID), m.Screens[i], used})), nil
+}
+
+// instanceRef is one placed instance of a widget.
+type instanceRef struct {
+	Screen string `json:"screen"`
+	Path   string `json:"path"`
+	Region string `json:"region"`
+}
+
+// instancesOf lists every instance of widget id in the screens' layouts,
+// overrides included, and inside other widgets' instances.
+func instancesOf(m core.ModelResult, id string) []instanceRef {
+	out := []instanceRef{}
+	var walk func(screen string, rs []core.Region)
+	walk = func(screen string, rs []core.Region) {
+		for _, r := range rs {
+			if r.Widget == id {
+				out = append(out, instanceRef{Screen: screen, Path: r.Path, Region: r.Name})
+			}
+			walk(screen, r.Children)
+			if r.Item != nil {
+				walk(screen, []core.Region{*r.Item})
+			}
+		}
+	}
+	for _, sc := range m.Screens {
+		walk(sc.ID, sc.Layout)
+		for _, ff := range slices.Sorted(maps.Keys(sc.Layouts)) {
+			walk(sc.ID, sc.Layouts[ff])
+		}
+	}
+	return out
+}
+
+func widgetGet(s *server, raw json.RawMessage) (toolResult, error) {
+	var a struct {
+		ID string `json:"id"`
+	}
+	if err := decodeArgs(raw, &a); err != nil {
+		return toolResult{}, err
+	}
+	p, m, err := s.model()
+	if err != nil {
+		return toolResult{}, err
+	}
+	if a.ID == "" {
+		type row struct {
+			ID        string `json:"id"`
+			Title     string `json:"title"`
+			Instances int    `json:"instances"`
+		}
+		rows := []row{}
+		for _, w := range m.Widgets {
+			rows = append(rows, row{w.ID, w.Title, len(instancesOf(m, w.ID))})
+		}
+		return fencedJSON(encodeJSON(struct {
+			Version int   `json:"version"`
+			Widgets []row `json:"widgets"`
+		}{1, rows})), nil
+	}
+	i := slices.IndexFunc(m.Widgets, func(w core.Widget) bool { return w.ID == a.ID })
+	if i < 0 {
+		return toolResult{}, failf("unknown widget %q; starboard_widget_get with no id lists the widgets", a.ID)
+	}
+	return fencedJSON(encodeJSON(struct {
+		Version       int           `json:"version"`
+		RecordVersion string        `json:"recordVersion"`
+		Widget        core.Widget   `json:"widget"`
+		Instances     []instanceRef `json:"instances"`
+	}{1, widgetVersion(p, a.ID), m.Widgets[i], instancesOf(m, a.ID)})), nil
 }
 
 // screenRef is a screen as a flow names it.
@@ -727,6 +816,52 @@ func screenSet(s *server, raw json.RawMessage) (toolResult, error) {
 		ops = append(ops, core.EditOp{Op: "set", Screen: a.ID, Key: key, Value: a.Fields[key]})
 	}
 	return s.edit(p, ops, a.Preview, a.Format, func(next *project.Project) string { return screenVersion(next, a.ID) })
+}
+
+func widgetSet(s *server, raw json.RawMessage) (toolResult, error) {
+	var a struct {
+		ID          string         `json:"id"`
+		Fields      map[string]any `json:"fields"`
+		Delete      bool           `json:"delete"`
+		Preview     bool           `json:"preview"`
+		Format      string         `json:"format"`
+		BaseVersion string         `json:"baseVersion"`
+	}
+	if err := decodeArgs(raw, &a); err != nil {
+		return toolResult{}, err
+	}
+	if err := checkFormat(a.Preview, a.Format); err != nil {
+		return toolResult{}, err
+	}
+	switch {
+	case a.ID == "":
+		return toolResult{}, failf("id is required: the widget ID, such as price-card")
+	case a.Delete && len(a.Fields) > 0:
+		return toolResult{}, failf("pass fields to set, or delete: true, not both")
+	case !a.Delete && len(a.Fields) == 0:
+		return toolResult{}, failf("fields is empty: pass the fields to set, such as {\"title\": \"Price card\"}, or delete: true")
+	case hasKey(a.Fields, "id"):
+		return toolResult{}, failf("fields may not set id; the widget's ID is the id argument")
+	}
+	p, _, err := s.load()
+	if err != nil {
+		return toolResult{}, err
+	}
+	if err := checkBase(a.BaseVersion, widgetVersion(p, a.ID), "widget "+a.ID); err != nil {
+		return toolResult{}, err
+	}
+	var ops []core.EditOp
+	_, exists := p.Registry.Widgets[a.ID]
+	switch {
+	case a.Delete:
+		ops = append(ops, core.EditOp{Op: "removeWidget", Widget: a.ID})
+	case !exists:
+		ops = append(ops, core.EditOp{Op: "addWidget", Value: map[string]any{"id": a.ID}})
+	}
+	for _, key := range slices.Sorted(maps.Keys(a.Fields)) {
+		ops = append(ops, core.EditOp{Op: "set", Widget: a.ID, Key: key, Value: a.Fields[key]})
+	}
+	return s.edit(p, ops, a.Preview, a.Format, func(next *project.Project) string { return widgetVersion(next, a.ID) })
 }
 
 func flowSet(s *server, raw json.RawMessage) (toolResult, error) {

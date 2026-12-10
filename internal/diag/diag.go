@@ -62,6 +62,9 @@ var CorrectnessRules = map[string]bool{
 	"duplicate-screen":          true,
 	"duplicate-region":          true,
 	"unknown-kind":              true,
+	"widget-unknown":            true,
+	"widget-cycle":              true,
+	"widget-set-unknown":        true,
 	"unknown-presentation":      true,
 	"unknown-platform":          true,
 	"unknown-form-factor":       true,
@@ -102,6 +105,7 @@ var QualityRules = map[string]Severity{
 	"design-missing":          Error,
 	"design-token-missing":    Error,
 	"design-token-invalid":    Error,
+	"style-token-missing":     Error,
 }
 
 // Sort orders ds by File, Line, Rule, Path, then Message.

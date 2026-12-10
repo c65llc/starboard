@@ -16,6 +16,10 @@ function region(name: string, path: string, children: Region[] = []): Region {
     status: "",
     platformNote: "",
     width: "",
+    style: {},
+    widget: "",
+    inWidget: "",
+    set: {},
     children,
     item: null,
     empty: null,
@@ -116,6 +120,15 @@ describe("slots", () => {
     expect(all[5]?.label).toBe("Into b, position 2 of 3");
     expect(all[1]?.path).toBe("layout[1]");
     expect(all[5]?.path).toBe("layout[1].children[1]");
+  });
+
+  it("offers no slot inside a widget instance or its parts", () => {
+    const { drawn, layout } = fixture();
+    const [a, b, e] = layout as [Region, Region, Region];
+    const instance = { ...b, widget: "card", children: b.children.map((c) => ({ ...c, inWidget: "card" })) };
+    const part = { ...e, inWidget: "card" };
+    const into = new Set(slots(drawn, [a, instance, part], "").map((s) => s.into));
+    expect([...into]).toEqual([""]);
   });
 
   it("an empty container gets one slot, a line across its middle", () => {

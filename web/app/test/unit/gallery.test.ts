@@ -39,6 +39,8 @@ function model(screens: Screen[], areas: string[]): Model {
     flowKeys: [],
     kinds: [],
     presentations: [],
+    widgets: [],
+    styleRoles: [],
   };
 }
 
