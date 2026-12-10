@@ -30,6 +30,11 @@ const (
 	minFlex   = 40 // the least a fill-the-rest region gets, and an unknown kind's height
 	cardH     = 72 // a list item's height when the list has no item, and a form's natural height
 	badgeR    = 9  // a highlight's step badge radius
+	stripH    = 32 // a tab-group's tab, and an accordion's collapsed section
+	dotsH     = 12 // a carousel's page dots, below its slides
+	dividerT  = 9  // a divider's thickness, its line through the middle
+	sidebarW  = 240
+	popoverW  = 280 // the widest a popover is drawn
 	eps       = 0.01
 )
 
@@ -141,21 +146,34 @@ func (st Style) height(kind string) (float64, bool) {
 // height: minFlex, plus extra, since the caption comes out of it.
 func (st Style) minHeight() float64 { return minFlex + st.extra() }
 
-// heights are the fixed-height kinds.
+// heights are the fixed-height kinds. A card with children is not one:
+// it is as tall as they need (natural).
 var heights = map[string]float64{
-	"bar": 48, "tabs": 56, "header": 40, "text": 24, "field": 44,
+	"bar": 48, "footer": 48, "tabs": 56, "header": 40, "text": 24, "field": 44,
 	"action": 40, "primary-action": 48, "banner": 56, "media": 160,
-	"map": 200, "card": 72, "menu": 40,
+	"map": 200, "card": 72, "menu": 40, "divider": dividerT,
 }
 
 // flex are the kinds that share a stack's remaining height equally.
-var flex = map[string]bool{"list": true, "form": true, "section": true, "column": true, "row": true}
+var flex = map[string]bool{
+	"list": true, "form": true, "section": true, "column": true, "row": true,
+	"split": true, "sidebar": true, "scroll": true, "spacer": true,
+}
 
 // captioned kinds put their label and name in a caption strip at the top,
-// above their children or items; other kinds centre the label.
+// above their children or items; other kinds centre the label. A card is
+// captioned when it has children (isCaptioned).
 var captioned = map[string]bool{
-	"column": true, "row": true, "section": true, "bar": true,
+	"column": true, "row": true, "section": true, "bar": true, "footer": true,
 	"list": true, "tabs": true, "nav": true, "menu": true,
+	"grid": true, "wrap": true, "split": true, "sidebar": true, "scroll": true,
+	"carousel": true, "overlay": true, "tab-group": true, "accordion": true,
+	"disclosure": true, "popover": true,
+}
+
+// isCaptioned reports whether rg is drawn with a caption strip.
+func isCaptioned(rg *registry.Region) bool {
+	return captioned[rg.Kind] || (rg.Kind == "card" && len(rg.Children) > 0)
 }
 
 // Margin is the space around the frame, in the SVG's own units: an SVG is
@@ -186,17 +204,19 @@ type renderer struct {
 	clip      rect
 	overflow  bool // something was clipped
 
-	roles  map[string]string // the style roles the regions being drawn are inside
-	rects  map[string]rect   // each drawn region's box, by path
-	screen string            // the ID of the screen drawn, for the current tabs or nav entry
-	root   rect              // the area top lays the layout out in
-	repeat int               // inside a list item's repeated copy; boxes not recorded
+	roles   map[string]string // the style roles the regions being drawn are inside
+	rects   map[string]rect   // each drawn region's box, by path
+	screen  string            // the ID of the screen drawn, for the current tabs or nav entry
+	root    rect              // the area top lays the layout out in
+	repeat  int               // inside a list item's repeated copy; boxes not recorded
+	clips   int               // the nested clip paths written, for their IDs
+	cutting bool              // inside within: regions are drawn cut to the clip
 }
 
 // Box is one region's path and bounds in the SVG's own coordinates, as drawn.
 // A region that is clipped away entirely has Shown false and a zero rect.
-// Axis is "column" for column and section, "row" for row and bar, and ""
-// for every other kind.
+// Axis is the direction a container lays its children out in (axis): "column",
+// "row" or "grid", and "" for a kind that holds no children.
 type Box struct {
 	Path  string  `json:"path"`
 	X     float64 `json:"x"`
@@ -207,13 +227,16 @@ type Box struct {
 	Shown bool    `json:"shown"`
 }
 
-// axis is the direction a kind lays its children out in.
+// axis is the direction a kind lays its children out in: "column" top to
+// bottom, "row" left to right, "grid" left to right in rows that wrap.
 func axis(kind string) string {
 	switch kind {
-	case "column", "section":
+	case "column", "section", "card", "sidebar", "scroll", "overlay", "accordion", "disclosure", "popover":
 		return "column"
-	case "row", "bar":
+	case "row", "bar", "footer", "split", "carousel", "tab-group":
 		return "row"
+	case "grid", "wrap":
+		return "grid"
 	}
 	return ""
 }
@@ -291,8 +314,8 @@ func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight str
 			panel = rect{frame.x, frame.y + 0.15*frame.h, frame.w, 0.85 * frame.h}
 		} else {
 			panelRadius = r.st.DialogR
-			h := math.Min(r.st.naturalStack(layout)+2*r.st.inset(r.st.DialogR), frame.h-2*margin)
 			w := 0.8 * frame.w
+			h := math.Min(r.st.naturalStack(layout, w-2*r.st.inset(r.st.DialogR))+2*r.st.inset(r.st.DialogR), frame.h-2*margin)
 			panel = rect{frame.x + (frame.w-w)/2, frame.y + (frame.h-h)/2, w, h}
 		}
 		r.el("rect", "class", "panel", "x", num(panel.x), "y", num(panel.y), "width", num(panel.w),
@@ -368,15 +391,21 @@ func (r *renderer) parent(frame rect, radius float64) {
 }
 
 // top lays out a whole layout in a: a leading bar pins to the top, a
-// trailing tabs to the bottom, and the rest stacks between them, clipped.
+// trailing tabs to the bottom, a footer that ends the layout or comes just
+// before that tabs pins above it, and the rest stacks between them, clipped.
 func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	body := layout
-	var first, last *registry.Region
+	var first *registry.Region
 	if len(body) > 0 && body[0].Kind == "bar" {
 		first, body = body[0], body[1:]
 	}
-	if len(body) > 0 && body[len(body)-1].Kind == "tabs" {
-		last, body = body[len(body)-1], body[:len(body)-1]
+	// The pinned kinds at the end, bottom first: a tabs, then a footer above it.
+	var pins []*registry.Region
+	for _, kind := range []string{"tabs", "footer"} {
+		if len(body) > 0 && body[len(body)-1].Kind == kind {
+			pins = append(pins, body[len(body)-1])
+			body = body[:len(body)-1]
+		}
 	}
 	offset := 0
 	if first != nil {
@@ -389,9 +418,9 @@ func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 		b.y += h + r.st.Gap
 		b.h -= h + r.st.Gap
 	}
-	if last != nil {
-		tabsH, _ := r.st.height("tabs")
-		b.h -= tabsH + r.st.Gap
+	for _, p := range pins {
+		h, _ := r.st.height(p.Kind)
+		b.h -= h + r.st.Gap
 	}
 	b.h = math.Max(b.h, 0)
 
@@ -403,9 +432,12 @@ func (r *renderer) top(layout []*registry.Region, a rect, path string) {
 	r.clipping = false
 	r.b.WriteString("</g>\n")
 
-	if last != nil {
-		h, _ := r.st.height("tabs")
-		r.region(last, rect{a.x, a.bottom() - h, a.w, h}, true, fmt.Sprintf("%s[%d]", path, len(layout)-1))
+	bottom := a.bottom()
+	for i, p := range pins {
+		h, _ := r.st.height(p.Kind)
+		bottom -= h
+		r.region(p, rect{a.x, bottom, a.w, h}, true, fmt.Sprintf("%s[%d]", path, len(layout)-1-i))
+		bottom -= r.st.Gap
 	}
 }
 
@@ -441,7 +473,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 		if flex[rg.Kind] {
 			flexes++
 		} else {
-			fixed += r.st.natural(rg)
+			fixed += r.st.natural(rg, a.w)
 		}
 	}
 	share := 0.0
@@ -452,7 +484,7 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 	for i, rg := range rs {
 		h := share
 		if !flex[rg.Kind] {
-			h = r.st.natural(rg)
+			h = r.st.natural(rg, a.w)
 		}
 		r.region(rg, rect{a.x, y, a.w, h}, true, fmt.Sprintf("%s[%d]", path, i+offset))
 		y += h + r.st.Gap
@@ -460,10 +492,12 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int)
 }
 
 // across lays rs out left to right in a: each by its Width, pixels or a
-// fraction of the space, and those without one sharing the rest equally.
-// In a bar (inBar), a menu without a Width is a compact button as wide as
-// its label needs (menuButtonWidth).
-func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) {
+// fraction of the space, and those without one sharing the rest equally,
+// except that a divider is a thin rule and a sidebar beside other regions
+// takes a third of the space, at most sidebarW. In a bar or footer (inBar),
+// a menu without a Width is a compact button as wide as its label needs
+// (menuButtonWidth). It returns each region's box, in order.
+func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string) []rect {
 	avail := math.Max(a.w-r.st.Gap*float64(len(rs)-1), 0)
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
@@ -475,6 +509,10 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 			widths[i] = avail * float64(w.Num) / float64(w.Den)
 		case inBar && rg.Kind == "menu":
 			widths[i] = math.Min(r.st.menuButtonWidth(rg), avail)
+		case rg.Kind == "divider":
+			widths[i] = dividerT
+		case rg.Kind == "sidebar" && len(rs) > 1:
+			widths[i] = math.Min(sidebarW, avail/3)
 		default:
 			widths[i] = -1
 			free++
@@ -490,14 +528,17 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		rest = math.Max(avail-used, 0) / float64(free)
 	}
 	x := a.x
+	boxes := make([]rect, len(rs))
 	for i, rg := range rs {
 		w := widths[i]
 		if w < 0 {
 			w = rest
 		}
-		r.regionIn(rg, rect{x, a.y, w, a.h}, true, inBar, fmt.Sprintf("%s[%d]", path, i))
+		boxes[i] = rect{x, a.y, w, a.h}
+		r.regionIn(rg, boxes[i], true, inBar, fmt.Sprintf("%s[%d]", path, i))
 		x += w + r.st.Gap
 	}
+	return boxes
 }
 
 // fitMenus shrinks the compact menus of a bar, whose widths come from their
@@ -585,29 +626,78 @@ func (st Style) menuButtonWidth(rg *registry.Region) float64 {
 	return math.Max(w, minFlex)
 }
 
-// natural is a region's height when nothing constrains it.
-func (st Style) natural(rg *registry.Region) float64 {
+// natural is a region's height when nothing constrains it, drawn w wide.
+// Only a wrap's height depends on its width; w reaches it through the
+// containers around it.
+func (st Style) natural(rg *registry.Region, w float64) float64 {
+	if rg.Kind == "card" && len(rg.Children) > 0 {
+		return st.Caption + st.naturalStack(rg.Children, st.innerW(w)) + st.Pad
+	}
 	if h, ok := st.height(rg.Kind); ok {
 		return h
 	}
+	in := st.innerW(w)
 	switch rg.Kind {
 	case "list":
 		item := float64(cardH)
 		if rg.Item != nil {
-			item = st.natural(rg.Item)
+			item = st.natural(rg.Item, in)
 		}
 		return st.Caption + 3*item + 2*st.Gap + st.Pad
-	case "column", "section":
+	case "column", "section", "sidebar", "scroll", "disclosure", "popover":
+		if rg.Kind == "popover" {
+			in = st.innerW(popoverWidth(w))
+		}
 		if len(rg.Children) == 0 {
 			return st.minHeight()
 		}
-		return st.Caption + st.naturalStack(rg.Children) + st.Pad
-	case "row":
+		return st.Caption + st.naturalStack(rg.Children, in) + st.Pad
+	case "row", "split":
 		tallest := 0.0
 		for _, c := range rg.Children {
-			tallest = math.Max(tallest, st.natural(c))
+			tallest = math.Max(tallest, st.natural(c, in/float64(len(rg.Children))))
 		}
 		return math.Max(st.Caption+tallest+st.Pad, st.minHeight())
+	case "grid", "wrap":
+		lines := st.gridLines(rg, in)
+		if len(lines) == 0 {
+			return st.minHeight()
+		}
+		h := 0.0
+		for i, l := range lines {
+			if i > 0 {
+				h += st.Gap
+			}
+			h += l.h
+		}
+		return st.Caption + h + st.Pad
+	case "carousel":
+		tallest := 0.0
+		for _, c := range rg.Children {
+			tallest = math.Max(tallest, st.natural(c, slideWidth(c, in, len(rg.Children))))
+		}
+		if len(rg.Children) == 0 {
+			tallest = cardH
+		}
+		return st.Caption + tallest + dotsH + st.Pad
+	case "overlay":
+		if len(rg.Children) == 0 {
+			return st.minHeight()
+		}
+		base := st.natural(rg.Children[0], in)
+		over := st.naturalStack(rg.Children[1:], in-2*st.Pad) + 2*st.Pad
+		return st.Caption + math.Max(base, over) + st.Pad
+	case "tab-group":
+		if len(rg.Children) == 0 {
+			return st.minHeight()
+		}
+		return st.Caption + stripH + st.Gap + st.natural(rg.Children[0], in) + st.Pad
+	case "accordion":
+		if len(rg.Children) == 0 {
+			return st.minHeight()
+		}
+		n := float64(len(rg.Children) - 1)
+		return st.Caption + st.natural(rg.Children[0], in) + n*(st.Gap+stripH) + st.Pad
 	case "nav":
 		n := float64(len(rg.Items))
 		if n == 0 {
@@ -616,20 +706,113 @@ func (st Style) natural(rg *registry.Region) float64 {
 		return st.Caption + n*navItemH + (n-1)*st.Gap + st.Pad
 	case "form":
 		return cardH
+	case "spacer":
+		return 0
 	}
 	return minFlex
 }
 
-// naturalStack is the natural height of rs stacked with gaps.
-func (st Style) naturalStack(rs []*registry.Region) float64 {
+// innerW is the width a captioned region w wide gives its children.
+func (st Style) innerW(w float64) float64 { return math.Max(w-2*st.Pad, 0) }
+
+// naturalStack is the natural height of rs stacked with gaps, w wide.
+func (st Style) naturalStack(rs []*registry.Region, w float64) float64 {
 	h := 0.0
 	for i, rg := range rs {
 		if i > 0 {
 			h += st.Gap
 		}
-		h += st.natural(rg)
+		h += st.natural(rg, w)
 	}
 	return h
+}
+
+// popoverWidth is how wide a popover is drawn in a space w wide: no wider
+// than popoverW, so it reads as floating over the screen.
+func popoverWidth(w float64) float64 { return math.Min(w, popoverW) }
+
+// slideWidth is a carousel slide's width in a carousel whose inside is w
+// wide: its own width, else the whole width for a lone slide and four
+// fifths for more, so the next one peeks in.
+func slideWidth(rg *registry.Region, w float64, n int) float64 {
+	switch {
+	case rg.Width.Px > 0:
+		return float64(rg.Width.Px)
+	case rg.Width.Den > 0:
+		return w * float64(rg.Width.Num) / float64(rg.Width.Den)
+	case n <= 1:
+		return w
+	}
+	return 0.8 * w
+}
+
+// cell is one child's place in a grid or wrap line: its index, x offset
+// from the line's start and width. A line's h is its tallest cell's.
+type cell struct {
+	i    int
+	x, w float64
+}
+
+type gridLine struct {
+	cells []cell
+	h     float64
+}
+
+// gridLines lays rg's children out in lines w wide. A grid has Columns
+// (DefaultColumns when unset) equal cells to a line; a wrap gives each
+// child its width, or what its label needs (chipWidth), and starts a new
+// line when the next does not fit.
+func (st Style) gridLines(rg *registry.Region, w float64) []gridLine {
+	var lines []gridLine
+	if rg.Kind == "grid" {
+		cols := rg.Columns
+		if cols <= 0 {
+			cols = registry.DefaultColumns
+		}
+		cw := math.Max((w-st.Gap*float64(cols-1))/float64(cols), 0)
+		for i, c := range rg.Children {
+			if i%cols == 0 {
+				lines = append(lines, gridLine{})
+			}
+			l := &lines[len(lines)-1]
+			l.cells = append(l.cells, cell{i, float64(i%cols) * (cw + st.Gap), cw})
+			l.h = math.Max(l.h, st.natural(c, cw))
+		}
+		return lines
+	}
+	x := 0.0
+	for i, c := range rg.Children {
+		cw := math.Min(st.chipWidth(c, w), w)
+		if len(lines) == 0 || (x > 0 && x+cw > w+eps) {
+			lines = append(lines, gridLine{})
+			x = 0
+		}
+		l := &lines[len(lines)-1]
+		l.cells = append(l.cells, cell{i, x, cw})
+		l.h = math.Max(l.h, st.natural(c, cw))
+		x += cw + st.Gap
+	}
+	return lines
+}
+
+// chipWidth is a wrap child's width in a wrap w wide: its own width, else
+// as wide as its label and name need.
+func (st Style) chipWidth(rg *registry.Region, w float64) float64 {
+	switch {
+	case rg.Width.Px > 0:
+		return float64(rg.Width.Px)
+	case rg.Width.Den > 0:
+		return w * float64(rg.Width.Num) / float64(rg.Width.Den)
+	}
+	label := rg.Label
+	if label == "" {
+		label = rg.Name
+	}
+	cw := textWidth(label, st.LabelSize) + 16
+	if rg.Name != "" && rg.Label != "" {
+		cw += textWidth(rg.Name, st.NameSize) + 12
+	}
+	return math.Max(cw, minFlex)
 }
 
 // region draws rg in a, then its children, item or items. showName is false
@@ -640,12 +823,18 @@ func (r *renderer) region(rg *registry.Region, a rect, showName bool, path strin
 
 // regionIn is region, for a direct child of a bar when inBar is true.
 func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, path string) {
+	if rg.Kind == "popover" {
+		a.w = popoverWidth(a.w)
+	}
 	cut, ok := r.shown(a)
 	if !ok {
 		return
 	}
 	if r.repeat == 0 {
 		r.rects[path] = cut
+	}
+	if r.cutting {
+		a = cut // inside a scroll area or carousel: drawn as far as it shows
 	}
 	if len(rg.Style) > 0 && r.st.Scoped != nil {
 		base, roles := r.st, r.roles
@@ -668,8 +857,12 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 		if r.st.Finished {
 			f, ink.label, ink.centre = r.st.Surface, r.st.ActionText, true
 		}
-	case "bar", "tabs", "nav":
+	case "bar", "footer", "tabs", "nav", "sidebar":
 		f = r.st.ChromeFill
+	case "popover":
+		f = r.st.Surface
+	case "spacer", "divider":
+		f, edge = "none", "none"
 	}
 	if r.st.Finished {
 		switch rg.Kind {
@@ -690,17 +883,30 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if proposed && edge == "none" {
 		edge = r.st.Stroke // a proposed region keeps its dashed outline
 	}
-	r.box("region", a, f, edge, proposed)
-	if showName && r.highlight != "" && rg.Name == r.highlight {
-		if r.badgeAt == nil {
-			r.badgeAt = &a
-		}
-		r.el("rect", "class", "highlight", "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
-			"rx", num(r.st.Radius), "fill", "none", "stroke", r.st.Outline, "stroke-width", "2")
+	if rg.Kind == "popover" {
+		r.el("rect", "class", "shadow", "x", num(a.x+3), "y", num(a.y+3), "width", num(a.w), "height", num(a.h),
+			"rx", num(r.st.Radius), "fill", r.st.Stroke, "fill-opacity", "0.25")
 	}
+	r.box("region", a, f, edge, proposed)
+	switch rg.Kind {
+	case "popover":
+		x := a.x + 16
+		r.el("path", "class", "pointer", "d", "M"+num(x)+" "+num(a.y)+" L"+num(x+6)+" "+num(a.y-6)+" L"+num(x+12)+" "+num(a.y),
+			"fill", r.st.Surface, "stroke", r.st.Stroke, "stroke-width", "1")
+	case "divider":
+		d := "M" + num(a.x) + " " + num(a.y+a.h/2) + " H" + num(a.right())
+		if a.w < a.h { // upright, between regions side by side
+			d = "M" + num(a.x+a.w/2) + " " + num(a.y) + " V" + num(a.bottom())
+		}
+		r.el("path", "class", "rule", "d", d, "stroke", r.st.Stroke, "stroke-width", "1")
+	}
+	r.highlightAt(rg, a, showName)
 	if rg.Kind == "media" || rg.Kind == "map" {
 		r.el("path", "class", "placeholder", "d", "M"+num(a.x)+" "+num(a.y)+" L"+num(a.right())+" "+num(a.bottom())+
 			" M"+num(a.right())+" "+num(a.y)+" L"+num(a.x)+" "+num(a.bottom()), "stroke", r.st.Stroke, "stroke-width", "1")
+	}
+	if rg.Kind == "divider" {
+		return // a rule: too thin for a label or a name
 	}
 	name := ""
 	if showName {
@@ -710,8 +916,14 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if label == "" {
 		label = rg.Name
 	}
+	switch rg.Kind {
+	case "spacer":
+		label = "" // empty space: only its name shows
+	case "disclosure":
+		label = "▾ " + label
+	}
 	baseline := a.y + a.h/2 + r.st.LabelSize/3
-	if captioned[rg.Kind] && !compact {
+	if isCaptioned(rg) && !compact {
 		baseline = a.y + r.st.Caption - 3
 	}
 	if compact {
@@ -721,15 +933,79 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if compact {
 		return // a closed menu: its items are behind the button
 	}
+	r.contents(rg, a, path)
+}
 
+// highlightAt outlines a, rg's box, when rg is the region highlighted, and
+// notes the first such box for the badge.
+func (r *renderer) highlightAt(rg *registry.Region, a rect, showName bool) {
+	if !showName || r.highlight == "" || rg.Name != r.highlight {
+		return
+	}
+	if r.badgeAt == nil {
+		r.badgeAt = &a
+	}
+	r.el("rect", "class", "highlight", "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
+		"rx", num(r.st.Radius), "fill", "none", "stroke", r.st.Outline, "stroke-width", "2")
+}
+
+// contents draws what is inside rg, drawn in a: its children, item or items.
+func (r *renderer) contents(rg *registry.Region, a rect, path string) {
+	kids := path + ".children"
+	in := r.st.inner(a)
 	switch rg.Kind {
-	case "column", "section":
-		r.stack(rg.Children, r.st.inner(a), path+".children", 0)
-	case "row", "bar":
-		r.across(rg.Children, r.st.inner(a), rg.Kind == "bar", path+".children")
+	case "column", "section", "sidebar", "disclosure", "popover", "card":
+		r.stack(rg.Children, in, kids, 0)
+	case "row", "bar", "footer":
+		r.across(rg.Children, in, rg.Kind != "row", kids)
+	case "split":
+		boxes := r.across(rg.Children, in, false, kids)
+		for i := 1; i < len(boxes); i++ {
+			x := (boxes[i-1].right() + boxes[i].x) / 2
+			r.el("path", "class", "splitter", "d", "M"+num(x)+" "+num(in.y)+" V"+num(in.bottom()), "stroke", r.st.Stroke, "stroke-width", "1")
+			r.el("rect", "class", "grip", "x", num(x-2), "y", num(in.y+in.h/2-8), "width", "4", "height", "16",
+				"rx", "2", "fill", r.st.StrongFill, "stroke", r.st.Stroke, "stroke-width", "1")
+		}
+	case "grid", "wrap":
+		y := in.y
+		for _, l := range r.st.gridLines(rg, in.w) {
+			for _, c := range l.cells {
+				r.region(rg.Children[c.i], rect{in.x + c.x, y, c.w, l.h}, true, fmt.Sprintf("%s[%d]", kids, c.i))
+			}
+			y += l.h + r.st.Gap
+		}
+	case "scroll":
+		r.scroll(rg, in, kids)
+	case "carousel":
+		r.carousel(rg, in, kids)
+	case "overlay":
+		if len(rg.Children) == 0 {
+			return
+		}
+		r.region(rg.Children[0], in, true, kids+"[0]")
+		over := rect{in.x + r.st.Pad, 0, math.Max(in.w-2*r.st.Pad, 0), 0}
+		y := in.bottom() - r.st.Pad - r.st.naturalStack(rg.Children[1:], over.w)
+		for i, c := range rg.Children[1:] {
+			h := r.st.natural(c, over.w)
+			r.region(c, rect{over.x, y, over.w, h}, true, fmt.Sprintf("%s[%d]", kids, i+1))
+			y += h + r.st.Gap
+		}
+	case "tab-group":
+		r.tabGroup(rg, in, kids)
+	case "accordion":
+		if len(rg.Children) == 0 {
+			return
+		}
+		h := r.st.natural(rg.Children[0], in.w)
+		r.region(rg.Children[0], rect{in.x, in.y, in.w, h}, true, kids+"[0]")
+		y := in.y + h + r.st.Gap
+		for i, c := range rg.Children[1:] {
+			r.collapsed(c, rect{in.x, y, in.w, stripH}, fmt.Sprintf("%s[%d]", kids, i+1), "▸ ")
+			y += stripH + r.st.Gap
+		}
 	case "list":
 		if rg.Item != nil {
-			in, h := r.st.inner(a), r.st.natural(rg.Item)
+			h := r.st.natural(rg.Item, in.w)
 			for i := range 3 {
 				if i == 1 {
 					r.repeat++
@@ -739,18 +1015,139 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 			r.repeat-- // the copies after the first
 		}
 	case "tabs", "menu":
-		in := r.st.inner(a)
 		n := float64(len(rg.Items))
 		w := math.Max((in.w-r.st.Gap*(n-1))/n, 0)
 		for i, it := range rg.Items {
 			r.item(it, rect{in.x + float64(i)*(w+r.st.Gap), in.y, w, in.h})
 		}
 	case "nav":
-		in := r.st.inner(a)
 		for i, it := range rg.Items {
 			r.item(it, rect{in.x, in.y + float64(i)*(navItemH+r.st.Gap), in.w, navItemH})
 		}
 	}
+}
+
+// scroll draws a scroll area's children in a at their natural heights,
+// clipped to it, and a scroll bar whose thumb is the share of them shown.
+func (r *renderer) scroll(rg *registry.Region, a rect, path string) {
+	content := r.st.naturalStack(rg.Children, a.w)
+	r.within(a, func() {
+		y := a.y
+		for i, c := range rg.Children {
+			h := r.st.natural(c, a.w)
+			r.region(c, rect{a.x, y, a.w, h}, true, fmt.Sprintf("%s[%d]", path, i))
+			y += h + r.st.Gap
+		}
+	})
+	if a.h <= 0 {
+		return
+	}
+	thumb := a.h
+	if content > a.h {
+		thumb = math.Max(a.h*a.h/content, 12)
+	}
+	x := a.right() - 4
+	r.el("rect", "class", "scrollbar", "x", num(x), "y", num(a.y), "width", "3", "height", num(a.h), "rx", "1.5",
+		"fill", r.st.Fill, "stroke", "none")
+	r.el("rect", "class", "thumb", "x", num(x), "y", num(a.y), "width", "3", "height", num(thumb), "rx", "1.5",
+		"fill", r.st.Stroke, "stroke", "none")
+}
+
+// carousel draws a carousel's children side by side in a as slides, the
+// next one peeking in past the clipped edge, and a page dot per slide below
+// them, the first filled.
+func (r *renderer) carousel(rg *registry.Region, a rect, path string) {
+	n := len(rg.Children)
+	slides := rect{a.x, a.y, a.w, math.Max(a.h-dotsH, 0)}
+	r.within(slides, func() {
+		x := a.x
+		for i, c := range rg.Children {
+			w := slideWidth(c, a.w, n)
+			r.region(c, rect{x, slides.y, w, slides.h}, true, fmt.Sprintf("%s[%d]", path, i))
+			x += w + r.st.Gap
+		}
+	})
+	cy := slides.bottom() + dotsH/2
+	for i := range n {
+		cx := a.x + a.w/2 + (float64(i)-float64(n-1)/2)*10
+		fill := "none"
+		if i == 0 {
+			fill = r.st.Stroke
+		}
+		r.el("circle", "class", "dot", "cx", num(cx), "cy", num(cy), "r", "3", "fill", fill, "stroke", r.st.Stroke, "stroke-width", "1")
+	}
+}
+
+// tabGroup draws a tab-group: a strip with a tab per child, the first
+// selected, and the first child below it as the open panel. Each other
+// child is drawn as its tab, which is its box.
+func (r *renderer) tabGroup(rg *registry.Region, a rect, path string) {
+	n := len(rg.Children)
+	if n == 0 {
+		return
+	}
+	w := math.Min(math.Max((a.w-r.st.Gap*float64(n-1))/float64(n), 0), 160)
+	first := rg.Children[0]
+	label := first.Label
+	if label == "" {
+		label = first.Name
+	}
+	tab := rect{a.x, a.y, w, stripH}
+	if r.visible(tab) {
+		f, edge, ink := r.st.Fill, r.st.Stroke, r.st.inks()
+		if r.st.Finished {
+			f, edge = r.st.CurrentFill, r.st.Outline
+		}
+		ink.weight = "600"
+		r.box("tab", tab, f, edge, first.Status == registry.Proposed)
+		r.labels(ink, tab, label, tab.y+tab.h/2+r.st.LabelSize/3, "", "")
+	}
+	for i, c := range rg.Children[1:] {
+		r.collapsed(c, rect{a.x + float64(i+1)*(w+r.st.Gap), a.y, w, stripH}, fmt.Sprintf("%s[%d]", path, i+1), "")
+	}
+	panel := rect{a.x, a.y + stripH + r.st.Gap, a.w, math.Max(a.h-stripH-r.st.Gap, 0)}
+	r.region(first, panel, true, path+"[0]")
+}
+
+// collapsed draws rg closed, as one strip in a with marker before its label:
+// an accordion's closed section or a tab-group's unselected tab. Its
+// contents are not drawn; a is its box.
+func (r *renderer) collapsed(rg *registry.Region, a rect, path, marker string) {
+	cut, ok := r.shown(a)
+	if !ok {
+		return
+	}
+	if r.repeat == 0 {
+		r.rects[path] = cut
+	}
+	label := rg.Label
+	if label == "" {
+		label = rg.Name
+	}
+	r.box("region", a, r.st.Fill, r.st.Stroke, rg.Status == registry.Proposed)
+	r.highlightAt(rg, a, true)
+	r.labels(r.st.inks(), a, marker+label, a.y+a.h/2+r.st.LabelSize/3, rg.Name, rg.Requires)
+}
+
+// within draws draw clipped to a, inside the clip already in force. What it
+// clips is the region's own design, such as a scroll area's hidden rows,
+// so it does not mark the frame as overflowing.
+func (r *renderer) within(a rect, draw func()) {
+	clip := a
+	if r.clipping {
+		right, bottom := math.Min(a.right(), r.clip.right()), math.Min(a.bottom(), r.clip.bottom())
+		clip = rect{a.x, a.y, math.Max(right-a.x, 0), math.Max(bottom-a.y, 0)}
+	}
+	r.clips++
+	id := "sb-clip-" + strconv.Itoa(r.clips)
+	r.b.WriteString(`<defs><clipPath id="` + id + `">`)
+	r.open("rect", "x", num(clip.x), "y", num(clip.y), "width", num(clip.w), "height", num(clip.h))
+	r.b.WriteString("/></clipPath></defs>\n<g clip-path=\"url(#" + id + ")\">\n")
+	wasClipping, was, overflow, cutting := r.clipping, r.clip, r.overflow, r.cutting
+	r.clipping, r.clip, r.cutting = true, clip, true
+	draw()
+	r.clipping, r.clip, r.overflow, r.cutting = wasClipping, was, overflow, cutting
+	r.b.WriteString("</g>\n")
 }
 
 // item draws one tabs, nav or menu entry.

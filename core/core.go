@@ -450,7 +450,8 @@ type Widget struct {
 }
 
 // Region is one node of a layout tree. Width is as written: pixels such
-// as "240", a fraction such as "1/3", or "". Path locates it in
+// as "240", a fraction such as "1/3", or "". Columns is a grid's column
+// count as written, or 0 (omitted) when unset. Path locates it in
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
 //
@@ -470,6 +471,7 @@ type Region struct {
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
 	Width        string               `json:"width"`
+	Columns      int                  `json:"columns,omitempty"`
 	Style        map[string]string    `json:"style"`
 	Widget       string               `json:"widget"`
 	InWidget     string               `json:"inWidget"`
@@ -659,7 +661,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, Width: widthOf(r.Width),
+		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
 		Items:    make([]NavItem, 0, len(r.Items)),

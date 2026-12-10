@@ -276,7 +276,7 @@ func (p *parser) regions(n *yaml.Node, path string, names map[string]bool) []*Re
 
 var regionKeys = map[string]bool{
 	"region": true, "kind": true, "label": true, "to": true, "requires": true,
-	"status": true, "platformNote": true, "width": true, "children": true,
+	"status": true, "platformNote": true, "width": true, "columns": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
 }
 
@@ -296,7 +296,7 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 		return nil
 	}
 	r := &Region{Line: n.Line}
-	var children, item, empty, items, set *yamlx.Entry
+	var children, item, empty, items, set, columns *yamlx.Entry
 	hasName, hasKind := false, false
 	for i := range fields {
 		f := &fields[i]
@@ -327,6 +327,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.Status, _ = p.status(f.V, f.Field)
 		case "width":
 			r.Width = p.width(f.V, f.Field)
+		case "columns":
+			columns = f
 		case "style":
 			r.Style = p.style(f.V, f.Field)
 		case "widget":
@@ -362,9 +364,16 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 	known := Kinds[r.Kind]
 	if children != nil {
 		if known && !Containers[r.Kind] {
-			p.Invalidf(n, children.Field, "children is allowed only on column, row, section and bar, not %s", r.Kind)
+			p.Invalidf(n, children.Field, "children is allowed only on %s, not %s", ContainerNames(), r.Kind)
 		} else {
 			r.Children = p.regions(children.V, children.Field, names)
+		}
+	}
+	if columns != nil {
+		if known && r.Kind != "grid" {
+			p.Invalidf(n, columns.Field, "columns is allowed only on grid, not %s", r.Kind)
+		} else {
+			r.Columns = p.columns(columns.V, columns.Field)
 		}
 	}
 	if item != nil {
@@ -486,6 +495,16 @@ func (p *parser) width(n *yaml.Node, path string) Width {
 	}
 	p.Invalidf(n, path, "%s must be a positive integer (pixels) or a fraction such as \"1/3\"", path)
 	return Width{}
+}
+
+// columns reads a grid's column count: a whole number from 1 to MaxColumns.
+func (p *parser) columns(n *yaml.Node, path string) int {
+	var v int
+	if n.Kind == yaml.ScalarNode && n.Tag == "!!int" && n.Decode(&v) == nil && v >= 1 && v <= MaxColumns {
+		return v
+	}
+	p.Invalidf(n, path, "%s must be a whole number from 1 to %d", path, MaxColumns)
+	return 0
 }
 
 var emptyKeys = map[string]bool{"label": true}

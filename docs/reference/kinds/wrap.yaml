@@ -1,0 +1,8 @@
+- region: tags
+  kind: wrap
+  children:
+    - {region: food, kind: action, label: Food}
+    - {region: museums, kind: action, label: Museums}
+    - {region: nightlife, kind: action, label: Nightlife}
+    - {region: outdoors, kind: action, label: Outdoors}
+    - {region: shopping, kind: action, label: Shopping}

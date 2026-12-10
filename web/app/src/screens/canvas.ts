@@ -91,6 +91,7 @@ export function slots(drawn: Geometry, layout: Region[], root: string, moving?: 
   const own = moving === undefined ? null : /^(.*)\[(\d+)\]$/.exec(moving);
   const out: Slot[] = [];
   for (const c of containers) {
+    const grid = c.box.axis === "grid";
     const column = (c.box.axis || "column") === "column";
     const same = own !== null && listPath(c.into, root) === own[1];
     const at = same ? Number(own[2]) : -1;
@@ -101,22 +102,31 @@ export function slots(drawn: Geometry, layout: Region[], root: string, moving?: 
       const index = same && p > at + 1 ? p - 1 : p;
       const before = p > 0 ? boxes.get(c.kids[p - 1]?.path ?? "") : undefined;
       const after = boxes.get(c.kids[p]?.path ?? "");
-      const edges: number[] = [];
-      if (before?.shown) edges.push(column ? before.y + before.h : before.x + before.w);
-      if (after?.shown) edges.push(column ? after.y : after.x);
-      const start = column ? c.box.y : c.box.x;
-      const length = column ? c.box.h : c.box.w;
-      const at1 =
-        edges.length > 0
-          ? edges.reduce((a, b) => a + b, 0) / edges.length
-          : c.kids.length === 0
-            ? start + length / 2
-            : p === 0
-              ? start
-              : start + length;
-      const line = column
-        ? { x1: c.box.x, y1: at1, x2: c.box.x + c.box.w, y2: at1 }
-        : { x1: at1, y1: c.box.y, x2: at1, y2: c.box.y + c.box.h };
+      let line: Slot["line"];
+      if (grid) {
+        // A grid's or wrap's children run in lines that wrap, so a slot is an
+        // upright line at the start of the child after it, or the end of the
+        // one before when it ends a line, as tall as that child.
+        const edge = after?.shown ? { x: after.x, y: after.y, h: after.h } : before?.shown ? { x: before.x + before.w, y: before.y, h: before.h } : null;
+        line = edge ? { x1: edge.x, y1: edge.y, x2: edge.x, y2: edge.y + edge.h } : { x1: c.box.x + c.box.w / 2, y1: c.box.y, x2: c.box.x + c.box.w / 2, y2: c.box.y + c.box.h };
+      } else {
+        const edges: number[] = [];
+        if (before?.shown) edges.push(column ? before.y + before.h : before.x + before.w);
+        if (after?.shown) edges.push(column ? after.y : after.x);
+        const start = column ? c.box.y : c.box.x;
+        const length = column ? c.box.h : c.box.w;
+        const at1 =
+          edges.length > 0
+            ? edges.reduce((a, b) => a + b, 0) / edges.length
+            : c.kids.length === 0
+              ? start + length / 2
+              : p === 0
+                ? start
+                : start + length;
+        line = column
+          ? { x1: c.box.x, y1: at1, x2: c.box.x + c.box.w, y2: at1 }
+          : { x1: at1, y1: c.box.y, x2: at1, y2: c.box.y + c.box.h };
+      }
       out.push({
         into: c.into,
         index,
@@ -150,12 +160,16 @@ export function slotAt(drawn: Geometry, all: Slot[], x: number, y: number): Slot
   }
   if (!best) return null;
   const column = (best.box.axis || "column") === "column";
+  const grid = best.box.axis === "grid";
   const along = column ? y : x;
   let nearest: Slot | null = null;
   let gap = Infinity;
   for (const s of all) {
     if (s.into !== best.into) continue;
-    const d = Math.abs((column ? s.line.y1 : s.line.x1) - along);
+    // In a grid, the nearest slot in both directions: the distance to its line.
+    const d = grid
+      ? Math.hypot(s.line.x1 - x, y < s.line.y1 ? s.line.y1 - y : y > s.line.y2 ? y - s.line.y2 : 0)
+      : Math.abs((column ? s.line.y1 : s.line.x1) - along);
     if (d < gap) {
       nearest = s;
       gap = d;

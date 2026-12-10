@@ -41,7 +41,7 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width",
+		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width", "columns",
 		"style", "set", "children", "item", "empty", "items",
 	}
 	navItemKeys  = []string{"label", "to", "requires", "status"}

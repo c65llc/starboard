@@ -124,6 +124,64 @@ func menuIn(kind string, last func(*registry.NavItem)) *registry.Screen {
 	}
 }
 
+// containers are three screens that use every layout container and spacing
+// kind, each with room for all it holds: a grid, a wrap, a split with a
+// sidebar, a scroll area and a carousel; an overlay, a tab-group, an
+// accordion and a disclosure; a popover, a card with children, a divider,
+// a spacer, and a footer that pins above the tabs.
+func containers(part int) *registry.Screen {
+	cards := func(prefix string, n int) []*registry.Region {
+		out := make([]*registry.Region, n)
+		for i := range out {
+			out[i] = leaf(prefix+"-"+strconv.Itoa(i), "card", "Card "+strconv.Itoa(i))
+		}
+		return out
+	}
+	var layout []*registry.Region
+	switch part {
+	case 0:
+		grid := box("grid", "grid", cards("cell", 5)...)
+		grid.Columns = 3
+		chips := []*registry.Region{
+			leaf("food", "action", "Food"), leaf("museums", "action", "Museums"), leaf("nightlife", "action", "Nightlife"),
+			leaf("outdoors", "action", "Outdoors"), leaf("shopping", "action", "Shopping"),
+		}
+		side := box("side", "sidebar", leaf("search", "field", "Search"), &registry.Region{Name: "places", Kind: "nav", Items: []registry.NavItem{{Label: "Notes"}}})
+		layout = []*registry.Region{
+			box("top", "bar", leaf("title", "header", "Containers")),
+			box("columns", "row",
+				box("left", "column", grid, box("chips", "wrap", chips...)),
+				box("right", "column",
+					box("panes", "split", side, leaf("detail", "text", "Detail")),
+					box("scroller", "scroll", leaf("terms", "header", "Terms"), leaf("legal", "media", "Legal"), leaf("more", "media", "More")),
+					box("slides", "carousel", cards("slide", 2)...),
+				),
+			),
+		}
+	case 1:
+		panel := box("overview", "column", leaf("summary", "text", "Dates"))
+		panel.Label = "Overview"
+		layout = []*registry.Region{
+			box("hero", "overlay", leaf("photo", "media", "Photo"), leaf("caption", "header", "Caption")),
+			box("tabbed", "tab-group", panel, box("people", "list"), box("costs", "list")),
+			box("faq", "accordion", box("billing", "section", leaf("answer", "text", "How billing works")), box("refunds", "section"), box("privacy", "section")),
+			box("advanced", "disclosure", leaf("proxy", "field", "Proxy")),
+		}
+	default:
+		layout = []*registry.Region{
+			box("filters", "popover", leaf("when", "field", "Date range")),
+			box("plan", "card", leaf("price", "text", "Price"), leaf("choose", "primary-action", "Choose")),
+			leaf("account", "action", "Account"),
+			box("actions", "row", leaf("edit", "action", "Edit"), leaf("between", "divider", ""), leaf("share", "action", "Share")),
+			leaf("rule", "divider", ""),
+			leaf("gap", "spacer", ""),
+			box("checkout", "footer", leaf("total", "text", "Total"), leaf("pay", "primary-action", "Pay")),
+			{Name: "tabs", Kind: "tabs", Items: []registry.NavItem{{Label: "Home"}, {Label: "Search"}}},
+		}
+	}
+	return &registry.Screen{ID: "kit.containers", Title: "Containers", Presentation: "root", Layout: layout}
+}
+
 func proposedItem(it *registry.NavItem) { it.Status = registry.Proposed }
 func requiresItem(it *registry.NavItem) { it.Requires = "editNotes" }
 
@@ -152,6 +210,9 @@ var fixtures = []fixture{
 	{"menu-bar-proposed-phone", menuIn("bar", proposedItem), "phone"},
 	{"menu-bar-requires-phone", menuIn("bar", requiresItem), "phone"},
 	{"menu-row-phone", menuIn("row", nil), "phone"},
+	{"containers-desktop", containers(0), "desktop"},
+	{"containers-disclosure-tablet", containers(1), "tablet"},
+	{"containers-floating-phone", containers(2), "phone"},
 }
 
 func formFactor(t testing.TB, name string) config.FormFactor {
@@ -386,15 +447,17 @@ func TestWireframeStructure(t *testing.T) {
 			for _, n := range regionNames(f.screen.LayoutFor(f.ff)) {
 				assert.Equal(t, 1, names[n], n)
 			}
+			assert.Zero(t, names["rule"]+names["between"], "a divider is a rule: too thin for its name")
 			assertInsideViewBox(t, svg, float64(ff.Width+2*margin), float64(ff.Height+2*margin))
 		})
 	}
 }
 
+// regionNames are the names drawn for rs, a divider's left out.
 func regionNames(rs []*registry.Region) []string {
 	var out []string
 	for _, r := range rs {
-		if r.Name != "" {
+		if r.Name != "" && r.Kind != "divider" {
 			out = append(out, r.Name)
 		}
 		out = append(out, regionNames(r.Children)...)
@@ -495,7 +558,7 @@ func TestNatural(t *testing.T) {
 		{&registry.Region{Kind: "nav"}, minFlex},
 		{&registry.Region{Kind: "nav", Items: []registry.NavItem{{}, {}}}, NeutralStyle().Caption + 2*navItemH + NeutralStyle().Gap + NeutralStyle().Pad},
 	} {
-		assert.Equal(t, c.want, NeutralStyle().natural(c.r), "%+v", c.r)
+		assert.Equal(t, c.want, NeutralStyle().natural(c.r, 300), "%+v", c.r)
 	}
 }
 
@@ -698,7 +761,7 @@ func TestWireframeBoxesListItem(t *testing.T) {
 		}
 	}
 	require.True(t, item.Shown)
-	in, h := NeutralStyle().inner(rect{list.X, list.Y, list.W, list.H}), NeutralStyle().natural(s.Layout[2].Item)
+	in, h := NeutralStyle().inner(rect{list.X, list.Y, list.W, list.H}), NeutralStyle().natural(s.Layout[2].Item, 0)
 	assert.InDelta(t, in.x, item.X, 0.01)
 	assert.InDelta(t, in.y, item.Y, 0.01, "the first copy, the one with its name")
 	assert.InDelta(t, h, item.H, 0.01)
@@ -730,7 +793,7 @@ func TestWireframeBoxesClipped(t *testing.T) {
 	// the clip's is cut to it.
 	clip := root.Y + root.H
 	const full = 72.0
-	require.Equal(t, full, NeutralStyle().natural(s.Layout[0]))
+	require.Equal(t, full, NeutralStyle().natural(s.Layout[0], 0))
 	var cut *Box
 	for i, b := range got {
 		if b.Shown && b.Y+full > clip+0.01 {

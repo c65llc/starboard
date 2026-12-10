@@ -157,6 +157,8 @@ export interface Region {
   platformNote: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
+  /** A grid's column count as written; absent when unset (the grid draws 2). */
+  columns?: number;
   /** Paint role to token path, such as { surface: "color.surface.raised" }; {} when unstyled. */
   style: Record<string, string>;
   /** The widget this region is an instance of, or "". */
@@ -325,8 +327,8 @@ export interface RegionBox {
   y: number;
   w: number;
   h: number;
-  /** The direction a container lays its children out in; "" for every other kind. */
-  axis: "column" | "row" | "";
+  /** The direction a container lays its children out in ("grid": left to right in lines that wrap); "" for a kind that holds no children. */
+  axis: "column" | "row" | "grid" | "";
   /** False when the region is clipped away entirely; its rect is then zero. */
   shown: boolean;
 }

@@ -631,17 +631,19 @@ func TestMoveRegionToSameListMaxIndex(t *testing.T) {
 	}
 }
 
-// A list's item and a nav item are not lists a region can go into: as To,
-// the first is a region that holds no children, the second no region at all
-// (#38).
+// A nav item is not a list a region can go into: as To, it is no region at
+// all (#38). A list's item is a region, and takes children when its kind is
+// a container, as a card is.
 func TestMoveRegionToRefusesAnItemAsTo(t *testing.T) {
 	tl := "trip.timeline"
+	got, err := Edit(editProject(t), []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[2]", To: "layout[1].item", Index: 0}})
+	require.NoError(t, err, "a card item is a container")
+	golden(t, "move-to-list-item.yaml", got.Files["docs/flows/screens.yaml"])
 	for name, c := range map[string]struct {
 		to  string
 		err error
 		msg string
 	}{
-		"list item": {"layout[1].item", ErrBadEdit, "layout[1].item is not a container"},
 		"nav item":  {"layout[3].items[0]", ErrBadPath, "regions go in a layout or a region's children"},
 		"nav items": {"layout[3].items", ErrBadPath, "regions go in a layout or a region's children"},
 	} {
@@ -665,4 +667,38 @@ func TestMoveRegionToSiblingChildren(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, got.Files[screensFile], "kind: row")
 	assert.Contains(t, got.Files[screensFile], "region: app-bar")
+}
+
+// The layout containers work through Edit as the first four do: a grid is
+// inserted, its columns set as a number, and a region inserted into it; a
+// spacer, which holds nothing, is refused as a destination.
+func TestEditLayoutContainers(t *testing.T) {
+	tl := "trip.timeline"
+	got, err := Edit(editProject(t), []EditOp{
+		{Op: "insertRegion", Screen: tl, Path: "", Index: 1, Value: map[string]any{"region": "albums", "kind": "grid"}},
+		{Op: "set", Screen: tl, Path: "layout[1]", Key: "columns", Value: 3},
+		{Op: "insertRegion", Screen: tl, Path: "layout[1]", Index: 0, Value: map[string]any{"region": "first", "kind": "card", "label": "Album"}},
+		{Op: "insertRegion", Screen: tl, Path: "", Index: 2, Value: map[string]any{"region": "push", "kind": "spacer"}},
+	})
+	require.NoError(t, err)
+	out := got.Files["docs/flows/screens.yaml"]
+	assert.Contains(t, out, "      - region: albums\n        kind: grid\n        columns: 3\n        children:\n          - {region: first, kind: card, label: Album}\n")
+	for _, d := range got.Diagnostics {
+		assert.NotEqual(t, "schema-invalid", d.Rule, d.Message)
+		assert.NotEqual(t, "unknown-kind", d.Rule, d.Message)
+	}
+
+	edited := editProject(t)
+	edited["docs/flows/screens.yaml"] = out
+	m, err := Model(edited)
+	require.NoError(t, err)
+	for _, s := range m.Screens {
+		if s.ID == tl {
+			assert.Equal(t, 3, s.Layout[1].Columns)
+		}
+	}
+
+	_, err = Edit(edited, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[0]", To: "layout[2]", Index: 0}})
+	require.ErrorIs(t, err, ErrBadEdit)
+	assert.Contains(t, err.Error(), "is not a container")
 }

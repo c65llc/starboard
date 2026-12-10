@@ -20,7 +20,7 @@ interface Props {
   presentations: string[];
   screenIds: string[];
   /** set sets key on the region at path, or on the screen when path is "". */
-  set(path: string, key: string, value: string | null): void;
+  set(path: string, key: string, value: string | number | null): void;
 }
 
 interface TextProps {
@@ -99,6 +99,9 @@ function Select({ label, value, options, commit }: { label: string; value: strin
 
 const orNull = (v: string) => (v === "" ? null : v);
 
+/** The column counts a grid may have (registry.MaxColumns). */
+const GRID_COLUMNS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+
 export function Inspector({ screen, region, kinds, presentations, screenIds, set }: Props) {
   const noSubmit = (e: Event) => e.preventDefault();
   return (
@@ -137,6 +140,14 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
             <>
               <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />
               <TextField label="Label" value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
+              {region.kind === "grid" ? (
+                <Select
+                  label="Columns"
+                  value={String(region.columns ?? 2)}
+                  options={GRID_COLUMNS}
+                  commit={(v) => set(region.path, "columns", Number(v))}
+                />
+              ) : null}
               <TextField
                 label="Navigates to"
                 value={region.to}

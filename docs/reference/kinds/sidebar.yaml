@@ -1,0 +1,13 @@
+- region: shell
+  kind: row
+  children:
+    - region: side
+      kind: sidebar
+      children:
+        - {region: search, kind: field, label: Search}
+        - region: places
+          kind: nav
+          items:
+            - {label: Notes}
+            - {label: Trash}
+    - {region: note, kind: text, label: The note open}

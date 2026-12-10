@@ -120,3 +120,47 @@ describe("the inspector on a widget instance", () => {
     expect(document.body.textContent).toContain("Part of an instance of widget price-card");
   });
 });
+
+describe("the inspector's grid columns", () => {
+  const grid: Region = {
+    name: "albums", kind: "grid", label: "", to: "", requires: "", status: "", platformNote: "", width: "",
+    style: {}, widget: "", inWidget: "", set: {}, children: [], item: null, empty: null, items: [], path: "layout[0]", line: 3,
+  };
+
+  function mountRegion(region: Region): { sets: [string, string, string | number | null][] } {
+    const sets: [string, string, string | number | null][] = [];
+    render(
+      h(Inspector, {
+        screen,
+        region,
+        kinds: ["grid", "text"],
+        presentations: ["push"],
+        screenIds: [],
+        set: (path: string, key: string, value: string | number | null) => void sets.push([path, key, value]),
+      }),
+      document.body,
+    );
+    return { sets };
+  }
+
+  const columnsSelect = () =>
+    [...document.querySelectorAll("label")].find((l) => l.textContent?.startsWith("Columns"))?.querySelector("select") ?? null;
+
+  it("shows a grid's columns, 2 when unset, and sets them as a number", () => {
+    const { sets } = mountRegion(grid);
+    const select = columnsSelect();
+    expect(select?.value).toBe("2");
+    if (!select) throw new Error("no Columns field");
+    select.value = "4";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(sets).toEqual([["layout[0]", "columns", 4]]);
+  });
+
+  it("shows the columns written, and none for another kind", () => {
+    mountRegion({ ...grid, columns: 3 });
+    expect(columnsSelect()?.value).toBe("3");
+    render(null, document.body);
+    mountRegion({ ...grid, kind: "text" });
+    expect(columnsSelect()).toBeNull();
+  });
+});

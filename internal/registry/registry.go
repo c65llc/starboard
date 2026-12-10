@@ -10,6 +10,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // FileName is the registry's name; diagnostics from Parse carry it.
@@ -85,7 +86,8 @@ type Empty struct{ Label string }
 type Width struct{ Px, Num, Den int }
 
 // Region is one node of a layout tree. Children is set only on containers,
-// Item and Empty only on lists, and Items only on navigation kinds.
+// Item and Empty only on lists, Items only on navigation kinds, and Columns
+// (0 when unset) only on a grid.
 //
 // Style maps a style role (StyleRoles) to the design token that paints this
 // region and its children in place of the project's role token.
@@ -101,6 +103,7 @@ type Width struct{ Px, Num, Den int }
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
 	Width                                                 Width
+	Columns                                               int
 	Style                                                 map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
@@ -210,18 +213,41 @@ type Registry struct {
 var WidgetPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Containers are the kinds that may hold children.
-var Containers = map[string]bool{"column": true, "row": true, "section": true, "bar": true}
+var Containers = map[string]bool{
+	"column": true, "row": true, "section": true, "bar": true, "footer": true,
+	"card": true, "grid": true, "wrap": true, "split": true, "sidebar": true,
+	"scroll": true, "carousel": true, "overlay": true, "tab-group": true,
+	"accordion": true, "disclosure": true, "popover": true,
+}
 
 // NavKinds are the navigation kinds, the ones that may hold items.
 var NavKinds = map[string]bool{"tabs": true, "nav": true, "menu": true}
 
+// DefaultColumns is a grid's column count when it does not set columns, and
+// MaxColumns the most it may set.
+const (
+	DefaultColumns = 2
+	MaxColumns     = 12
+)
+
 // Kinds is every region kind the renderer knows.
 var Kinds = map[string]bool{
-	"column": true, "row": true, "section": true, "bar": true,
+	"column": true, "row": true, "section": true, "bar": true, "footer": true,
+	"grid": true, "wrap": true, "split": true, "sidebar": true,
+	"scroll": true, "carousel": true, "overlay": true,
+	"tab-group": true, "accordion": true, "disclosure": true, "popover": true,
+	"spacer": true, "divider": true,
 	"tabs": true, "nav": true, "menu": true,
 	"header": true, "text": true, "list": true, "card": true, "media": true,
 	"map": true, "banner": true, "form": true, "field": true,
 	"action": true, "primary-action": true,
+}
+
+// ContainerNames is Containers' kinds, sorted and joined for a message:
+// "accordion, bar, card, … and wrap".
+func ContainerNames() string {
+	names := slices.Sorted(maps.Keys(Containers))
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 // Presentations are the ways a screen may be presented.
