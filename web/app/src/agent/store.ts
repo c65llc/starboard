@@ -62,6 +62,8 @@ export const agent = createSession({
   transport: (req) => agentKeys.value.transport(req),
   provider: () => agentSettings.settings.value,
   projectName: () => app.host.value?.name ?? "project",
+  // Hosts delete only generated pages (host/host.ts), so undo leaves a file the agent created.
+  canDelete: false,
 });
 
 // A chat belongs to one project: opening another, or closing it, starts afresh.
