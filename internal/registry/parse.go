@@ -159,6 +159,9 @@ func (p *parser) screen(k, n *yaml.Node, path string, s *Screen) {
 			s.Layouts = p.layouts(f)
 		}
 	}
+	if s.Fidelity != "" && present["comp"] && s.Comp.Pending {
+		p.Invalidf(k, path, "%s.fidelity needs a comp to compare with, and %s.comp is pending; remove fidelity until the comp is made", path, path)
+	}
 	if s.Fidelity != "" && !present["comp"] {
 		p.Invalidf(k, path, "%s.fidelity needs a comp to compare with; add %s.comp or remove fidelity", path, path)
 	}
@@ -172,6 +175,9 @@ func (p *parser) comp(f yamlx.Entry) Comp {
 	switch f.V.Kind {
 	case yaml.ScalarNode:
 		v, _ := p.Str(f.V, f.Field)
+		if v == CompPending && f.V.Style == 0 {
+			return Comp{Pending: true}
+		}
 		return Comp{All: v}
 	case yaml.MappingNode:
 		entries, _ := p.Mapping(f.V, f.Field, nil)

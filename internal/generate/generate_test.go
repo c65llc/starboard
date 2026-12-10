@@ -627,6 +627,15 @@ Fidelity: waived: Uses live data.
 	assert.Equal(t, 2, strings.Count(sc, "\nComp:"), "odd.one has no comp, so no Comp section")
 }
 
+func TestScreensShowAPendingComp(t *testing.T) {
+	files := rich()
+	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], "    status: proposed\n", "    status: proposed\n    comp: pending\n", 1)
+	p, _ := memProject(t, files)
+	sc := string(All(p)["ref/generated/screens.md"])
+	assert.Contains(t, sc, "\nComp: pending.\n")
+	assert.NotContains(t, sc, "Fidelity:", "nothing to judge yet")
+}
+
 func TestScreensCompNotJudged(t *testing.T) {
 	files := rich()
 	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], "    status: proposed\n", "    status: proposed\n    comp: comps/editor.png\n", 1)

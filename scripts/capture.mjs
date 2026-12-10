@@ -87,34 +87,47 @@ try {
       reducedMotion: 'reduce',
     });
     const page = await context.newPage();
+    const where = `${shot.screen} (${shot.platform} at ${shot.formFactor})`;
+    // step runs one named step of the shot, so a failure (most often a
+    // Playwright timeout) says which screen and what it was waiting for.
+    const step = async (name, run) => {
+      try {
+        return await run();
+      } catch (err) {
+        throw new Error(`${where}: ${name} failed: ${err instanceof Error ? err.message.split('\n')[0] : err}`, { cause: err });
+      }
+    };
     try {
       if (shot.screen in site) {
-        await page.goto(base + site[shot.screen]);
+        await step(`open ${site[shot.screen]}`, () => page.goto(base + site[shot.screen]));
       } else if (shot.screen in app) {
-        await page.goto(base + '/app/');
+        await step('open the app', () => page.goto(base + '/app/'));
         const hash = app[shot.screen];
         if (hash !== null) {
-          await page.getByRole('button', { name: 'Open Example Project' }).click();
-          await page.getByRole('link', { name: /\d+ errors?, \d+ warnings?/ }).waitFor({ timeout: 30_000 });
-          await page.evaluate((h) => { location.hash = h; }, hash);
+          await step('open the example project', async () => {
+            await page.getByRole('button', { name: 'Open Example Project' }).click();
+            await page.getByRole('link', { name: /\d+ errors?, \d+ warnings?/ }).waitFor({ timeout: 30_000 });
+          });
+          await step(`go to ${hash}`, () => page.evaluate((h) => { location.hash = h; }, hash));
         }
       } else {
         console.error(`capture: no route for ${shot.screen}; add one to scripts/capture.mjs`);
         failed++;
         continue;
       }
-      await page.waitForLoadState('networkidle');
-      await page.evaluate(() => document.fonts.ready);
+      await step('wait for the network to settle', () => page.waitForLoadState('networkidle'));
+      await step('wait for the fonts', () => page.evaluate(() => document.fonts.ready));
       // Some views draw after the route renders: wait for what they draw.
       const drawn = ready[shot.screen];
-      if (drawn) await drawn(page);
-      await after[shot.screen]?.(page);
+      if (drawn) await step('wait for the view to draw', () => drawn(page));
+      const act = after[shot.screen];
+      if (act) await step('set up the view', () => act(page));
       // Core draws every wireframe in a worker; until one arrives its view
       // says "Drawing the wireframe…". Shoot none of those placeholders (a
       // hidden one, such as a closed popover's, is not in the shot).
-      await page.waitForFunction(
+      await step('wait for the wireframes', () => page.waitForFunction(
         () => ![...document.querySelectorAll('p, span, div')].some((e) => e.childElementCount === 0 && e.textContent.includes('Drawing the wireframe') && e.checkVisibility()),
-        null, { timeout: 30_000 });
+        null, { timeout: 30_000 }));
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
       // Every release changes the version the pages print, which is not
@@ -128,8 +141,13 @@ try {
           if (/\bVersion \d+\.\d+\.\d+\S*/.test(n.data)) n.data = n.data.replace(/\bVersion \d+\.\d+\.\d+\S*/g, 'Version X.Y.Z');
         }
       });
-      await page.screenshot({ path: out });
+      await step(`write ${shot.file}`, () => page.screenshot({ path: out }));
       console.error(`capture: ${shot.file}`);
+    } catch (err) {
+      // One shot's failure is reported and the rest are still taken;
+      // starboard capture then names the shot this one did not write.
+      console.error(`capture: ${err instanceof Error ? err.message : err}`);
+      failed++;
     } finally {
       await context.close();
     }

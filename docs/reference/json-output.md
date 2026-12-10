@@ -184,7 +184,7 @@ flow-id-mismatch           correctness  error    A flow's id does not match its 
 flow-ref-not-in-diagram    quality      warn     A flow refers to a screen that its Mermaid diagram does not show.
 generated-stale            correctness  error    A file starboard generate owns is out of date, missing, or no longer generated.
 id-invalid                 correctness  error    A screen ID or a region name does not have the required form.
-label-too-long             quality      warn     A region or nav item label is longer than the limit, 40 characters by default.
+label-too-long             quality      warn     A region or nav item label, other than a text region's, is longer than the limit, 40 characters by default.
 missing-purpose            quality      warn     A screen has no purpose.
 not-formatted              correctness  error    A source file is not in the canonical form starboard fmt writes.
 orphan-screen              quality      warn     No flow references a screen.

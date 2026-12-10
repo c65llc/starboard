@@ -49,6 +49,16 @@ func TestLinkWidget(t *testing.T) {
 	// The instance on the screen is untouched.
 	assert.Contains(t, out, "widget: price-card")
 
+	// price-card-card-surface and price-card-name-text are picked; the
+	// other widget's token is not price-card's to report.
+	fsys, p, err := loadClean(f)
+	require.NoError(t, err)
+	plan, err := PlanLink(p, fsys, "price-card")
+	require.NoError(t, err)
+	assert.Equal(t, 2, plan.Picks)
+	assert.True(t, plan.SetsTokens)
+	assert.Empty(t, plan.Unpicked)
+
 	// Linking again changes nothing.
 	f[screensFile] = out
 	again, err := LinkWidget(f, "price-card")
@@ -126,4 +136,30 @@ func TestLinkWidgetErrors(t *testing.T) {
 	}
 	_, err := LinkWidget(Files{}, "price-card")
 	require.Error(t, err)
+}
+
+func TestPlanLinkReportsUnpickedTokens(t *testing.T) {
+	f := linkProject(t, priceCardTokens+`,
+  "price-card-gone-surface": {"type": "color", "value": "#fff", "widget": "price-card"}`)
+	f[screensFile] = strings.Replace(f[screensFile],
+		"{region: name, kind: header, label: Plan name}",
+		"{region: name, kind: header, label: Plan name, style: {text: accent}}", 1)
+	fsys, p, err := loadClean(f)
+	require.NoError(t, err)
+	plan, err := PlanLink(p, fsys, "price-card")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"price-card-gone-surface"}, plan.Unpicked, "a declared token no pick reads, and link adds none")
+
+	// Once linked, it is still reported, and there is nothing to do.
+	res, err := Edit(f, plan.Ops)
+	require.NoError(t, err)
+	f[screensFile] = res.Files[screensFile]
+	fsys, p, err = loadClean(f)
+	require.NoError(t, err)
+	plan, err = PlanLink(p, fsys, "price-card")
+	require.NoError(t, err)
+	assert.Empty(t, plan.Ops)
+	assert.Zero(t, plan.Picks)
+	assert.False(t, plan.SetsTokens)
+	assert.Equal(t, []string{"price-card-gone-surface"}, plan.Unpicked)
 }

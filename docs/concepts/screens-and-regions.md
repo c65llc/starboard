@@ -97,6 +97,13 @@ not measure it: capturing the build and comparing it with the comp is a
 separate step. Generated screen pages show image comps inline and link
 HTML boards.
 
+A screen whose comp is still to be made, such as a new one whose comp
+`starboard capture --comps` will take, says `comp: pending`. It is not
+reported missing, so `lint --strict` stays green until the comp exists;
+its screen page says the comp is pending, and `capture --comps` replaces
+`pending` with the paths it writes. A pending comp has nothing to judge, so
+it takes no `fidelity`.
+
 ## Regions
 
 A screen's `layout` is a tree of **regions**: the named parts of the screen.

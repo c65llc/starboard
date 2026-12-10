@@ -392,9 +392,38 @@ type ModelResult struct {
 	Widgets []Widget `json:"widgets"`
 	// StyleRoles are the keys a region's style may set, sorted.
 	StyleRoles []string `json:"styleRoles"`
+	// KindInfo describes every region kind, grouped, in the reference's
+	// order (registry.KindGroups).
+	KindInfo []KindInfo `json:"kindInfo"`
 	// Design summarises the linked design system; it is absent when
 	// starboard.yaml has no design key.
 	Design *DesignInfo `json:"design,omitempty"`
+}
+
+// KindInfo is one region kind for an editor's library: its group (an ID
+// and a label), what it is in one sentence, and whether it holds children
+// (Container) or items (Nav).
+type KindInfo struct {
+	Kind       string `json:"kind"`
+	Group      string `json:"group"`
+	GroupLabel string `json:"groupLabel"`
+	Summary    string `json:"summary"`
+	Container  bool   `json:"container"`
+	Nav        bool   `json:"nav"`
+}
+
+// kindInfo is KindInfo for every kind, in registry.KindGroups' order.
+func kindInfo() []KindInfo {
+	var out []KindInfo
+	for _, g := range registry.KindGroups {
+		for _, k := range g.Kinds {
+			out = append(out, KindInfo{
+				Kind: k.Kind, Group: g.ID, GroupLabel: g.Label, Summary: k.Summary,
+				Container: registry.Containers[k.Kind], Nav: registry.NavKinds[k.Kind],
+			})
+		}
+	}
+	return out
 }
 
 // DesignInfo is a linked design system as the app and the editor see it. Path
@@ -404,13 +433,16 @@ type ModelResult struct {
 // a host can tell the contract changed. Contract is "" when it cannot be
 // located (an escaping design.contract is never echoed), so consumers gate on
 // Ok and read Contract only when it is true. Axes are the contract's mode axes in
-// file order, none when it cannot be used. Ok is false when lint would report
-// design-missing, or the design path does not exist.
+// file order, none when it cannot be used. Widgets are the widget IDs the
+// contract declared tokens for (airframe widget declare), sorted, none when it
+// cannot be used: a widget among them can be linked (LinkWidget). Ok is false
+// when lint would report design-missing, or the design path does not exist.
 type DesignInfo struct {
 	Path     string        `json:"path"`
 	Contract string        `json:"contract"`
 	Hash     string        `json:"hash"`
 	Axes     []design.Axis `json:"axes"`
+	Widgets  []string      `json:"widgets"`
 	Ok       bool          `json:"ok"`
 }
 
@@ -577,6 +609,7 @@ func Model(f Files) (ModelResult, error) {
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 		Widgets:       []Widget{},
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
+		KindInfo:      kindInfo(),
 	}
 	for _, id := range p.Registry.WidgetOrder {
 		w := p.Registry.Widgets[id]
@@ -601,14 +634,26 @@ func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
 	if d == nil {
 		return nil
 	}
-	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}}
+	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}, Widgets: []string{}}
 	o, hash := openDesign(fsys, *d)
 	info.Contract, info.Hash = o.File, hash
 	if o.Contract != nil {
 		info.Axes = copyAxes(o.Contract.Axes)
+		info.Widgets = declaredWidgets(o.Contract)
 		info.Ok = true
 	}
 	return info
+}
+
+// declaredWidgets are the widget IDs c declared tokens for, sorted, never nil.
+func declaredWidgets(c *design.Contract) []string {
+	seen := map[string]bool{}
+	for _, t := range c.Tokens {
+		if t.Widget != "" {
+			seen[t.Widget] = true
+		}
+	}
+	return append([]string{}, slices.Sorted(maps.Keys(seen))...)
 }
 
 // copyAxes is a deep copy of a cached contract's axes, never nil, so a caller

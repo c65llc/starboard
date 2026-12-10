@@ -271,6 +271,20 @@ func TestCaptureComps(t *testing.T) {
 	assert.Equal(t, "captured 2 of 2 screenshots in .starboard/captures\nwrote 2 comps\n", out)
 }
 
+func TestCaptureCompsReplacesAPendingComp(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	dir := t.TempDir()
+	screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n    comp: pending\n", 1)
+	write(t, dir, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens})
+	code, out, errOut := run("--dir", dir, "capture", "--comps")
+	assert.Equal(t, ExitOK, code, errOut)
+	assert.Contains(t, out, "wrote 2 comps\ndeclared comps for 1 screens")
+	got := read(t, dir, "docs/flows/screens.yaml")
+	assert.NotContains(t, got, "pending")
+	assert.Contains(t, got, "    comp:\n      phone: docs/flows/comps/trip.timeline.phone.png\n")
+}
+
 func TestCaptureCompsLeavesOtherCompsAlone(t *testing.T) {
 	for name, tc := range map[string]struct {
 		comp, msg string

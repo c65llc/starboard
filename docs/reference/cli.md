@@ -268,7 +268,7 @@ refused before anything runs. With screen IDs it plans only those screens.
 | `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. N is the pass's ID (`001`), not its folder (`001-release`); the pass is checked with `gantry evidence ls` before anything is captured. |
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
-| `--comps` | Make each capture its screen's comp: write it over the screen's PNG comp for that form factor, or, for a form factor with no comp, to `<content>/comps/<screen>.<form-factor>.png`, declared in `screens.yaml` (run `starboard generate` after). A comp that is not a PNG, or one comp for every form factor, is left alone and reported. Not with `--pass`. Comps are baselines: capture them in CI (`.github/workflows/comps.yml` here), never from a local run, whose pixels differ. |
+| `--comps` | Make each capture its screen's comp: write it over the screen's PNG comp for that form factor, or, for a form factor with no comp (or a `comp: pending`), to `<content>/comps/<screen>.<form-factor>.png`, declared in `screens.yaml` (run `starboard generate` after). A comp that is not a PNG, or one comp for every form factor, is left alone and reported. Not with `--pass`. Comps are baselines: capture them in CI (`.github/workflows/comps.yml` here), never from a local run, whose pixels differ. |
 
 The plan is `<capture.dir>/plan.json`. The command runs through the shell
 (`sh -c`, or `cmd /C` on Windows) in the project root, with
@@ -319,8 +319,16 @@ pick of a role becomes `<widget-id>-<region>-<role>` where the token
 contract has that token for the widget, and the widget gets
 `tokens: <widget-id>`. A list's item, which has no name, reads
 `<list>-item-<role>`. Picks with no declared token, and the regions of other
-widgets' instances, are left as they are. It lists each file written, and
-nothing when the widget is linked already.
+widgets' instances, are left as they are. It lists each file written, then
+what it did: `linked 2 picks of price-card` (with `and set tokens:
+price-card` when it set that too), `would link …` under `--dry-run`, or
+`price-card is already linked`.
+
+Link changes picks; it never adds one. A token the design system declared
+for the widget that no style pick of the widget's own regions reads once
+linked (a region or role renamed or dropped since `airframe widget
+declare`) is a warning on stderr naming the token: add the pick to the
+region it is for, or declare the widget again. The exit status stays 0.
 
 | Flag | Meaning |
 | --- | --- |
