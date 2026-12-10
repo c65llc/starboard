@@ -147,6 +147,14 @@ export interface Screen {
 }
 
 /** core.Region: one node of a layout tree. */
+/** core.Position: where a child of a freeform sits, in pixels; width and height absent when not written. */
+export interface Position {
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
 export interface Region {
   name: string;
   kind: string;
@@ -159,6 +167,16 @@ export interface Region {
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */
   columns?: number;
+  /** A container's children across its axis: start, center, end or stretch; absent when unset (stretch). */
+  align?: string;
+  /** A container's children along its axis: start, center, end or space-between; absent when unset (start). */
+  justify?: string;
+  /** A container's padding in pixels; absent when unset (the style's). */
+  padding?: number;
+  /** The pixels between a container's children; absent when unset (the style's). */
+  gap?: number;
+  /** A freeform child's place in pixels; absent for any other region. */
+  position?: Position;
   /** Paint role to token path, such as { surface: "color.surface.raised" }; {} when unstyled. */
   style: Record<string, string>;
   /** The widget this region is an instance of, or "". */

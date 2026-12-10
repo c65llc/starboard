@@ -167,6 +167,18 @@ func containers(part int) *registry.Screen {
 			box("faq", "accordion", box("billing", "section", leaf("answer", "text", "How billing works")), box("refunds", "section"), box("privacy", "section")),
 			box("advanced", "disclosure", leaf("proxy", "field", "Proxy")),
 		}
+	case 3:
+		toolbar := box("toolbar", "bar", leaf("back", "action", "Back"), leaf("save", "primary-action", "Save"))
+		toolbar.Layout = registry.Layout{Justify: "space-between", Align: "center", Padding: &[]int{12}[0]}
+		hero := box("empty", "column", leaf("icon", "card", "Illustration"), leaf("message", "header", "Nothing here yet"), leaf("start", "primary-action", "Start"))
+		hero.Layout = registry.Layout{Align: "center", Justify: "center", Gap: &[]int{16}[0]}
+		photo := leaf("photo", "media", "Photo")
+		photo.Position = &registry.Position{Width: 320, Height: 180}
+		pin := leaf("pin", "action", "Pin")
+		pin.Position = &registry.Position{X: 140, Y: 60}
+		badge := leaf("badge", "text", "New")
+		badge.Position = &registry.Position{X: 8, Y: 8}
+		layout = []*registry.Region{toolbar, box("map", "freeform", photo, pin, badge), hero}
 	default:
 		layout = []*registry.Region{
 			box("filters", "popover", leaf("when", "field", "Date range")),
@@ -213,6 +225,7 @@ var fixtures = []fixture{
 	{"containers-desktop", containers(0), "desktop"},
 	{"containers-disclosure-tablet", containers(1), "tablet"},
 	{"containers-floating-phone", containers(2), "phone"},
+	{"containers-aligned-phone", containers(3), "phone"},
 }
 
 func formFactor(t testing.TB, name string) config.FormFactor {

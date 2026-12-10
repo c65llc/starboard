@@ -17,6 +17,9 @@ import (
 // parser accumulates diagnostics while walking the document.
 type parser struct {
 	yamlx.Parser
+	// parent is the kind of the container whose children are being read,
+	// "list" in a list's item, and "" at the top of a layout tree.
+	parent string
 }
 
 // Parse reads screens.yaml. The Registry is nil only when the YAML itself
@@ -29,7 +32,7 @@ func Parse(data []byte) (*Registry, []diag.Diagnostic) {
 	if root == nil {
 		return nil, ds
 	}
-	p := parser{yamlx.Parser{File: FileName, Invalid: "schema-invalid"}}
+	p := parser{Parser: yamlx.Parser{File: FileName, Invalid: "schema-invalid"}}
 	reg := &Registry{Screens: map[string]*Screen{}}
 	p.root(root, reg)
 	p.expand(reg)
@@ -276,7 +279,8 @@ func (p *parser) regions(n *yaml.Node, path string, names map[string]bool) []*Re
 
 var regionKeys = map[string]bool{
 	"region": true, "kind": true, "label": true, "to": true, "requires": true,
-	"status": true, "platformNote": true, "width": true, "columns": true, "children": true,
+	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
+	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
 }
 
@@ -285,7 +289,7 @@ var regionKeys = map[string]bool{
 // one source of its shape.
 var InstanceKeys = map[string]bool{
 	"region": true, "widget": true, "set": true,
-	"requires": true, "status": true, "platformNote": true, "width": true,
+	"requires": true, "status": true, "platformNote": true, "width": true, "position": true,
 }
 
 // region reads one region node; named says whether its region name is
@@ -297,6 +301,7 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 	}
 	r := &Region{Line: n.Line}
 	var children, item, empty, items, set, columns *yamlx.Entry
+	var layout []*yamlx.Entry
 	hasName, hasKind := false, false
 	for i := range fields {
 		f := &fields[i]
@@ -329,6 +334,14 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.Width = p.width(f.V, f.Field)
 		case "columns":
 			columns = f
+		case "align", "justify", "padding", "gap":
+			layout = append(layout, f)
+		case "position":
+			r.Position = p.position(f.V, f.Field)
+			if r.Position != nil && p.parent != "freeform" {
+				p.Report("position-outside-freeform", f.K, f.Field,
+					"%s places a region at fixed coordinates, which only a child of a freeform may have; put the region in a freeform, or remove position", f.Field)
+			}
 		case "style":
 			r.Style = p.style(f.V, f.Field)
 		case "widget":
@@ -362,11 +375,25 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 	}
 	// A missing or unknown kind is reported once; its subtree is still read.
 	known := Kinds[r.Kind]
+	for _, f := range layout {
+		if known && !Aligned[r.Kind] && (f.Key == "align" || f.Key == "justify") {
+			p.Invalidf(n, f.Field, "%s is allowed only on %s, not %s", f.Key, joinNames(Aligned), r.Kind)
+			continue
+		}
+		if known && !Containers[r.Kind] {
+			p.Invalidf(n, f.Field, "%s is allowed only on containers, not %s", f.Key, r.Kind)
+			continue
+		}
+		p.layout(f, &r.Layout)
+	}
 	if children != nil {
 		if known && !Containers[r.Kind] {
 			p.Invalidf(n, children.Field, "children is allowed only on %s, not %s", ContainerNames(), r.Kind)
 		} else {
+			parent := p.parent
+			p.parent = r.Kind
 			r.Children = p.regions(children.V, children.Field, names)
+			p.parent = parent
 		}
 	}
 	if columns != nil {
@@ -380,7 +407,10 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 		if known && r.Kind != "list" {
 			p.Invalidf(n, item.Field, "item is allowed only on list, not %s", r.Kind)
 		} else {
+			parent := p.parent
+			p.parent = "list"
 			r.Item = p.region(item.V, item.Field, names, false)
+			p.parent = parent
 		}
 	}
 	if empty != nil {
@@ -495,6 +525,94 @@ func (p *parser) width(n *yaml.Node, path string) Width {
 	}
 	p.Invalidf(n, path, "%s must be a positive integer (pixels) or a fraction such as \"1/3\"", path)
 	return Width{}
+}
+
+// layout reads one of a container's align, justify, padding and gap into l.
+func (p *parser) layout(f *yamlx.Entry, l *Layout) {
+	switch f.Key {
+	case "align", "justify":
+		allowed := Aligns
+		if f.Key == "justify" {
+			allowed = Justifys
+		}
+		v, ok := p.Str(f.V, f.Field)
+		if !ok {
+			return
+		}
+		if !allowed[v] {
+			p.Invalidf(f.V, f.Field, "%s must be %s, not %s", f.Field, joinChoices(allowed), v)
+			return
+		}
+		if f.Key == "align" {
+			l.Align = v
+		} else {
+			l.Justify = v
+		}
+	default:
+		v, ok := p.pixels(f.V, f.Field, 0)
+		if !ok {
+			return
+		}
+		if f.Key == "padding" {
+			l.Padding = &v
+		} else {
+			l.Gap = &v
+		}
+	}
+}
+
+// pixels reads a whole number of pixels, at least least and at most
+// MaxPixels.
+func (p *parser) pixels(n *yaml.Node, path string, least int) (int, bool) {
+	var v int
+	if n.Kind == yaml.ScalarNode && n.Tag == "!!int" && n.Decode(&v) == nil && v >= least && v <= MaxPixels {
+		return v, true
+	}
+	p.Invalidf(n, path, "%s must be a whole number of pixels from %d to %d", path, least, MaxPixels)
+	return 0, false
+}
+
+var positionKeys = map[string]bool{"x": true, "y": true, "width": true, "height": true}
+
+// position reads a freeform child's position: x and y, both required, and
+// width and height when written. It is nil when it cannot be read.
+func (p *parser) position(n *yaml.Node, path string) *Position {
+	fields, ok := p.Mapping(n, path, positionKeys)
+	if !ok {
+		return nil
+	}
+	pos := &Position{}
+	seen := map[string]bool{}
+	valid := true
+	for _, f := range fields {
+		least := 0
+		if f.Key == "width" || f.Key == "height" {
+			least = 1
+		}
+		v, ok := p.pixels(f.V, f.Field, least)
+		valid = valid && ok
+		seen[f.Key] = true
+		switch f.Key {
+		case "x":
+			pos.X = v
+		case "y":
+			pos.Y = v
+		case "width":
+			pos.Width = v
+		case "height":
+			pos.Height = v
+		}
+	}
+	for _, k := range []string{"x", "y"} {
+		if !seen[k] {
+			p.Invalidf(n, path, "%s.%s is required", path, k)
+			valid = false
+		}
+	}
+	if !valid {
+		return nil
+	}
+	return pos
 }
 
 // columns reads a grid's column count: a whole number from 1 to MaxColumns.

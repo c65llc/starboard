@@ -702,3 +702,50 @@ func TestEditLayoutContainers(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadEdit)
 	assert.Contains(t, err.Error(), "is not a container")
 }
+
+// A container's layout and a freeform child's position are set like any
+// other key, and Model gives them back; a position outside a freeform is a
+// position-outside-freeform finding.
+func TestEditLayoutAndPosition(t *testing.T) {
+	tl := "trip.timeline"
+	got, err := Edit(editProject(t), []EditOp{
+		{Op: "insertRegion", Screen: tl, Path: "", Index: 1, Value: map[string]any{"region": "canvas", "kind": "freeform"}},
+		{Op: "insertRegion", Screen: tl, Path: "layout[1]", Index: 0, Value: map[string]any{"region": "pin", "kind": "action", "label": "Pin"}},
+		{Op: "set", Screen: tl, Path: "layout[1].children[0]", Key: "position.x", Value: 40},
+		{Op: "set", Screen: tl, Path: "layout[1].children[0]", Key: "position.y", Value: 12},
+		{Op: "set", Screen: tl, Path: "layout[1]", Key: "padding", Value: 0},
+		{Op: "set", Screen: tl, Path: "layout[0]", Key: "justify", Value: "space-between"},
+		{Op: "set", Screen: tl, Path: "layout[0]", Key: "align", Value: "center"},
+	})
+	require.NoError(t, err)
+	out := got.Files["docs/flows/screens.yaml"]
+	assert.Contains(t, out, "      - region: canvas\n        kind: freeform\n        padding: 0\n        children:\n          - {region: pin, kind: action, label: Pin, position: {x: 40, y: 12}}\n")
+	assert.Contains(t, out, "        kind: bar\n        align: center\n        justify: space-between\n", "written in canonical order")
+	for _, d := range got.Diagnostics {
+		assert.NotContains(t, []string{"schema-invalid", "position-outside-freeform"}, d.Rule, d.Message)
+	}
+
+	edited := editProject(t)
+	edited["docs/flows/screens.yaml"] = out
+	m, err := Model(edited)
+	require.NoError(t, err)
+	for _, s := range m.Screens {
+		if s.ID != tl {
+			continue
+		}
+		assert.Equal(t, "space-between", s.Layout[0].Justify)
+		assert.Equal(t, "center", s.Layout[0].Align)
+		require.NotNil(t, s.Layout[1].Padding)
+		assert.Equal(t, 0, *s.Layout[1].Padding)
+		assert.Equal(t, &Position{X: 40, Y: 12}, s.Layout[1].Children[0].Position)
+		assert.Nil(t, s.Layout[0].Position)
+	}
+
+	got, err = Edit(edited, []EditOp{{Op: "moveRegionTo", Screen: tl, Path: "layout[1].children[0]", To: "", Index: 0}})
+	require.NoError(t, err)
+	rules := []string{}
+	for _, d := range got.Diagnostics {
+		rules = append(rules, d.Rule)
+	}
+	assert.Contains(t, rules, "position-outside-freeform", "moved out of its freeform, the position is reported")
+}

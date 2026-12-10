@@ -576,7 +576,7 @@ func TestScoperWithoutProjectTokens(t *testing.T) {
 func TestThemedContainers(t *testing.T) {
 	for _, appearance := range []string{"light", "dark"} {
 		th := fixtureTheme(t, map[string]string{"appearance": appearance})
-		for part, ffName := range []string{"desktop", "tablet", "phone"} {
+		for part, ffName := range []string{"desktop", "tablet", "phone", "phone"} {
 			name := "themed-containers-" + strconv.Itoa(part) + "-" + appearance
 			t.Run(name, func(t *testing.T) {
 				s, ff := containers(part), formFactor(t, ffName)

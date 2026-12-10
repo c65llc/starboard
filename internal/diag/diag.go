@@ -65,6 +65,7 @@ var CorrectnessRules = map[string]bool{
 	"widget-unknown":            true,
 	"widget-cycle":              true,
 	"widget-set-unknown":        true,
+	"position-outside-freeform": true,
 	"unknown-presentation":      true,
 	"unknown-platform":          true,
 	"unknown-form-factor":       true,

@@ -77,9 +77,14 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `platformNote` | Why this region links to a screen on other platforms. |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
+| `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
+| `justify` | How a container's children are spread along its axis: `start` (the default), `center`, `end` or `space-between`. See [Layout](#layout). |
+| `padding` | Containers only: pixels inside the container, around its children. See [Layout](#layout). |
+| `gap` | Containers only: pixels between the container's children. See [Layout](#layout). |
+| `position` | A child of a `freeform` only: where it sits, `{x, y}` in pixels from the freeform's top left, and optionally its `width` and `height`. Anywhere else it is [position-outside-freeform](../../rules/position-outside-freeform/). |
 | `style` | The design tokens that paint this region and everything inside it, by role. See [Style](#style). |
 | `set` | On an instance only: the labels and links it changes, by the widget's region names. See [Widgets](#widgets). |
-| `children` | Containers only (`column`, `row`, `section`, `bar`, `footer`, `card`, `grid`, `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`, `accordion`, `disclosure` and `popover`): the regions inside, a list of regions. |
+| `children` | Containers only (`column`, `row`, `section`, `bar`, `footer`, `card`, `grid`, `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`, `accordion`, `disclosure`, `popover` and `freeform`): the regions inside, a list of regions. |
 | `item` | `list` only: the one region each row is drawn as. |
 | `empty` | `list` only: the empty state, `{label: …}`. |
 | `items` | `tabs`, `nav` and `menu` only: the entries. |
@@ -95,6 +100,44 @@ the same parts of the screen, so a flow's `@screen#region` reference holds
 on every form factor. [edge-parity](../../rules/edge-parity/) warns when an
 override drops a link the default layout has. See
 [Desktop and web layouts](../../guides/desktop-and-web/).
+
+## Layout
+
+A container lays out its children the way a design tool's auto layout does,
+and four keys change how:
+
+```yaml
+- region: toolbar
+  kind: bar
+  align: center
+  justify: space-between
+  padding: 12
+  children:
+    - {region: back, kind: action, label: Back}
+    - {region: save, kind: primary-action, label: Save}
+- region: empty
+  kind: column
+  align: center
+  justify: center
+  gap: 16
+  children:
+    - {region: message, kind: header, label: Nothing here yet}
+    - {region: start, kind: primary-action, label: Start}
+```
+
+| Key | On | Value |
+| --- | --- | --- |
+| `align` | `column`, `section`, `card`, `sidebar`, `disclosure`, `popover`, `row`, `bar`, `footer`, `wrap` | Across the axis. `stretch`, the default, makes each child as wide as a stack (as tall as a row). `start`, `center` and `end` size each child to its content instead (a `header`, `text`, `action`, `primary-action`, `field`, `card`, `banner` or `menu` to its label, any other to the room, or its `width`) and place it there. |
+| `justify` | the same | Along the axis. `start`, the default, packs the children at the start; `center` and `end` move them; `space-between` puts the room left between them. In a row, a child that hugs its label then does not stretch. In a stack, a child that fills (a `list`, `form`, `spacer` or stretching container) takes the room first, so `justify` changes nothing. In a `wrap`, each line is spread. |
+| `padding` | every container | Pixels around the children, below the caption as well as beside and under them, in place of the wireframe's own. `0` is none. |
+| `gap` | every container | Pixels between the children, in place of the wireframe's own. |
+
+`align` or `justify` on any other kind, or `padding` or `gap` on a kind that
+holds no children, is [schema-invalid](../../rules/schema-invalid/).
+
+Fixed positions are not a layout key: only a child of a
+[`freeform`](#freeform) may have a `position`, so a region placed at fixed
+coordinates is always inside a container made for it.
 
 ## Style
 
@@ -491,6 +534,35 @@ than 280 px. A screen that is itself a modal, a sheet or a dialog is a
 ```
 
 ![The popover wireframe: a Filter action with a floating panel below it holding a field and an Apply button](./kinds/popover.svg)
+
+### `freeform`
+
+A container for fixed positioning: each child with a `position` sits where
+it says, `x` and `y` pixels from the freeform's top left (inside its
+caption), as wide as its `width` or its content, and as tall as its
+`height` or its content. Children are drawn in the order written, so a
+later one is drawn over an earlier one, and what runs past the freeform's
+edge is hidden. A child without a `position` is stacked at the top. A
+`position` anywhere but on a freeform's child is
+[position-outside-freeform](../../rules/position-outside-freeform/).
+
+```yaml
+- region: route
+  kind: freeform
+  children:
+    - region: map
+      kind: media
+      label: Route map
+      position:
+        x: 0
+        y: 0
+        width: 330
+        height: 200
+    - {region: start, kind: action, label: Start, position: {x: 24, y: 140}}
+    - {region: stop, kind: action, label: Stop, position: {x: 230, y: 40}}
+```
+
+![The freeform wireframe: a route map with a Start action placed near its bottom left and a Stop action near its top right](./kinds/freeform.svg)
 
 ### `spacer`
 

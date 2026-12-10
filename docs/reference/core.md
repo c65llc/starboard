@@ -74,7 +74,7 @@ region, in the layout's tree order (a region before its children). A box is
   first drawn copy.
 - `axis` is the direction a container lays its children out in: `"column"`
   (column, section, card, sidebar, scroll, overlay, accordion, disclosure,
-  popover), `"row"` (row, bar, footer, split, carousel, tab-group) or
+  popover, freeform), `"row"` (row, bar, footer, split, carousel, tab-group) or
   `"grid"`, in lines that wrap (grid, wrap); `""` for a kind that holds no
   children. A closed accordion section's and an unselected tab's box is its
   strip; what they hold is not drawn (`shown` false).

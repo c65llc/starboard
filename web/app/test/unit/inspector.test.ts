@@ -164,3 +164,85 @@ describe("the inspector's grid columns", () => {
     expect(columnsSelect()).toBeNull();
   });
 });
+
+describe("the inspector's container layout and position", () => {
+  const base: Region = {
+    name: "toolbar", kind: "row", label: "", to: "", requires: "", status: "", platformNote: "", width: "",
+    style: {}, widget: "", inWidget: "", set: {}, children: [], item: null, empty: null, items: [], path: "layout[0]", line: 3,
+  };
+
+  function mountRegion(region: Region): [string, string, string | number | null][] {
+    const sets: [string, string, string | number | null][] = [];
+    render(
+      h(Inspector, {
+        screen, region, kinds: ["row"], presentations: ["push"], screenIds: [],
+        set: (path: string, key: string, value: string | number | null) => void sets.push([path, key, value]),
+      }),
+      document.body,
+    );
+    return sets;
+  }
+  const field = (label: string) => [...document.querySelectorAll("label")].find((l) => l.querySelector("span")?.textContent === label);
+  const select = (label: string) => field(label)?.querySelector("select") ?? null;
+  const input = (label: string) => field(label)?.querySelector("input") ?? null;
+  const type = (el: HTMLInputElement | null, v: string) => {
+    if (!el) throw new Error("no field");
+    el.value = v;
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  };
+  const choose = (el: HTMLSelectElement | null, v: string) => {
+    if (!el) throw new Error("no field");
+    el.value = v;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  it("sets align and justify, and removes them at their defaults", () => {
+    const sets = mountRegion({ ...base, align: "center" });
+    expect(select("Align")?.value).toBe("center");
+    expect(select("Justify")?.value).toBe("start");
+    choose(select("Justify"), "space-between");
+    choose(select("Align"), "stretch");
+    expect(sets).toEqual([
+      ["layout[0]", "justify", "space-between"],
+      ["layout[0]", "align", null],
+    ]);
+  });
+
+  it("sets padding and gap as numbers, empties them to null, and ignores what is not pixels", () => {
+    const sets = mountRegion({ ...base, padding: 8 });
+    expect(input("Padding")?.value).toBe("8");
+    type(input("Padding"), "16");
+    type(input("Gap"), "0");
+    type(input("Gap"), "1.5");
+    type(input("Padding"), "");
+    expect(sets).toEqual([
+      ["layout[0]", "padding", 16],
+      ["layout[0]", "gap", 0],
+      ["layout[0]", "padding", null],
+    ]);
+  });
+
+  it("offers no layout fields for a leaf, and align only where it applies", () => {
+    mountRegion({ ...base, kind: "text" });
+    expect(select("Align")).toBeNull();
+    expect(input("Padding")).toBeNull();
+    render(null, document.body);
+    mountRegion({ ...base, kind: "grid" });
+    expect(select("Align")).toBeNull();
+    expect(input("Padding")).not.toBeNull();
+  });
+
+  it("edits a freeform child's position by its keys", () => {
+    const sets = mountRegion({ ...base, kind: "text", position: { x: 4, y: 8 } });
+    expect(input("X")?.value).toBe("4");
+    expect(input("Width")?.value).toBe("");
+    type(input("Y"), "20");
+    type(input("Width"), "120");
+    type(input("Width"), "0");
+    type(input("X"), "");
+    expect(sets).toEqual([
+      ["layout[0]", "position.y", 20],
+      ["layout[0]", "position.width", 120],
+    ]);
+  });
+});

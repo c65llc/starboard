@@ -32,7 +32,7 @@ func screenOf(layout ...*registry.Region) *registry.Screen {
 func TestContainerAxes(t *testing.T) {
 	want := map[string]string{
 		"column": "column", "section": "column", "card": "column", "sidebar": "column", "scroll": "column",
-		"overlay": "column", "accordion": "column", "disclosure": "column", "popover": "column",
+		"overlay": "column", "accordion": "column", "disclosure": "column", "popover": "column", "freeform": "column",
 		"row": "row", "bar": "row", "footer": "row", "split": "row", "carousel": "row", "tab-group": "row",
 		"grid": "grid", "wrap": "grid",
 	}
@@ -198,4 +198,153 @@ func TestNaturalOfNewKinds(t *testing.T) {
 	assert.InDelta(t, 30, slideWidth(&registry.Region{Width: registry.Width{Px: 30}}, 100, 2), eps)
 	assert.InDelta(t, 30, st.chipWidth(&registry.Region{Width: registry.Width{Px: 30}}, 100), eps)
 	assert.InDelta(t, 50, st.chipWidth(&registry.Region{Width: registry.Width{Num: 1, Den: 2}}, 100), eps)
+}
+
+func px(v int) *int { return &v }
+
+func TestPaddingAndGap(t *testing.T) {
+	col := box("c", "column", leaf("a", "text", "A"), leaf("b", "text", "B"))
+	col.Layout = registry.Layout{Padding: px(20), Gap: px(30)}
+	b, _, _ := boxesOf(t, screenOf(col))
+	c, a, bb := b["layout[0]"], b["layout[0].children[0]"], b["layout[0].children[1]"]
+	st := NeutralStyle()
+	assert.InDelta(t, c.X+20, a.X, eps, "padding beside")
+	assert.InDelta(t, c.Y+st.Caption+20, a.Y, eps, "padding below the caption")
+	assert.InDelta(t, c.W-40, a.W, eps)
+	assert.InDelta(t, a.Y+a.H+30, bb.Y, eps, "the gap")
+
+	// Zero padding and gap are written values, not unset.
+	col.Layout = registry.Layout{Padding: px(0), Gap: px(0)}
+	b, _, _ = boxesOf(t, screenOf(col))
+	assert.InDelta(t, b["layout[0]"].X, b["layout[0].children[0]"].X, eps)
+	assert.InDelta(t, b["layout[0].children[0]"].Y+24, b["layout[0].children[1]"].Y, eps)
+
+	// A natural-height container grows by its padding; a bar's fixed height too.
+	card := box("k", "card", leaf("a", "text", ""))
+	plain := st.natural(card, 300)
+	card.Layout = registry.Layout{Padding: px(16)}
+	assert.InDelta(t, plain+16+(16-st.Pad), st.natural(card, 300), eps)
+	bar := box("top", "bar", leaf("t", "text", ""))
+	bar.Layout = registry.Layout{Padding: px(12)}
+	h, _ := st.fixedHeight(bar)
+	assert.InDelta(t, 48+12+(12-st.Pad), h, eps)
+	b, _, _ = boxesOf(t, screenOf(bar, leaf("x", "text", "X")))
+	assert.InDelta(t, h, b["layout[0]"].H, eps, "the pinned bar is as tall")
+
+	// A grid's gap spaces its cells.
+	g := box("g", "grid", leaf("a", "card", ""), leaf("b", "card", ""))
+	g.Layout = registry.Layout{Gap: px(40)}
+	b, _, _ = boxesOf(t, screenOf(g))
+	assert.InDelta(t, b["layout[0].children[0]"].X+b["layout[0].children[0]"].W+40, b["layout[0].children[1]"].X, eps)
+}
+
+func TestAlignAndJustifyInAColumn(t *testing.T) {
+	col := box("c", "column", leaf("a", "action", "Go"), leaf("b", "action", "Stop"))
+	col.Layout = registry.Layout{Align: "center", Justify: "center"}
+	b, _, _ := boxesOf(t, screenOf(col))
+	c, a, bb := b["layout[0]"], b["layout[0].children[0]"], b["layout[0].children[1]"]
+	st := NeutralStyle()
+	in := st.inner(rect{c.X, c.Y, c.W, c.H})
+	assert.InDelta(t, in.x+in.w/2, a.X+a.W/2, eps, "centred across")
+	assert.Less(t, a.W, in.w, "a button hugs its label")
+	content := a.H + st.Gap + bb.H
+	assert.InDelta(t, in.y+(in.h-content)/2, a.Y, eps, "centred along")
+
+	for _, c := range []struct {
+		align string
+		at    func(in rect, b Box) float64
+	}{
+		{"start", func(in rect, b Box) float64 { return b.X - in.x }},
+		{"end", func(in rect, b Box) float64 { return in.right() - (b.X + b.W) }},
+	} {
+		col.Layout = registry.Layout{Align: c.align}
+		b, _, _ := boxesOf(t, screenOf(col))
+		box := b["layout[0]"]
+		assert.InDelta(t, 0, c.at(st.inner(rect{box.X, box.Y, box.W, box.H}), b["layout[0].children[0]"]), eps, c.align)
+	}
+
+	col.Layout = registry.Layout{Justify: "space-between"}
+	b, _, _ = boxesOf(t, screenOf(col))
+	c = b["layout[0]"]
+	in = st.inner(rect{c.X, c.Y, c.W, c.H})
+	assert.InDelta(t, in.y, b["layout[0].children[0]"].Y, eps)
+	last := b["layout[0].children[1]"]
+	assert.InDelta(t, in.bottom(), last.Y+last.H, eps, "the last at the end")
+
+	col.Layout = registry.Layout{Justify: "end"}
+	b, _, _ = boxesOf(t, screenOf(col))
+	last = b["layout[0].children[1]"]
+	c = b["layout[0]"]
+	assert.InDelta(t, st.inner(rect{c.X, c.Y, c.W, c.H}).bottom(), last.Y+last.H, eps)
+
+	// A child that fills (a list) takes the room: justify then changes nothing.
+	col.Children = append(col.Children, box("l", "list"))
+	col.Layout = registry.Layout{Justify: "end"}
+	b, _, _ = boxesOf(t, screenOf(col))
+	c = b["layout[0]"]
+	assert.InDelta(t, st.inner(rect{c.X, c.Y, c.W, c.H}).y, b["layout[0].children[0]"].Y, eps)
+}
+
+func TestAlignAndJustifyInARow(t *testing.T) {
+	row := box("r", "row", leaf("a", "action", "Back"), leaf("b", "primary-action", "Save"))
+	row.Layout = registry.Layout{Justify: "space-between", Align: "center"}
+	b, _, _ := boxesOf(t, screenOf(row, leaf("x", "text", "X")))
+	r, a, bb := b["layout[0]"], b["layout[0].children[0]"], b["layout[0].children[1]"]
+	st := NeutralStyle()
+	in := st.inner(rect{r.X, r.Y, r.W, r.H})
+	assert.InDelta(t, in.x, a.X, eps)
+	assert.InDelta(t, in.right(), bb.X+bb.W, eps, "pushed to the ends")
+	assert.InDelta(t, 40, a.H, eps, "its natural height, not the row's")
+	assert.InDelta(t, in.y+(in.h-40)/2, a.Y, eps, "centred across")
+
+	row.Layout = registry.Layout{Justify: "end"}
+	b, _, _ = boxesOf(t, screenOf(row))
+	r, bb = b["layout[0]"], b["layout[0].children[1]"]
+	assert.InDelta(t, st.inner(rect{r.X, r.Y, r.W, r.H}).right(), bb.X+bb.W, eps)
+
+	// Unjustified, children share the row as before.
+	row.Layout = registry.Layout{}
+	b, _, _ = boxesOf(t, screenOf(row))
+	assert.InDelta(t, b["layout[0].children[0]"].W, b["layout[0].children[1]"].W, eps)
+}
+
+func TestJustifyAWrap(t *testing.T) {
+	w := box("w", "wrap", leaf("a", "action", "One"), leaf("b", "action", "Two"))
+	w.Layout = registry.Layout{Justify: "end", Align: "start"}
+	b, _, _ := boxesOf(t, screenOf(w))
+	box := b["layout[0]"]
+	in := NeutralStyle().inner(rect{box.X, box.Y, box.W, box.H})
+	last := b["layout[0].children[1]"]
+	assert.InDelta(t, in.right(), last.X+last.W, eps)
+	assert.Less(t, b["layout[0].children[0]"].X, last.X)
+}
+
+func TestFreeform(t *testing.T) {
+	photo := leaf("photo", "media", "Photo")
+	photo.Position = &registry.Position{X: 0, Y: 0, Width: 300, Height: 160}
+	badge := leaf("badge", "text", "New")
+	badge.Position = &registry.Position{X: 12, Y: 12}
+	loose := leaf("loose", "text", "Loose")
+	off := leaf("off", "card", "Off")
+	off.Position = &registry.Position{X: 5000, Y: 0, Width: 50}
+	ff := box("canvas", "freeform", photo, badge, loose, off)
+	b, _, svg := boxesOf(t, screenOf(ff))
+	c := b["layout[0]"]
+	in := NeutralStyle().inner(rect{c.X, c.Y, c.W, c.H})
+	assert.InDelta(t, in.x, b["layout[0].children[0]"].X, eps)
+	assert.InDelta(t, 300, b["layout[0].children[0]"].W, eps)
+	assert.InDelta(t, 160, b["layout[0].children[0]"].H, eps)
+	bd := b["layout[0].children[1]"]
+	assert.InDelta(t, in.x+12, bd.X, eps)
+	assert.InDelta(t, in.y+12, bd.Y, eps)
+	assert.Less(t, bd.W, 100.0, "without a width, a text hugs its label")
+	assert.InDelta(t, in.y, b["layout[0].children[2]"].Y, eps, "no position: stacked at the top")
+	assert.False(t, b["layout[0].children[3]"].Shown, "past the freeform's edge: clipped")
+	assert.NotContains(t, svg, marker)
+	// Drawn in order: the badge after, so over, the photo.
+	assert.Less(t, strings.Index(svg, ">photo<"), strings.Index(svg, ">badge<"))
+
+	st := NeutralStyle()
+	assert.InDelta(t, st.Caption+160+st.Pad, st.natural(box("f", "freeform", photo), 300), eps)
+	assert.InDelta(t, st.minHeight(), st.natural(box("f", "freeform"), 300), eps)
 }

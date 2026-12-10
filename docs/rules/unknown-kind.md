@@ -9,7 +9,7 @@ A region whose `kind` is not one of the fixed vocabulary:
 
 - containers: `column`, `row`, `section`, `bar`, `footer`, `card`, `grid`,
   `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`,
-  `accordion`, `disclosure`, `popover`
+  `accordion`, `disclosure`, `popover`, `freeform`
 - spacing: `spacer`, `divider`
 - navigation: `tabs`, `nav`, `menu`
 - content: `header`, `text`, `list`, `media`, `map`, `banner`, `form`,
