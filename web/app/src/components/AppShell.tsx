@@ -319,7 +319,18 @@ export function AppShell({ children, inProject, externalLinks }: Props) {
     .join(" ");
   return (
     <div class={classes}>
-      <a class="skip-link" href="#main">
+      <a
+        class="skip-link"
+        href="#main"
+        onClick={(e) => {
+          // The hash is the router's: going to #main would leave the view. Focus the content instead.
+          e.preventDefault();
+          const main = document.getElementById("main");
+          if (!main) return;
+          if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+          main.focus();
+        }}
+      >
         Skip to content
       </a>
       <aside class="sidebar" aria-label={inProject ? "Navigator" : "Recent projects"} hidden={!sidebar}>

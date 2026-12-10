@@ -190,3 +190,25 @@ test("controls are the system's: buttons, segmented controls, search fields and 
   expect(isGrey(await colourOf(button, "background-color"))).toBe(true);
   expect(Number.parseFloat(await style(button, "border-top-left-radius"))).toBeGreaterThan(0);
 });
+
+test("the start screen's toolbar row is the window's ground, not a band, in dark as in light", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.goto("./");
+    await expect(page.getByRole("button", { name: "Open Folder…" })).toBeVisible();
+    expect(await style(page.locator(".window--start .window-toolbar"), "background-color")).toBe("rgba(0, 0, 0, 0)");
+  }
+});
+
+test("Skip to content focuses the view's content and leaves the route alone", async ({ page }) => {
+  await openExample(page);
+  await page.goto("./#/screens/trip.timeline");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await skip.focus();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
+});
