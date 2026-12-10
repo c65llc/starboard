@@ -72,6 +72,7 @@ function model(screens: Screen[], flows: Flow[] = []): Model {
     presentations: [],
     widgets: [],
     styleRoles: [],
+    kindInfo: [],
   };
 }
 

@@ -210,7 +210,7 @@ describe("Project.model", () => {
 });
 
 describe("a project's design files", () => {
-  const design = { path: "brand", contract: "build/brand/tokens.json", hash: "h", axes: [], ok: true };
+  const design = { path: "brand", contract: "build/brand/tokens.json", hash: "h", axes: [], widgets: [], ok: true };
 
   it("are the linked contract and the design folder's airframe.yaml, known once a model is read", async () => {
     disk.clear();

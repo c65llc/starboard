@@ -18,6 +18,7 @@ const design = (over: Partial<DesignInfo> = {}): DesignInfo => ({
   contract: "brand/tokens.json",
   hash: "h",
   ok: true,
+  widgets: [],
   axes: [
     { name: "appearance", values: ["light", "dark"], base: "light" },
     { name: "density", values: ["compact", "standard", "relaxed"], base: "standard" },

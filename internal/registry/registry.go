@@ -50,14 +50,20 @@ const (
 
 // Comp is a screen's design comp: one path for every form factor (All), or
 // one per form factor (Per). Paths are exact, repo-relative, and name an
-// image or an HTML board.
+// image or an HTML board. Pending is comp: pending, a comp that is still to
+// be made, such as a new screen's before starboard capture --comps runs: it
+// has no paths.
 type Comp struct {
-	All string
-	Per map[string]string
+	All     string
+	Per     map[string]string
+	Pending bool
 }
 
-// IsZero reports whether the screen names no comp.
-func (c Comp) IsZero() bool { return c.All == "" && len(c.Per) == 0 }
+// CompPending is the comp value that marks a screen's comp as still to be made.
+const CompPending = "pending"
+
+// IsZero reports whether the screen names no comp, not even a pending one.
+func (c Comp) IsZero() bool { return c.All == "" && len(c.Per) == 0 && !c.Pending }
 
 // Paths returns each comp path with its key: "" for All, else the form
 // factor, sorted by key.

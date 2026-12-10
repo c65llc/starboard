@@ -241,8 +241,10 @@ func TestFlowReference(t *testing.T) {
 
 // TestKindReference checks that there is one fixture and one rendered
 // wireframe per region kind in docs/reference/kinds, and that
-// docs/reference/screens-yaml.md shows each kind under its own heading
-// with the fixture's YAML, verbatim, and its wireframe. make docs-kinds
+// docs/reference/screens-yaml.md shows each kind under its own heading,
+// opening with its summary (registry.KindGroups, which the Model's
+// kindInfo serves), in the groups' order, with the fixture's YAML,
+// verbatim, and its wireframe. make docs-kinds
 // renders the wireframes; make docs-kinds-check keeps them current.
 func TestKindReference(t *testing.T) {
 	page := readDoc(t, filepath.Join(referenceDir, "screens-yaml.md"))
@@ -259,6 +261,14 @@ func TestKindReference(t *testing.T) {
 	slices.Sort(kinds)
 	assert.Equal(t, kinds, got, "one fixture per region kind")
 
+	summaries := map[string]string{}
+	var grouped []string
+	for _, g := range registry.KindGroups {
+		for _, k := range g.Kinds {
+			summaries[k.Kind] = k.Summary
+			grouped = append(grouped, k.Kind)
+		}
+	}
 	for _, kind := range kinds {
 		t.Run(kind, func(t *testing.T) {
 			fixture := readDoc(t, filepath.Join(kindsDir, kind+".yaml"))
@@ -273,8 +283,25 @@ func TestKindReference(t *testing.T) {
 			}
 			assert.Contains(t, sec, "```yaml\n"+fixture+"```\n", "the fixture, verbatim")
 			assert.Contains(t, sec, fmt.Sprintf("](./kinds/%s.svg)", kind), "the rendered wireframe")
+			assert.Equal(t, summaries[kind], firstSentence(sec), "the section opens with registry.KindGroups' summary")
 		})
 	}
+	var order []string
+	for _, m := range regexp.MustCompile("(?m)^### `([a-z-]+)`$").FindAllStringSubmatch(sections(page)["Kinds"], -1) {
+		order = append(order, m[1])
+	}
+	assert.Equal(t, grouped, order, "the kinds in registry.KindGroups' order")
+}
+
+// firstSentence is the first sentence of a kind's section, on one line
+// and without code marks.
+func firstSentence(sec string) string {
+	para, _, _ := strings.Cut(strings.TrimLeft(sec, "\n"), "\n\n")
+	text := strings.ReplaceAll(strings.Join(strings.Fields(para), " "), "`", "")
+	if i := strings.Index(text, ". "); i >= 0 {
+		return text[:i+1]
+	}
+	return text
 }
 
 // TestRulesListed checks that docs/reference/json-output.md links every

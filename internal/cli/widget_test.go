@@ -46,19 +46,31 @@ func TestWidgetLink(t *testing.T) {
 
 	code, out, errOut := run("--dir", dir, "widget", "link", "--dry-run", "price-card")
 	assert.Equal(t, 0, code, errOut)
-	assert.Equal(t, "docs/flows/screens.yaml\n", out)
+	assert.Equal(t, "docs/flows/screens.yaml\nwould link 1 pick of price-card and set tokens: price-card\n", out)
+	assert.Empty(t, errOut)
 	assert.Equal(t, linkScreens, read(t, dir, "docs/flows/screens.yaml"), "a dry run writes nothing")
 
 	code, out, errOut = run("--dir", dir, "widget", "link", "price-card")
 	assert.Equal(t, 0, code, errOut)
-	assert.Equal(t, "docs/flows/screens.yaml\n", out)
+	assert.Equal(t, "docs/flows/screens.yaml\nlinked 1 pick of price-card and set tokens: price-card\n", out)
 	got := read(t, dir, "docs/flows/screens.yaml")
 	assert.Contains(t, got, "surface: price-card-card-surface")
 	assert.Contains(t, got, "tokens: price-card")
 
 	code, out, _ = run("--dir", dir, "widget", "link", "price-card")
 	assert.Equal(t, 0, code)
-	assert.Empty(t, out, "a linked widget changes nothing")
+	assert.Equal(t, "price-card is already linked\n", out, "a linked widget changes nothing")
+}
+
+func TestWidgetLinkWarnsOfUnpickedTokens(t *testing.T) {
+	dir := linkProject(t, `, "price-card-card-surface": {"type": "color", "value": "#fff", "widget": "price-card"}`+
+		`, "price-card-card-text": {"type": "color", "value": "#000", "widget": "price-card"}`+
+		`, "price-card-name-text": {"type": "color", "value": "#000", "widget": "price-card"}`)
+	code, out, errOut := run("--dir", dir, "widget", "link", "price-card")
+	assert.Equal(t, 0, code, errOut)
+	assert.Contains(t, out, "linked 1 pick of price-card")
+	assert.Contains(t, errOut, "warning: the design system declares price-card-card-text for price-card, but no region of the widget picks it")
+	assert.Contains(t, errOut, "price-card-name-text")
 }
 
 func TestWidgetLinkRefuses(t *testing.T) {

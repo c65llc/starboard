@@ -48,32 +48,85 @@ func LinkWidget(f Files, id string) (EditResult, error) {
 // fsys, to its declared tokens, as LinkWidget describes. A host that
 // edits through its own Edit call, such as the MCP server, uses them.
 func LinkOps(p *project.Project, fsys fs.FS, id string) ([]EditOp, error) {
+	plan, err := PlanLink(p, fsys, id)
+	return plan.Ops, err
+}
+
+// LinkPlan is what linking a widget does, for a host to report.
+type LinkPlan struct {
+	// Ops are the edit ops, as LinkOps returns them; none when the widget
+	// is linked already.
+	Ops []EditOp
+	// Picks is how many style picks the ops point at the widget's tokens.
+	Picks int
+	// SetsTokens is whether the ops also set the widget's tokens to its ID.
+	SetsTokens bool
+	// Unpicked are the tokens the design system declared for the widget
+	// that no style pick of its own regions reads once it is linked,
+	// sorted: link changes picks and never adds one, so each is a region
+	// or role that was renamed or dropped since airframe widget declare.
+	Unpicked []string
+}
+
+// PlanLink is LinkOps with what the ops do: how many picks they link,
+// whether they set tokens, and the declared tokens left unpicked.
+func PlanLink(p *project.Project, fsys fs.FS, id string) (LinkPlan, error) {
 	w, ok := p.Registry.Widgets[id]
 	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrUnknownWidget, id)
+		return LinkPlan{}, fmt.Errorf("%w: %s", ErrUnknownWidget, id)
 	}
 	if p.Config.Design == nil {
-		return nil, fmt.Errorf("%w: starboard.yaml names no design system", ErrNoContract)
+		return LinkPlan{}, fmt.Errorf("%w: starboard.yaml names no design system", ErrNoContract)
 	}
 	o, _ := openDesign(fsys, *p.Config.Design)
 	if o.Contract == nil {
-		return nil, fmt.Errorf("%w: build the design system, then retry", ErrNoContract)
+		return LinkPlan{}, fmt.Errorf("%w: build the design system, then retry", ErrNoContract)
 	}
-	declared := false
-	for _, t := range o.Contract.Tokens {
+	var declared []string
+	for name, t := range o.Contract.Tokens {
 		if t.Widget == id {
-			declared = true
-			break
+			declared = append(declared, name)
 		}
 	}
-	if !declared {
-		return nil, fmt.Errorf("%w %s; run airframe widget declare %s, then airframe build", ErrNotDeclared, id, id)
+	if len(declared) == 0 {
+		return LinkPlan{}, fmt.Errorf("%w %s; run airframe widget declare %s, then airframe build", ErrNotDeclared, id, id)
 	}
-	ops := linkOps(id, w.Layout, "layout", "", o.Contract)
+	plan := LinkPlan{Ops: linkOps(id, w.Layout, "layout", "", o.Contract)}
+	plan.Picks = len(plan.Ops)
+	picked := map[string]bool{}
+	for _, op := range plan.Ops {
+		if token, ok := op.Value.(string); ok {
+			picked[token] = true
+		}
+	}
+	ownPicks(w.Layout, picked)
+	for _, name := range slices.Sorted(slices.Values(declared)) {
+		if !picked[name] {
+			plan.Unpicked = append(plan.Unpicked, name)
+		}
+	}
 	if w.Tokens != id {
-		ops = append(ops, EditOp{Op: "set", Widget: id, Key: "tokens", Value: id})
+		plan.Ops = append(plan.Ops, EditOp{Op: "set", Widget: id, Key: "tokens", Value: id})
+		plan.SetsTokens = true
 	}
-	return ops, nil
+	return plan, nil
+}
+
+// ownPicks adds to picked the tokens the style picks of rs read, leaving
+// out the regions of other widgets' instances.
+func ownPicks(rs []*registry.Region, picked map[string]bool) {
+	for _, r := range rs {
+		if r == nil || r.InWidget != "" || r.Widget != "" {
+			continue
+		}
+		for _, token := range r.Style {
+			picked[token] = true
+		}
+		ownPicks(r.Children, picked)
+		if r.Item != nil {
+			ownPicks([]*registry.Region{r.Item}, picked)
+		}
+	}
 }
 
 // linkOps are the set ops that point the picks in rs, whose list is at,

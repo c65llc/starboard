@@ -377,7 +377,7 @@ const stateCore: StateCore = {
     Promise.resolve({ files: Object.fromEntries(ops.map((op) => [op.key ?? "", String(op.value)])), diagnostics: [] }),
   lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
   model: (): Promise<Model> =>
-    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [] }),
+    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
   fix: () => Promise.resolve({ write: {}, remove: [] }),
 };
 
@@ -749,7 +749,7 @@ describe("following the project the desktop app shows", () => {
 
 /** The design system's contract is the one file the watcher is told to follow, though it lives under a skipped folder (build/). */
 describe("watching the design contract the desktop app shows", () => {
-  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], ok });
+  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], widgets: [], ok });
   const modelWith = (d?: ReturnType<typeof design>): Model => ({
     screens: [],
     flows: [],
@@ -762,6 +762,7 @@ describe("watching the design contract the desktop app shows", () => {
     presentations: [],
     widgets: [],
     styleRoles: [],
+    kindInfo: [],
     ...(d ? { design: d } : {}),
   });
 

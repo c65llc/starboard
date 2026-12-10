@@ -119,7 +119,7 @@
         },
         "platformNote": { "$ref": "#/$defs/string" },
         "comp": {
-          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one.",
+          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one; pending while it is still to be made.",
           "oneOf": [
             { "$ref": "#/$defs/string" },
             { "type": "object", "additionalProperties": { "$ref": "#/$defs/string" } }

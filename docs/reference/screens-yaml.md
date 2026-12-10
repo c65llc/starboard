@@ -51,7 +51,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
-| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)). Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)). The catalog shows it. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. The catalog shows it. |
 | `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
 | `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
@@ -70,7 +70,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `region` | The region's name: lowercase letters, digits and hyphens, starting with a letter. Required everywhere except on a list's `item`. Unique within one layout tree, `item`s included ([duplicate-region](../../rules/duplicate-region/)). |
 | `kind` | Required, except on an instance. One of the [kinds below](#kinds) ([unknown-kind](../../rules/unknown-kind/)). |
 | `widget` | Makes the region an instance of that widget. See [Widgets](#widgets). |
-| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters. |
+| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters, except on a `text` region, whose label may be its copy. |
 | `to` | The ID of the screen it links to (a screen, never `screen#region`). It must be registered ([edge-unresolved](../../rules/edge-unresolved/)) and share a platform with this screen, unless this region has a `platformNote` ([edge-platform-mismatch](../../rules/edge-platform-mismatch/)). |
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
@@ -310,28 +310,12 @@ A container for a toolbar or app bar: its `children` sit side by side. A
 
 ![The bar wireframe: a bar at the top holding a header and an action with a lock marked viewTrip](./kinds/bar.svg)
 
-### `footer`
-
-A bottom bar, such as a checkout bar or a bottom toolbar: its `children` sit
-side by side, as in a `bar`. A `footer` last in a layout, or just before a
-trailing `tabs`, pins to the bottom of the frame.
-
-```yaml
-- {region: summary, kind: text, label: 3 items · $42.00}
-- region: checkout-bar
-  kind: footer
-  children:
-    - {region: total, kind: text, label: Total $42.00}
-    - {region: pay, kind: primary-action, label: Pay now, to: checkout.pay}
-```
-
-![The footer wireframe: a text region at the top and a bar pinned to the bottom holding a total and a Pay now primary action](./kinds/footer.svg)
-
 ### `grid`
 
-A container that fills `columns` equal columns with its `children`, row by
-row, like a photo grid or a dashboard of cards. Each row is as tall as its
-tallest child. `columns` is 2 when it is not set.
+A grid of cells, in rows and columns. It fills `columns` equal columns
+with its `children`, row by row, like a photo grid or a dashboard of cards.
+Each row is as tall as its tallest child. `columns` is 2 when it is not
+set.
 
 ```yaml
 - region: albums
@@ -349,9 +333,10 @@ tallest child. `columns` is 2 when it is not set.
 
 ### `wrap`
 
-A container that sets its `children` side by side and starts a new line
-when the next one does not fit, like a set of tags or filter chips. A child
-is as wide as its label needs, or its own `width`.
+Children side by side, wrapping onto new lines. Its `children` sit side
+by side, and a new line starts when the next one does not fit, like a set
+of tags or filter chips. A child is as wide as its label needs, or its own
+`width`.
 
 ```yaml
 - region: tags
@@ -368,9 +353,9 @@ is as wide as its label needs, or its own `width`.
 
 ### `split`
 
-A split view: panes side by side with a divider between each, such as a
-mail client's list and message. A pane's `width` is pixels or a fraction,
-as in a `row`.
+Two or more panes side by side, divided. It is a split view, with a
+divider between each pane, such as a mail client's list and message. A
+pane's `width` is pixels or a fraction, as in a `row`.
 
 ```yaml
 - region: mail
@@ -387,9 +372,10 @@ as in a `row`.
 
 ### `sidebar`
 
-A side panel that holds any regions, stacked top to bottom: a search field,
-a `nav`, a button at the foot. Beside other regions in a `row` or `split`,
-it takes a third of the width, at most 240 px, unless it has a `width`.
+A side pane beside the main content. It holds any regions, stacked top
+to bottom: a search field, a `nav`, a button at the foot. Beside other
+regions in a `row` or `split`, it takes a third of the width, at most
+240 px, unless it has a `width`.
 
 ```yaml
 - region: shell
@@ -411,9 +397,9 @@ it takes a third of the width, at most 240 px, unless it has a `width`.
 
 ### `scroll`
 
-A scroll area: its `children` stack at their natural heights, and what does
-not fit is hidden below the edge, with a scroll bar. Unlike the frame's
-own clipping, this draws no overflow marker.
+A region that scrolls its children. Its `children` stack at their
+natural heights, and what does not fit is hidden below the edge, with a
+scroll bar. Unlike the frame's own clipping, this draws no overflow marker.
 
 ```yaml
 - region: terms
@@ -429,9 +415,9 @@ own clipping, this draws no overflow marker.
 
 ### `carousel`
 
-A horizontal scroller: its `children` are slides side by side, each four
-fifths of the width so the next one peeks in, or its own `width`, with a
-page dot per slide below.
+Children one after another, scrolled sideways. Its `children` are slides
+side by side, each four fifths of the width so the next one peeks in, or
+its own `width`, with a page dot per slide below.
 
 ```yaml
 - region: featured
@@ -446,8 +432,9 @@ page dot per slide below.
 
 ### `overlay`
 
-A z-stack: its first child fills it, and the rest are layered over that one
-at its foot, such as a caption over a photo.
+Children layered on top of one another. It is a z-stack: its first child
+fills it, and the rest are layered over that one at its foot, such as a
+caption over a photo.
 
 ```yaml
 - region: hero
@@ -459,91 +446,16 @@ at its foot, such as a caption over a photo.
 
 ![The overlay wireframe: a photo with a header drawn over its lower edge](./kinds/overlay.svg)
 
-### `tab-group`
-
-Tabbed panels: each child is a panel, and its `label` (or name) is its tab.
-The first panel is drawn open below the tabs; the others are drawn as their
-tabs. Use `tabs` for a tab bar that leads to other screens.
-
-```yaml
-- region: details
-  kind: tab-group
-  children:
-    - region: overview
-      kind: column
-      label: Overview
-      children:
-        - {region: summary, kind: text, label: Dates · places}
-        - {region: map, kind: media, label: Route map}
-    - {region: people, kind: list, label: People}
-    - {region: costs, kind: list, label: Costs}
-```
-
-![The tab-group wireframe: three tabs, Overview selected, and the Overview panel below them](./kinds/tab-group.svg)
-
-### `accordion`
-
-A stack of collapsible sections: the first child is drawn open, the others
-closed, as one strip each with its label.
-
-```yaml
-- region: faq
-  kind: accordion
-  children:
-    - region: billing
-      kind: section
-      label: Billing
-      children:
-        - {region: answer, kind: text, label: How billing works}
-    - {region: refunds, kind: section, label: Refunds}
-    - {region: privacy, kind: section, label: Privacy}
-```
-
-![The accordion wireframe: the Billing section open, then Refunds and Privacy closed](./kinds/accordion.svg)
-
-### `disclosure`
-
-One expandable group, drawn open: a caption with a disclosure mark, its
-`children` stacked below, as in a `section`.
-
-```yaml
-- region: advanced
-  kind: disclosure
-  label: Advanced options
-  children:
-    - {region: proxy, kind: field, label: Proxy server}
-    - {region: port, kind: field, label: Port}
-```
-
-![The disclosure wireframe: an open Advanced options group holding two fields](./kinds/disclosure.svg)
-
-### `popover`
-
-A floating panel in the screen, such as a filter menu or a tooltip with
-controls: its `children` stacked in a raised box with a pointer, no wider
-than 280 px. A screen that is itself a modal, a sheet or a dialog is a
-`presentation`, not a region.
-
-```yaml
-- {region: filter, kind: action, label: Filter}
-- region: filters
-  kind: popover
-  children:
-    - {region: when, kind: field, label: Date range}
-    - {region: apply, kind: primary-action, label: Apply}
-```
-
-![The popover wireframe: a Filter action with a floating panel below it holding a field and an Apply button](./kinds/popover.svg)
-
 ### `freeform`
 
-A container for fixed positioning: each child with a `position` sits where
-it says, `x` and `y` pixels from the freeform's top left (inside its
-caption), as wide as its `width` or its content, and as tall as its
-`height` or its content. Children are drawn in the order written, so a
-later one is drawn over an earlier one, and what runs past the freeform's
-edge is hidden. A child without a `position` is stacked at the top. A
-`position` anywhere but on a freeform's child is
+Children placed at positions of their own. It is a container for fixed
+positioning: each child with a `position` sits where it says, `x` and `y`
+pixels from the freeform's top left (inside its caption), as wide as its
+`width` or its content, and as tall as its `height` or its content.
+Children are drawn in the order written, so a later one is drawn over an
+earlier one, and what runs past the freeform's edge is hidden. A child
+without a `position` is stacked at the top. A `position` anywhere but on a
+freeform's child is
 [position-outside-freeform](../../rules/position-outside-freeform/).
 
 ```yaml
@@ -564,10 +476,28 @@ edge is hidden. A child without a `position` is stacked at the top. A
 
 ![The freeform wireframe: a route map with a Start action placed near its bottom left and a Stop action near its top right](./kinds/freeform.svg)
 
+### `footer`
+
+The bottom of a screen or section. It is a bottom bar, such as a checkout
+bar or a bottom toolbar: its `children` sit side by side, as in a `bar`. A
+`footer` last in a layout, or just before a trailing `tabs`, pins to the
+bottom of the frame.
+
+```yaml
+- {region: summary, kind: text, label: 3 items · $42.00}
+- region: checkout-bar
+  kind: footer
+  children:
+    - {region: total, kind: text, label: Total $42.00}
+    - {region: pay, kind: primary-action, label: Pay now, to: checkout.pay}
+```
+
+![The footer wireframe: a text region at the top and a bar pinned to the bottom holding a total and a Pay now primary action](./kinds/footer.svg)
+
 ### `spacer`
 
-Empty space that takes the height left, pushing what follows to the
-bottom; in a `row`, the width left. It draws only its name.
+Empty space between regions. It takes the height left, pushing what
+follows to the bottom; in a `row`, the width left. It draws only its name.
 
 ```yaml
 - {region: welcome, kind: header, label: Welcome}
@@ -579,8 +509,8 @@ bottom; in a `row`, the width left. It draws only its name.
 
 ### `divider`
 
-A rule between regions: across a stack, or upright and thin between
-regions side by side in a `row`.
+A line between regions. It is a rule across a stack, or upright and thin
+between regions side by side in a `row`.
 
 ```yaml
 - {region: account, kind: action, label: Account}
@@ -639,6 +569,67 @@ A menu, or a set of choices such as a picker: its `items` in a row.
 
 ![The menu wireframe: three menu entries in a row](./kinds/menu.svg)
 
+### `tab-group`
+
+Tabs with the content of the chosen one. Each child is a panel, and its
+`label` (or name) is its tab. The first panel is drawn open below the tabs;
+the others are drawn as their tabs. Use `tabs` for a tab bar that leads to
+other screens.
+
+```yaml
+- region: details
+  kind: tab-group
+  children:
+    - region: overview
+      kind: column
+      label: Overview
+      children:
+        - {region: summary, kind: text, label: Dates · places}
+        - {region: map, kind: media, label: Route map}
+    - {region: people, kind: list, label: People}
+    - {region: costs, kind: list, label: Costs}
+```
+
+![The tab-group wireframe: three tabs, Overview selected, and the Overview panel below them](./kinds/tab-group.svg)
+
+### `accordion`
+
+Sections that open and close, one or more at a time. It is a stack of
+collapsible sections: the first child is drawn open, the others closed, as
+one strip each with its label.
+
+```yaml
+- region: faq
+  kind: accordion
+  children:
+    - region: billing
+      kind: section
+      label: Billing
+      children:
+        - {region: answer, kind: text, label: How billing works}
+    - {region: refunds, kind: section, label: Refunds}
+    - {region: privacy, kind: section, label: Privacy}
+```
+
+![The accordion wireframe: the Billing section open, then Refunds and Privacy closed](./kinds/accordion.svg)
+
+### `disclosure`
+
+One section that opens and closes. It is one expandable group, drawn
+open: a caption with a disclosure mark, its `children` stacked below, as in
+a `section`.
+
+```yaml
+- region: advanced
+  kind: disclosure
+  label: Advanced options
+  children:
+    - {region: proxy, kind: field, label: Proxy server}
+    - {region: port, kind: field, label: Port}
+```
+
+![The disclosure wireframe: an open Advanced options group holding two fields](./kinds/disclosure.svg)
+
 ### `header`
 
 A heading or title.
@@ -651,7 +642,8 @@ A heading or title.
 
 ### `text`
 
-A line or paragraph of text.
+A line or paragraph of text. Its label may be the copy itself, such as a
+tagline: [label-too-long](../../rules/label-too-long/) does not apply.
 
 ```yaml
 - {region: summary, kind: text, label: Dates · places · nights}
@@ -715,6 +707,24 @@ A message across the screen, such as a warning or a notice.
 ```
 
 ![The banner wireframe: one wide box with its label](./kinds/banner.svg)
+
+### `popover`
+
+Content shown over the screen, near what opened it. It is a floating
+panel, such as a filter menu or a tooltip with controls: its `children`
+stacked in a raised box with a pointer, no wider than 280 px. A screen that
+is itself a modal, a sheet or a dialog is a `presentation`, not a region.
+
+```yaml
+- {region: filter, kind: action, label: Filter}
+- region: filters
+  kind: popover
+  children:
+    - {region: when, kind: field, label: Date range}
+    - {region: apply, kind: primary-action, label: Apply}
+```
+
+![The popover wireframe: a Filter action with a floating panel below it holding a field and an Apply button](./kinds/popover.svg)
 
 ### `form`
 

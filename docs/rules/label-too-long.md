@@ -1,6 +1,6 @@
 ---
 title: label-too-long
-description: A region or nav item label is longer than the limit, 40 characters by default.
+description: A region or nav item label, other than a text region's, is longer than the limit, 40 characters by default.
 ---
 
 ## What it catches
@@ -8,6 +8,10 @@ description: A region or nav item label is longer than the limit, 40 characters 
 A `label` on a region, or on an entry in a navigation region's `items`,
 longer than the limit: 40 characters by default. Characters are counted as
 Unicode code points, so `·` and `é` count as one each.
+
+A `text` region's label is not checked: a line of text, such as the
+product's tagline on a start screen, is often the copy itself, and the
+wireframe draws it as a line of text rather than a box to fill.
 
 ## Why it matters
 
