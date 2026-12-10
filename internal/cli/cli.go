@@ -939,7 +939,8 @@ func runWidgetLink(inv *invocation) int {
 		diag.WriteText(inv.stderr, errorsOnly(ds))
 		return ExitFindings
 	}
-	ops, err := core.LinkOps(p, d, inv.args[0])
+	id := inv.args[0]
+	plan, err := core.PlanLink(p, d, id)
 	if err != nil {
 		_, _ = fmt.Fprintf(inv.stderr, "starboard widget link: %v\n", err)
 		return ExitFindings
@@ -948,19 +949,46 @@ func runWidgetLink(inv *invocation) int {
 	for name, data := range p.Sources {
 		files[name] = string(data)
 	}
-	res, err := core.Edit(files, ops)
+	res, err := core.Edit(files, plan.Ops)
 	if err != nil {
 		return inv.fail(err)
 	}
+	dry := *inv.bools["dry-run"]
 	for _, name := range slices.Sorted(maps.Keys(res.Files)) {
-		if !*inv.bools["dry-run"] {
+		if !dry {
 			if err := d.WriteFile(name, []byte(res.Files[name])); err != nil {
 				return inv.fail(err)
 			}
 		}
 		_, _ = fmt.Fprintln(inv.stdout, name)
 	}
+	_, _ = fmt.Fprintln(inv.stdout, linkSummary(id, plan, dry))
+	for _, token := range plan.Unpicked {
+		_, _ = fmt.Fprintf(inv.stderr, "warning: the design system declares %s for %s, but no region of the widget picks it; "+
+			"add the pick to the region it is for, or rerun airframe widget declare %s\n", token, id, id)
+	}
 	return ExitOK
+}
+
+// linkSummary is widget link's last line: what it linked, would link
+// (dry), or that the widget is linked already.
+func linkSummary(id string, plan core.LinkPlan, dry bool) string {
+	if len(plan.Ops) == 0 {
+		return id + " is already linked"
+	}
+	verb := "linked"
+	if dry {
+		verb = "would link"
+	}
+	picks := "1 pick"
+	if plan.Picks != 1 {
+		picks = fmt.Sprintf("%d picks", plan.Picks)
+	}
+	s := fmt.Sprintf("%s %s of %s", verb, picks, id)
+	if plan.SetsTokens {
+		s += " and set tokens: " + id
+	}
+	return s
 }
 
 func runSkillsList(inv *invocation) int {

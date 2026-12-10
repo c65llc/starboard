@@ -319,8 +319,16 @@ pick of a role becomes `<widget-id>-<region>-<role>` where the token
 contract has that token for the widget, and the widget gets
 `tokens: <widget-id>`. A list's item, which has no name, reads
 `<list>-item-<role>`. Picks with no declared token, and the regions of other
-widgets' instances, are left as they are. It lists each file written, and
-nothing when the widget is linked already.
+widgets' instances, are left as they are. It lists each file written, then
+what it did: `linked 2 picks of price-card` (with `and set tokens:
+price-card` when it set that too), `would link …` under `--dry-run`, or
+`price-card is already linked`.
+
+Link changes picks; it never adds one. A token the design system declared
+for the widget that no style pick of the widget's own regions reads once
+linked (a region or role renamed or dropped since `airframe widget
+declare`) is a warning on stderr naming the token: add the pick to the
+region it is for, or declare the widget again. The exit status stays 0.
 
 | Flag | Meaning |
 | --- | --- |
