@@ -1,0 +1,9 @@
+- region: albums
+  kind: grid
+  columns: 3
+  children:
+    - {region: first, kind: card, label: Album}
+    - {region: second, kind: card, label: Album}
+    - {region: third, kind: card, label: Album}
+    - {region: fourth, kind: card, label: Album}
+    - {region: fifth, kind: card, label: Album}
