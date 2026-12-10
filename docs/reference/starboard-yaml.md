@@ -139,10 +139,10 @@ The roles, and the token each reads by default:
 
 | Role | Token type | Default token | Drives |
 | --- | --- | --- | --- |
-| `surface` | color | `surface` | Frame and panel background. |
+| `surface` | color | `surface` | Frame and panel background, cards and fields. |
 | `text` | color | `ink` | Label text, and the derived name text and fills. |
 | `border` | color | `border` | Strokes. |
-| `accent` | color | `accent` | The highlight outline and badge. |
+| `accent` | color | `accent` | Primary actions, action outlines, the chrome's tint, the current tab, and the highlight outline and badge. |
 | `spacing` | dimension | `gap-sm` | Gaps, and the derived padding. |
 | `radius` | dimension | `radius-sm` | Region corners, and the derived dialog corners. |
 | `font` | fontFamily | `font-sans` | Label and name type. |

@@ -157,21 +157,93 @@ func TestThemeKeepsBoxesInRoot(t *testing.T) {
 func TestFromThemeKeepsWhatIsEmpty(t *testing.T) {
 	assert.Equal(t, NeutralStyle(), FromTheme(design.Theme{}))
 
-	// A colour alone changes its own role and what derives from it.
+	// A colour alone changes its own role, what derives from it, and turns
+	// the finishes on.
 	st := FromTheme(design.Theme{Accent: "#112233"})
 	want := NeutralStyle()
 	want.Outline = "#112233"
+	want.ActionFill, want.ActionStroke, want.ActionEdge, want.ActionText = "#112233", "#112233", "#112233", "#112233"
+	want.ActionInk, want.ActionName = "#FFFFFF", "#FFFFFFcc" // the surface clears 4.5:1 on it
+	want.ChromeFill = mixed("#FFFFFF", "#112233", chromeShare, "")
+	want.CurrentFill = mixed("#FFFFFF", "#112233", currentShare, "")
+	want.CardFill = "#FFFFFF"
+	want.MediaFill = mixed("#FFFFFF", want.Stroke, mediaShare, "")
+	want.Finished = true
 	assert.Equal(t, want, st)
 
 	st = FromTheme(design.Theme{Border: "#445566"})
 	want = NeutralStyle()
-	want.Stroke = "#445566"
+	want.Stroke, want.ActionStroke, want.ActionEdge = "#445566", "#445566", "#445566"
+	want.CardFill = "#FFFFFF"
+	want.MediaFill = mixed("#FFFFFF", "#445566", mediaShare, "")
+	want.CurrentFill = "#FFFFFF"
+	want.Finished = true
 	assert.Equal(t, want, st)
 
+	// A font alone is no colour: no finishes.
 	st = FromTheme(design.Theme{Font: "Inter, sans-serif"})
 	want = NeutralStyle()
 	want.LabelFont = "Inter, sans-serif"
 	assert.Equal(t, want, st)
+}
+
+// TestThemedFinishes: a theme draws what the grey box leaves out, without
+// adding, dropping or moving an element (TestThemedGolden checks that).
+func TestThemedFinishes(t *testing.T) {
+	th := fixtureTheme(t, nil) // its sizes; these colours
+	th.Surface, th.Text, th.Border, th.Accent = "#fffaf0", "#102030", "#88bbcc", "#0b4f8a"
+	st := FromTheme(th)
+	svg := string(Wireframe(timeline("tab"), "phone", formFactor(t, "phone"), st))
+	rectOf := func(x, y string) string {
+		m := regexp.MustCompile(`<rect class="[a-z]+" x="` + x + `" y="` + y + `"[^>]*>`).FindString(svg)
+		require.NotEmpty(t, m, "no rect at %s,%s", x, y)
+		return m
+	}
+	textAfter := func(rect string) string {
+		i := strings.Index(svg, rect) + len(rect)
+		return svg[i : i+strings.Index(svg[i:], "</text>")]
+	}
+
+	// The primary action is the accent, its label the surface, centred when it fits.
+	add := rectOf(`38`, `740`)
+	assert.Contains(t, add, `fill="#0b4f8a" stroke="#0b4f8a"`)
+	assert.Contains(t, textAfter(add), `fill="#fffaf0">Add activity`)
+	// An action is outlined in the accent, on the surface, its label the accent (it clears 4.5:1).
+	info := rectOf(`223`, `56`)
+	assert.Contains(t, info, `fill="#fffaf0" stroke="#0b4f8a"`)
+	assert.Contains(t, textAfter(info), `text-anchor="middle"`)
+	assert.Contains(t, textAfter(info), `fill="#0b4f8a">Info`)
+	// The chrome is tinted toward the accent.
+	assert.Contains(t, rectOf(`38`, `38`), `fill="`+st.ChromeFill+`"`)
+	assert.NotEqual(t, st.Fill, st.ChromeFill)
+	// Text and a header have no box; the header is semibold.
+	assert.Contains(t, rectOf(`42`, `56`), `fill="none" stroke="none"`)
+	day := rectOf(`38`, `96`)
+	assert.Contains(t, day, `fill="none" stroke="none"`)
+	assert.Contains(t, textAfter(day), `font-weight="600"`)
+	// A card is on the surface.
+	assert.Contains(t, rectOf(`42`, `162`), `fill="#fffaf0"`)
+	// The tab that leads here is the current one; the others are not.
+	assert.Contains(t, rectOf(`42`, `814`), `fill="`+st.CurrentFill+`" stroke="#0b4f8a"`)
+	assert.Contains(t, rectOf(`162.5`, `814`), `fill="`+st.Fill+`" stroke="#88bbcc"`)
+	// A proposed tab keeps its dashes.
+	assert.Contains(t, rectOf(`283.5`, `814`), `stroke-dasharray`)
+}
+
+// A proposed text region keeps a dashed outline, though text has no box.
+func TestFinishedProposedTextKeepsOutline(t *testing.T) {
+	note := leaf("note", "text", "Coming soon")
+	note.Status = registry.Proposed
+	s := &registry.Screen{ID: "x.y", Title: "Y", Layout: []*registry.Region{note}}
+	svg := string(Wireframe(s, "phone", formFactor(t, "phone"), FromTheme(design.Theme{Border: "#445566"})))
+	assert.Contains(t, svg, `fill="none" stroke="#445566" stroke-width="1" stroke-dasharray`)
+}
+
+// The action's label keeps the text colour when the accent is too light for the surface.
+func TestActionTextNeedsContrast(t *testing.T) {
+	st := FromTheme(design.Theme{Surface: "#ffffff", Text: "#111111", Accent: "#f2c14e"})
+	assert.Equal(t, "#111111", st.ActionText)
+	assert.Equal(t, "#111111", st.ActionInk) // dark text on the light accent
 }
 
 func TestFromThemeDerivations(t *testing.T) {

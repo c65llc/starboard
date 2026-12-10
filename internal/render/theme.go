@@ -45,7 +45,11 @@ func ForDesign(d *config.Design, c *design.Contract, modes map[string]string) (S
 // The shares a theme derives its other colours and sizes from.
 const (
 	fillShare       = 0.08 // a region's fill: the surface this far toward the text
-	strongShare     = 0.22 // a primary action's fill
+	strongShare     = 0.22 // a window button's fill, and a primary action's without an accent
+	chromeShare     = 0.12 // a bar's, tabs' and nav's fill: the surface this far toward the accent
+	actionNameAlpha = 0.8  // a primary action's name is its label colour at this opacity
+	currentShare    = 0.2  // the current tabs or nav entry: the surface this far toward the accent
+	mediaShare      = 0.35 // a media's or map's fill: the surface this far toward the border
 	nameOpacity     = 0.7  // a name is the text colour at this opacity
 	nameToLabel     = 0.75 // a name's font size, as a share of a label's
 	captionExtra    = 4    // the caption strip is the label size plus this
@@ -60,8 +64,17 @@ const (
 // (t.ZeroSpacing, t.ZeroRadius).
 //
 // What the roles do not cover is derived from them: a region's fill is the
-// surface mixed 8% toward the text, a primary action's 22%, a name is the text
-// at 0.7 opacity, and the highlight and badge are the accent. The gap is the
+// surface mixed 8% toward the text, a window button's 22%, a name is the text
+// at 0.7 opacity, and the highlight and badge are the accent. The accent also
+// fills a primary action (its label in whichever of the surface, the text,
+// black and white clears 4.5:1 on it, its name that at 0.8 opacity), outlines
+// an action (whose label is the accent too when that clears 4.5:1 on the
+// surface), tints the chrome (bars, tabs and navs) 12% from the surface, and
+// the current tabs or nav entry 20%, outlined in the accent; without an
+// accent those are drawn as in the neutral style. A theme with any colour
+// also draws the finishes (Style.Finished): cards and fields on the
+// surface, media and maps 35% toward the border, text and headers with no
+// box, centred action labels. The gap is the
 // spacing and the padding half of it, rounded; the caption strip is the text
 // size plus 4, a name 0.75 of it, rounded, and a dialog's corner radius three
 // region radii. The scrim, the badge's size and the monospace font of names
@@ -89,6 +102,27 @@ func FromTheme(t design.Theme) Style {
 	if t.Surface != "" || t.Text != "" {
 		st.Fill = mixed(st.Surface, st.LabelFill, fillShare, st.Fill)
 		st.StrongFill = mixed(st.Surface, st.LabelFill, strongShare, st.StrongFill)
+	}
+	// Without an accent, a primary action, an action and the chrome are
+	// drawn as the neutral style draws them, in the theme's other colours.
+	st.ActionFill, st.ActionStroke, st.ActionEdge, st.ChromeFill = st.StrongFill, st.Stroke, st.Stroke, st.Fill
+	st.ActionInk, st.ActionName = st.LabelFill, st.NameFill
+	st.ActionText, st.CardFill, st.MediaFill, st.CurrentFill = st.LabelFill, st.Fill, st.Fill, st.Fill
+	if t.Surface != "" || t.Text != "" || t.Border != "" || t.Accent != "" {
+		st.Finished = true
+		st.CardFill = st.Surface
+		st.MediaFill = mixed(st.Surface, st.Stroke, mediaShare, st.Fill)
+		st.CurrentFill = st.Surface
+	}
+	if t.Accent != "" {
+		st.ActionFill, st.ActionStroke, st.ActionEdge = t.Accent, t.Accent, t.Accent
+		st.ActionInk = inkOn(st, t.Accent)
+		st.ActionName = withOpacity(st.ActionInk, actionNameAlpha)
+		st.ChromeFill = mixed(st.Surface, t.Accent, chromeShare, st.Fill)
+		st.CurrentFill = mixed(st.Surface, t.Accent, currentShare, st.Fill)
+		if c, err := design.Contrast(t.Accent, st.Surface); err == nil && c >= minBadgeContrast {
+			st.ActionText = t.Accent
+		}
 	}
 	if t.Spacing > 0 || t.ZeroSpacing {
 		st.Gap = math.Min(math.Max(t.Spacing, 0), 48)
@@ -142,17 +176,23 @@ const minBadgeContrast = 4.5
 // when it clears minBadgeContrast, else the text colour, else whichever of
 // black and white contrasts more (one always clears 4.5:1). A colour that
 // cannot be read keeps the surface.
-func badgeInk(st Style) string {
+func badgeInk(st Style) string { return inkOn(st, st.Outline) }
+
+// inkOn is the colour text on bg is drawn in: st's surface when it clears
+// minBadgeContrast on bg, else its text colour, else whichever of black and
+// white contrasts more (one always clears 4.5:1). A bg that cannot be read
+// keeps the surface.
+func inkOn(st Style, bg string) string {
 	for _, ink := range []string{st.Surface, st.LabelFill} {
-		if c, err := design.Contrast(ink, st.Outline); err == nil && c >= minBadgeContrast {
+		if c, err := design.Contrast(ink, bg); err == nil && c >= minBadgeContrast {
 			return ink
 		}
 	}
-	white, err := design.Contrast("#FFFFFF", st.Outline)
+	white, err := design.Contrast("#FFFFFF", bg)
 	if err != nil {
 		return st.Surface
 	}
-	black, _ := design.Contrast("#000000", st.Outline) // the outline parsed above
+	black, _ := design.Contrast("#000000", bg) // bg parsed above
 	if black > white {
 		return "#000000"
 	}

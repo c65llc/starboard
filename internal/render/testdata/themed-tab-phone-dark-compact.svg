@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="438" height="892" viewBox="0 0 438 892" role="img" aria-label="Timeline — phone">
 <title>Timeline — phone</title>
 <rect class="card" x="0" y="0" width="438" height="892" fill="#121212"/>
-<rect class="region" x="38" y="38" width="362" height="48" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="38" y="38" width="362" height="48" rx="4" fill="#251f17" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="46" y="52" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">app-bar</text>
 <text class="name" x="394" y="49" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">app-bar</text>
-<rect class="region" x="41" y="55" width="175" height="28" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="41" y="55" width="175" height="28" rx="4" fill="none" stroke="none" stroke-width="1"/>
 <text class="label" x="49" y="73.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Trip name · dat…</text>
 <text class="name" x="210" y="66" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">title</text>
-<rect class="region" x="222" y="55" width="175" height="28" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
-<text class="label" x="230" y="73.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Info</text>
+<rect class="region" x="222" y="55" width="175" height="28" rx="4" fill="#121212" stroke="#d48e00" stroke-width="1"/>
+<text class="label" x="309.5" y="73.5" text-anchor="middle" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#d48e00">Info</text>
 <text class="name" x="391" y="66" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">info</text>
 <defs><clipPath id="sb-clip"><rect x="38" y="92" width="362" height="700"/></clipPath></defs>
 <g clip-path="url(#sb-clip)">
-<rect class="region" x="38" y="92" width="362" height="40" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
-<text class="label" x="46" y="116.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Day · place · weather</text>
+<rect class="region" x="38" y="92" width="362" height="40" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="46" y="116.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Day · place · weather</text>
 <text class="name" x="394" y="103" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">day-heading</text>
 <rect class="region" x="38" y="138" width="362" height="600" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="46" y="152" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">activities</text>
 <text class="name" x="394" y="149" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">activities</text>
-<rect class="region" x="41" y="155" width="356" height="72" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="41" y="155" width="356" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="49" y="195.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Time · activity · attendance</text>
-<rect class="region" x="41" y="233" width="356" height="72" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="41" y="233" width="356" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="49" y="273.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Time · activity · attendance</text>
-<rect class="region" x="41" y="311" width="356" height="72" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="41" y="311" width="356" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="49" y="351.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Time · activity · attendance</text>
-<rect class="region" x="38" y="744" width="362" height="48" rx="4" fill="#3b3b3b" stroke="#3a3a3a" stroke-width="1"/>
-<text class="label" x="46" y="772.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Add activity</text>
-<text class="name" x="394" y="755" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">add-activity</text>
-<g class="lock" fill="none" stroke="#eeeeeeb3" stroke-width="1"><path d="M228 751 V749 A3 3 0 0 1 234 749 V751"/><rect x="227" y="751" width="8" height="5" rx="1" fill="#eeeeeeb3"/></g>
-<text class="cap" x="316" y="755" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">editLogistics</text>
+<rect class="region" x="38" y="744" width="362" height="48" rx="4" fill="#d48e00" stroke="#d48e00" stroke-width="1"/>
+<text class="label" x="46" y="772.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#121212">Add activity</text>
+<text class="name" x="394" y="755" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#121212cc">add-activity</text>
+<g class="lock" fill="none" stroke="#121212cc" stroke-width="1"><path d="M228 751 V749 A3 3 0 0 1 234 749 V751"/><rect x="227" y="751" width="8" height="5" rx="1" fill="#121212cc"/></g>
+<text class="cap" x="316" y="755" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#121212cc">editLogistics</text>
 </g>
-<rect class="region" x="38" y="798" width="362" height="56" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<rect class="region" x="38" y="798" width="362" height="56" rx="4" fill="#251f17" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="46" y="812" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">tabs</text>
 <text class="name" x="394" y="809" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">tabs</text>
-<rect class="item" x="41" y="815" width="114.5" height="36" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
-<text class="label" x="49" y="837.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Timeline</text>
+<rect class="item" x="41" y="815" width="114.5" height="36" rx="4" fill="#33281a" stroke="#d48e00" stroke-width="1"/>
+<text class="label" x="49" y="837.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Timeline</text>
 <rect class="item" x="161.5" y="815" width="114.5" height="36" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
 <text class="label" x="169.5" y="837.5" font-size="13" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Checklist</text>
 <rect class="item" x="282.5" y="815" width="114.5" height="36" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1" stroke-dasharray="6 4"/>
