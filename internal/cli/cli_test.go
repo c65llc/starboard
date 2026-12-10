@@ -209,17 +209,18 @@ func TestCommandsTable(t *testing.T) {
 			check(c.Name+" "+sub.Name, sub)
 		}
 	}
-	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "schema", "mcp", "skills", "version", "hook"}, names)
+	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "widget", "schema", "mcp", "skills", "version", "hook"}, names)
 	assert.Len(t, handlers, leaves)
-	assert.True(t, Commands[11].Hidden)
+	assert.True(t, Commands[12].Hidden)
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
 	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>", Commands[5].Synopsis())
 	assert.Equal(t, "capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]", Commands[6].Synopsis())
-	assert.Equal(t, "schema <config|screens>", Commands[7].Synopsis())
-	assert.Equal(t, "mcp [--read-only]", Commands[8].Synopsis())
-	assert.Equal(t, "version", Commands[10].Synopsis())
+	assert.Equal(t, "schema <config|screens>", Commands[8].Synopsis())
+	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[7].Subcommands[0].Synopsis())
+	assert.Equal(t, "mcp [--read-only]", Commands[9].Synopsis())
+	assert.Equal(t, "version", Commands[11].Synopsis())
 	assert.Empty(t, listValue{}.String())
 	assert.Equal(t, "a,b", listValue{&[]string{"a", "b"}}.String())
 }

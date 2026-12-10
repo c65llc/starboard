@@ -233,3 +233,30 @@ func ruleStyleTokenMissing(p *project.Project, c *Context) []diag.Diagnostic {
 	})
 	return out
 }
+
+// ruleWidgetTokensMissing reports each widget whose tokens names a set
+// the contract has no token of: the design system has not declared the
+// widget (airframe widget declare), or its contract is not rebuilt.
+func ruleWidgetTokensMissing(p *project.Project, c *Context) []diag.Diagnostic {
+	st, ok := checkDesign(p, c)
+	if !ok || st.contract == nil {
+		return nil
+	}
+	declared := map[string]bool{}
+	for _, t := range st.contract.Tokens {
+		if t.Widget != "" {
+			declared[t.Widget] = true
+		}
+	}
+	var out []diag.Diagnostic
+	for _, id := range p.Registry.WidgetOrder {
+		w := p.Registry.Widgets[id]
+		if w.Tokens == "" || declared[w.Tokens] {
+			continue
+		}
+		out = append(out, finding("widget-tokens-missing", registryFile(p), w.Line, "widgets."+id+".tokens",
+			"widget %s reads the tokens declared for %s, but the design system's contract has none; run airframe widget declare %s and airframe build, or remove tokens",
+			id, w.Tokens, w.Tokens))
+	}
+	return out
+}

@@ -48,6 +48,7 @@ export function proxyCore(channel: Channel): StarboardCore {
     generate: () => unavailable("generate"),
     agentTools: () => unavailable("agentTools"),
     agentCall: () => unavailable("agentCall"),
+    linkWidget: () => unavailable("linkWidget"),
     close: () => undefined,
   };
 }

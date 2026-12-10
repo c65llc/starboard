@@ -131,3 +131,47 @@ func TestWidgetVersionHelper(t *testing.T) {
 	p.Sources["docs/flows/screens.yaml"] = []byte("widgets: [\n")
 	assert.Equal(t, hash(p.Sources["docs/flows/screens.yaml"]), widgetVersion(p, "price-card"))
 }
+
+func TestWidgetLink(t *testing.T) {
+	fsys := travelApp(t)
+	ok(t, fsys, "starboard_widget_set", map[string]any{"id": "price-card", "fields": priceCardFields}, nil)
+	failsWith := func(want string) {
+		t.Helper()
+		assert.Contains(t, fails(t, fsys, "starboard_widget_link", map[string]any{"id": "price-card"}), want)
+	}
+	failsWith("no usable design token contract")
+
+	fsys["starboard.yaml"] = append(fsys["starboard.yaml"], "design:\n  path: brand\n  contract: tokens.json\n"...)
+	fsys["brand/tokens.json"] = []byte(`{"version": 1, "tokens": {"surface": {"type": "color", "value": "#fff"}}}`)
+	failsWith("declares no tokens for the widget")
+
+	fsys["brand/tokens.json"] = []byte(`{"version": 1, "tokens": {"surface": {"type": "color", "value": "#fff"},
+  "price-card-card-surface": {"type": "color", "value": "#fff", "widget": "price-card"}}}`)
+	var prev writeResult
+	ok(t, fsys, "starboard_widget_link", map[string]any{"id": "price-card", "preview": true}, &prev)
+	assert.Equal(t, []string{registryFile}, prev.Written)
+	assert.NotContains(t, string(fsys[registryFile]), "price-card-card-surface", "a preview writes nothing")
+
+	var got struct{ RecordVersion string }
+	ok(t, fsys, "starboard_widget_get", map[string]any{"id": "price-card"}, &got)
+	ok(t, fsys, "starboard_widget_link", map[string]any{"id": "price-card", "baseVersion": got.RecordVersion}, nil)
+	assert.Contains(t, string(fsys[registryFile]), "surface: price-card-card-surface")
+	assert.Contains(t, string(fsys[registryFile]), "tokens: price-card")
+	formatted(t, fsys)
+
+	for _, tc := range []struct {
+		args map[string]any
+		want string
+	}{
+		{map[string]any{}, "id is required"},
+		{map[string]any{"id": "price-card", "format": "diff"}, "format shapes a"},
+		{map[string]any{"id": "price-card", "baseVersion": "sha256:x"}, "conflict"},
+		{map[string]any{"id": "nope"}, "that widget does not exist"},
+		{map[string]any{"id": 3}, ""},
+	} {
+		msg := fails(t, fsys, "starboard_widget_link", tc.args)
+		assert.Contains(t, msg, tc.want, "%v", tc.args)
+	}
+	delete(fsys, "starboard.yaml")
+	fails(t, fsys, "starboard_widget_link", map[string]any{"id": "price-card"})
+}

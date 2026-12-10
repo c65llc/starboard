@@ -46,6 +46,10 @@ func public(err error) string {
 		return "unknown form factor; starboard_screen_get lists the screen's formFactors"
 	case errors.Is(err, core.ErrNoFormFactor):
 		return "the screen has no form factor of its own; pass formFactor"
+	case errors.Is(err, core.ErrNoContract):
+		return "the project has no usable design token contract: link a design system under design in starboard.yaml and build it, then retry"
+	case errors.Is(err, core.ErrNotDeclared):
+		return "the design system declares no tokens for the widget; run airframe widget declare <id>, then airframe build, then retry"
 	case errors.Is(err, core.ErrNotLoaded):
 		return "a file the edit needs does not parse; starboard_lint reports why: fix it, then retry"
 	case errors.Is(err, core.ErrBadEdit), errors.Is(err, core.ErrBadPath):

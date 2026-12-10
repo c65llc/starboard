@@ -291,7 +291,7 @@ kind, default severity, summary and documentation page.
 ## Write tools
 
 `--read-only` leaves these out, and the server refuses them by name too. All
-four are annotated `destructiveHint: true` and `readOnlyHint: false`, so a
+five are annotated `destructiveHint: true` and `readOnlyHint: false`, so a
 client asks before running them. Each takes `preview`: call it with
 `preview: true` first, check what it would do, then call it again without.
 
@@ -416,6 +416,23 @@ exactly one region, the widget's root; any region in it may carry a
   }
 }
 ```
+
+### `starboard_widget_link`
+
+| Argument | |
+| --- | --- |
+| `id` | The widget ID. Required. |
+| `preview` | `true` to write nothing and return what would be written. |
+| `format` | With `preview`: `"full"` (default) returns each file whole, `"diff"` a unified diff of each. |
+| `baseVersion` | The `recordVersion` you read; a mismatch is a conflict. |
+
+Points the widget's style picks at the tokens the linked design system
+declared for it, as [`starboard widget link`](../cli/#starboard-widget-link)
+does: run `airframe widget declare <id>` and `airframe build` first. Each
+pick becomes `<id>-<region>-<role>` where the token contract has that token
+for the widget, and the widget gets `tokens: <id>`. It is refused, writing
+nothing, when no design system is linked, its contract cannot be read, or
+it declares no tokens for the widget.
 
 ### `starboard_flow_set`
 

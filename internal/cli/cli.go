@@ -25,6 +25,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/c65llc/starboard/core"
 	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
@@ -177,6 +178,16 @@ var Commands = []Command{
 		},
 	},
 	{
+		Name:    "widget",
+		Summary: "Work with widgets: link one to the tokens its design system declared for it.",
+		Subcommands: []Command{{
+			Name:    "link",
+			Args:    "<widget-id>",
+			Summary: "Point a widget's style picks at the tokens airframe widget declare made for it.",
+			Flags:   []Flag{{Name: "dry-run", Summary: "list the files link would write, and change nothing"}},
+		}},
+	},
+	{
 		Name:    "schema",
 		Args:    "<config|screens>",
 		Summary: "Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).",
@@ -243,6 +254,7 @@ var handlers = map[string]func(*invocation) int{
 	"mcp":      runMCP,
 	"version":  runVersion,
 
+	"widget link":      runWidgetLink,
 	"skills install":   runSkillsInstall,
 	"skills list":      runSkillsList,
 	"skills hooks":     runSkillsHooks,
@@ -909,6 +921,45 @@ func runVersion(inv *invocation) int {
 		return ExitUsage
 	}
 	_, _ = fmt.Fprintf(inv.stdout, "starboard %s\n", version.String())
+	return ExitOK
+}
+
+// runWidgetLink links a widget to its declared tokens (core.LinkWidget),
+// refusing a project with load errors.
+func runWidgetLink(inv *invocation) int {
+	if len(inv.args) != 1 {
+		return inv.usageError("widget link takes one widget ID")
+	}
+	d, p, ds, err := inv.load()
+	if err != nil {
+		return inv.fail(err)
+	}
+	defer func() { _ = d.Close() }()
+	if p == nil || hasErrors(ds) {
+		diag.WriteText(inv.stderr, errorsOnly(ds))
+		return ExitFindings
+	}
+	ops, err := core.LinkOps(p, d, inv.args[0])
+	if err != nil {
+		_, _ = fmt.Fprintf(inv.stderr, "starboard widget link: %v\n", err)
+		return ExitFindings
+	}
+	files := core.Files{}
+	for name, data := range p.Sources {
+		files[name] = string(data)
+	}
+	res, err := core.Edit(files, ops)
+	if err != nil {
+		return inv.fail(err)
+	}
+	for _, name := range slices.Sorted(maps.Keys(res.Files)) {
+		if !*inv.bools["dry-run"] {
+			if err := d.WriteFile(name, []byte(res.Files[name])); err != nil {
+				return inv.fail(err)
+			}
+		}
+		_, _ = fmt.Fprintln(inv.stdout, name)
+	}
 	return ExitOK
 }
 

@@ -114,6 +114,7 @@ var allRules = []Rule{
 	quality("design-token-missing", "A role in design.tokens names a token the design system's contract does not have.", ruleDesignTokenMissing),
 	quality("design-token-invalid", "A token a wireframe role reads has the wrong type, an unsupported unit or an unsupported colour space.", ruleDesignTokenInvalid),
 	quality("style-token-missing", "A region's style names a token the design system's contract does not have.", ruleStyleTokenMissing),
+	quality("widget-tokens-missing", "A widget's tokens names a set the design system's contract has no token of.", ruleWidgetTokensMissing),
 	quality("comp-missing", "A shipped screen has no comp while other screens in its area do.", ruleCompMissing),
 	quality("step-without-ref", "A flow step has no @screen reference saying where it happens.", ruleStepWithoutRef),
 }
