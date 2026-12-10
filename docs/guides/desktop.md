@@ -117,7 +117,7 @@ they run one the first time.
 
 ## Open a project
 
-Choose **Open folder…** and pick the folder holding `starboard.yaml`.
+Choose **Open Folder…** and pick the folder holding `starboard.yaml`.
 The folder is listed under **Recent**, newest first, so the next launch
 is one click. If a recent project has moved or been deleted, choosing it
 says so and removes it from the list; it never opens a different folder.
@@ -132,7 +132,12 @@ work as in any app. The **Window** menu has Minimize, Maximize and Close
 Window on macOS and Windows, and nothing on Linux, where the window's own
 title bar does those; macOS also has **View → Enter Full Screen**.
 
-**Explore the example project** opens `examples/travel-app`, bundled with
+**File → Close Project** (Shift+Cmd+W on macOS, Shift+Ctrl+W elsewhere),
+or **Close Project** in the project menu at the left of the toolbar, goes
+back to the start screen. The app's version is in **Starboard → About
+Starboard** on macOS and **Help → About Starboard** elsewhere.
+
+**Open Example Project** opens `examples/travel-app`, bundled with
 the app, without touching your disk.
 
 Opening a folder lands on the gallery: a card for each screen and flow,

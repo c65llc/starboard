@@ -42,8 +42,18 @@ The app chooses by feature detection, never by user agent.
   a file changed on disk is reloaded, never overwritten.
 - `src/router.ts` — hash routes `#/`, `#/screens[/<id>]`, `#/flows`,
   `#/flows/<id>/edit|walk`, `#/map`. `src/App.tsx` maps each to a view.
-- `src/tokens.css` — the design tokens (light and dark); `src/app.css` uses
-  only them.
+- `src/generated/chrome.css` — the chrome's design tokens (light and dark,
+  standard and touch density, the macOS overlay title bar), emitted by
+  Airframe from `airframe.yaml` in this directory, which extends the shared
+  `app-design` base (neutral greys, system fonts, no accent hue) and adds
+  the start screen's brand sizes and the old token names as aliases
+  (`design-system/tokens/`). `src/app.css` uses only them. Never edit the
+  generated file: change the tokens and run `airframe --root web/app build`
+  (`make app-chrome-check` checks it is current).
+- `src/components/AppShell.tsx` — the window: the sidebar (the view's
+  navigator), the toolbar (project menu, view switcher, problems, pane
+  toggles) and the right pane (Inspector and Agent). There is no footer;
+  the version is in About.
 
 ## Development
 

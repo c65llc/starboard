@@ -17,8 +17,8 @@ Cloudflare Web Analytics, which sets no cookies; the app does not.)
 
 ## Open a project
 
-Choose **Open folder…** and pick the folder holding `starboard.yaml`, or
-drop the folder on the page. **Explore the example project** opens
+Choose **Open Folder…** and pick the folder holding `starboard.yaml`, or
+drop the folder on the page. **Open Example Project** opens
 `examples/travel-app`, bundled with the app, without touching your disk.
 
 What the app can do depends on the browser:
@@ -33,8 +33,18 @@ What the app can do depends on the browser:
 
 ## What you see
 
+An open project fills one window: a sidebar on the left (each view's list:
+the screens, the flows, the recent projects on the start screen), one
+toolbar, and a pane on the right for the **Inspector** and the **Agent**,
+each shown or hidden with its toolbar button. The toolbar starts with the
+project menu, the project's name: **Open Folder…**, the recent projects,
+**About Starboard** (the version, the license and the docs' and source's
+addresses) and **Close Project** (Shift+Cmd+W in the desktop app), which
+goes back to the start screen. Next come the view switcher and the
+problems count, which opens the lint panel under Screens.
+
 - **Gallery:** the first thing you see when a project opens, and the first
-  tab in the header. (The brand link goes back to the Open screen.) A
+  view in the toolbar's view switcher. A
   **Flows** strip comes first: one card per flow, with its title, its step
   count and a **Walk through** link. The strip scrolls sideways, so a long
   list of flows never pushes the screens down. Below it is one row per
