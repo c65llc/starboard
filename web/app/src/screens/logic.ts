@@ -125,7 +125,8 @@ export function moveTarget(row: TreeRow, by: -1 | 1): { index: number; path: str
  * the selected row, the layout's root path ("" for the default layout,
  * layouts.<form factor> for an override) and its length: right after the
  * selected region among its siblings; after the list, when the selection
- * is a list's item (which has no siblings); at the end with nothing
+ * is a list's item (which has no siblings); after the instance, when the
+ * selection is a part of a widget instance; at the end with nothing
  * selected. path is the new region's path.
  */
 export function insertAt(
@@ -134,7 +135,10 @@ export function insertAt(
   root: string,
   length: number,
 ): { into: string; index: number; path: string } {
-  const after = selected && !selected.movable ? rows[selected.parent] : selected;
+  // Climb out of what cannot have siblings added: a list's item, and every
+  // part of a widget instance, to the nearest region that can.
+  let after = selected;
+  while (after && !after.movable) after = rows[after.parent];
   const parent = after && after.parent >= 0 ? rows[after.parent] : undefined;
   const into = parent ? parent.region.path : root;
   const index = after ? after.index + 1 : length;

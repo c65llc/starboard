@@ -212,6 +212,16 @@ describe("the region tree", () => {
     ]);
   });
 
+  it("inserts after a widget instance when one of its nested parts is selected", () => {
+    const leaf = region("pro/choose", "layout[1].children[0].children[0]", { inWidget: "price-card" });
+    const box = region("pro/box", "layout[1].children[0]", { kind: "section", inWidget: "price-card", children: [leaf] });
+    const pro = region("pro", "layout[1]", { kind: "section", widget: "price-card", children: [box] });
+    const layout = [region("title", "layout[0]"), pro];
+    const rows = treeRows(layout);
+    const selected = rows.find((r) => r.region === leaf);
+    expect(insertAt(rows, selected, "", layout.length)).toEqual({ into: "", index: 2, path: "layout[2]" });
+  });
+
   it("writes a widget instance as its declaration, not its expanded copy, and keeps a style", () => {
     const pro = region("pro", "layout[0]", {
       kind: "section",
