@@ -40,6 +40,26 @@ export function focusLibrarySearch(): boolean {
   return true;
 }
 
+/**
+ * revealRow scrolls the library's tree, and only it, so row sits inside it
+ * clear of its edges by the tree's scroll-padding. Focus's own scroll is
+ * left out: WebKit's does not move a row that is partly in view, nor heed
+ * scroll-padding, so a row stepped to with Down ends half under the edge.
+ */
+function revealRow(row: HTMLElement): void {
+  const tree = row.closest<HTMLElement>(".library__tree");
+  if (!tree) return;
+  const style = getComputedStyle(tree);
+  const padTop = parseFloat(style.scrollPaddingTop) || 0;
+  const padBottom = parseFloat(style.scrollPaddingBottom) || 0;
+  const box = tree.getBoundingClientRect();
+  const top = row.getBoundingClientRect().top - box.top - tree.clientTop + tree.scrollTop;
+  const bottom = top + row.getBoundingClientRect().height;
+  // Rounded outwards: WebKit keeps scrollTop whole, and rows can be a fraction of a pixel tall.
+  if (top - padTop < tree.scrollTop) tree.scrollTop = Math.floor(top - padTop);
+  else if (bottom + padBottom > tree.scrollTop + tree.clientHeight) tree.scrollTop = Math.ceil(bottom + padBottom - tree.clientHeight);
+}
+
 type Row =
   | { type: "section"; id: string; label: string; count: number; open: boolean; level: 1 }
   | { type: "group"; id: string; label: string; count: number; open: boolean; level: 2 }
@@ -95,7 +115,10 @@ export function Library({ kinds, widgets, contract, onViewKeys }: Props) {
 
   const focusRow = (id: string) => {
     setActive(id);
-    document.getElementById(rowId(id))?.focus();
+    const row = document.getElementById(rowId(id));
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    revealRow(row);
   };
   const toggle = (id: string, open?: boolean) => {
     const next = new Set(closed.value);
