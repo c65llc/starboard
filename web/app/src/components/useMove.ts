@@ -325,8 +325,21 @@ export function useMove(options: MoveOptions): MoveApi {
       const hover = slot ? m.slots.indexOf(slot) : -1;
       if (hover !== m.hover) choose(m, hover);
     };
-    const onEnd = (ev: PointerEvent) => {
-      if (ev.pointerId !== d.id) return;
+    /** overCanvas says whether a release at (x, y) is over the drawing: anywhere else drops nothing. */
+    const overCanvas = (x: number, y: number) => {
+      const rect = o.current.layer.current?.getBoundingClientRect();
+      return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    };
+    /**
+     * finish ends the press however the release reached us. The drop is
+     * kept only when it was a release (not a cancel) over the canvas, with
+     * a slot chosen; anything else ends the move unchanged. WebKit can lose
+     * a captured pointer's pointerup when the drag began outside the canvas
+     * (the library), so a mouse's mouseup and a lost capture end it too:
+     * a drag must never be left running.
+     */
+    const finish = (release: boolean, x: number, y: number) => {
+      if (drag.current !== d) return;
       d.off();
       drag.current = null;
       try {
@@ -337,8 +350,21 @@ export function useMove(options: MoveOptions): MoveApi {
       if (!d.started || d.cancelled) return;
       const m = moving.current;
       const slot = m?.slots[m.hover];
-      if (m && slot && ev.type === "pointerup") void drop(m, slot);
+      if (m && slot && release && overCanvas(x, y)) void drop(m, slot);
       else endMove(kind !== undefined ? "Not added" : "Not moved");
+    };
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== d.id) return;
+      finish(ev.type === "pointerup", ev.clientX, ev.clientY);
+    };
+    // The fallbacks: a mouse's mouseup (when its pointerup never came), and a capture lost without one.
+    const onMouseUp = (ev: MouseEvent) => {
+      if (e.pointerType === "mouse" && ev.button === 0) finish(true, ev.clientX, ev.clientY);
+    };
+    const onLost = (ev: PointerEvent) => {
+      if (ev.pointerId !== d.id) return;
+      // A pointerup on its way comes first; only a capture lost with no release behind it ends the drag here.
+      window.setTimeout(() => finish(false, ev.clientX, ev.clientY), 0);
     };
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape" || !d.started || d.cancelled) return;
@@ -356,6 +382,8 @@ export function useMove(options: MoveOptions): MoveApi {
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
     window.addEventListener("pointercancel", onEnd);
+    window.addEventListener("mouseup", onMouseUp);
+    d.el.addEventListener("lostpointercapture", onLost);
     window.addEventListener("keydown", onKey, true);
     if (touch) {
       window.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -366,6 +394,8 @@ export function useMove(options: MoveOptions): MoveApi {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
+      window.removeEventListener("mouseup", onMouseUp);
+      d.el.removeEventListener("lostpointercapture", onLost);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("contextmenu", onMenu, true);
