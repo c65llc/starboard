@@ -584,7 +584,31 @@ func (r *renderer) stack(rs []*registry.Region, a rect, path string, offset int,
 // a menu without a Width is a compact button as wide as its label needs
 // (menuButtonWidth). It returns each region's box, in order.
 func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string, f flow) []rect {
-	avail := math.Max(a.w-f.gap*float64(len(rs)-1), 0)
+	widths, used, free := r.st.acrossWidths(rs, a.w, inBar, f)
+	start, step := 0.0, f.gap
+	if free == 0 {
+		start, step = spread(f.justify, a.w, used, f.gap, len(rs))
+	}
+	x := a.x + start
+	boxes := make([]rect, len(rs))
+	for i, rg := range rs {
+		w := widths[i]
+		y, h := a.y, a.h
+		if f.align != "" && f.align != "stretch" {
+			y, h = place(f.align, a.y, a.h, r.st.natural(rg, w))
+		}
+		boxes[i] = rect{x, y, w, h}
+		r.regionIn(rg, boxes[i], true, inBar, fmt.Sprintf("%s[%d]", path, i))
+		x += w + step
+	}
+	return boxes
+}
+
+// acrossWidths is the width of each of rs side by side in w, f.gap apart,
+// as across draws them and natural measures them; it also returns the
+// width they use and how many share the room left.
+func (st Style) acrossWidths(rs []*registry.Region, w float64, inBar bool, f flow) ([]float64, float64, int) {
+	avail := math.Max(w-f.gap*float64(len(rs)-1), 0)
 	widths := make([]float64, len(rs))
 	used, free := 0.0, 0
 	var hugged []int // the regions as wide as their labels, by justify
@@ -595,13 +619,13 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		case w.Den > 0:
 			widths[i] = avail * float64(w.Num) / float64(w.Den)
 		case inBar && rg.Kind == "menu":
-			widths[i] = math.Min(r.st.menuButtonWidth(rg), avail)
+			widths[i] = math.Min(st.menuButtonWidth(rg), avail)
 		case rg.Kind == "divider":
 			widths[i] = dividerT
 		case rg.Kind == "sidebar" && len(rs) > 1:
 			widths[i] = math.Min(sidebarW, avail/3)
 		case f.justify != "" && hugs[rg.Kind] && len(rg.Children) == 0:
-			widths[i] = math.Min(r.st.chipWidth(rg, avail), avail)
+			widths[i] = math.Min(st.chipWidth(rg, avail), avail)
 			hugged = append(hugged, i)
 		default:
 			widths[i] = -1
@@ -611,7 +635,7 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		used += widths[i]
 	}
 	if inBar {
-		used = r.fitMenus(rs, widths, used, avail)
+		used = fitMenus(rs, widths, used, avail)
 	}
 	// Labels too wide for the row between them: shrink those regions alike,
 	// so every box stays in the row.
@@ -622,30 +646,15 @@ func (r *renderer) across(rs []*registry.Region, a rect, inBar bool, path string
 		}
 		used -= hug * (1 - scale)
 	}
-	rest := 0.0
 	if free > 0 {
-		rest = math.Max(avail-used, 0) / float64(free)
-	}
-	start, step := 0.0, f.gap
-	if free == 0 {
-		start, step = spread(f.justify, a.w, used, f.gap, len(rs))
-	}
-	x := a.x + start
-	boxes := make([]rect, len(rs))
-	for i, rg := range rs {
-		w := widths[i]
-		if w < 0 {
-			w = rest
+		rest := math.Max(avail-used, 0) / float64(free)
+		for i := range widths {
+			if widths[i] < 0 {
+				widths[i] = rest
+			}
 		}
-		y, h := a.y, a.h
-		if f.align != "" && f.align != "stretch" {
-			y, h = place(f.align, a.y, a.h, r.st.natural(rg, w))
-		}
-		boxes[i] = rect{x, y, w, h}
-		r.regionIn(rg, boxes[i], true, inBar, fmt.Sprintf("%s[%d]", path, i))
-		x += w + step
 	}
-	return boxes
+	return widths, used, free
 }
 
 // sumAt is the sum of widths at the indexes at.
@@ -664,7 +673,7 @@ func sumAt(widths []float64, at []int) float64 {
 // menu past a bar the neutral wireframe fits, and a box must stay in its
 // root. A neutral wireframe's long labels can overflow a narrow bar the same
 // way (#46).
-func (r *renderer) fitMenus(rs []*registry.Region, widths []float64, used, avail float64) float64 {
+func fitMenus(rs []*registry.Region, widths []float64, used, avail float64) float64 {
 	if used <= avail {
 		return used
 	}
@@ -785,8 +794,9 @@ func (st Style) natural(rg *registry.Region, w float64) float64 {
 		return o.Caption + st.naturalStack(rg.Children, in, o.Gap) + o.Pad
 	case "row", "split":
 		tallest := 0.0
-		for _, c := range rg.Children {
-			tallest = math.Max(tallest, st.natural(c, in/float64(len(rg.Children))))
+		widths, _, _ := st.acrossWidths(rg.Children, in, false, st.flowOf(rg))
+		for i, c := range rg.Children {
+			tallest = math.Max(tallest, st.natural(c, widths[i]))
 		}
 		return math.Max(o.Caption+tallest+o.Pad, st.minHeight())
 	case "grid", "wrap":
@@ -965,8 +975,9 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if r.repeat == 0 {
 		r.rects[path] = cut
 	}
+	lay := a // its children are laid out in its whole box, and clipped
 	if r.cutting {
-		a = cut // inside a scroll area or carousel: drawn as far as it shows
+		a = cut // inside a scroll area, carousel or freeform: drawn as far as it shows
 	}
 	if len(rg.Style) > 0 && r.st.Scoped != nil {
 		base, roles := r.st, r.roles
@@ -1065,7 +1076,7 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if compact {
 		return // a closed menu: its items are behind the button
 	}
-	r.contents(rg, a, path)
+	r.contents(rg, lay, path)
 }
 
 // highlightAt outlines a, rg's box, when rg is the region highlighted, and

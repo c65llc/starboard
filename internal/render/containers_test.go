@@ -348,3 +348,29 @@ func TestFreeform(t *testing.T) {
 	assert.InDelta(t, st.Caption+160+st.Pad, st.natural(box("f", "freeform", photo), 300), eps)
 	assert.InDelta(t, st.minHeight(), st.natural(box("f", "freeform"), 300), eps)
 }
+
+// A row is measured with the widths it is drawn at, so a narrow wrap in it
+// is as tall as its lines there, not at an equal share of the row.
+func TestRowMeasuresChildrenAtTheirWidths(t *testing.T) {
+	st := NeutralStyle()
+	wrap := box("chips", "wrap")
+	for i := range 5 {
+		wrap.Children = append(wrap.Children, leaf("a"+strconv.Itoa(i), "action", "Act"))
+	}
+	wrap.Width = registry.Width{Px: 60}
+	split := box("s", "split", wrap, leaf("m", "media", "M"))
+	in := st.innerW(300)
+	assert.GreaterOrEqual(t, st.natural(split, 300), st.Caption+st.natural(wrap, 60)+st.Pad-eps)
+	assert.Greater(t, st.natural(wrap, 60), st.natural(wrap, in/2), "the narrow wrap is taller")
+}
+
+// A container partly hidden in a freeform keeps its whole box for layout:
+// clipping hides what runs past the edge, and does not reflow it.
+func TestClippedContainersKeepTheirLayout(t *testing.T) {
+	col := box("tall", "column", leaf("go", "action", "Go"))
+	col.Layout = registry.Layout{Justify: "end"}
+	col.Position = &registry.Position{X: 0, Y: 0, Width: 200, Height: 5000}
+	b, _, _ := boxesOf(t, screenOf(box("canvas", "freeform", col)))
+	assert.True(t, b["layout[0].children[0]"].Shown)
+	assert.False(t, b["layout[0].children[0].children[0]"].Shown, "the action stays at the column's far end")
+}
