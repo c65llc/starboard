@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeletionRefusedError, InvalidPathError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
-import { CLI_CHANGED, DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_OPEN, onMenuOpen, tauriCliSetup, TauriHost } from "../../src/host/tauri.ts";
+import { CLI_CHANGED, DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_CLOSE, MENU_OPEN, onMenuClose, onMenuOpen, tauriCliSetup, TauriHost } from "../../src/host/tauri.ts";
 import type { Bridge, Events, Opened, RecentProject } from "../../src/host/tauri.ts";
 import { createState, RELOADED_NOTICE } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -672,6 +672,16 @@ describe("the desktop app's menu", () => {
     await opens[0];
     expect(fake.calls.find((c) => c.cmd === "open_recent")?.args).toEqual({ path: "/work/travel-app" });
     expect(state.host.value?.name).toBe("travel-app");
+  });
+
+  it("File → Close Project (menu-close) closes the project, as the project menu's Close Project does", async () => {
+    const fake = fakeDesktop();
+    let closed = 0;
+    await onMenuClose(fake.events, () => (closed += 1));
+    expect(MENU_CLOSE).toBe("menu-close");
+    fake.emit(MENU_CLOSE, null);
+    expect(closed).toBe(1);
+    expect(fake.calls).toEqual([]);
   });
 
   it("a malformed menu-open opens nothing", async () => {

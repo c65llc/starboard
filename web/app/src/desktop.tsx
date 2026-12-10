@@ -11,8 +11,10 @@
 // the focused text field (menu-undo, menu-redo; host/desktop-edit.ts), as
 // Cmd/Ctrl+Z does, each press once. A change on disk to the open project reloads it
 // (files-changed), a file made or deleted included; Rust watches a project
-// once it shows here (followOpened). The window never leaves the app, so
-// the footer gives its addresses as text (D16). No
+// once it shows here (followOpened). File → Close Project goes back to the
+// start screen (menu-close). The window never leaves the app, so About
+// gives its addresses as text (D16), and the version is in the native
+// About panel (menu.rs). No
 // service worker is registered (startPwa is the browser entry's alone):
 // the app is already local, and the update prompt never shows. Core runs
 // in the page's worker, as in the browser.
@@ -26,11 +28,12 @@ import { desktopKeys } from "./agent/keys.ts";
 import { createLocalSession } from "./agent/local.ts";
 import { agentKeys, localAgent } from "./agent/store.ts";
 import { getCore } from "./core.ts";
-import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriCliSetup, tauriEvents } from "./host/tauri.ts";
+import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuClose, onMenuOpen, tauriBridge, tauriCliSetup, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, cliSetup, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
+import { closeProject } from "./shell.ts";
 
 startRouter();
 const events = tauriEvents();
@@ -79,6 +82,11 @@ onMenuOpen(events, { folder: fromMenu(openNativeFolder), recent: fromMenu(openNa
   console.warn("Starboard could not follow the app's menu; open projects from the start screen instead.", err);
 });
 
+// File → Close Project (⇧⌘W), as the project menu's Close Project: back to the start screen.
+onMenuClose(events, () => closeProject()).catch((err: unknown) => {
+  console.warn("Starboard could not follow the app's File menu; close the project from the project menu instead.", err);
+});
+
 // Edit → Undo and Redo, and the undo keys: the page's own handlers, each press once (#32).
 const edits = new DesktopEdits({
   execCommand: (step) => void document.execCommand(step),
@@ -90,6 +98,10 @@ edits.listen(window);
 onMenuEdit(events, edits, document).catch((err: unknown) => {
   console.warn("Starboard could not follow the app's Edit menu; use the toolbar's Undo and Redo instead.", err);
 });
+
+// macOS draws the window's traffic lights over the page (main.rs, the overlay
+// title bar): the chrome leaves room for them (the titlebar mode, data-chrome).
+if (/Mac/.test(navigator.platform)) document.documentElement.dataset["chrome"] = "mac-overlay";
 
 const root = document.getElementById("app");
 // About's Docs and Source show as text: the window never leaves the app (D16).

@@ -398,6 +398,16 @@ export async function onMenuOpen(events: Events, actions: MenuActions): Promise<
   });
 }
 
+/** The event File → Close Project (⇧⌘W) sends (menu.rs): back to the start screen. */
+export const MENU_CLOSE = "menu-close";
+
+/** onMenuClose runs close for each menu-close (shell.ts closeProject). */
+export async function onMenuClose(events: Events, close: () => unknown): Promise<void> {
+  await events.listen(MENU_CLOSE, () => {
+    close();
+  });
+}
+
 /** CLI_CHANGED is what Rust sends once the CLI is installed (cli.rs). */
 export const CLI_CHANGED = "cli-changed";
 

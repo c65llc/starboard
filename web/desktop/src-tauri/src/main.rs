@@ -653,7 +653,14 @@ fn main() {
                 .find(|w| w.label == "main")
                 .ok_or("tauri.conf.json has no main window")?
                 .clone();
-            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+            // macOS: the page draws the title bar (the toolbar), with the
+            // traffic lights over it; the page leaves room (data-chrome).
+            #[cfg(target_os = "macos")]
+            let builder = builder
+                .title_bar_style(tauri::TitleBarStyle::Overlay)
+                .hidden_title(true);
+            builder
                 .on_navigation(|url| {
                     let ok = navigation::allowed(url);
                     if !ok {
