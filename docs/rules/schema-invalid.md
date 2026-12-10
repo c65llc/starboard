@@ -41,6 +41,11 @@ Correct the key or value the message names. `starboard schema screens` prints
 the JSON Schema for `screens.yaml`; point your editor's YAML support at it to
 catch these as you type.
 
+In a flow mapping (`{…}`) a comma ends a value, so `{region: id, kind:
+field, label: Email, phone or name}` is a label `Email` and an unknown key
+`phone or name`. The message then says so and gives the value quoted:
+`label: "Email, phone or name"`.
+
 ## Example
 
 The screen has no `presentation`:

@@ -14,6 +14,7 @@ import (
 	"io"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -182,12 +183,48 @@ func (p *Parser) Mapping(n *yaml.Node, path string, allowed map[string]bool) ([]
 		}
 		seen[k.Value] = true
 		if allowed != nil && !allowed[k.Value] {
-			p.Invalidf(k, field, "unknown key %s", k.Value)
+			p.Invalidf(k, field, "unknown key %s%s", k.Value, splitValueHint(n, i))
 			continue
 		}
 		out = append(out, Entry{Key: k.Value, K: k, V: v, Field: field})
 	}
 	return out, true
+}
+
+// splitValueHint is a hint for the unknown key at n.Content[i] when it
+// looks like the rest of a value that a comma split: in a flow mapping
+// ({…}) a comma ends the value, so "label: Email, phone or name" is
+// label: Email and a key "phone or name" with no value. It is "" when the
+// key has a value, the mapping is not a flow mapping, or no plain string
+// value comes before it.
+func splitValueHint(n *yaml.Node, i int) string {
+	if n.Style&yaml.FlowStyle == 0 || !bare(n.Content[i+1]) {
+		return ""
+	}
+	parts := []string{n.Content[i].Value}
+	for j := i + 2; j+1 < len(n.Content) && bare(n.Content[j+1]); j += 2 {
+		// The pieces after it, split at later commas.
+		parts = append(parts, n.Content[j].Value)
+	}
+	for j := i - 2; j >= 0; j -= 2 {
+		k, v := n.Content[j], n.Content[j+1]
+		if bare(v) {
+			// Another piece of the same value, split at an earlier comma.
+			parts = append([]string{k.Value}, parts...)
+			continue
+		}
+		if v.Kind != yaml.ScalarNode || v.Style != 0 || v.Tag != "!!str" {
+			return ""
+		}
+		parts = append([]string{v.Value}, parts...)
+		return fmt.Sprintf("; if it is part of %s, quote the value, which has a comma: %s: %q", k.Value, k.Value, strings.Join(parts, ", "))
+	}
+	return ""
+}
+
+// bare says n is a null written as nothing at all, not as ~ or null.
+func bare(n *yaml.Node) bool {
+	return IsNull(n) && n.Value == ""
 }
 
 // Str returns n's value if it is a non-empty string.

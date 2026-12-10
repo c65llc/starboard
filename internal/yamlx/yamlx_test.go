@@ -140,6 +140,35 @@ func TestMapping(t *testing.T) {
 	assert.Equal(t, "top.c", p.Diags[1].Path)
 }
 
+func TestMappingHintsAtALabelSplitByAComma(t *testing.T) {
+	allowed := map[string]bool{"region": true, "label": true, "to": true}
+	msgs := func(src string) []string {
+		p := newParser()
+		_, ok := p.Mapping(node(t, src), "r", allowed)
+		require.True(t, ok)
+		var out []string
+		for _, d := range p.Diags {
+			out = append(out, d.Message)
+		}
+		return out
+	}
+	assert.Equal(t, []string{
+		`unknown key phone or name; if it is part of label, quote the value, which has a comma: label: "Email, phone or name"`,
+	}, msgs("{region: a, label: Email, phone or name}\n"))
+	// Each piece of a value split twice gives the whole value.
+	assert.Equal(t, []string{
+		`unknown key phone; if it is part of label, quote the value, which has a comma: label: "Email, phone, or name"`,
+		`unknown key or name; if it is part of label, quote the value, which has a comma: label: "Email, phone, or name"`,
+	}, msgs("{region: a, label: Email, phone, or name, to: b}\n"))
+	// A key with a value, a block mapping, an explicit null and a quoted
+	// value before it are not a split value.
+	assert.Equal(t, []string{"unknown key x"}, msgs("{label: Email, x: 1}\n"))
+	assert.Equal(t, []string{"unknown key x"}, msgs("label: Email\nx:\n"))
+	assert.Equal(t, []string{"unknown key x"}, msgs("{label: Email, x: ~}\n"))
+	assert.Equal(t, []string{"unknown key x"}, msgs("{label: 'Email', x}\n"))
+	assert.Equal(t, []string{"unknown key x"}, msgs("{x}\n"))
+}
+
 func TestMappingRootPathAndNull(t *testing.T) {
 	p := newParser()
 	es, ok := p.Mapping(node(t, "a: 1\n"), "", nil)
