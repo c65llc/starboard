@@ -11,7 +11,7 @@ import type { Files } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
 import { FsAccessHost, openFolder, reconnect, summaryRecorder } from "./host/fsaccess.ts";
 import type { RecentEntry } from "./host/fsaccess.ts";
-import type { Host, NativeOpener, ScopeFn } from "./host/host.ts";
+import type { CliSetup, Host, NativeOpener, ScopeFn } from "./host/host.ts";
 import { createMemoryHost } from "./host/memory.ts";
 import { fromDirectoryInput, fromDrop, ReadonlyHost } from "./host/readonly.ts";
 import { navigate } from "./router.ts";
@@ -87,6 +87,9 @@ function native(): NativeOpener {
  * open came from its buttons or the app's menu.
  */
 export const nativeRecentsChanged = signal(0);
+
+/** cliSetup is the desktop app's offer of its command line tool; null elsewhere. */
+export const cliSetup = signal<CliSetup | null>(null);
 
 /** openNative opens through the desktop app, then says its recent list may have changed. */
 const openNative = (make: () => Promise<Host | null>) =>

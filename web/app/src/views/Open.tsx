@@ -7,14 +7,17 @@
 // a directory picker or a drop, and edits download as files. In the
 // desktop app (a NativeOpener installed, of kind "tauri"), Open folder… is
 // the app's own folder dialog and Recent is the app's list, both from
-// Rust; every project opens read-write.
+// Rust; every project opens read-write. Until the `starboard` command is
+// installed, the desktop start screen also offers it (CliPrompt).
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { CliPrompt } from "../components/CliPrompt.tsx";
 import { canOpenInPlace, restoreRecent } from "../host/fsaccess.ts";
 import type { RecentEntry } from "../host/fsaccess.ts";
 import type { NativeOpener, NativeRecent } from "../host/host.ts";
 import {
+  cliSetup,
   nativeOpener,
   nativeRecentsChanged,
   openDropped,
@@ -175,6 +178,7 @@ function DesktopOpen({ opener }: { opener: NativeOpener }) {
 
   const error = openError.value;
   const busy = opening.value;
+  const cli = cliSetup.value;
 
   return (
     <main id="main" class="open">
@@ -205,6 +209,8 @@ function DesktopOpen({ opener }: { opener: NativeOpener }) {
             </p>
           ) : null}
         </section>
+
+        {cli ? <CliPrompt setup={cli} /> : null}
 
         {recent.length > 0 ? (
           <section class="recent" aria-labelledby="recent-title">

@@ -74,6 +74,19 @@ export interface NativeOpener {
   arg(): Promise<Host | null>;
 }
 
+/**
+ * CliSetup is the desktop app's offer to put its command line tool on
+ * PATH (src-tauri/src/cli.rs), for the start screen.
+ */
+export interface CliSetup {
+  /** offered is whether the CLI is still to be installed. */
+  offered(): Promise<boolean>;
+  /** install is Install Command Line Tools…: the app's own dialogs ask first and say how it went. */
+  install(): Promise<void>;
+  /** onInstalled runs handler each time the CLI is installed; it resolves to the stop. */
+  onInstalled(handler: () => void): Promise<() => void>;
+}
+
 /** Asks core which of a folder's files the project uses (StarboardCore.scope). */
 export type ScopeFn = (files: Files) => Promise<ScopeResult>;
 

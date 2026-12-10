@@ -26,10 +26,10 @@ import { desktopKeys } from "./agent/keys.ts";
 import { createLocalSession } from "./agent/local.ts";
 import { agentKeys, localAgent } from "./agent/store.ts";
 import { getCore } from "./core.ts";
-import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriEvents } from "./host/tauri.ts";
+import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuOpen, tauriBridge, tauriCliSetup, tauriEvents } from "./host/tauri.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
-import { app, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
+import { app, cliSetup, fromMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 
 startRouter();
@@ -45,6 +45,8 @@ localAgent.value = createLocalSession({
   },
 });
 nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(files));
+// The start screen offers the `starboard` command until it is installed (src-tauri/src/cli.rs).
+cliSetup.value = tauriCliSetup(tauriBridge(), events);
 
 // An agent or an editor may have changed the files: when Rust's watcher
 // says the open project changed on disk (files-changed), a file made or
