@@ -442,6 +442,8 @@ func TestForDesign(t *testing.T) {
 	dark := map[string]string{"appearance": "dark"}
 	st, err = ForDesign(d, c, dark)
 	require.NoError(t, err)
+	require.NotNil(t, st.Scoped, "a style for a design restyles regions with a style")
+	st.Scoped = nil
 	assert.Equal(t, FromTheme(fixtureTheme(t, dark)), st)
 
 	// A mode the contract lacks is reported, and the style takes its base.
@@ -449,6 +451,7 @@ func TestForDesign(t *testing.T) {
 	st, err = ForDesign(d, c, map[string]string{"appearance": "sepia"})
 	require.ErrorAs(t, err, &me)
 	assert.Equal(t, "appearance", me.Axis)
+	st.Scoped = nil
 	assert.Equal(t, FromTheme(fixtureTheme(t, nil)), st)
 
 	// The project's own role tokens are read.
@@ -502,4 +505,68 @@ func TestBadgeNumberContrast(t *testing.T) {
 	st := NeutralStyle()
 	st.Outline = "accent"
 	assert.Equal(t, st.Surface, badgeInk(st))
+}
+
+// A region's style restyles it and what it holds, in the design's modes,
+// and changes no size: the boxes are where the unstyled wireframe has them.
+func TestRegionStyle(t *testing.T) {
+	reg, ds := registry.Parse([]byte(`screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    layout:
+      - region: plan
+        kind: section
+        style: {surface: ink, text: surface, border: accent, radius: gap-md, font: font-sans}
+        children:
+          - {region: name, kind: card, label: Plan, style: {surface: brand-red}}
+          - {region: missing, kind: card, label: Other, style: {surface: no-such-token}}
+      - {region: after, kind: card, label: After}
+`))
+	require.Empty(t, ds)
+	s := reg.Screens["a.b"]
+	ff := config.FormFactor{Width: 390, Height: 844}
+	c := fixtureContract(t)
+	st, err := ForDesign(&config.Design{Path: "brand"}, c, nil)
+	require.NoError(t, err)
+	th := fixtureTheme(t, nil)
+
+	svg, _, styled := WireframeBoxes(s, "phone", ff, st)
+	plain := st
+	plain.Scoped = nil
+	plainSVG, _, unstyled := WireframeBoxes(s, "phone", ff, plain)
+	assert.Equal(t, unstyled, styled, "a style moves nothing")
+	assert.NotEqual(t, string(plainSVG), string(svg))
+
+	scoped := st.Scoped.For(map[string]string{"surface": "ink", "text": "surface"})
+	assert.Equal(t, th.Text, scoped.Surface)
+	assert.Equal(t, th.Surface, scoped.LabelFill)
+	red := st.Scoped.For(map[string]string{"surface": "brand-red"})
+	assert.Contains(t, string(svg), `fill="`+red.CardFill+`"`, "the inner card is on its own surface")
+	assert.Contains(t, string(svg), `fill="`+scoped.LabelFill+`"`, "the section's text is its own")
+	after := strings.Count(string(svg), `fill="`+st.CardFill+`"`)
+	assert.GreaterOrEqual(t, after, 1, "a region after the styled one is back in the project's style")
+
+	// A token the contract lacks keeps the project's role.
+	assert.Equal(t, st.Surface, st.Scoped.For(map[string]string{"surface": "no-such-token"}).Surface)
+
+	// Restyle keeps the base's sizes and its Scoper.
+	big := st
+	big.Gap, big.Pad, big.Caption, big.LabelSize, big.NameSize, big.DialogR = 20, 10, 30, 20, 15, 40
+	r := Restyle(big, red)
+	assert.Equal(t, []float64{20, 10, 30, 20, 15, 40}, []float64{r.Gap, r.Pad, r.Caption, r.LabelSize, r.NameSize, r.DialogR})
+	assert.Equal(t, red.CardFill, r.CardFill)
+	assert.Same(t, big.Scoped, r.Scoped)
+
+	// The neutral style ignores styles.
+	neutralSVG := Wireframe(s, "phone", ff, NeutralStyle())
+	assert.NotContains(t, string(neutralSVG), red.CardFill)
+}
+
+// A project with no role tokens of its own still restyles.
+func TestScoperWithoutProjectTokens(t *testing.T) {
+	st, err := ForDesign(&config.Design{Path: "brand"}, fixtureContract(t), nil)
+	require.NoError(t, err)
+	assert.NotEqual(t, st.Surface, st.Scoped.For(map[string]string{"surface": "ink"}).Surface)
 }

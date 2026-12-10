@@ -6,6 +6,7 @@ package render
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"strconv"
 
@@ -39,7 +40,50 @@ func ForDesign(d *config.Design, c *design.Contract, modes map[string]string) (S
 		return NeutralStyle(), ErrNoContract
 	}
 	th, _ := design.Resolve(c, d.Tokens, modes) // a role it cannot give stays neutral; lint says why
-	return FromTheme(th), design.CheckModes(c, modes)
+	st := FromTheme(th)
+	st.Scoped = &Scoper{tokens: maps.Clone(d.Tokens), contract: c, modes: maps.Clone(modes)}
+	return st, design.CheckModes(c, modes)
+}
+
+// Scoper restyles a region that has a style: it resolves the project's role
+// tokens with the region's (and its ancestors') style laid over them, in
+// the same contract and modes as the style it belongs to. A style with no
+// Scoper (the neutral style, or one made by FromTheme alone) ignores
+// region styles.
+type Scoper struct {
+	tokens   map[string]string
+	contract *design.Contract
+	modes    map[string]string
+}
+
+// For returns the style the roles over give, painted as Restyle paints:
+// over maps a style role to a token name and wins over the project's own
+// role tokens. A token the contract lacks leaves that role as the project
+// has it; lint's style-token-missing says why.
+func (s *Scoper) For(over map[string]string) Style {
+	roles := maps.Clone(s.tokens)
+	if roles == nil {
+		roles = map[string]string{}
+	}
+	for role, name := range over {
+		if _, ok := s.contract.Tokens[name]; ok {
+			roles[role] = name
+		}
+	}
+	th, _ := design.Resolve(s.contract, roles, s.modes)
+	return FromTheme(th)
+}
+
+// Restyle is base painted in paint: the colours, fonts and region radius
+// come from paint, and every size that lays a wireframe out (gaps, padding,
+// the caption strip, font sizes, the dialog radius) stays base's, so a
+// styled region takes exactly the room an unstyled one does.
+func Restyle(base, paint Style) Style {
+	out := paint
+	out.Gap, out.Pad, out.Caption = base.Gap, base.Pad, base.Caption
+	out.LabelSize, out.NameSize, out.DialogR = base.LabelSize, base.NameSize, base.DialogR
+	out.Scoped = base.Scoped
+	return out
 }
 
 // The shares a theme derives its other colours and sizes from.

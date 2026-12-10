@@ -11,6 +11,7 @@ package render
 import (
 	"encoding/xml"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -79,6 +80,9 @@ type Style struct {
 	Caption   float64 // the strip at the top of a container for its label and name
 	DialogR   float64 // a dialog panel's corner radius
 	Radius    float64 // a region's corner radius
+	// Scoped restyles a region that has a style, and everything inside it;
+	// nil draws every region in this style, as the neutral wireframe does.
+	Scoped *Scoper
 }
 
 // neutral is the grey-box style a wireframe has without a theme.
@@ -182,10 +186,11 @@ type renderer struct {
 	clip      rect
 	overflow  bool // something was clipped
 
-	rects  map[string]rect // each drawn region's box, by path
-	screen string          // the ID of the screen drawn, for the current tabs or nav entry
-	root   rect            // the area top lays the layout out in
-	repeat int             // inside a list item's repeated copy; boxes not recorded
+	roles  map[string]string // the style roles the regions being drawn are inside
+	rects  map[string]rect   // each drawn region's box, by path
+	screen string            // the ID of the screen drawn, for the current tabs or nav entry
+	root   rect              // the area top lays the layout out in
+	repeat int               // inside a list item's repeated copy; boxes not recorded
 }
 
 // Box is one region's path and bounds in the SVG's own coordinates, as drawn.
@@ -641,6 +646,16 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	}
 	if r.repeat == 0 {
 		r.rects[path] = cut
+	}
+	if len(rg.Style) > 0 && r.st.Scoped != nil {
+		base, roles := r.st, r.roles
+		r.roles = maps.Clone(roles)
+		if r.roles == nil {
+			r.roles = map[string]string{}
+		}
+		maps.Copy(r.roles, rg.Style)
+		r.st = Restyle(base, base.Scoped.For(r.roles))
+		defer func() { r.st, r.roles = base, roles }()
 	}
 	compact := inBar && rg.Kind == "menu"
 	f, edge, ink := r.st.Fill, r.st.Stroke, r.st.inks()
