@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="868" height="1228" viewBox="0 0 868 1228" role="img" aria-label="Containers — tablet">
+<title>Containers — tablet</title>
+<rect class="card" x="0" y="0" width="868" height="1228" fill="#121212"/>
+<defs><clipPath id="sb-clip"><rect x="34" y="34" width="800" height="1160"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="34" y="34" width="800" height="182" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="42" y="49" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">hero</text>
+<text class="name" x="828" y="46" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">hero</text>
+<rect class="region" x="38" y="52" width="792" height="160" rx="4" fill="#1f1f1f" stroke="#3a3a3a" stroke-width="1"/>
+<path class="placeholder" d="M38 52 L830 212 M830 52 L38 212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="136.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Photo</text>
+<text class="name" x="824" y="64" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">photo</text>
+<rect class="region" x="42" y="168" width="784" height="40" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="50" y="192.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Caption</text>
+<text class="name" x="820" y="180" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">caption</text>
+<rect class="region" x="34" y="224" width="800" height="108" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="42" y="239" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">tabbed</text>
+<text class="name" x="828" y="236" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">tabbed</text>
+<rect class="tab" x="38" y="242" width="160" height="32" rx="4" fill="#352d21" stroke="#e4ac59" stroke-width="1"/>
+<text class="label" x="46" y="262.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee" font-weight="600">Overview</text>
+<rect class="region" x="206" y="242" width="160" height="32" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="214" y="262.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">people</text>
+<text class="name" x="360" y="254" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">people</text>
+<rect class="region" x="374" y="242" width="160" height="32" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="382" y="262.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">costs</text>
+<text class="name" x="528" y="254" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">costs</text>
+<rect class="region" x="38" y="282" width="792" height="46" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="297" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Overview</text>
+<text class="name" x="824" y="294" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">overview</text>
+<rect class="region" x="42" y="300" width="784" height="24" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="50" y="316.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Dates</text>
+<text class="name" x="820" y="312" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">summary</text>
+<rect class="region" x="34" y="340" width="800" height="148" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="42" y="355" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">faq</text>
+<text class="name" x="828" y="352" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">faq</text>
+<rect class="region" x="38" y="358" width="792" height="46" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="373" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">billing</text>
+<text class="name" x="824" y="370" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">billing</text>
+<rect class="region" x="42" y="376" width="784" height="24" rx="4" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="50" y="392.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">How billing works</text>
+<text class="name" x="820" y="388" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">answer</text>
+<rect class="region" x="38" y="412" width="792" height="32" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="432.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">▸ refunds</text>
+<text class="name" x="824" y="424" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">refunds</text>
+<rect class="region" x="38" y="452" width="792" height="32" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="472.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">▸ privacy</text>
+<text class="name" x="824" y="464" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">privacy</text>
+<rect class="region" x="34" y="496" width="800" height="66" rx="4" fill="#202020" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="42" y="511" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">▾ advanced</text>
+<text class="name" x="828" y="508" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">advanced</text>
+<rect class="region" x="38" y="514" width="792" height="44" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
+<text class="label" x="46" y="540.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Proxy</text>
+<text class="name" x="824" y="526" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">proxy</text>
+</g>
+<rect class="frame" x="24" y="24" width="820" height="1180" rx="20" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+</svg>

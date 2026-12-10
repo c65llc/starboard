@@ -1,0 +1,11 @@
+- region: details
+  kind: tab-group
+  children:
+    - region: overview
+      kind: column
+      label: Overview
+      children:
+        - {region: summary, kind: text, label: Dates · places}
+        - {region: map, kind: media, label: Route map}
+    - {region: people, kind: list, label: People}
+    - {region: costs, kind: list, label: Costs}

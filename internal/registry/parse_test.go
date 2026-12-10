@@ -137,7 +137,51 @@ func TestChildrenOnNonContainer(t *testing.T) {
 	assert.Equal(t, "schema-invalid", ds[0].Rule)
 	assert.Equal(t, 4, ds[0].Line)
 	assert.Equal(t, "screens.a.b.layout[0].children", ds[0].Path)
-	assert.Equal(t, "children is allowed only on column, row, section and bar, not text", ds[0].Message)
+	assert.Equal(t, "children is allowed only on accordion, bar, card, carousel, column, disclosure, footer, freeform, grid, overlay, popover, row, scroll, section, sidebar, split, tab-group and wrap, not text", ds[0].Message)
+}
+
+func TestColumns(t *testing.T) {
+	reg := parseOK(t, region("{ region: x, kind: grid, columns: 3, children: [{ region: y, kind: card }] }"))
+	assert.Equal(t, 3, reg.Screens["a.b"].Layout[0].Columns)
+	reg = parseOK(t, region("{ region: x, kind: grid }"))
+	assert.Equal(t, 0, reg.Screens["a.b"].Layout[0].Columns, "unset; the renderer uses DefaultColumns")
+
+	for _, bad := range []string{"0", "13", "-1", `"3"`, "1.5", "[2]"} {
+		t.Run(bad, func(t *testing.T) {
+			reg, ds := Parse([]byte(region("{ region: x, kind: grid, columns: " + bad + " }")))
+			require.NotNil(t, reg)
+			require.Len(t, ds, 1)
+			assert.Equal(t, "schema-invalid", ds[0].Rule)
+			assert.Equal(t, "screens.a.b.layout[0].columns", ds[0].Path)
+			assert.Equal(t, "screens.a.b.layout[0].columns must be a whole number from 1 to 12", ds[0].Message)
+		})
+	}
+
+	reg, ds := Parse([]byte(region("{ region: x, kind: row, columns: 2 }")))
+	require.NotNil(t, reg)
+	require.Len(t, ds, 1)
+	assert.Equal(t, "columns is allowed only on grid, not row", ds[0].Message)
+	assert.Equal(t, 0, reg.Screens["a.b"].Layout[0].Columns)
+
+	// An unknown kind is reported once, as unknown-kind; its columns are still read.
+	reg, ds = Parse([]byte(region("{ region: x, kind: nope, columns: 2 }")))
+	require.Len(t, ds, 1)
+	assert.Equal(t, "unknown-kind", ds[0].Rule)
+	assert.Equal(t, 2, reg.Screens["a.b"].Layout[0].Columns)
+}
+
+func TestNewContainersTakeChildren(t *testing.T) {
+	for kind := range Containers {
+		t.Run(kind, func(t *testing.T) {
+			reg := parseOK(t, region("{ region: x, kind: "+kind+", children: [{ region: y, kind: text }] }"))
+			require.Len(t, reg.Screens["a.b"].Layout[0].Children, 1)
+		})
+	}
+	for _, kind := range []string{"spacer", "divider"} {
+		_, ds := Parse([]byte(region("{ region: x, kind: " + kind + ", children: [{ region: y, kind: text }] }")))
+		require.Len(t, ds, 1, kind)
+		assert.Equal(t, "schema-invalid", ds[0].Rule)
+	}
 }
 
 func TestDuplicateRegionInItem(t *testing.T) {
@@ -285,7 +329,7 @@ func TestRequiredScreenFields(t *testing.T) {
 }
 
 func TestUnknownKindAndPresentation(t *testing.T) {
-	src := "screens:\n  a.b:\n    title: T\n    area: a\n    presentation: popover\n    layout:\n      - region: x\n        kind: carousel\n        children:\n          - { region: y, kind: text, to: c.d }\n"
+	src := "screens:\n  a.b:\n    title: T\n    area: a\n    presentation: popover\n    layout:\n      - region: x\n        kind: marquee\n        children:\n          - { region: y, kind: text, to: c.d }\n"
 	reg, ds := Parse([]byte(src))
 	require.Len(t, ds, 2, "%v", ds)
 	assert.Equal(t, "unknown-presentation", ds[0].Rule)
@@ -419,10 +463,15 @@ func TestVocabulary(t *testing.T) {
 		return out
 	}
 	assert.Equal(t, []string{
-		"action", "banner", "bar", "card", "column", "field", "form", "header", "list",
-		"map", "media", "menu", "nav", "primary-action", "row", "section", "tabs", "text",
+		"accordion", "action", "banner", "bar", "card", "carousel", "column", "disclosure",
+		"divider", "field", "footer", "form", "freeform", "grid", "header", "list", "map", "media", "menu",
+		"nav", "overlay", "popover", "primary-action", "row", "scroll", "section", "sidebar",
+		"spacer", "split", "tab-group", "tabs", "text", "wrap",
 	}, members(Kinds))
-	assert.Equal(t, []string{"bar", "column", "row", "section"}, members(Containers))
+	assert.Equal(t, []string{
+		"accordion", "bar", "card", "carousel", "column", "disclosure", "footer", "freeform", "grid",
+		"overlay", "popover", "row", "scroll", "section", "sidebar", "split", "tab-group", "wrap",
+	}, members(Containers))
 	assert.Equal(t, []string{"menu", "nav", "tabs"}, members(NavKinds))
 	assert.Equal(t, []string{"dialog", "push", "root", "route", "sheet", "tab", "window"}, members(Presentations))
 	for k := range Containers {
@@ -500,4 +549,62 @@ func TestParseCompPending(t *testing.T) {
 	assert.False(t, b.Comp.IsZero(), "a pending comp is named")
 	assert.Empty(t, b.Comp.Paths(), "and has no path")
 	assert.Equal(t, Comp{All: "pending"}, c.Comp, "quoted, it is a path")
+}
+
+func TestContainerLayout(t *testing.T) {
+	reg := parseOK(t, region("{ region: x, kind: row, align: center, justify: space-between, padding: 0, gap: 12 }"))
+	l := reg.Screens["a.b"].Layout[0].Layout
+	assert.Equal(t, "center", l.Align)
+	assert.Equal(t, "space-between", l.Justify)
+	require.NotNil(t, l.Padding)
+	require.NotNil(t, l.Gap)
+	assert.Equal(t, 0, *l.Padding, "zero padding is written, not unset")
+	assert.Equal(t, 12, *l.Gap)
+	assert.False(t, l.IsZero())
+	assert.True(t, Layout{}.IsZero())
+
+	for src, msg := range map[string]string{
+		"{ region: x, kind: row, align: middle }":   "screens.a.b.layout[0].align must be center, end, start or stretch, not middle",
+		"{ region: x, kind: row, justify: around }": "screens.a.b.layout[0].justify must be center, end, space-between or start, not around",
+		"{ region: x, kind: row, padding: -1 }":     "screens.a.b.layout[0].padding must be a whole number of pixels from 0 to 10000",
+		"{ region: x, kind: row, gap: 1.5 }":        "screens.a.b.layout[0].gap must be a whole number of pixels from 0 to 10000",
+		"{ region: x, kind: grid, align: center }":  "align is allowed only on bar, card, column, disclosure, footer, popover, row, section, sidebar and wrap, not grid",
+		"{ region: x, kind: text, padding: 8 }":     "padding is allowed only on containers, not text",
+		"{ region: x, kind: text, justify: start }": "justify is allowed only on bar, card, column, disclosure, footer, popover, row, section, sidebar and wrap, not text",
+	} {
+		t.Run(src, func(t *testing.T) {
+			_, ds := Parse([]byte(region(src)))
+			require.Len(t, ds, 1)
+			assert.Equal(t, "schema-invalid", ds[0].Rule)
+			assert.Equal(t, msg, ds[0].Message)
+		})
+	}
+	// grid takes padding and gap.
+	reg = parseOK(t, region("{ region: x, kind: grid, padding: 8, gap: 4 }"))
+	assert.Equal(t, 8, *reg.Screens["a.b"].Layout[0].Layout.Padding)
+}
+
+func TestPosition(t *testing.T) {
+	src := region("{ region: canvas, kind: freeform, children: [{ region: pin, kind: action, position: { x: 10, y: 20, width: 80 } }] }")
+	reg := parseOK(t, src)
+	assert.Equal(t, &Position{X: 10, Y: 20, Width: 80}, reg.Screens["a.b"].Layout[0].Children[0].Position)
+
+	for src, rule := range map[string]string{
+		"{ region: pin, kind: action, position: { x: 1, y: 2 } }":                                                                              "position-outside-freeform",
+		"{ region: r, kind: row, children: [{ region: pin, kind: action, position: { x: 1, y: 2 } }] }":                                        "position-outside-freeform",
+		"{ region: l, kind: list, item: { kind: card, position: { x: 1, y: 2 } } }":                                                            "position-outside-freeform",
+		"{ region: f, kind: freeform, children: [{ region: r, kind: row, children: [{ region: p, kind: text, position: { x: 0, y: 0 } }] }] }": "position-outside-freeform",
+		"{ region: f, kind: freeform, children: [{ region: p, kind: text, position: { x: 0 } }] }":                                             "schema-invalid",
+		"{ region: f, kind: freeform, children: [{ region: p, kind: text, position: { x: 0, y: 0, width: 0 } }] }":                             "schema-invalid",
+		"{ region: f, kind: freeform, children: [{ region: p, kind: text, position: { x: 0, y: 0, z: 1 } }] }":                                 "schema-invalid",
+	} {
+		t.Run(src, func(t *testing.T) {
+			_, ds := Parse([]byte(region(src)))
+			require.Len(t, ds, 1, "%v", ds)
+			assert.Equal(t, rule, ds[0].Rule)
+		})
+	}
+	_, ds := Parse([]byte(region("{ region: pin, kind: action, position: { x: 1, y: 2 } }")))
+	assert.Equal(t, "screens.a.b.layout[0].position places a region at fixed coordinates, which only a child of a freeform may have; put the region in a freeform, or remove position", ds[0].Message)
+	assert.Equal(t, "screens.a.b.layout[0].position", ds[0].Path)
 }

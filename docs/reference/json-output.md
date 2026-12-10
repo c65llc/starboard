@@ -190,6 +190,7 @@ not-formatted              correctness  error    A source file is not in the can
 orphan-screen              quality      warn     No flow references a screen.
 path-invalid               correctness  error    A path or pattern in starboard.yaml or screens.yaml is not a relative path inside the project.
 platform-note-missing      correctness  error    A screen on only some of the configured platforms has no platformNote saying why.
+position-outside-freeform  correctness  error    A region has a fixed position but is not a child of a freeform.
 ref-unresolved             correctness  error    A flow's entry or @ reference names a screen or region that does not exist.
 schema-invalid             correctness  error    screens.yaml breaks the registry schema, such as a missing required field, an unknown key or a value of the wrong type.
 screenshot-missing         correctness  error    A screenshot named in screens.yaml does not exist.
@@ -241,6 +242,7 @@ The pages, by rule:
 [orphan-screen](../../rules/orphan-screen/),
 [path-invalid](../../rules/path-invalid/),
 [platform-note-missing](../../rules/platform-note-missing/),
+[position-outside-freeform](../../rules/position-outside-freeform/),
 [ref-unresolved](../../rules/ref-unresolved/),
 [schema-invalid](../../rules/schema-invalid/),
 [screenshot-missing](../../rules/screenshot-missing/),

@@ -1,0 +1,7 @@
+- region: terms
+  kind: scroll
+  children:
+    - {region: intro, kind: header, label: Terms of service}
+    - {region: body, kind: media, label: Long legal text}
+    - {region: more, kind: media, label: More legal text}
+    - {region: agree, kind: primary-action, label: I agree}

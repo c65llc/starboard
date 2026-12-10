@@ -482,7 +482,10 @@ type Widget struct {
 }
 
 // Region is one node of a layout tree. Width is as written: pixels such
-// as "240", a fraction such as "1/3", or "". Path locates it in
+// as "240", a fraction such as "1/3", or "". Columns is a grid's column
+// count as written, or 0 (omitted) when unset. Align, Justify, Padding and
+// Gap are a container's layout and Position a freeform child's place, each
+// omitted when not written. Path locates it in
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
 //
@@ -502,6 +505,12 @@ type Region struct {
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
 	Width        string               `json:"width"`
+	Columns      int                  `json:"columns,omitempty"`
+	Align        string               `json:"align,omitempty"`
+	Justify      string               `json:"justify,omitempty"`
+	Padding      *int                 `json:"padding,omitempty"`
+	Gap          *int                 `json:"gap,omitempty"`
+	Position     *Position            `json:"position,omitempty"`
 	Style        map[string]string    `json:"style"`
 	Widget       string               `json:"widget"`
 	InWidget     string               `json:"inWidget"`
@@ -704,11 +713,15 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, Width: widthOf(r.Width),
+		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
+		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
 		Items:    make([]NavItem, 0, len(r.Items)),
 		Path:     at, Line: r.Line,
+	}
+	if p := r.Position; p != nil {
+		out.Position = &Position{X: p.X, Y: p.Y, Width: p.Width, Height: p.Height}
 	}
 	if r.Item != nil {
 		item := regionOf(r.Item, at+".item")
@@ -747,6 +760,15 @@ func setOf(set map[string]registry.WidgetSet) map[string]SetFields {
 		out[name] = f
 	}
 	return out
+}
+
+// Position is where a child of a freeform sits, in pixels: X and Y, and
+// its Width and Height, 0 (omitted) when not written.
+type Position struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width,omitempty"`
+	Height int `json:"height,omitempty"`
 }
 
 // widthOf writes w as screens.yaml does.

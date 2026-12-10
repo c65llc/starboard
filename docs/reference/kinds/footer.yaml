@@ -1,0 +1,6 @@
+- {region: summary, kind: text, label: 3 items · $42.00}
+- region: checkout-bar
+  kind: footer
+  children:
+    - {region: total, kind: text, label: Total $42.00}
+    - {region: pay, kind: primary-action, label: Pay now, to: checkout.pay}

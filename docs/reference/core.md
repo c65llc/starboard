@@ -72,8 +72,12 @@ region, in the layout's tree order (a region before its children). A box is
 - `x`, `y`, `w` and `h` are in the SVG's own coordinates. A box drawn
   partly past the clipped body is cut to it. A list's `item` box is its
   first drawn copy.
-- `axis` is `"column"` for a column or section, `"row"` for a row or bar,
-  and `""` for every other kind.
+- `axis` is the direction a container lays its children out in: `"column"`
+  (column, section, card, sidebar, scroll, overlay, accordion, disclosure,
+  popover, freeform), `"row"` (row, bar, footer, split, carousel, tab-group) or
+  `"grid"`, in lines that wrap (grid, wrap); `""` for a kind that holds no
+  children. A closed accordion section's and an unselected tab's box is its
+  strip; what they hold is not drawn (`shown` false).
 - A child's box can extend past its parent's box, because the renderer lets
   children overflow a parent too short for them; no box extends past the
   layout `root`. The pinned bar and tabs are never cut.

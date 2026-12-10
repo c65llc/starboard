@@ -515,6 +515,10 @@ func TestModelVocabularies(t *testing.T) {
 	assert.Equal(t, KindInfo{Kind: "column", Group: "layout", GroupLabel: "Layout", Summary: "A container that stacks its children top to bottom.", Container: true}, byKind["column"])
 	assert.Equal(t, KindInfo{Kind: "tabs", Group: "navigation", GroupLabel: "Navigation", Summary: "A tab bar: its items side by side.", Nav: true}, byKind["tabs"])
 	assert.Equal(t, "controls", byKind["primary-action"].Group)
+	assert.Equal(t, KindInfo{Kind: "grid", Group: "layout", GroupLabel: "Layout", Summary: "A grid of cells, in rows and columns.", Container: true}, byKind["grid"])
+	assert.Equal(t, KindInfo{Kind: "popover", Group: "content", GroupLabel: "Content", Summary: "Content shown over the screen, near what opened it.", Container: true}, byKind["popover"])
+	assert.False(t, byKind["spacer"].Container, "a spacer holds nothing")
+	assert.True(t, byKind["card"].Container, "a card may hold children")
 	assert.Equal(t, "column", m.KindInfo[0].Kind, "in the reference's order")
 }
 
