@@ -152,8 +152,8 @@ are sorted by ID.
 ## Rules
 
 Correctness rules are always errors. Quality rules default to `warn` (and
-pass `lint` unless you use `--strict`), except the three `design-` rules,
-which default to `error`; `lint.rules` in `starboard.yaml`
+pass `lint` unless you use `--strict`), except the three `design-` rules and
+`style-token-missing`, which default to `error`; `lint.rules` in `starboard.yaml`
 can make one an `error` or turn it `off`. Each rule's page says what it
 catches, why it matters and how to fix it.
 
@@ -196,6 +196,7 @@ screenshot-missing         correctness  error    A screenshot named in screens.y
 shipped-flow-proposed-ref  correctness  error    A shipped flow refers to a screen or region that is proposed on one of the flow's platforms.
 status-conflict            correctness  error    A region or nav item says shipped under a screen that is proposed.
 step-without-ref           quality      warn     A flow step has no @screen reference saying where it happens.
+style-token-missing        quality      error    A region's style names a token the design system's contract does not have.
 unknown-area               correctness  error    A screen's area is not listed under areas in starboard.yaml.
 unknown-form-factor        correctness  error    A platform, a layout override or a comp names a form factor that is not defined.
 unknown-kind               correctness  error    A region's kind is not one of the kinds the renderer knows.
@@ -206,6 +207,9 @@ unreachable-screen         quality      warn     No other screen links to a scre
 unregistered-screen-file   correctness  error    A file matching a platform's screenFiles is claimed by no screen and not listed under unmapped.
 vocabulary-source-invalid  correctness  error    A vocabulary in starboard.yaml cannot be used, because its field is unsupported, its file cannot be read or its selector does not apply.
 vocabulary-unknown         correctness  error    A requires value is not in the project's requires vocabulary.
+widget-cycle               correctness  error    A widget contains an instance of itself, directly or through another widget.
+widget-set-unknown         correctness  error    An instance's set names a region its widget does not have.
+widget-unknown             correctness  error    A region is an instance of a widget that is not defined under widgets.
 yaml-alias-not-allowed     correctness  error    A YAML file or a flow's front matter uses an anchor, an alias or a merge key.
 yaml-syntax                correctness  error    starboard.yaml or screens.yaml cannot be read as one YAML document.
 ```
@@ -242,6 +246,7 @@ The pages, by rule:
 [shipped-flow-proposed-ref](../../rules/shipped-flow-proposed-ref/),
 [status-conflict](../../rules/status-conflict/),
 [step-without-ref](../../rules/step-without-ref/),
+[style-token-missing](../../rules/style-token-missing/),
 [unknown-area](../../rules/unknown-area/),
 [unknown-form-factor](../../rules/unknown-form-factor/),
 [unknown-kind](../../rules/unknown-kind/),
@@ -252,5 +257,8 @@ The pages, by rule:
 [unregistered-screen-file](../../rules/unregistered-screen-file/),
 [vocabulary-source-invalid](../../rules/vocabulary-source-invalid/),
 [vocabulary-unknown](../../rules/vocabulary-unknown/),
+[widget-cycle](../../rules/widget-cycle/),
+[widget-set-unknown](../../rules/widget-set-unknown/),
+[widget-unknown](../../rules/widget-unknown/),
 [yaml-alias-not-allowed](../../rules/yaml-alias-not-allowed/),
 [yaml-syntax](../../rules/yaml-syntax/).

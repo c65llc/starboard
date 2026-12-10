@@ -38,6 +38,8 @@ func public(err error) string {
 		return "no starboard.yaml found in the project directory; run `starboard init` there, then restart the server"
 	case errors.Is(err, core.ErrUnknownScreen):
 		return "that screen is not registered; starboard_query lists the screens"
+	case errors.Is(err, core.ErrUnknownWidget):
+		return "that widget does not exist; starboard_widget_get with no id lists the widgets"
 	case errors.Is(err, core.ErrUnknownFlow):
 		return "that flow does not exist; starboard_query lists the flows"
 	case errors.Is(err, core.ErrUnknownFormFactor):
@@ -63,7 +65,7 @@ func badEdit(err error) string {
 	switch {
 	case strings.Contains(msg, "cannot be formatted"), strings.Contains(msg, "yaml:"):
 		return "the edited file cannot be written in canonical form; check the values you set, or run starboard_lint"
-	case strings.HasSuffix(msg, " already exists") && !strings.Contains(msg, ": screen ") && !strings.Contains(msg, ": flow "):
+	case strings.HasSuffix(msg, " already exists") && !strings.Contains(msg, ": screen ") && !strings.Contains(msg, ": flow ") && !strings.Contains(msg, ": widget "):
 		return "a file already exists where that flow would go; choose another flow ID"
 	}
 	return msg

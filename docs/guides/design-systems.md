@@ -102,6 +102,27 @@ Region kinds, nesting, order and the form factor outline never change.
 Fixed heights that carry a caption grow with the theme's caption and
 padding, so a larger text size does not clip.
 
+## Style one region
+
+A role maps one token for the whole project. To paint one region, and
+everything inside it, in other tokens, give it a `style` in `screens.yaml`:
+
+```yaml
+- region: plan
+  kind: section
+  style: {surface: surface-raised, border: accent}
+  children:
+    - {region: price, kind: text, label: Price / month, style: {text: accent}}
+```
+
+Its keys are the roles that paint: `surface`, `text`, `border`, `accent`,
+`radius` and `font`. A style never changes a region's size, so `spacing`
+and `text-size` are not among them. Put the style in a
+[widget](../../reference/screens-yaml/#widgets) to compose tokens into a
+part you reuse on many screens. A token the contract lacks is
+[style-token-missing](../../rules/style-token-missing/). The neutral
+wireframe ignores styles. See [Style](../../reference/screens-yaml/#style).
+
 ## The switcher
 
 When a design is linked and usable, the web app, the desktop app and the VS

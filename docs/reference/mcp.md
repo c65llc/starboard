@@ -172,6 +172,22 @@ and `formFactors` it is on, `layout` (the region tree, each region with its
 `path` in `screens.yaml`, such as `layout[1].item`), `layouts` (the
 per-form-factor overrides), `edges` (its navigation) and `line`.
 
+### `starboard_widget_get`
+
+| Argument | |
+| --- | --- |
+| `id` | The widget ID, such as `price-card`. Leave it out to list the widgets. |
+
+With an `id`, returns `recordVersion` (a content hash of the widget's entry
+in `screens.yaml`, to pass to `starboard_widget_set` as `baseVersion`),
+`widget` and `instances`. The widget has `id`, `title`, `purpose`, `tokens`
+(the Airframe widget its style was declared as, or `""`), `layout` (its one
+root region, each region with its `path` below the widget and its `style`)
+and `line`. `instances` lists every placed instance: its `screen`, its
+`path` in that screen's layout, and its `region` name (`""` for a list's
+`item`). Without an `id`, returns `widgets`: each widget's `id`, `title`
+and number of `instances`. See [Widgets](../screens-yaml/#widgets).
+
 ### `starboard_flow_get`
 
 | Argument | |
@@ -275,7 +291,7 @@ kind, default severity, summary and documentation page.
 ## Write tools
 
 `--read-only` leaves these out, and the server refuses them by name too. All
-three are annotated `destructiveHint: true` and `readOnlyHint: false`, so a
+four are annotated `destructiveHint: true` and `readOnlyHint: false`, so a
 client asks before running them. Each takes `preview`: call it with
 `preview: true` first, check what it would do, then call it again without.
 
@@ -371,6 +387,35 @@ Each key of `fields` is set to its value, in key order:
 Keys you do not name keep their values and comments. `delete` cannot be
 combined with `fields`; references to the deleted screen are left for lint
 to report.
+
+### `starboard_widget_set`
+
+| Argument | |
+| --- | --- |
+| `id` | The widget ID: lowercase letters, digits and hyphens. A new ID creates the widget. Required. |
+| `fields` | The fields to set, as JSON: `title`, `purpose`, `tokens`, `layout`. Not `id`. |
+| `delete` | `true` to delete the widget instead. Its instances are left for lint to report as [widget-unknown](../../rules/widget-unknown/). |
+| `preview` | `true` to write nothing and return what would be written. |
+| `format` | With `preview`: `"full"` (default) returns each file whole, `"diff"` a unified diff of each. |
+| `baseVersion` | The `recordVersion` you read; a mismatch is a conflict. |
+
+`fields` works as `starboard_screen_set`'s does. `layout` is a list of
+exactly one region, the widget's root; any region in it may carry a
+`style`. Place the widget with `starboard_screen_set`, as a region with
+`widget` and, to change labels and links, `set`:
+
+```json
+{
+  "id": "plans.home",
+  "preview": true,
+  "format": "diff",
+  "fields": {
+    "layout": [
+      {"region": "pro", "widget": "price-card", "set": {"name": {"label": "Pro"}}}
+    ]
+  }
+}
+```
 
 ### `starboard_flow_set`
 
