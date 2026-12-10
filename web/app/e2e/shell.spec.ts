@@ -212,3 +212,19 @@ test("Skip to content focuses the view's content and leaves the route alone", as
   await expect(page.locator("#main")).toBeFocused();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
 });
+
+test("on a narrow window the sidebar starts hidden, so the project menu is not under it, and shows from the toolbar", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 700 });
+  await openExampleGallery(page);
+  const sidebar = page.getByRole("complementary", { name: "Navigator" });
+  await expect(sidebar).toBeHidden();
+  const menu = await projectMenu(page);
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Show sidebar" }).click();
+  await expect(sidebar).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(sidebar).toBeVisible();
+  await page.setViewportSize({ width: 800, height: 700 });
+  await expect(sidebar).toBeHidden();
+});

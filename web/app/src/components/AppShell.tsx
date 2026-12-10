@@ -23,7 +23,7 @@ import { ReadonlyHost } from "../host/readonly.ts";
 import { hrefFor, navigate, route } from "../router.ts";
 import { newScreenOpen } from "../screens/editor.ts";
 import type { Route, RouteName } from "../router.ts";
-import { aboutOpen, closeProject, inspectorSlot, paneOpen, paneShows, sidebarOpen, sidebarSlot, togglePane } from "../shell.ts";
+import { aboutOpen, closeProject, inspectorSlot, NARROW_WINDOW, paneOpen, paneShows, sidebarOpen, sidebarSlot, togglePane } from "../shell.ts";
 import { app, cliSetup, nativeOpener, openInPlace, openNativeFolder, openNativeRecent, openRecent } from "../store.ts";
 import { AgentPanel } from "./AgentPanel.tsx";
 import { Icon } from "./icons.tsx";
@@ -314,6 +314,14 @@ export function AppShell({ children, inProject, externalLinks }: Props) {
   // The Agent tab exists only where the agent is offered; elsewhere the pane is the inspector's alone.
   const tab = shows === "agent" && agentOffered ? "agent" : "inspector";
   const sidebar = sidebarOpen.value;
+  // Crossing the narrow breakpoint hides the sidebar (it would cover the toolbar) or shows it again.
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const narrow = matchMedia(NARROW_WINDOW);
+    const change = () => (sidebarOpen.value = !narrow.matches);
+    narrow.addEventListener("change", change);
+    return () => narrow.removeEventListener("change", change);
+  }, []);
   const classes = ["window", inProject ? "window--project" : "window--start", sidebar ? "" : "window--no-sidebar", inProject && shows ? "window--pane" : ""]
     .filter(Boolean)
     .join(" ");
