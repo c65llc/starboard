@@ -21,8 +21,39 @@ import {
 import type { LibrarySection } from "../../src/screens/library.ts";
 
 const KINDS = [
-  "action", "banner", "bar", "card", "column", "field", "form", "header", "list", "map", "media", "menu", "nav", "primary-action", "row", "section",
-  "tabs", "text",
+  "accordion",
+  "action",
+  "banner",
+  "bar",
+  "card",
+  "carousel",
+  "column",
+  "disclosure",
+  "divider",
+  "field",
+  "footer",
+  "form",
+  "freeform",
+  "grid",
+  "header",
+  "list",
+  "map",
+  "media",
+  "menu",
+  "nav",
+  "overlay",
+  "popover",
+  "primary-action",
+  "row",
+  "scroll",
+  "section",
+  "sidebar",
+  "spacer",
+  "split",
+  "tab-group",
+  "tabs",
+  "text",
+  "wrap",
 ];
 
 function region(kind: string, more: Partial<Region> = {}): Region {
@@ -63,7 +94,7 @@ describe("librarySections", () => {
     expect(sectionCount(widgets as LibrarySection)).toBe(0);
     expect(regions?.label).toBe("Regions");
     expect(names(regions)?.map(([g]) => g)).toEqual(["Layout", "Navigation", "Content", "Controls"]);
-    expect(sectionCount(regions as LibrarySection)).toBe(18);
+    expect(sectionCount(regions as LibrarySection)).toBe(33);
     const text = regions?.groups[2]?.items.find((i) => i.name === "text");
     expect(text).toMatchObject({ key: "kind:text", place: { kind: "text" }, source: "Built-in", regions: 1, description: "A line or paragraph of text." });
   });
@@ -128,7 +159,7 @@ describe("search", () => {
     expect(found("airframe")).toEqual(["toolbar"]);
     expect(found("built-in action")).toEqual(["action", "primary-action"]);
     expect(found("widget")).toEqual(["toolbar", "price-card"]);
-    expect(found("sidebar")).toEqual(["nav"]);
+    expect(found("sidebar")).toEqual(["sidebar", "nav"]);
   });
 
   it("keeps everything for an empty query, and drops groups left empty and the note otherwise", () => {

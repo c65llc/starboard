@@ -12,7 +12,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { expectNoAxeViolations, hostFiles, openFiles, pickScreen, REGISTRY } from "./helpers.ts";
-import { EMPTY, MOVES } from "./fixtures/canvas.ts";
+import { EMPTY, GRID, MOVES } from "./fixtures/canvas.ts";
 import { widgetsProject } from "./fixtures/widgets.ts";
 
 async function openScreen(page: Page, id: string): Promise<void> {
@@ -50,7 +50,7 @@ test("the screen editor's sidebar is a searchable component library, and screens
   await expect(heading(page, "Widgets")).toHaveText(/Widgets\s*3/);
   await expect(heading(page, "Airframe")).toHaveText(/Airframe\s*1/);
   await expect(heading(page, "Project")).toHaveText(/Project\s*2/);
-  await expect(heading(page, "Regions")).toHaveText(/Regions\s*18/);
+  await expect(heading(page, "Regions")).toHaveText(/Regions\s*33/);
   for (const group of ["Layout", "Navigation", "Content", "Controls"]) await expect(heading(page, group)).toBeVisible();
   // The linked widget carries the Airframe badge; one the contract declared, not linked yet, says so.
   await expect(item(page, "toolbar widget Airframe")).toContainText("3 regions");
@@ -134,6 +134,42 @@ test("dragging a region kind from the library into an empty section puts it ther
   await expect(page.locator(".library__ghost")).toHaveCount(0);
   await expect(layoutRow(page, "banner")).toHaveAttribute("data-path", "layout[1].children[0]");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toMatch(/region: hollow\n\s+kind: section\n\s+children:\n\s+- \{region: banner, kind: banner\}/);
+});
+
+test("dragging a region kind from the library onto a grid drops it at the cell pointed at, row and column", async ({ page }) => {
+  await openScreen(page, GRID);
+  // cells is three columns: A B C, then D E. The start of the second row,
+  // before D, is a cell of its own, apart from the end of the first, after C.
+  const d = await option(page, /^cell-d /).boundingBox();
+  if (!d) throw new Error("no box");
+  const from = await centre(item(page, "banner"));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(d.x + 4, d.y + d.height / 2, { steps: 12 });
+  const drop = page.locator(".canvas__drop");
+  await expect(drop).toHaveAttribute("data-into", "layout[0]");
+  await expect(drop).toHaveAttribute("data-index", "3");
+  await expect(drop).toHaveClass(/canvas__drop--v/);
+  await expect(drop).not.toHaveClass(/canvas__drop--pending/);
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Added banner");
+  await expect(layoutRow(page, "banner")).toHaveAttribute("data-path", "layout[0].children[3]");
+  await expect
+    .poll(async () => (await hostFiles(page))[REGISTRY])
+    .toMatch(/region: cells\n\s+kind: grid\n\s+columns: 3\n\s+children:\n(\s+- \{region: cell-[abc], [^\n]+\n){3}\s+- \{region: banner, kind: banner\}\n\s+- \{region: cell-d, /);
+
+  // And past the last cell, at the end of the second row: index 5.
+  const e = await option(page, /^cell-e /).boundingBox();
+  if (!e) throw new Error("no box");
+  const from2 = await centre(item(page, "divider"));
+  await page.mouse.move(from2.x, from2.y);
+  await page.mouse.down();
+  await page.mouse.move(e.x + e.width - 2, e.y + e.height / 2, { steps: 12 });
+  await expect(drop).toHaveAttribute("data-into", "layout[0]");
+  await expect(drop).toHaveAttribute("data-index", "6");
+  await page.mouse.up();
+  await expect(status(page)).toHaveText("Added divider");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toMatch(/- \{region: cell-e, [^\n]+\n\s+- \{region: divider, kind: divider\}/);
 });
 
 test("dragging a widget from the library onto the canvas adds an instance where it is dropped", async ({ page }) => {

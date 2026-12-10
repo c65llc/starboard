@@ -269,8 +269,9 @@ async function centre(el: Locator): Promise<{ x: number; y: number }> {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-/** pickUp presses the mouse on el and drags it to to in 12 steps, leaving the button down. */
+/** pickUp presses the mouse on el (scrolled into view first: a library item may be below the fold) and drags it to to in 12 steps, leaving the button down. */
 async function pickUp(page: Page, el: Locator, to: { x: number; y: number }): Promise<void> {
+  await el.scrollIntoViewIfNeeded();
   const from = await centre(el);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -616,6 +617,11 @@ for (const scheme of ["light", "dark"] as const) {
 // The library (the sidebar) offers the kinds the palette above the canvas used to: Enter or a double-click adds one, a drag places it.
 const library = (page: Page) => page.getByRole("tree", { name: "Library" });
 const kind = (page: Page, name: string) => library(page).getByRole("treeitem", { name, exact: true });
+/** kindCentre is a library item's centre, once scrolled into view: the Layout group alone runs below the fold. */
+async function kindCentre(page: Page, name: string): Promise<{ x: number; y: number }> {
+  await kind(page, name).scrollIntoViewIfNeeded();
+  return centre(kind(page, name));
+}
 
 test("the library: Enter on a kind adds a region after the selected one, selected; Mod+Z removes it", async ({ page }) => {
   await openScreen(page, MOVES);
@@ -708,7 +714,7 @@ test("a library drag released back at the press point adds nothing", async ({ pa
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
   if (!hollow) throw new Error("no hollow");
-  const from = await centre(kind(page, "text"));
+  const from = await kindCentre(page, "text");
   await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
   await expect(page.locator(".canvas__drop")).toHaveCount(1);
   await page.mouse.move(from.x, from.y, { steps: 12 });
@@ -723,7 +729,7 @@ test("a library drag cancelled with Escape and released at the press point adds 
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
   if (!hollow) throw new Error("no hollow");
-  const from = await centre(kind(page, "text"));
+  const from = await kindCentre(page, "text");
   await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
   await expect(page.locator(".canvas__drop")).toHaveCount(1);
   await page.keyboard.press("Escape");
