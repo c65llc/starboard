@@ -57,8 +57,10 @@ download by hand.
 ## Command line tools
 
 The app carries the `starboard` command, so installing the app is all it
-takes to get the command line too. Choose **File → Install Command Line
-Tools…**, confirm, then open a new terminal window and run:
+takes to get the command line too. Until it is installed, the start
+screen offers it: choose **Install Command Line Tools…** there, or
+**File → Install Command Line Tools…** at any time. Confirm, then open
+a new terminal window and run:
 
 ```bash
 starboard version
@@ -77,7 +79,9 @@ replaces it.
 
 On macOS, move the app to Applications and open it from there first: a
 link to an app still on the disk image, or not yet moved, would stop
-working, so the app asks you to move it.
+working, so the app asks you to move it. If the app is already in
+Applications and still says so, quit it, drag it out of Applications to
+the Desktop and back in with Finder, and open it again.
 
 Prefer the terminal? On macOS the same link is one command:
 
