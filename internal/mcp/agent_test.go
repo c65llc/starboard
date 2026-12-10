@@ -67,6 +67,9 @@ func TestAgentCallReturnsWritesAsChangesWithoutTouchingTheFiles(t *testing.T) {
 	require.Contains(t, r.Changes, registryFile)
 	assert.Contains(t, *r.Changes[registryFile], "trip.notes:")
 	assert.Equal(t, was, files[registryFile], "the caller's files are left as they were")
+	// The call is audit-logged as the MCP server logs one.
+	assert.Contains(t, r.Audit, "tool=starboard_screen_set class=write")
+	assert.Contains(t, r.Audit, "outcome=ok")
 }
 
 func TestAgentCallDeletesAScreenInTheRegistry(t *testing.T) {

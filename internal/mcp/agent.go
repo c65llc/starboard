@@ -7,9 +7,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/c65llc/starboard/internal/project"
 )
@@ -67,6 +67,9 @@ type AgentResult struct {
 	Content []content          `json:"content"`
 	IsError bool               `json:"isError"`
 	Changes map[string]*string `json:"changes"`
+	// Audit is the call's audit line, as the MCP server logs one for each
+	// tool call; the app logs it (the desktop app to its stderr).
+	Audit string `json:"audit"`
 }
 
 // AgentCall runs the tool name on args against files, a project held in
@@ -82,12 +85,15 @@ func AgentCall(files map[string]string, name string, args json.RawMessage) (Agen
 		mem[p] = []byte(text)
 	}
 	before := maps.Clone(mem)
-	s := newServer(mem, Options{}, io.Discard)
+	var log bytes.Buffer
+	s := newServer(mem, Options{}, &log)
 	s.client = "starboard-app"
+	start := s.now()
 	out, err := tools[i].run(s, args)
 	if err != nil {
-		out = toolResult{Content: []content{{Type: "text", Text: public(err)}}, IsError: true}
+		out = toolResult{Content: []content{{Type: "text", Text: public(err)}}, IsError: true, audit: out.audit}
 	}
+	s.auditLine(tools[i], out, err, s.now().Sub(start))
 	changes := map[string]*string{}
 	for p, data := range mem {
 		if old, ok := before[p]; !ok || !bytes.Equal(old, data) {
@@ -100,5 +106,5 @@ func AgentCall(files map[string]string, name string, args json.RawMessage) (Agen
 			changes[p] = nil
 		}
 	}
-	return AgentResult{Content: out.Content, IsError: out.IsError, Changes: changes}, nil
+	return AgentResult{Content: out.Content, IsError: out.IsError, Changes: changes, Audit: strings.TrimSpace(log.String())}, nil
 }

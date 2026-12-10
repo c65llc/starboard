@@ -58,6 +58,7 @@ export const agentOpen = signal(false);
 export const agent = createSession({
   core: getCore(),
   files: () => app.files.value,
+  audit: (line) => agentKeys.value.audit(line),
   apply: (changes, expected) => app.applyChanges(changes, undefined, expected),
   transport: (req) => agentKeys.value.transport(req),
   provider: () => agentSettings.settings.value,

@@ -358,4 +358,6 @@ export interface AgentResult {
   content: AgentContent[];
   isError: boolean;
   changes: Record<string, string | null>;
+  /** The call's audit line, as the MCP server logs one. */
+  audit?: string;
 }
