@@ -6,8 +6,8 @@
 // region moves by dragging it (by touch, once held still: a touch that moves
 // at once scrolls the page), or in a keyboard move mode (M, or the Move
 // button): both ask core, as a dry run, whether a place is allowed before
-// showing it so, and move it with one history edit. A kind dragged from the
-// palette is the same drag: it lands in the same places and is asked of core
+// showing it so, and move it with one history edit. An item dragged from
+// the library is the same drag: it lands in the same places and is asked of core
 // the same way (as an insert); the canvas adds it. Where a drop can land is
 // screens/canvas.ts's.
 
@@ -19,10 +19,12 @@ import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
 import type { Slot } from "../screens/canvas.ts";
 import { dryRuns } from "../screens/dryrun.ts";
 import type { Verdict } from "../screens/dryrun.ts";
+import { insertValue, placeName } from "../screens/library.ts";
+import type { Placeable } from "../screens/library.ts";
 import { regionName, uniqueName } from "../screens/logic.ts";
 import type { EditOutcome, Selection } from "../state.ts";
 
-/** How far a pointer travels before a press on a region (or a palette's kind) is a drag. */
+/** How far a pointer travels before a press on a region (or a library item) is a drag. */
 export const DRAG_PX = 4;
 
 /**
@@ -35,13 +37,15 @@ export const TOUCH_SLOP_PX = 8;
 
 /**
  * A move in progress, by pointer or keyboard: the slots it can go to and the
- * one chosen (-1: none). A kind dragged from the palette is a move with a
- * kind and no path: it adds a region instead.
+ * one chosen (-1: none). An item dragged from the library is a move with a
+ * kind (and, for a widget, the widget) and no path: it adds a region instead.
  */
 export interface Move {
   mode: "drag" | "key";
   path: string;
   kind?: string;
+  /** The widget an instance is added of: a library widget's drag. */
+  widget?: string;
   slots: Slot[];
   hover: number;
 }
@@ -95,12 +99,12 @@ export interface MoveOptions {
   say(note: Note | null): void;
   /** focus puts focus on a region's option. */
   focus(path: string): void;
-  /** began is told a move began: palette adds still queued are not added after it. */
+  /** began is told a move began: library adds still queued are not added after it. */
   began(): void;
   /** moved is told a moved region was saved at path: it takes focus there once drawn. */
   moved(path: string): void;
-  /** insert adds a region of kind at slot: a palette drop core allows. */
-  insert(kind: string, slot: Slot, project: number): void;
+  /** insert adds what a library item places at slot: a drop core allows. */
+  insert(place: Placeable, slot: Slot, project: number): void;
 }
 
 export interface MoveApi {
@@ -122,8 +126,8 @@ export interface MoveApi {
   enterMove(path: string | undefined): void;
   /** onMoveKey is a key in keyboard move mode. */
   onMoveKey(e: KeyboardEvent): void;
-  /** beginDrag arms a press on a region, or on the palette's kind. */
-  beginDrag(e: PointerEvent, what: { path: string; kind?: string }): void;
+  /** beginDrag arms a press on a region, or on a library item (its kind, and widget for a widget). */
+  beginDrag(e: PointerEvent, what: { path: string; kind?: string; widget?: string | undefined }): void;
   /** endMove leaves the move, and says how it ended. */
   endMove(said: string, at?: string): void;
 }
@@ -185,11 +189,12 @@ export function useMove(options: MoveOptions): MoveApi {
     if (moving.current) endMove("Not moved");
   }, [options.context.files, options.scope]);
 
-  /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the palette's kind added. */
-  const opFor = (m: { path: string; kind?: string | undefined }, slot: Slot): EditOp => {
+  /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the library item's added. */
+  const opFor = (m: { path: string; kind?: string | undefined; widget?: string | undefined }, slot: Slot): EditOp => {
     const c = o.current.context;
     if (m.kind === undefined) return { op: "moveRegionTo", screen: c.screen.id, path: m.path, to: slot.into, index: slot.index };
-    return { op: "insertRegion", screen: c.screen.id, path: slot.into, index: slot.index, value: { region: newRegionName(c.screen, m.kind), kind: m.kind } };
+    const place = { kind: m.kind, widget: m.widget };
+    return { op: "insertRegion", screen: c.screen.id, path: slot.into, index: slot.index, value: insertValue(place, newRegionName(c.screen, placeName(place))) };
   };
 
   /** check asks core, without saving, whether m may go to slot; each place is asked once a move. */
@@ -218,7 +223,7 @@ export function useMove(options: MoveOptions): MoveApi {
     const c = o.current.context;
     if (m.kind !== undefined) {
       put(null);
-      o.current.insert(m.kind, slot, project);
+      o.current.insert(m.widget !== undefined ? { kind: m.kind, widget: m.widget } : { kind: m.kind }, slot, project);
       return;
     }
     const path = m.path;
@@ -259,15 +264,15 @@ export function useMove(options: MoveOptions): MoveApi {
   };
 
   /**
-   * beginDrag arms a press on a region (or a palette's kind): past DRAG_PX it
+   * beginDrag arms a press on a region (or a library item): past DRAG_PX it
    * is a drag, which ends where the pointer is released. A touch on a region
    * is a drag only once held still for LONG_PRESS_MS: before that the page
    * scrolls as it would anywhere else. Once it is, the touch's moves are kept
    * from scrolling (touch-action is fixed when a touch begins, so the
    * stylesheet's touch-action: none while moving holds only for later ones).
    */
-  const beginDrag = (e: PointerEvent, what: { path: string; kind?: string }) => {
-    const { path, kind } = what;
+  const beginDrag = (e: PointerEvent, what: { path: string; kind?: string; widget?: string | undefined }) => {
+    const { path, kind, widget } = what;
     const c = o.current.context;
     if (e.button !== 0 || !e.isPrimary || c.stale || c.editing !== undefined || moving.current || drag.current) return;
     const touch = e.pointerType === "touch" && kind === undefined;
@@ -277,6 +282,7 @@ export function useMove(options: MoveOptions): MoveApi {
       const now = o.current.context;
       if (now.stale || !now.drawing) return false;
       d.started = true;
+      window.getSelection()?.removeAllRanges();
       suppressClick.current = kind === undefined;
       try {
         d.el.setPointerCapture(d.id);
@@ -289,6 +295,7 @@ export function useMove(options: MoveOptions): MoveApi {
         mode: "drag",
         path,
         ...(kind !== undefined ? { kind } : {}),
+        ...(kind !== undefined && widget !== undefined ? { widget } : {}),
         slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
         hover: -1,
       });
@@ -319,8 +326,21 @@ export function useMove(options: MoveOptions): MoveApi {
       const hover = slot ? m.slots.indexOf(slot) : -1;
       if (hover !== m.hover) choose(m, hover);
     };
-    const onEnd = (ev: PointerEvent) => {
-      if (ev.pointerId !== d.id) return;
+    /** overCanvas says whether a release at (x, y) is over the drawing: anywhere else drops nothing. */
+    const overCanvas = (x: number, y: number) => {
+      const rect = o.current.layer.current?.getBoundingClientRect();
+      return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    };
+    /**
+     * finish ends the press however the release reached us. The drop is
+     * kept only when it was a release (not a cancel) over the canvas, with
+     * a slot chosen; anything else ends the move unchanged. WebKit can lose
+     * a captured pointer's pointerup when the drag began outside the canvas
+     * (the library), so a mouse's mouseup and a lost capture end it too:
+     * a drag must never be left running.
+     */
+    const finish = (release: boolean, x: number, y: number) => {
+      if (drag.current !== d) return;
       d.off();
       drag.current = null;
       try {
@@ -331,8 +351,21 @@ export function useMove(options: MoveOptions): MoveApi {
       if (!d.started || d.cancelled) return;
       const m = moving.current;
       const slot = m?.slots[m.hover];
-      if (m && slot && ev.type === "pointerup") void drop(m, slot);
+      if (m && slot && release && overCanvas(x, y)) void drop(m, slot);
       else endMove(kind !== undefined ? "Not added" : "Not moved");
+    };
+    const onEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== d.id) return;
+      finish(ev.type === "pointerup", ev.clientX, ev.clientY);
+    };
+    // The fallbacks: a mouse's mouseup (when its pointerup never came), and a capture lost without one.
+    const onMouseUp = (ev: MouseEvent) => {
+      if (e.pointerType === "mouse" && ev.button === 0) finish(true, ev.clientX, ev.clientY);
+    };
+    const onLost = (ev: PointerEvent) => {
+      if (ev.pointerId !== d.id) return;
+      // A pointerup on its way comes first; only a capture lost with no release behind it ends the drag here.
+      window.setTimeout(() => finish(false, ev.clientX, ev.clientY), 0);
     };
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape" || !d.started || d.cancelled) return;
@@ -346,11 +379,20 @@ export function useMove(options: MoveOptions): MoveApi {
       if (d.started && ev.cancelable) ev.preventDefault();
     };
     const onMenu = (ev: Event) => ev.preventDefault();
+    // A press that drags is not a text selection, nor a drag of one: left to
+    // the browser, a drag from the library over the page selects its text,
+    // and the next press there drags that selection (an HTML drag, which
+    // takes the pointer: WebKit then sends no pointerup, and the move never ends).
+    const onSelect = (ev: Event) => ev.preventDefault();
     const timer = touch ? window.setTimeout(() => drag.current === d && !d.started && start(), LONG_PRESS_MS) : undefined;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
     window.addEventListener("pointercancel", onEnd);
+    window.addEventListener("mouseup", onMouseUp);
+    d.el.addEventListener("lostpointercapture", onLost);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("selectstart", onSelect, true);
+    window.addEventListener("dragstart", onSelect, true);
     if (touch) {
       window.addEventListener("touchmove", onTouchMove, { passive: false });
       window.addEventListener("contextmenu", onMenu, true);
@@ -360,7 +402,11 @@ export function useMove(options: MoveOptions): MoveApi {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
       window.removeEventListener("pointercancel", onEnd);
+      window.removeEventListener("mouseup", onMouseUp);
+      d.el.removeEventListener("lostpointercapture", onLost);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("selectstart", onSelect, true);
+      window.removeEventListener("dragstart", onSelect, true);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("contextmenu", onMenu, true);
     };

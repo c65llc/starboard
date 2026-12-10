@@ -1,27 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// A fresh project with an empty registry is not a dead end: New screen
-// opens a dialog whose ID is checked against core's form, and adding the
+// A fresh project with an empty registry is not a dead end: New screen…,
+// in the screen picker and the project menu, opens a dialog whose ID is checked against core's form, and adding the
 // screen saves screens.yaml and opens the new screen.
 
 import { expect, test } from "./test.ts";
-import { cspViolations, expectNoAxeViolations, hostFiles, openFiles, REGISTRY } from "./helpers.ts";
+import { cspViolations, expectNoAxeViolations, expectScreenListed, hostFiles, openFiles, openFilesGallery, openScreenPicker, REGISTRY, screenPicker } from "./helpers.ts";
 
 const empty = {
   "starboard.yaml": "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [home, account]\n",
   [REGISTRY]: "screens: {}\n",
 };
 
-test("an empty registry offers New screen, and the dialog adds one", async ({ page }) => {
+test("an empty registry offers New screen… in the screen picker, and the dialog adds one", async ({ page }) => {
   const csp = cspViolations(page);
   await page.goto("./");
   await openFiles(page, empty, "fresh");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Screens");
-  await expect(page.getByRole("main")).toContainText("No screens yet: add one with New screen.");
+  await expect(page.getByRole("main")).toContainText("No screens yet: add one with New screen… in the screen picker or the project menu.");
 
-  const open = page.getByRole("button", { name: "New screen" });
-  await open.click();
+  const open = screenPicker(page);
+  await openScreenPicker(page);
+  await page.getByRole("button", { name: "New screen…" }).click();
   const dialog = page.getByRole("dialog", { name: "New screen" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("ID")).toBeFocused();
@@ -32,7 +33,8 @@ test("an empty registry offers New screen, and the dialog adds one", async ({ pa
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
 
-  await open.click();
+  await page.keyboard.press("ControlOrMeta+p");
+  await page.getByRole("button", { name: "New screen…" }).click();
   await dialog.getByLabel("ID").fill("start");
   await dialog.getByLabel("Title").fill("Start");
   await dialog.getByRole("button", { name: "Add screen" }).click();
@@ -47,9 +49,26 @@ test("an empty registry offers New screen, and the dialog adds one", async ({ pa
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/screens\/home\.start$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start");
-  await expect(page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^home\.start/ })).toBeVisible();
+  await expect(screenPicker(page)).toContainText("home.start");
+  await expectScreenListed(page, "home.start");
   const yaml = (await hostFiles(page))[REGISTRY] ?? "";
   expect(yaml).toMatch(/home\.start:\n\s+title: Start\n\s+area: home\n\s+presentation: root/);
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
+});
+
+test("New Screen… in the project menu opens the dialog from any view, over the screen editor", async ({ page }) => {
+  await page.goto("./");
+  await openFilesGallery(page, { ...empty, [REGISTRY]: "screens:\n  home.start:\n    title: Start\n    area: home\n    presentation: root\n" }, "fresh");
+  await page.getByRole("button", { name: /^fresh/ }).click();
+  await page.getByRole("menuitem", { name: "New Screen…" }).click();
+  await expect(page).toHaveURL(/#\/screens$/);
+  const dialog = page.getByRole("dialog", { name: "New screen" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await dialog.getByLabel("ID").fill("account.profile");
+  await dialog.getByLabel("Title").fill("Profile");
+  await dialog.getByRole("button", { name: "Add screen" }).click();
+  await expect(page).toHaveURL(/#\/screens\/account\.profile$/);
+  await expect(screenPicker(page)).toContainText("account.profile");
 });

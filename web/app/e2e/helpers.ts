@@ -64,7 +64,7 @@ export async function openExample(page: Page): Promise<void> {
 /** openExampleGallery opens travel-app from the Open screen and waits for its lint, on the gallery an open lands on. */
 export async function openExampleGallery(page: Page): Promise<void> {
   await page.goto("./");
-  await page.getByRole("button", { name: "Explore the example project" }).click();
+  await page.getByRole("button", { name: "Open Example Project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   await expect(page).toHaveURL(/#\/gallery$/);
 }
@@ -143,4 +143,33 @@ export async function focusAll(page: Page): Promise<void> {
       // A browser that refuses storage shows the default; the spec's assertions then say so.
     }
   });
+}
+
+/** screenPicker is the screen editor's screen picker button, named for the screen showing. */
+export const screenPicker = (page: Page) => page.getByRole("button", { name: /^Screen: / });
+
+/** pickerOption is the screen picker's option for screen id (the picker must be open). */
+export const pickerOption = (page: Page, id: string) =>
+  page.getByRole("listbox", { name: "Screens" }).getByRole("option", { name: new RegExp(`^${id.replace(/\./g, "\\.")}\\b`) });
+
+/** openScreenPicker opens the screen picker from its button. */
+export async function openScreenPicker(page: Page): Promise<void> {
+  await screenPicker(page).click();
+  await expect(page.getByRole("combobox", { name: "Go to screen" })).toBeFocused();
+}
+
+/** pickScreen goes to screen id through the screen picker, as a person would. */
+export async function pickScreen(page: Page, id: string): Promise<void> {
+  await openScreenPicker(page);
+  await pickerOption(page, id).click();
+  await expect(page).toHaveURL(new RegExp(`#/screens/${id.replace(/\./g, "\\.")}$`));
+}
+
+/** expectScreenListed opens the screen picker, finds screen id in it, and closes it again. */
+export async function expectScreenListed(page: Page, id: string, timeout = 5_000): Promise<void> {
+  await expect(screenPicker(page)).toBeVisible({ timeout });
+  await openScreenPicker(page);
+  await expect(pickerOption(page, id)).toBeVisible({ timeout });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("combobox", { name: "Go to screen" })).toBeHidden();
 }

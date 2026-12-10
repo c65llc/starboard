@@ -39,6 +39,42 @@ Used in flows:
 
 ## app
 
+### About Starboard (`app.about`)
+
+- Purpose: Say which version this is, its license and where its docs and source live; the main window never shows them.
+- Presentation: dialog
+- Status: shipped
+- Platforms: web
+
+![app.about on web-narrow](wireframes/app.about.web-narrow.svg)
+![app.about on web-wide](wireframes/app.about.web-wide.svg)
+
+Files:
+
+- web: [web/app/src/App.tsx](../../../web/app/src/App.tsx)
+
+Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.about comp on web-narrow](../comps/app.about.web-narrow.png)
+- web-wide: ![app.about comp on web-wide](../comps/app.about.web-wide.png)
+
+Fidelity: not judged
+
+Navigates to:
+
+- `app.project-window`
+
+Reached from:
+
+- `app.project-window`
+- `app.screens`
+
+Used in flows:
+
+- [Find the version, then close the project](../flows/about-and-close.md)
+
 ### Flow editor (`app.flow-edit`)
 
 - Purpose: Edit a flow's Markdown and inspect the rendered preview and references.
@@ -141,6 +177,7 @@ Navigates to:
 
 Reached from:
 
+- `app.project-window`
 - `app.screens`
 
 Used in flows:
@@ -178,11 +215,13 @@ Navigates to:
 Reached from:
 
 - `app.open`
+- `app.project-window`
 - `app.screens`
 
 Used in flows:
 
 - [Explore the example project](../flows/explore-example.md)
+- [Place a widget from the library](../flows/place-from-library.md)
 
 ### App map (`app.map`)
 
@@ -212,6 +251,7 @@ Navigates to: none.
 Reached from:
 
 - `app.flow-walk`
+- `app.project-window`
 - `app.screens`
 
 Used in flows:
@@ -251,9 +291,9 @@ Used in flows:
 
 - [Recover from an invalid app address](../flows/recover-invalid-route.md)
 
-### Open a Starboard project (`app.open`)
+### Start screen (`app.open`)
 
-- Purpose: Open a local project or explore the bundled travel example.
+- Purpose: Open a local project or the bundled travel example; the only screen that shows the app's icon, name and tagline.
 - Presentation: root
 - Status: shipped
 - Platforms: web
@@ -280,15 +320,58 @@ Navigates to:
 
 Reached from:
 
+- `app.project-window`
+- `app.screens`
 - `site.home`
 
 Used in flows:
 
+- [Find the version, then close the project](../flows/about-and-close.md)
 - [Explore the example project](../flows/explore-example.md)
+
+### Project window (`app.project-window`)
+
+- Purpose: The window every open project's views share; a sidebar, one toolbar with no app name or brand, and a right pane for the inspector and the agent.
+- Presentation: window
+- Status: shipped
+- Platforms: web
+
+![app.project-window on web-narrow](wireframes/app.project-window.web-narrow.svg)
+![app.project-window on web-wide](wireframes/app.project-window.web-wide.svg)
+
+Files:
+
+- web: [web/app/src/App.tsx](../../../web/app/src/App.tsx)
+
+Screenshots: none.
+
+Comp:
+
+- web-narrow: ![app.project-window comp on web-narrow](../comps/app.project-window.web-narrow.png)
+- web-wide: ![app.project-window comp on web-wide](../comps/app.project-window.web-wide.png)
+
+Fidelity: not judged
+
+Navigates to:
+
+- `app.about`
+- `app.flows`
+- `app.gallery`
+- `app.map`
+- `app.open`
+- `app.screens`
+
+Reached from:
+
+- `app.about`
+
+Used in flows:
+
+- [Find the version, then close the project](../flows/about-and-close.md)
 
 ### Screens (`app.screens`)
 
-- Purpose: Browse, inspect and edit the screens in the open project.
+- Purpose: Edit a screen by placing widgets and regions from the library onto its canvas, then inspect them; screens are switched from the picker.
 - Presentation: tab
 - Status: shipped
 - Platforms: web
@@ -311,18 +394,22 @@ Fidelity: not judged
 
 Navigates to:
 
+- `app.about`
 - `app.flows`
 - `app.gallery`
 - `app.map`
+- `app.open`
 - `app.screens`
 
 Reached from:
 
 - `app.gallery`
 - `app.not-found`
+- `app.project-window`
 - `app.screens`
 
 Used in flows:
 
 - [Explore the example project](../flows/explore-example.md)
+- [Place a widget from the library](../flows/place-from-library.md)
 - [Recover from an invalid app address](../flows/recover-invalid-route.md)

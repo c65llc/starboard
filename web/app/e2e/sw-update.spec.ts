@@ -43,7 +43,7 @@ test("the page is precached as /app/, the URL the server answers, not index.html
 
 test("a precached page whose script no longer exists recovers instead of staying blank", async ({ page }) => {
   await installWorker(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Open a Starboard project");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Starboard");
 
   // Make the precache hold what #18 found: a page naming another build's
   // entry script, which the server does not have.
@@ -63,7 +63,7 @@ test("a precached page whose script no longer exists recovers instead of staying
   expect(replaced).toBe(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Open a Starboard project");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Starboard");
   const entry = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((src) => /\/assets\/index-/.test(src)));
   expect(entry).not.toContain("index-gone");
 });

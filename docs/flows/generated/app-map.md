@@ -8,6 +8,7 @@ flowchart LR
     site_home["site.home"]
   end
   subgraph area2["app"]
+    app_about["app.about"]
     app_flow__edit["app.flow-edit"]
     app_flow__walk["app.flow-walk"]
     app_flows["app.flows"]
@@ -15,8 +16,10 @@ flowchart LR
     app_map["app.map"]
     app_not__found["app.not-found"]
     app_open["app.open"]
+    app_project__window["app.project-window"]
     app_screens["app.screens"]
   end
+  app_about --> app_project__window
   app_flow__edit --> app_flow__walk
   app_flow__walk --> app_flow__edit
   app_flow__walk --> app_map
@@ -25,9 +28,17 @@ flowchart LR
   app_gallery --> app_screens
   app_not__found --> app_screens
   app_open --> app_gallery
+  app_project__window --> app_about
+  app_project__window --> app_flows
+  app_project__window --> app_gallery
+  app_project__window --> app_map
+  app_project__window --> app_open
+  app_project__window --> app_screens
+  app_screens --> app_about
   app_screens --> app_flows
   app_screens --> app_gallery
   app_screens --> app_map
+  app_screens --> app_open
   app_screens --> app_screens
   site_home --> app_open
 ```

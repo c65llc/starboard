@@ -39,6 +39,18 @@ const app = {
   'app.flow-walk': '#/flows/add-activity/walk',
   'app.map': '#/map',
   'app.not-found': '#/no-such-route',
+  // The window itself, on the view a project opens to; About over it.
+  'app.project-window': '#/gallery',
+  'app.about': '#/gallery',
+};
+
+// Screens that are a step past their route: About opens from the project menu.
+const after = {
+  'app.about': async (page) => {
+    await page.locator('.toolbar__title').click();
+    await page.getByRole('menuitem', { name: 'About Starboard' }).click();
+    await page.getByRole('dialog', { name: 'Starboard' }).waitFor({ timeout: 30_000 });
+  },
 };
 
 // What each view draws after its route renders, so the shot is not of a
@@ -53,6 +65,8 @@ const ready = {
   'app.flow-edit': (page) => page.locator('.diagram__canvas svg').first().waitFor({ timeout: 30_000 }),
   'app.flow-walk': allLoaded('img.walk__wireframe'),
   'app.gallery': allLoaded('img.gallery-card__image'),
+  'app.project-window': allLoaded('img.gallery-card__image'),
+  'app.about': allLoaded('img.gallery-card__image'),
 };
 
 const port = 4400 + Math.floor(Math.random() * 500);
@@ -91,7 +105,7 @@ try {
         const hash = app[shot.screen];
         if (hash !== null) {
           await step('open the example project', async () => {
-            await page.getByRole('button', { name: 'Explore the example project' }).click();
+            await page.getByRole('button', { name: 'Open Example Project' }).click();
             await page.getByRole('link', { name: /\d+ errors?, \d+ warnings?/ }).waitFor({ timeout: 30_000 });
           });
           await step(`go to ${hash}`, () => page.evaluate((h) => { location.hash = h; }, hash));
@@ -106,6 +120,8 @@ try {
       // Some views draw after the route renders: wait for what they draw.
       const drawn = ready[shot.screen];
       if (drawn) await step('wait for the view to draw', () => drawn(page));
+      const act = after[shot.screen];
+      if (act) await step('set up the view', () => act(page));
       // Core draws every wireframe in a worker; until one arrives its view
       // says "Drawing the wireframe…". Shoot none of those placeholders (a
       // hidden one, such as a closed popover's, is not in the shot).
@@ -115,11 +131,14 @@ try {
       const out = join(root, shot.file);
       mkdirSync(dirname(out), { recursive: true });
       // Every release changes the version the pages print, which is not
-      // drift: shoot each vX.Y.Z as vX.Y.Z, so comps and captures agree.
+      // drift: shoot each vX.Y.Z as vX.Y.Z (and About's Version X.Y.Z as
+      // that), so comps and captures agree.
       await page.evaluate(() => {
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           if (/\bv\d+\.\d+\.\d+\b/.test(n.data)) n.data = n.data.replace(/\bv\d+\.\d+\.\d+\b/g, 'vX.Y.Z');
+          // About says "Version X.Y.Z".
+          if (/\bVersion \d+\.\d+\.\d+\S*/.test(n.data)) n.data = n.data.replace(/\bVersion \d+\.\d+\.\d+\S*/g, 'Version X.Y.Z');
         }
       });
       await step(`write ${shot.file}`, () => page.screenshot({ path: out }));

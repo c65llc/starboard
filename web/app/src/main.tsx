@@ -3,7 +3,7 @@
 
 import { render } from "preact";
 
-import "./tokens.css";
+import "./generated/chrome.css";
 import "./app.css";
 import { App } from "./App.tsx";
 import { startPwa } from "./pwa.ts";

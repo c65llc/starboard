@@ -99,7 +99,7 @@ native file access confined to the project folder the user opened.
   - `navigation.rs`: the window never leaves the app (D16). Navigation
     to anything but the app's own origin (`tauri://localhost` on macOS and
     Linux, `http(s)://tauri.localhost` on Windows) is refused, so a link
-    to a web page cannot replace the open project; the footer shows the
+    to a web page cannot replace the open project; About shows the
     docs' and source's addresses as text instead.
   - `menu.rs`: Tauri's standard menu (`Menu::default`: Edit has Undo,
     Redo, Cut, Copy, Paste and Select All on macOS and Windows, and no Undo
@@ -109,6 +109,13 @@ native file access confined to the project folder the user opened.
     (Cmd/Ctrl+O) and **Open Recent** (the recent list, rebuilt whenever it
     changes) at the top of File. Each sends the page `menu-open`, which
     opens it through the start screen's own actions and these commands.
+    **File → Close Project** (Shift+Cmd/Ctrl+W) sends `menu-close`, which
+    goes back to the start screen. About (the app menu on macOS, Help
+    elsewhere) is the native About panel, with the version, copyright,
+    license and website: the window itself shows no version.
+  - `main.rs`: on macOS the window has the overlay title bar (the traffic
+    lights over the page's toolbar, which is the drag region; the page
+    sets `data-chrome="mac-overlay"` to leave room for them).
   - `update.rs`: updates (`tauri-plugin-updater`). At launch and from
     **File → Check for Updates…**, it reads the newest release's
     `latest.json` on GitHub and, if it names a newer version, asks in a

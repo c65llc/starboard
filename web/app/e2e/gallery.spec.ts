@@ -40,7 +40,7 @@ test("lands on the gallery: the Flows row, then the areas in config order, each 
   const img = signIn.locator("img");
   await expect(img).toBeVisible({ timeout: 30_000 });
   expect((await img.getAttribute("src"))?.startsWith("data:image/svg+xml,")).toBe(true);
-  expect(await page.locator("main svg").count()).toBe(0); // never inlined
+  expect(await page.locator("main svg:not(.icon)").count()).toBe(0); // never inlined (the glyphs are the chrome's icons)
   // A proposed screen's card is drawn dashed.
   await expect(card(page, "trip.packing")).toHaveAttribute("data-proposed", "true");
   await expect(card(page, "trip.packing")).toHaveCSS("border-top-style", "dashed");
@@ -109,8 +109,9 @@ test("the Flows row is one strip that scrolls sideways, one Tab stop whose arrow
   const stops = await walks.evaluateAll((els) => els.filter((e) => e.getAttribute("tabindex") !== "-1").length);
   expect(stops).toBe(1);
 
-  await page.getByRole("searchbox", { name: "Filter screens" }).focus();
-  await page.keyboard.press("Tab");
+  // The filter is in the sidebar, before the toolbar: reach the strip back from the cards' stop.
+  await card(page, "auth.sign-in").focus();
+  await page.keyboard.press("Shift+Tab");
   await expect(walks.first()).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(walks.nth(1)).toBeFocused();

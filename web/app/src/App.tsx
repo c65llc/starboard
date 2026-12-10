@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The shell: header, the current route's view, footer and toasts. Without
-// an open project every route shows Open. The app map loads as its own
-// chunk (LazyAppMap).
+// The page: the window's chrome (AppShell) around the current route's view,
+// and the toasts. Without an open project every route shows the start
+// screen (Open). The app map loads as its own chunk (LazyAppMap).
 
 import type { ComponentType } from "preact";
 
-import { AgentPanel } from "./components/AgentPanel.tsx";
-import { AppFooter } from "./components/AppFooter.tsx";
-import { OpenHeader, ProjectHeader } from "./components/AppHeader.tsx";
+import { AppShell } from "./components/AppShell.tsx";
 import { Toasts } from "./components/Toasts.tsx";
 import { route } from "./router.ts";
 import type { Route, RouteName } from "./router.ts";
@@ -36,8 +34,8 @@ const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>>
 
 /**
  * App is the whole page. externalLinks is false in the desktop app
- * (desktop.tsx), whose footer shows the docs' and source's addresses as
- * text: its window never leaves the app (D16).
+ * (desktop.tsx), whose window never leaves the app (D16): the start
+ * screen's docs and source show as text, and its Help menu has them.
  */
 export function App({ externalLinks = true }: { externalLinks?: boolean }) {
   const r = route.value;
@@ -45,13 +43,9 @@ export function App({ externalLinks = true }: { externalLinks?: boolean }) {
   const View = inProject ? views[r.name as Exclude<RouteName, "open">] : undefined;
   return (
     <>
-      <a class="skip-link" href="#main">
-        Skip to content
-      </a>
-      {View ? <ProjectHeader /> : <OpenHeader />}
-      {View ? <View route={r} /> : <Open />}
-      {View ? <AgentPanel /> : null}
-      <AppFooter externalLinks={externalLinks} />
+      <AppShell inProject={inProject} externalLinks={externalLinks}>
+        {View ? <View route={r} /> : <Open externalLinks={externalLinks} />}
+      </AppShell>
       <Toasts />
     </>
   );

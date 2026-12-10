@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Flow, Model, WalkStep } from "@c65llc/starboard-core";
 
 import { errorsByFile, FlowList } from "../components/FlowList.tsx";
+import { InSidebar } from "../components/Slots.tsx";
 import { FlowModes } from "../components/FlowModes.tsx";
 import { Storyboard } from "../components/Storyboard.tsx";
 import { WalkCurrent } from "../components/WalkCurrent.tsx";
@@ -147,7 +148,9 @@ export function FlowWalk({ route }: { route: Route }) {
   const errors = useMemo(() => errorsByFile(diagnostics ?? []), [diagnostics]);
   return (
     <div class="flows">
-      <FlowList flows={model?.flows ?? []} current={id} errors={errors} model={model} />
+      <InSidebar>
+        <FlowList flows={model?.flows ?? []} current={id} errors={errors} model={model} />
+      </InSidebar>
       <main id="main" class="flow-edit walk">
         {!model ? (
           <p class="view__note">Reading the project…</p>

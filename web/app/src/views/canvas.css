@@ -140,7 +140,7 @@
 }
 
 .canvas__note--error {
-  color: var(--color-error);
+  color: var(--status-error);
 }
 
 /* Moving a region: the line shows where it would land. Neutral (dashed)
@@ -221,16 +221,3 @@
   transform: translateY(calc(-100% - var(--space-2)));
 }
 
-/* The palette of kinds above the canvas: one compact row that wraps. */
-.palette {
-  align-self: stretch;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.palette__kind {
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}

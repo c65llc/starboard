@@ -4,7 +4,8 @@
 // The example project with three screens added for the canvas specs: one
 // whose layout names two regions alike, one so long that the phone body
 // clips its tail away, and one with a text and an empty section, one with two leaves, a bar and, last (a section fills the rest of the body), a section,
-// and one whose bar holds eight actions, each narrower than the label field.
+// one whose bar holds eight actions, each narrower than the label field,
+// and one with a three-column grid of five media cells.
 
 import { REGISTRY } from "../helpers.ts";
 import type { Files } from "../helpers.ts";
@@ -16,6 +17,7 @@ export const MOVES = "demo.moves";
 export const EMPTY = "demo.empty";
 export const BARE = "demo.bare";
 export const NARROW = "demo.narrow";
+export const GRID = "demo.grid";
 
 /** The number of regions in the overflowing screen: far more than a phone body holds. */
 export const OVERFLOW_REGIONS = 40;
@@ -46,6 +48,8 @@ export function canvasProject(): Files {
     `  ${BARE}:\n${header("Bare")}    layout: []\n` +
     `  ${NARROW}:\n${header("Narrow")}    layout:\n      - region: tools\n        kind: bar\n        children:\n` +
     Array.from({ length: 8 }, (_, i) => `          - {region: tool-${i + 1}, kind: action, label: T${i + 1}}\n`).join("") +
+    `  ${GRID}:\n${header("Grid")}    layout:\n      - region: cells\n        kind: grid\n        columns: 3\n        children:\n` +
+    ["a", "b", "c", "d", "e"].map((c) => `          - {region: cell-${c}, kind: media, label: Cell ${c.toUpperCase()}}\n`).join("") +
     `  ${OVERFLOW}:\n${header("Overflow")}    layout:\n${long}`;
   return files;
 }

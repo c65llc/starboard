@@ -6,7 +6,7 @@
 // and the Source tab, editable while the registry does not parse, mends it.
 
 import { expect, test } from "./test.ts";
-import { cspViolations, expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
+import { cspViolations, expectNoAxeViolations, expectScreenListed, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
 import type { Files } from "./helpers.ts";
 
 const BROKEN_LINE = "  broken.screen: [\n";
@@ -15,7 +15,7 @@ test("a broken screens.yaml opens, says where it breaks, and the Source tab fixe
   const csp = cspViolations(page);
   await page.goto("./");
   // The example project, as the app bundles it, with its registry broken.
-  await page.getByRole("button", { name: "Explore the example project" }).click();
+  await page.getByRole("button", { name: "Open Example Project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   const good: Files = await hostFiles(page);
   const original = good[REGISTRY] ?? "";
@@ -47,7 +47,7 @@ test("a broken screens.yaml opens, says where it breaks, and the Source tab fixe
 
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   expect((await hostFiles(page))[REGISTRY]).toBe(original);
-  await expect(page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^trip\.timeline/ })).toBeVisible();
+  await expectScreenListed(page, "trip.timeline");
   expect(csp).toEqual([]);
 });
 

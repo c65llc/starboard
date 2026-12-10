@@ -181,6 +181,17 @@ test("End on the last option, then a click in the tree: focus stays in the tree"
   await expect(options.last()).not.toBeFocused();
 });
 
+/**
+ * paneScroll is how far the canvas's scroller has scrolled: the window's
+ * view pane (the shell scrolls inside it, not the document), or the page.
+ */
+const paneScroll = (page: Page) =>
+  page.evaluate(() => {
+    let n: Element | null = document.querySelector(".canvas");
+    while (n && !(n.scrollHeight > n.clientHeight && /(auto|scroll)/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+    return n ? n.scrollTop : scrollY;
+  });
+
 /** outlineOf is the computed outline colour of el, or of its ::before or ::after ring. */
 const outlineOf = (el: Locator, pseudo?: "::before" | "::after") => el.evaluate((node, p) => getComputedStyle(node, p ?? null).outlineColor, pseudo);
 
@@ -220,7 +231,9 @@ for (const scheme of ["light", "dark"] as const) {
     await page.keyboard.press("Tab");
     await expect(target).toBeFocused();
     const focusInk = await outlineOf(target);
-    expect(focusInk).not.toBe(selectedInk);
+    // Both inks are neutral (@ruling:chrome-no-accent): focus differs from the
+    // selection by geometry, a ring set 2px off the edge where the selection's is on it.
+    expect(await target.evaluate((n) => getComputedStyle(n).outlineOffset)).toBe("2px");
     expect(contrastWithWhite(focusInk)).toBeGreaterThanOrEqual(3);
     // Focused and selected: the selection keeps the outline, and the focus ring is drawn
     // outside it (::before) in the same focus ink.
@@ -256,8 +269,9 @@ async function centre(el: Locator): Promise<{ x: number; y: number }> {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-/** pickUp presses the mouse on el and drags it to to in 12 steps, leaving the button down. */
+/** pickUp presses the mouse on el (scrolled into view first: a library item may be below the fold) and drags it to to in 12 steps, leaving the button down. */
 async function pickUp(page: Page, el: Locator, to: { x: number; y: number }): Promise<void> {
+  await el.scrollIntoViewIfNeeded();
   const from = await centre(el);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -562,7 +576,7 @@ test("the undo keys still work when nothing has focus", async ({ page }) => {
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];
   await option(page, /^intro /).click();
-  await kind(page, "action").click();
+  await kind(page, "action").dblclick();
   await expect(row(page, "action")).toHaveCount(1);
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -600,10 +614,16 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-const palette = (page: Page) => page.getByRole("toolbar", { name: "Add a region" });
-const kind = (page: Page, name: string) => palette(page).getByRole("button", { name, exact: true });
+// The library (the sidebar) offers the kinds the palette above the canvas used to: Enter or a double-click adds one, a drag places it.
+const library = (page: Page) => page.getByRole("tree", { name: "Library" });
+const kind = (page: Page, name: string) => library(page).getByRole("treeitem", { name, exact: true });
+/** kindCentre is a library item's centre, once scrolled into view: the Layout group alone runs below the fold. */
+async function kindCentre(page: Page, name: string): Promise<{ x: number; y: number }> {
+  await kind(page, name).scrollIntoViewIfNeeded();
+  return centre(kind(page, name));
+}
 
-test("the palette: Enter on a kind adds a region after the selected one, selected; Mod+Z removes it", async ({ page }) => {
+test("the library: Enter on a kind adds a region after the selected one, selected; Mod+Z removes it", async ({ page }) => {
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];
   await option(page, /^intro /).click();
@@ -620,30 +640,32 @@ test("the palette: Enter on a kind adds a region after the selected one, selecte
   await expect(row(page, "action")).toHaveCount(0);
   await expect(row(page, "intro")).toHaveAttribute("aria-selected", "true");
 
-  // A second of the same kind is named apart.
-  await kind(page, "text").click();
+  // A second of the same kind is named apart; a double-click adds as Enter does.
+  await kind(page, "text").dblclick();
   await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1]");
-  await kind(page, "text").click();
+  await kind(page, "text").dblclick();
   await expect(row(page, "text-2")).toHaveAttribute("data-path", "layout[2]");
 });
 
-test("the palette is a toolbar with one tab stop; Left and Right move along it", async ({ page }) => {
+test("the library is a tree with one tab stop; Down, Up, Home and End move along it", async ({ page }) => {
   await openScreen(page, MOVES);
-  const buttons = palette(page).getByRole("button");
-  expect(await buttons.count()).toBeGreaterThan(3);
-  await expect(palette(page).locator('[tabindex="0"]')).toHaveCount(1);
-  await buttons.first().focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(buttons.nth(1)).toBeFocused();
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await expect(buttons.last()).toBeFocused();
+  const items = library(page).getByRole("treeitem");
+  expect(await items.count()).toBeGreaterThan(3);
+  await expect(library(page).locator('[tabindex="0"]')).toHaveCount(1);
+  await kind(page, "column").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(kind(page, "row")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(library(page).getByRole("treeitem", { name: /^Layout \d+$/ })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(kind(page, "primary-action")).toBeFocused();
   await page.keyboard.press("Home");
-  await expect(buttons.first()).toBeFocused();
-  await expect(palette(page).locator('[tabindex="0"]')).toHaveCount(1);
+  await expect(library(page).getByRole("treeitem", { name: /^Widgets \d+$/ })).toBeFocused();
+  await expect(library(page).locator('[tabindex="0"]')).toHaveCount(1);
 });
 
-test("dragging a kind from the palette into an empty section puts it inside; Mod+Z removes it", async ({ page }) => {
+test("dragging a kind from the library into an empty section puts it inside; Mod+Z removes it", async ({ page }) => {
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
@@ -659,7 +681,7 @@ test("dragging a kind from the palette into an empty section puts it inside; Mod
   await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1].children[0]");
   await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
   await expect(option(page, /^text /)).toHaveAttribute("aria-selected", "true");
-  // The release was a drop, not a click on the button: one region, not two.
+  // The release was a drop: one region, not two.
   await expect(tree(page).getByRole("treeitem")).toHaveCount(3);
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
 
@@ -668,7 +690,7 @@ test("dragging a kind from the palette into an empty section puts it inside; Mod
   await expect(row(page, "text")).toHaveCount(0);
 });
 
-test("a palette drag Escape cancels, and one released off the canvas adds nothing", async ({ page }) => {
+test("a library drag Escape cancels, and one released off the canvas adds nothing", async ({ page }) => {
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
@@ -687,12 +709,12 @@ test("a palette drag Escape cancels, and one released off the canvas adds nothin
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
 });
 
-test("a palette drag released back at the press point adds nothing: the click after it is swallowed", async ({ page }) => {
+test("a library drag released back at the press point adds nothing", async ({ page }) => {
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
   if (!hollow) throw new Error("no hollow");
-  const from = await centre(kind(page, "text"));
+  const from = await kindCentre(page, "text");
   await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
   await expect(page.locator(".canvas__drop")).toHaveCount(1);
   await page.mouse.move(from.x, from.y, { steps: 12 });
@@ -702,12 +724,12 @@ test("a palette drag released back at the press point adds nothing: the click af
   await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
 });
 
-test("a palette drag cancelled with Escape and released at the press point adds nothing; Enter then still adds", async ({ page }) => {
+test("a library drag cancelled with Escape and released at the press point adds nothing; Enter then still adds", async ({ page }) => {
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
   const hollow = await option(page, /^hollow /).boundingBox();
   if (!hollow) throw new Error("no hollow");
-  const from = await centre(kind(page, "text"));
+  const from = await kindCentre(page, "text");
   await pickUp(page, kind(page, "text"), { x: hollow.x + hollow.width / 2, y: hollow.y + hollow.height / 2 });
   await expect(page.locator(".canvas__drop")).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -718,14 +740,14 @@ test("a palette drag cancelled with Escape and released at the press point adds 
   expect((await hostFiles(page))[REGISTRY]).toBe(before);
   await expect(tree(page).getByRole("treeitem")).toHaveCount(2);
 
-  // The swallowed click does not outlive its press: Enter on the same button adds.
+  // Enter on the same item adds.
   await kind(page, "text").focus();
   await page.keyboard.press("Enter");
   await expect(status(page)).toHaveText("Added text");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
 });
 
-test("a screen with no regions draws an empty canvas, and the palette adds a region into it", async ({ page }) => {
+test("a screen with no regions draws an empty canvas, and the library adds a region into it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -733,7 +755,7 @@ test("a screen with no regions draws an empty canvas, and the palette adds a reg
   await expect(canvas(page)).toBeVisible();
   await expect(canvas(page).getByRole("option")).toHaveCount(0);
   const before = (await hostFiles(page))[REGISTRY];
-  await kind(page, "text").click();
+  await kind(page, "text").dblclick();
   await expect(status(page)).toHaveText("Added text");
   await expect(canvas(page).getByRole("option")).toHaveCount(1);
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
@@ -741,7 +763,7 @@ test("a screen with no regions draws an empty canvas, and the palette adds a reg
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`axe finds nothing with the palette shown, and mid-drag, in ${scheme}`, async ({ page }) => {
+  test(`axe finds nothing with the library shown, and mid-drag, in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await openScreen(page, EMPTY);
     await expectNoAxeViolations(page);
@@ -758,7 +780,7 @@ test("an undone add is no longer announced, on any region selected after", async
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];
   await option(page, /^intro /).click();
-  await kind(page, "action").click();
+  await kind(page, "action").dblclick();
   await expect(status(page)).toHaveText("Added action");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
@@ -793,7 +815,7 @@ test("undo goes back to the screen and form factor of the edit, and says where i
   const before = (await hostFiles(page))[REGISTRY];
   await page.getByRole("tab", { name: "web-wide · override" }).click();
   await expect(page.getByRole("img", { name: /on web-wide/ })).toBeVisible();
-  await kind(page, "text").click();
+  await kind(page, "text").dblclick();
   await expect(status(page)).toHaveText("Added text");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
 
@@ -806,7 +828,7 @@ test("undo goes back to the screen and form factor of the edit, and says where i
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("img", { name: /^Wireframe of trip\.timeline on web-wide/ })).toBeVisible();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on trip.timeline · web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on trip.timeline · web-wide");
 
   await page.evaluate((s) => {
     location.hash = `#/screens/${s}`;
@@ -815,7 +837,7 @@ test("undo goes back to the screen and form factor of the edit, and says where i
   await expect(page).toHaveURL(/#\/screens\/trip\.timeline$/);
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
   await expect(row(page, "text")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".toolbar__status")).toHaveText("Redone on trip.timeline · web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Redone on trip.timeline · web-wide");
 });
 
 test("undo on the same screen names the form factor it went back to, and the Source tab it left", async ({ page }) => {
@@ -823,20 +845,20 @@ test("undo on the same screen names the form factor it went back to, and the Sou
   const before = (await hostFiles(page))[REGISTRY];
   await page.getByRole("tab", { name: "web-wide · override" }).click();
   await expect(page.getByRole("img", { name: /on web-wide/ })).toBeVisible();
-  await kind(page, "text").click();
+  await kind(page, "text").dblclick();
   await expect(status(page)).toHaveText("Added text");
   await page.getByRole("tab", { name: "phone", exact: true }).click();
   await expect(page.getByRole("img", { name: /on phone/ })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on web-wide");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
   // Already on web-wide: a redo there names nothing.
   await page.getByRole("button", { name: "Redo" }).click();
-  await expect(page.locator(".toolbar__status")).toHaveText("Redone");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Redone");
   await page.getByRole("tab", { name: "Source" }).click();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("tab", { name: "web-wide · override" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone on web-wide");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone on web-wide");
 });
 
 test("selecting a region named as the one selected is still announced: each says its place among them", async ({ page }) => {
@@ -873,14 +895,14 @@ test("the label field of a narrow region at the right edge stays inside the stag
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("{region: tool-8, kind: action, label: Tools}");
 });
 
-test("two quick palette clicks add two regions: the second waits for the first to be drawn", async ({ page }) => {
+test("two quick library adds add two regions: the second waits for the first to be drawn", async ({ page }) => {
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];
   await option(page, /^intro /).click();
-  // Both clicks in one task: the second lands while the first is still saving.
+  // Both double-clicks in one task: the second lands while the first is still saving.
   await kind(page, "text").evaluate((b: HTMLElement) => {
-    b.click();
-    b.click();
+    b.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    b.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   });
   await expect(row(page, "text")).toHaveAttribute("data-path", "layout[1]");
   await expect(row(page, "text-2")).toHaveAttribute("data-path", "layout[2]");
@@ -933,7 +955,7 @@ test.describe("touch, with Chromium's touch input", () => {
     const from = await centre(option(page, /^intro /));
     const bar = await option(page, /^bar /).boundingBox();
     if (!bar) throw new Error("no bar");
-    const scrolled = await page.evaluate(() => scrollY);
+    const scrolled = await paneScroll(page);
     await touch("touchStart", from);
     await expect(status(page)).toHaveText("Moving intro");
     const to = { x: bar.x + bar.width - 4, y: bar.y + bar.height / 2 };
@@ -941,7 +963,7 @@ test.describe("touch, with Chromium's touch input", () => {
     await expect(page.locator(".canvas__drop")).toHaveAttribute("data-into", "layout[2]");
     await touch("touchEnd");
     await expect(status(page)).toHaveText("Moved intro");
-    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+    expect(await paneScroll(page)).toBe(scrolled);
     await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(before);
   });
 
@@ -954,18 +976,18 @@ test.describe("touch, with Chromium's touch input", () => {
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] });
     const from = await centre(option(page, /^outro /));
-    const scrolled = await page.evaluate(() => scrollY);
+    const scrolled = await paneScroll(page);
     await touch("touchStart", from);
     for (let i = 1; i <= 10; i++) await touch("touchMove", { x: from.x, y: from.y - i * 15 });
     await touch("touchEnd");
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    await expect.poll(() => paneScroll(page)).toBeGreaterThan(scrolled);
     await expect(page.locator(".canvas--moving")).toHaveCount(0);
     await expect(status(page)).not.toHaveText(/^Moving/);
     expect((await hostFiles(page))[REGISTRY]).toBe(before);
   });
 });
 
-test("a palette press that ends without a click, or is cancelled, leaves Enter on the button working", async ({ page }) => {
+test("a library press that ends in no drop, or is cancelled, leaves Enter on the item working", async ({ page }) => {
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
   const button = kind(page, "text");
@@ -996,7 +1018,7 @@ test("a palette press that ends without a click, or is cancelled, leaves Enter o
   await expect(status(page)).toHaveText("Added text");
 });
 
-test("the palette: Space on a kind adds a region, once, as Enter does", async ({ page }) => {
+test("the library: Space on a kind adds a region, once, as Enter does", async ({ page }) => {
   await openScreen(page, MOVES);
   const before = (await hostFiles(page))[REGISTRY];
   await option(page, /^intro /).click();
@@ -1014,7 +1036,7 @@ test("the palette: Space on a kind adds a region, once, as Enter does", async ({
  * refuseInserts makes core refuse every insertRegion edit, as it would a
  * place it does not allow: the worker's answer to each such call is turned
  * into core's refusal before the page sees it. Core refuses no place the
- * canvas offers a palette kind today, so this is how the canvas's side of a
+ * canvas offers a library kind today, so this is how the canvas's side of a
  * refusal is seen.
  */
 async function refuseInserts(page: Page): Promise<void> {
@@ -1052,7 +1074,7 @@ async function refuseInserts(page: Page): Promise<void> {
   });
 }
 
-test("a palette drag over a place core refuses says Can't add here, with core's reason, and adds nothing", async ({ page }) => {
+test("a library drag over a place core refuses says Can't add here, with core's reason, and adds nothing", async ({ page }) => {
   await refuseInserts(page);
   await openScreen(page, EMPTY);
   const before = (await hostFiles(page))[REGISTRY];
@@ -1149,7 +1171,7 @@ test("after an edit on the screen, until it is drawn again, the last drawing's o
   await option(page, /^intro /).click();
   await drawsHeld(page, true);
   // An add after intro: every path after it moves on one, under the last drawing's boxes.
-  await kind(page, "action").click();
+  await kind(page, "action").dblclick();
   await expect(status(page)).toHaveText("Added action");
   await expect.poll(() => heldDraws(page)).toBe(1);
   await expect(page.locator(".canvas__stage")).toHaveAttribute("aria-busy", "true");
