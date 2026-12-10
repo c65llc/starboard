@@ -44,14 +44,14 @@ const (
 // widths, the scrim's opacity and the frame's outline never change. Colours
 // are #RRGGBB, or #RRGGBBAA below full opacity; lengths are pixels.
 type Style struct {
-	Surface    string  // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
-	Fill       string  // a region's fill
-	StrongFill string  // a primary action's fill, and a window's buttons
-	Stroke     string  // every outline
-	NameFill   string  // a region name, a capability and the padlock
-	LabelFill  string  // a label
-	ScrimFill  string  // the scrim over a sheet's or dialog's parent
-	Outline    string  // the highlight's outline and the badge
+	Surface    string // the card, a panel and the overflow mark's fill, and the badge's number when it shows (badgeInk)
+	Fill       string // a region's fill
+	StrongFill string // a primary action's fill, and a window's buttons
+	Stroke     string // every outline
+	NameFill   string // a region name, a capability and the padlock
+	LabelFill  string // a label
+	ScrimFill  string // the scrim over a sheet's or dialog's parent
+	Outline    string // the highlight's outline and the badge
 	// What a design's accent reaches besides the highlight. Neutral, each is
 	// the grey-box colour the same element had before themes drew actions.
 	ActionFill   string // a primary action's fill
@@ -69,28 +69,28 @@ type Style struct {
 	// in semibold), an action's and a primary action's label centred, and the
 	// tabs or nav entry that leads to the screen drawn marked as the current
 	// one. A theme with any colour sets it; the neutral style never does.
-	Finished bool
-	LabelFont  string  // a font-family list
-	NameFont   string  // a font-family list
-	LabelSize  float64 // a label's font size
-	NameSize   float64 // a name's and a capability's font size
-	Gap        float64 // between siblings
-	Pad        float64 // inside a container, beside and below its children
-	Caption    float64 // the strip at the top of a container for its label and name
-	DialogR    float64 // a dialog panel's corner radius
-	Radius     float64 // a region's corner radius
+	Finished  bool
+	LabelFont string  // a font-family list
+	NameFont  string  // a font-family list
+	LabelSize float64 // a label's font size
+	NameSize  float64 // a name's and a capability's font size
+	Gap       float64 // between siblings
+	Pad       float64 // inside a container, beside and below its children
+	Caption   float64 // the strip at the top of a container for its label and name
+	DialogR   float64 // a dialog panel's corner radius
+	Radius    float64 // a region's corner radius
 }
 
 // neutral is the grey-box style a wireframe has without a theme.
 var neutral = Style{
-	Surface:    "#FFFFFF",
-	Fill:       "#ECECE6",
-	StrongFill: "#C9C9C1",
-	Stroke:     "#9A9A92",
-	NameFill:   "#5B5F66",
-	LabelFill:  "#2E3135",
-	ScrimFill:  "#808080",
-	Outline:    "#0B6B4E",
+	Surface:      "#FFFFFF",
+	Fill:         "#ECECE6",
+	StrongFill:   "#C9C9C1",
+	Stroke:       "#9A9A92",
+	NameFill:     "#5B5F66",
+	LabelFill:    "#2E3135",
+	ScrimFill:    "#808080",
+	Outline:      "#0B6B4E",
 	ActionFill:   "#C9C9C1",
 	ActionStroke: "#9A9A92",
 	ActionInk:    "#2E3135",
@@ -101,15 +101,15 @@ var neutral = Style{
 	CardFill:     "#ECECE6",
 	MediaFill:    "#ECECE6",
 	CurrentFill:  "#ECECE6",
-	LabelFont:  "system-ui, -apple-system, Segoe UI, sans-serif",
-	NameFont:   "ui-monospace, Menlo, Consolas, monospace",
-	LabelSize:  12,
-	NameSize:   9,
-	Gap:        8,
-	Pad:        4,
-	Caption:    16,
-	DialogR:    12,
-	Radius:     4,
+	LabelFont:    "system-ui, -apple-system, Segoe UI, sans-serif",
+	NameFont:     "ui-monospace, Menlo, Consolas, monospace",
+	LabelSize:    12,
+	NameSize:     9,
+	Gap:          8,
+	Pad:          4,
+	Caption:      16,
+	DialogR:      12,
+	Radius:       4,
 }
 
 // NeutralStyle returns the grey-box style a wireframe has without a theme. It
@@ -675,7 +675,7 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if proposed && edge == "none" {
 		edge = r.st.Stroke // a proposed region keeps its dashed outline
 	}
-	r.boxEdged("region", a, f, edge, proposed)
+	r.box("region", a, f, edge, proposed)
 	if showName && r.highlight != "" && rg.Name == r.highlight {
 		if r.badgeAt == nil {
 			r.badgeAt = &a
@@ -702,7 +702,7 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 	if compact {
 		label = menuLabel(rg)
 	}
-	r.labelsIn(ink, a, label, baseline, name, requires)
+	r.labels(ink, a, label, baseline, name, requires)
 	if compact {
 		return // a closed menu: its items are behind the button
 	}
@@ -747,17 +747,12 @@ func (r *renderer) item(it registry.NavItem, a rect) {
 	if r.st.Finished && it.To != "" && it.To == r.screen {
 		f, edge, ink.weight = r.st.CurrentFill, r.st.Outline, "600"
 	}
-	r.boxEdged("item", a, f, edge, it.Status == registry.Proposed)
-	r.labelsIn(ink, a, it.Label, a.y+a.h/2+r.st.LabelSize/3, "", it.Requires)
+	r.box("item", a, f, edge, it.Status == registry.Proposed)
+	r.labels(ink, a, it.Label, a.y+a.h/2+r.st.LabelSize/3, "", it.Requires)
 }
 
-// box draws a grey box.
-func (r *renderer) box(class string, a rect, f string, proposed bool) {
-	r.boxEdged(class, a, f, r.st.Stroke, proposed)
-}
-
-// boxEdged is box, outlined in edge.
-func (r *renderer) boxEdged(class string, a rect, f, edge string, proposed bool) {
+// box draws a box filled with f and outlined in edge.
+func (r *renderer) box(class string, a rect, f, edge string, proposed bool) {
 	attrs := []string{"class", class, "x", num(a.x), "y", num(a.y), "width", num(a.w), "height", num(a.h),
 		"rx", num(r.st.Radius), "fill", f, "stroke", edge, "stroke-width", "1"}
 	if proposed {
@@ -778,14 +773,9 @@ type inks struct {
 // inks are the text colours of a box with the region fill.
 func (st Style) inks() inks { return inks{label: st.LabelFill, name: st.NameFill} }
 
-// labels draws a box's label at baseline, truncated to the room the region
-// name and capability leave; those sit right-aligned along its top.
-func (r *renderer) labels(a rect, label string, baseline float64, name, requires string) {
-	r.labelsIn(r.st.inks(), a, label, baseline, name, requires)
-}
-
-// labelsIn is labels, in ink.
-func (r *renderer) labelsIn(ink inks, a rect, label string, baseline float64, name, requires string) {
+// labels draws a box's label at baseline, in ink, truncated to the room the
+// region name and capability leave; those sit right-aligned along its top.
+func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name, requires string) {
 	right := a.right() - 6
 	capRight := right // the capability's right edge, left of the name
 	if name != "" {
