@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -269,4 +269,23 @@ func sansAudit(t *testing.T, raw string) string {
 	b, err := json.Marshal(v)
 	require.NoError(t, err)
 	return string(b)
+}
+
+func TestLinkWidget(t *testing.T) {
+	f := core.Files{ //nolint:gosec // G101: design tokens, not credentials
+		"starboard.yaml":          "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\ndesign:\n  path: brand\n  contract: tokens.json\n",
+		"docs/flows/screens.yaml": "screens: {}\nwidgets:\n  card:\n    title: Card\n    layout:\n      - {region: box, kind: section, style: {surface: s}}\n",
+		"brand/tokens.json":       `{"version": 1, "tokens": {"s": {"type": "color", "value": "#fff"}, "card-box-surface": {"type": "color", "value": "#fff", "widget": "card"}}}`,
+	}
+	link, err := core.LinkWidget(f, "card")
+	require.Contains(t, link.Files["docs/flows/screens.yaml"], "card-box-surface")
+	ok, value, msg := call(t, "linkWidget", map[string]any{"files": f, "widget": "card"})
+	require.True(t, ok, msg)
+	assert.JSONEq(t, want(t, link, err), string(value))
+
+	ok, _, msg = call(t, "linkWidget", map[string]any{"files": f, "widget": "nope"})
+	assert.False(t, ok)
+	assert.Contains(t, msg, "nope")
+	ok, _, _ = call(t, "linkWidget", map[string]any{"files": 3})
+	assert.False(t, ok)
 }

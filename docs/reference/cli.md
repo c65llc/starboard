@@ -28,6 +28,7 @@ Commands:
   generate [--check]                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>  Print one screen's wireframe SVG.
   capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]         Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  widget link [--dry-run] <widget-id>                                              Point a widget's style picks at the tokens airframe widget declare made for it.
   schema <config|screens>                                                          Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
   mcp [--read-only]                                                                Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                        Install the skills for each agent the project uses, or each --agent.
@@ -305,6 +306,30 @@ frame Gantry refuses. A failing command, `--comps` with `--pass`, a missing `cap
 without `--no-run`, an unknown screen, or a `gantry` that cannot be
 started is exit 2.
 
+## `starboard widget link`
+
+```text
+starboard [--dir D] widget link [--dry-run] <widget-id>
+```
+
+Points a [widget](../screens-yaml/#widgets)'s style picks at the tokens
+the linked design system declared for it. Run it after
+`airframe widget declare <widget-id>` and `airframe build`: each region's
+pick of a role becomes `<widget-id>-<region>-<role>` where the token
+contract has that token for the widget, and the widget gets
+`tokens: <widget-id>`. A list's item, which has no name, reads
+`<list>-item-<role>`. Picks with no declared token, and the regions of other
+widgets' instances, are left as they are. It lists each file written, and
+nothing when the widget is linked already.
+
+| Flag | Meaning |
+| --- | --- |
+| `--dry-run` | List the files link would write, and change nothing. |
+
+A project with load errors, no linked design system, a contract that
+cannot be read, an unknown widget or one the design system declared no
+tokens for is exit 1, with the reason on stderr.
+
 ## `starboard schema`
 
 ```text
@@ -335,7 +360,7 @@ references, lint, render wireframes and make formatted edits; the
 
 | Flag | Meaning |
 | --- | --- |
-| `--read-only` | Leave out the tools that write files: `starboard_screen_set`, `starboard_widget_set`, `starboard_flow_set` and `starboard_generate`. |
+| `--read-only` | Leave out the tools that write files: `starboard_screen_set`, `starboard_widget_set`, `starboard_widget_link`, `starboard_flow_set` and `starboard_generate`. |
 
 Stdout carries only the protocol. Stderr gets one line naming the project,
 then one line per tool call, with its outcome.

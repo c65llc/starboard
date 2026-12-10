@@ -204,8 +204,8 @@ file, the agent can:
   `starboard_query`, `starboard_screen_get`, `starboard_flow_get` and
   `starboard_refs`, and read a reusable widget with `starboard_widget_get`;
 - read a screen's wireframe with `starboard_render`;
-- edit with `starboard_screen_set`, `starboard_widget_set` and
-  `starboard_flow_set`, previewing
+- edit with `starboard_screen_set`, `starboard_widget_set`,
+  `starboard_widget_link` and `starboard_flow_set`, previewing
   each change first (`preview: true` writes nothing and shows the files and
   the lint they would give); a write puts the file in exactly the form
   `starboard fmt` gives it and returns the project's lint report, so a

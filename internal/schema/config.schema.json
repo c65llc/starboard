@@ -157,7 +157,8 @@
         "orphan-screen",
         "step-without-ref",
         "style-token-missing",
-        "unreachable-screen"
+        "unreachable-screen",
+        "widget-tokens-missing"
       ]
     },
     "limits": {

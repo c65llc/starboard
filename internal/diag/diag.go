@@ -106,6 +106,7 @@ var QualityRules = map[string]Severity{
 	"design-token-missing":    Error,
 	"design-token-invalid":    Error,
 	"style-token-missing":     Error,
+	"widget-tokens-missing":   Warn,
 }
 
 // Sort orders ds by File, Line, Rule, Path, then Message.

@@ -209,6 +209,7 @@ vocabulary-source-invalid  correctness  error    A vocabulary in starboard.yaml 
 vocabulary-unknown         correctness  error    A requires value is not in the project's requires vocabulary.
 widget-cycle               correctness  error    A widget contains an instance of itself, directly or through another widget.
 widget-set-unknown         correctness  error    An instance's set names a region its widget does not have.
+widget-tokens-missing      quality      warn     A widget's tokens names a set the design system's contract has no token of.
 widget-unknown             correctness  error    A region is an instance of a widget that is not defined under widgets.
 yaml-alias-not-allowed     correctness  error    A YAML file or a flow's front matter uses an anchor, an alias or a merge key.
 yaml-syntax                correctness  error    starboard.yaml or screens.yaml cannot be read as one YAML document.
@@ -259,6 +260,7 @@ The pages, by rule:
 [vocabulary-unknown](../../rules/vocabulary-unknown/),
 [widget-cycle](../../rules/widget-cycle/),
 [widget-set-unknown](../../rules/widget-set-unknown/),
+[widget-tokens-missing](../../rules/widget-tokens-missing/),
 [widget-unknown](../../rules/widget-unknown/),
 [yaml-alias-not-allowed](../../rules/yaml-alias-not-allowed/),
 [yaml-syntax](../../rules/yaml-syntax/).

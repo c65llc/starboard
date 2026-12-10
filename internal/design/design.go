@@ -54,6 +54,9 @@ type Token struct {
 	Type  string
 	Value json.RawMessage
 	Modes map[string]json.RawMessage
+	// Widget is the Starboard widget the design system declared the token
+	// for (airframe widget declare), or "".
+	Widget string
 }
 
 // Contract is a parsed tokens.json.
@@ -242,9 +245,10 @@ func Parse(data []byte) (*Contract, error) {
 		Version int
 		Modes   json.RawMessage
 		Tokens  map[string]struct {
-			Type  string
-			Value json.RawMessage
-			Modes map[string]json.RawMessage
+			Type   string
+			Value  json.RawMessage
+			Modes  map[string]json.RawMessage
+			Widget string
 		}
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -259,7 +263,7 @@ func Parse(data []byte) (*Contract, error) {
 	}
 	c := &Contract{Version: raw.Version, Axes: axes, Tokens: make(map[string]Token, len(raw.Tokens))}
 	for name, t := range raw.Tokens {
-		c.Tokens[name] = Token{Type: t.Type, Value: t.Value, Modes: t.Modes}
+		c.Tokens[name] = Token{Type: t.Type, Value: t.Value, Modes: t.Modes, Widget: t.Widget}
 	}
 	return c, nil
 }

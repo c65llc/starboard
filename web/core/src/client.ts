@@ -60,6 +60,12 @@ export interface StarboardCore {
   /** Applies ops in order; returns the changed files and the lint of the result. */
   edit(files: Files, ops: EditOp[]): Promise<EditResult>;
   /**
+   * Points widget's style picks at the tokens its design system declared for
+   * it (airframe widget declare) and sets its tokens; returns what edit does.
+   * files must hold the design system's contract.
+   */
+  linkWidget(files: Files, widget: string): Promise<EditResult>;
+  /**
    * Which of a folder's files the project uses, so a host reads only those.
    * files is the folder as listed: starboard.yaml read, the rest present
    * with or without contents.
@@ -238,6 +244,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     walkthrough: (files, flow, formFactor, theme) =>
       call("walkthrough", theme ? { files, flow, formFactor, theme } : { files, flow, formFactor }),
     edit: (files, ops) => call("edit", { files, ops }),
+    linkWidget: (files, widget) => call("linkWidget", { files, widget }),
     scope: (files) => call("scope", { files }),
     agentTools: () => call("agentTools", {}),
     agentCall: (files, name, args) => call("agentCall", { files, name, args: args ?? {} }),

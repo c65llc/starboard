@@ -147,6 +147,17 @@ var tools = []tool{
 		run: widgetSet,
 	},
 	{
+		name: "starboard_widget_link", title: "Link a widget to its design-system tokens", write: true,
+		description: "Point a widget's style picks at the tokens the linked design system declared for it with airframe widget declare: each pick becomes <id>-<region>-<role> where the token contract has that token for the widget (a list's item reads <list>-item-<role>), and the widget's tokens is set to its id. Picks with no declared token, and the regions of other widgets' instances, are left as they are. Refused when no design system is linked, its contract cannot be read, or it declares no tokens for the widget: run airframe widget declare <id> and airframe build first. Call it with preview: true first. The result lists the files written, the widget's new recordVersion and the project's lint report.",
+		input: object([]string{"id"}, map[string]any{
+			"id":          str("The widget ID, such as price-card."),
+			"preview":     map[string]any{"type": "boolean", "description": "Write nothing; return the files the edit would write, in full, and the lint report they would give. Preview first, then repeat the call without it."},
+			"format":      formatProperty,
+			"baseVersion": str("The recordVersion your read returned. If the record has changed since, the edit is refused as a conflict and nothing is written."),
+		}),
+		run: widgetLink,
+	},
+	{
 		name: "starboard_flow_set", title: "Create or update a flow", write: true,
 		description: "Create a flow file, or set its front matter keys or replace its body. Call it with preview: true first. frontMatter keys are set to their values; null removes one. body replaces everything after the front matter. A new flow needs a frontMatter title. The file is written formatted exactly as starboard fmt formats it, even when the change has lint errors; the result lists the files written, the flow's new recordVersion and the project's lint report.",
 		input: object([]string{"id"}, map[string]any{
@@ -860,6 +871,36 @@ func widgetSet(s *server, raw json.RawMessage) (toolResult, error) {
 	}
 	for _, key := range slices.Sorted(maps.Keys(a.Fields)) {
 		ops = append(ops, core.EditOp{Op: "set", Widget: a.ID, Key: key, Value: a.Fields[key]})
+	}
+	return s.edit(p, ops, a.Preview, a.Format, func(next *project.Project) string { return widgetVersion(next, a.ID) })
+}
+
+func widgetLink(s *server, raw json.RawMessage) (toolResult, error) {
+	var a struct {
+		ID          string `json:"id"`
+		Preview     bool   `json:"preview"`
+		Format      string `json:"format"`
+		BaseVersion string `json:"baseVersion"`
+	}
+	if err := decodeArgs(raw, &a); err != nil {
+		return toolResult{}, err
+	}
+	if err := checkFormat(a.Preview, a.Format); err != nil {
+		return toolResult{}, err
+	}
+	if a.ID == "" {
+		return toolResult{}, failf("id is required: the widget ID, such as price-card")
+	}
+	p, _, err := s.load()
+	if err != nil {
+		return toolResult{}, err
+	}
+	if err := checkBase(a.BaseVersion, widgetVersion(p, a.ID), "widget "+a.ID); err != nil {
+		return toolResult{}, err
+	}
+	ops, err := core.LinkOps(p, s.fsys, a.ID)
+	if err != nil {
+		return toolResult{}, err
 	}
 	return s.edit(p, ops, a.Preview, a.Format, func(next *project.Project) string { return widgetVersion(next, a.ID) })
 }

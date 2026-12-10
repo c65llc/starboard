@@ -168,6 +168,13 @@ widgets:
 A widget ID is lowercase letters, digits and hyphens, starting with a
 letter ([id-invalid](../../rules/id-invalid/)).
 
+To make a widget part of the design system, run
+`airframe widget declare <widget-id>` in the design system, which mints one
+semantic token per styled part, then `airframe build` and
+[`starboard widget link <widget-id>`](../cli/#starboard-widget-link), which
+points each pick at its token and sets `tokens`. A `tokens` the contract has
+no token for is [widget-tokens-missing](../../rules/widget-tokens-missing/).
+
 An instance is drawn as a copy of its widget's root region:
 
 - It keeps its own `region` name, and its own `width`, `status`, `requires`
