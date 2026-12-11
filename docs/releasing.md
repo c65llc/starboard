@@ -388,7 +388,7 @@ reads `live` through its GitHub app.
 
 ```bash
 site=https://starboard.uijig.com
-for p in / /app/ /schema/v1/config.json /schema/v1/screens.json /rules/file-missing/ /blog/; do
+for p in / /app/ /schema/v1/config.json /schema/v1/screens.json /rules/file-missing/ /blog/ /releases/ /releases/rss.xml; do
   printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$site$p")" "$p"
 done
 curl -sI "$site/" | grep -i '^content-security-policy'
@@ -397,6 +397,10 @@ curl -sI "$site/app/core/starboard.wasm" | grep -i '^content-type'
 ```
 
 - Every page answers `200`, and the landing page shows the new version.
+- `/releases/` lists the new release at the top, linking to its GitHub
+  release. The site reads the release history from the GitHub releases API
+  when it is built (`website/scripts/releases.mjs`, with the workflow's
+  read-only token), so it is current whenever a release publishes the site.
 - `/` has one `Content-Security-Policy` with hashes in `script-src` and no
   `'unsafe-inline'` there.
 - `/app/` has the site's policy **and** the `/app/*` policy (Cloudflare joins

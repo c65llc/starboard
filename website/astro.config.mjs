@@ -3,8 +3,8 @@
 //
 // starboard.uijig.com: the landing page (src/pages/index.astro), the docs
 // (Starlight, from the repository's docs/ by scripts/sync-content.sh), the
-// rule pages, the example galleries, the blog, the community pages and,
-// under /app/, the PWA.
+// rule pages, the example galleries, the blog, the release history, the
+// community pages and, under /app/, the PWA.
 
 import { fileURLToPath } from 'node:url';
 
@@ -76,11 +76,13 @@ export default defineConfig({
         { label: 'Blog', items: blogSidebar(fileURLToPath(new URL('./src/content/docs/blog/', import.meta.url))) },
         // Synced from the repository's CONTRIBUTING.md, SECURITY.md and CODE_OF_CONDUCT.md.
         { label: 'Community', items: ['contributing', 'security', 'code-of-conduct'] },
-        { label: 'More', items: [{ label: 'Web app', link: '/app/' }, 'agpl'] },
+        // The release history (src/pages/releases/), from GitHub at build time.
+        { label: 'More', items: [{ label: 'Release history', link: '/releases/' }, { label: 'Web app', link: '/app/' }, 'agpl'] },
       ],
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}/og-image.png` } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        { tag: 'link', attrs: { rel: 'alternate', type: 'application/rss+xml', title: 'Starboard releases', href: `${site}/releases/rss.xml` } },
       ],
     }),
   ],
