@@ -58,7 +58,7 @@ func TestSourceRelativeRepo(t *testing.T) {
 	b := newBase(t)
 	isolate(t)
 	app := filepath.Join(filepath.Dir(b.dir), "app")
-	require.NoError(t, os.Mkdir(app, 0o755))
+	require.NoError(t, os.Mkdir(app, 0o750))
 	t.Chdir(t.TempDir())
 	e := &config.Extends{Name: "reef", Repo: "../" + filepath.Base(b.dir), Commit: b.first, Line: 3}
 	fsys, info, ds := Source{}.Base(nil, e, app)
@@ -110,11 +110,11 @@ func TestNetworkTimeout(t *testing.T) {
 	}
 	b := newBase(t)
 	isolate(t)
-	real, err := exec.LookPath("git")
+	gitBin, err := exec.LookPath("git")
 	require.NoError(t, err)
 	bin := t.TempDir()
-	script := "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in fetch|ls-remote) exec sleep 30;; esac; done\nexec '" + real + "' \"$@\"\n"
-	require.NoError(t, os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755))
+	script := "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in fetch|ls-remote) exec sleep 30;; esac; done\nexec '" + gitBin + "' \"$@\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755)) //nolint:gosec // G306: the stand-in must be executable
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	old := netTimeout
 	netTimeout = 200 * time.Millisecond

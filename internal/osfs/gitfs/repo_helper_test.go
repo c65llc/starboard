@@ -55,7 +55,7 @@ func testGitEnv(home string) []string {
 // Git runs git in the repository and returns its trimmed output.
 func (r *testRepo) Git(args ...string) string {
 	r.t.Helper()
-	cmd := exec.Command("git", append([]string{"-C", r.Dir}, args...)...)
+	cmd := exec.Command("git", append([]string{"-C", r.Dir}, args...)...) //nolint:gosec // G204: git with arguments the test or the loader chose
 	cmd.Env = testGitEnv(r.Dir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -69,7 +69,7 @@ func (r *testRepo) Write(files map[string]string) {
 	r.t.Helper()
 	for name, body := range files {
 		p := filepath.Join(r.Dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 			r.t.Fatal(err)
 		}
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil { //nolint:gosec // G306: an ordinary test file

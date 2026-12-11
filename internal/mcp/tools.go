@@ -371,11 +371,12 @@ func widgetGet(s *server, raw json.RawMessage) (toolResult, error) {
 		type row struct {
 			ID        string `json:"id"`
 			Title     string `json:"title"`
+			Base      string `json:"base,omitempty"` // the extended base's name, for its read-only widgets
 			Instances int    `json:"instances"`
 		}
 		rows := []row{}
 		for _, w := range m.Widgets {
-			rows = append(rows, row{w.ID, w.Title, len(instancesOf(m, w.ID))})
+			rows = append(rows, row{w.ID, w.Title, w.Base, len(instancesOf(m, w.ID))})
 		}
 		return fencedJSON(encodeJSON(struct {
 			Version int   `json:"version"`
@@ -873,7 +874,10 @@ func widgetSet(s *server, raw json.RawMessage) (toolResult, error) {
 		return toolResult{}, err
 	}
 	var ops []core.EditOp
-	_, exists := p.Registry.Widgets[a.ID]
+	w, exists := p.Registry.Widgets[a.ID]
+	if exists && w.Base != "" && p.Config.Extends.Overridden(a.ID) {
+		exists = false // redefined on purpose: the project's own widget is added
+	}
 	switch {
 	case a.Delete:
 		ops = append(ops, core.EditOp{Op: "removeWidget", Widget: a.ID})

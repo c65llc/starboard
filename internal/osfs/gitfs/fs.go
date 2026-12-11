@@ -120,13 +120,8 @@ func (f *FS) index() {
 	}
 }
 
-func dirOf(p string) string {
-	d := path.Dir(p)
-	if d == "" {
-		return "."
-	}
-	return d
-}
+// dirOf is the directory holding p, "." at the top.
+func dirOf(p string) string { return path.Dir(p) }
 
 // Open opens a file or directory.
 func (f *FS) Open(name string) (fs.File, error) {

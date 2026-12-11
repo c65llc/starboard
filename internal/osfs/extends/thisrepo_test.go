@@ -24,9 +24,9 @@ func TestSourceThisRepo(t *testing.T) {
 	r := newTestRepo(t)
 	r.Write(map[string]string{"app-design/airframe.yaml": "version: 1\n", "app-design/ds/a.tokens.json": "{}\n", "web/app/airframe.yaml": "version: 1\n"})
 	pin := r.Commit("one")
-	r.Write(map[string]string{"app-design/ds/a.tokens.json": "{\"b\": 1}\n"})
+	r.Write(map[string]string{"app-design/ds/a.tokens.json": "{\"b\": 1}\n"}) //nolint:gosec // G101: a token file name, not a credential
 	r.Commit("two")
-	r.Write(map[string]string{"app-design/ds/a.tokens.json": "{\"c\": 1}\n"}) // uncommitted
+	r.Write(map[string]string{"app-design/ds/a.tokens.json": "{\"c\": 1}\n"}) //nolint:gosec // G101: a token file name, not a credential (uncommitted)
 
 	app := filepath.Join(r.Dir, "web", "app")
 	e := &config.Extends{Name: "app-design", Repo: ".", Commit: pin, Path: "app-design", Line: 2}
@@ -51,7 +51,7 @@ func TestSourceThisRepo(t *testing.T) {
 
 	// A shallow clone without the pin falls back to its working tree.
 	shallow := filepath.Join(t.TempDir(), "shallow")
-	cmd := exec.Command("git", "clone", "-q", "--depth", "1", "file://"+filepath.ToSlash(r.Dir), shallow)
+	cmd := exec.Command("git", "clone", "-q", "--depth", "1", "file://"+filepath.ToSlash(r.Dir), shallow) //nolint:gosec // G204: git with arguments the test or the loader chose
 	cmd.Env = testGitEnv(t.TempDir())
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))

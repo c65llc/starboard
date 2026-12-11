@@ -29,7 +29,7 @@ func newBase(t *testing.T) base {
 	r := newTestRepo(t)
 	r.Write(map[string]string{"airframe.yaml": "version: 1\n", "ds/a.tokens.json": "{}\n"})
 	first := r.Commit("one")
-	r.Write(map[string]string{"ds/a.tokens.json": "{\"b\": 1}\n"})
+	r.Write(map[string]string{"ds/a.tokens.json": "{\"b\": 1}\n"}) //nolint:gosec // G101: a token file name, not a credential
 	second := r.Commit("two")
 	return base{dir: r.Dir, url: fileURL(r.Dir), first: first, second: second}
 }
@@ -59,7 +59,7 @@ func isolate(t *testing.T) string {
 
 func gitIn(t *testing.T, dir string, args ...string) (string, error) {
 	t.Helper()
-	cmd := exec.Command("git", append([]string{"--git-dir=" + dir}, args...)...)
+	cmd := exec.Command("git", append([]string{"--git-dir=" + dir}, args...)...) //nolint:gosec // G204: git with arguments the test or the loader chose
 	cmd.Env = testGitEnv(t.TempDir())
 	out, err := cmd.CombinedOutput()
 	return strings.TrimSpace(string(out)), err
@@ -173,7 +173,7 @@ func TestFetchRejectsExtProtocol(t *testing.T) {
 
 	// Not even when the user's config allows it.
 	home := os.Getenv("HOME")
-	require.NoError(t, os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[protocol \"ext\"]\n\tallow = always\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[protocol \"ext\"]\n\tallow = always\n"), 0o600)) //nolint:gosec // G703: a file under the test's own home
 	_, err = Fetch(repo, strings.Repeat("ab", 20))
 	assert.Error(t, err)
 	assert.NoFileExists(t, marker)
@@ -266,8 +266,8 @@ func TestResolveUnwritableCache(t *testing.T) {
 	}
 	b := newBase(t)
 	cache := isolate(t)
-	require.NoError(t, os.Chmod(cache, 0o555))
-	t.Cleanup(func() { _ = os.Chmod(cache, 0o755) })
+	require.NoError(t, os.Chmod(cache, 0o555))       //nolint:gosec // G302: a test file mode
+	t.Cleanup(func() { _ = os.Chmod(cache, 0o755) }) //nolint:gosec // G302: a test file mode
 	fsys, _, ds := Source{}.Base(nil, ext(b, b.first), t.TempDir())
 	assert.Nil(t, fsys)
 	require.Len(t, ds, 1)
@@ -282,7 +282,7 @@ func TestLocalOverride(t *testing.T) {
 	b := newBase(t)
 	isolate(t)
 	local := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(local, "airframe.yaml"), []byte("version: 1\n# local\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(local, "airframe.yaml"), []byte("version: 1\n# local\n"), 0o600))
 	t.Setenv("STARBOARD_EXTENDS_DIR", local)
 	fsys, info, ds := Source{}.Base(nil, ext(b, b.first), t.TempDir())
 	require.NotNil(t, fsys)

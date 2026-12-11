@@ -191,6 +191,17 @@ func TestLoadBaseUnavailable(t *testing.T) {
 	}
 }
 
+// TestLoadBrokenExtends: an extends block with an error is reported once,
+// as extends-invalid, not as widget-unknown for each base instance.
+func TestLoadBrokenExtends(t *testing.T) {
+	conf := strings.Replace(extendsConfig("", ""), pinA, "main", 1)
+	p, ds, err := Load(app(conf, nil))
+	require.NoError(t, err)
+	require.NotNil(t, p)
+	assert.Nil(t, p.Base)
+	assert.Equal(t, []string{"extends-invalid"}, rules(ds))
+}
+
 func TestLoadBaseReadErrors(t *testing.T) {
 	cfg := extendsConfig("design/shell", "")
 	boom := errors.New("disk on fire")
@@ -203,7 +214,7 @@ func TestLoadBaseReadErrors(t *testing.T) {
 // errFS fails Stat or Open with its errors.
 type errFS struct{ stat, read error }
 
-func (e errFS) Open(name string) (fs.File, error) {
+func (e errFS) Open(_ string) (fs.File, error) {
 	if e.read != nil {
 		return nil, e.read
 	}

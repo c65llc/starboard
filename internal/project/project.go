@@ -110,6 +110,10 @@ func LoadWith(fsys fs.FS, src BaseSource, dir string) (*Project, []diag.Diagnost
 			return nil, nil, err
 		}
 		ds = append(ds, more...)
+	} else if cfg.ExtendsBroken {
+		// extends-invalid is the one finding: not widget-unknown for
+		// every instance of the base's widgets.
+		base = &registry.Base{Unavailable: true}
 	}
 
 	more, err := p.loadRegistry(path.Join(content, registry.FileName), base)

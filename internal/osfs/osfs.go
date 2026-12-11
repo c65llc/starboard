@@ -49,10 +49,7 @@ func (d *Dir) Close() error { return d.root.Close() }
 // Path is the directory's absolute path, "" when it cannot be made
 // absolute.
 func (d *Dir) Path() string {
-	abs, err := filepath.Abs(d.root.Name())
-	if err != nil {
-		return ""
-	}
+	abs, _ := filepath.Abs(d.root.Name()) // "" on error
 	return abs
 }
 

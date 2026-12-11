@@ -63,7 +63,7 @@ func (inv *invocation) extendsBlock() (*osfs.Dir, *config.Extends, int) {
 	}
 	if cfg.Extends == nil {
 		_ = d.Close()
-		return nil, nil, inv.fail(errors.New("starboard.yaml has no extends block; add one naming the base (see https://starboard.uijig.com/guides/extends/)"))
+		return nil, nil, inv.fail(errNoExtends)
 	}
 	return d, cfg.Extends, ExitOK
 }
@@ -184,8 +184,8 @@ func runExtendsVendor(inv *invocation) int {
 		diag.WriteText(inv.stderr, errorsOnly(ds))
 		return ExitFindings
 	}
-	if p.Config.Extends == nil {
-		return inv.fail(errors.New("starboard.yaml has no extends block; add one naming the base (see https://starboard.uijig.com/guides/extends/)"))
+	if code := inv.needExtends(p, ds); code != ExitOK {
+		return code
 	}
 	if p.Base == nil {
 		_, _ = fmt.Fprintf(inv.stderr, "starboard extends vendor: the base does not load, so nothing was written:\n")
@@ -193,6 +193,23 @@ func runExtendsVendor(inv *invocation) int {
 		return ExitFindings
 	}
 	return inv.vendor(d, p)
+}
+
+// errNoExtends is the refusal of an extends command in a project whose
+// starboard.yaml has no extends block.
+var errNoExtends = errors.New("starboard.yaml has no extends block; add one naming the base (see https://starboard.uijig.com/guides/extends/)")
+
+// needExtends is ExitOK when p's starboard.yaml has a usable extends
+// block. A block with errors prints them and is exit 1; no block, exit 2.
+func (inv *invocation) needExtends(p *project.Project, ds []diag.Diagnostic) int {
+	switch {
+	case p.Config.Extends != nil:
+		return ExitOK
+	case p.Config.ExtendsBroken:
+		diag.WriteText(inv.stderr, baseErrors(ds))
+		return ExitFindings
+	}
+	return inv.fail(errNoExtends)
 }
 
 // baseErrors are the errors in ds about the base: the extends- rules'.
@@ -278,10 +295,10 @@ func runExtendsUpdate(inv *invocation) int {
 		diag.WriteText(inv.stderr, errorsOnly(ds))
 		return ExitFindings
 	}
-	e := p.Config.Extends
-	if e == nil {
-		return inv.fail(errors.New("starboard.yaml has no extends block; add one naming the base (see https://starboard.uijig.com/guides/extends/)"))
+	if code := inv.needExtends(p, ds); code != ExitOK {
+		return code
 	}
+	e := p.Config.Extends
 	ref := inv.value("to")
 	if ref == "" {
 		ref = "HEAD"
@@ -312,11 +329,7 @@ func runExtendsUpdate(inv *invocation) int {
 		_, _ = fmt.Fprintf(inv.stdout, "\nwould set extends.commit %s → %s in %s (dry run: nothing written)\n", e.Commit, to, config.FileName)
 		return ExitOK
 	}
-	src, err := fs.ReadFile(d, config.FileName)
-	if err != nil {
-		return inv.fail(err)
-	}
-	out, err := config.Repin(src, e.Commit, to)
+	out, err := config.Repin(p.Sources[config.FileName], e.Commit, to)
 	if err != nil {
 		return inv.fail(err)
 	}
@@ -355,9 +368,11 @@ func widgetBody(w *registry.Widget) string {
 // changed, and, for a removed one the project uses, its instances' count.
 func writeWidgetChanges(inv *invocation, before, after *project.Project, name, from, to, ref string) {
 	old, now := map[string]string{}, map[string]string{}
-	for _, id := range before.Base.Widgets {
-		if w := before.Registry.Widgets[id]; w != nil {
-			old[id] = widgetBody(w)
+	if before.Base != nil { // nil when the old pin cannot be read
+		for _, id := range before.Base.Widgets {
+			if w := before.Registry.Widgets[id]; w != nil {
+				old[id] = widgetBody(w)
+			}
 		}
 	}
 	for _, id := range after.Base.Widgets {

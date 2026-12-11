@@ -29,6 +29,7 @@ func TestScripts(t *testing.T) {
 		RequireExplicitExec: true,
 		Cmds: map[string]func(*testscript.TestScript, bool, []string){
 			"exits": exits, "crlf": crlf, "verifydocs": verifyDocs, "cpdir": cpdir,
+			"appendfile": appendFile,
 		},
 		Setup: func(env *testscript.Env) error {
 			// Under -race, a race-instrumented process sleeps for a second
@@ -67,6 +68,16 @@ func exits(ts *testscript.TestScript, neg bool, args []string) {
 	if got != want {
 		ts.Fatalf("exit status %d, want %d", got, want)
 	}
+}
+
+// appendfile adds the contents of src to the end of dst: "appendfile
+// starboard.yaml override.yaml".
+func appendFile(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: appendfile dst src")
+	}
+	dst := ts.ReadFile(args[0])
+	ts.Check(os.WriteFile(ts.MkAbs(args[0]), []byte(dst+ts.ReadFile(args[1])), 0o644)) //nolint:gosec // G306: a test file
 }
 
 // crlf rewrites each file with CRLF line endings, as a Windows checkout with

@@ -123,7 +123,7 @@ func env() []string {
 // command is git with the fixed leading options, running in dir.
 func command(bin, dir string, args ...string) *exec.Cmd {
 	full := append([]string{"--no-pager", "-c", "core.fsmonitor=false", "-C", dir}, args...)
-	cmd := exec.Command(bin, full...)
+	cmd := exec.Command(bin, full...) //nolint:gosec // G204: git with arguments the test or the loader chose
 	cmd.Env = env()
 	return cmd
 }

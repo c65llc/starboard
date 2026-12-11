@@ -19,7 +19,7 @@ import (
 
 func TestGitFS(t *testing.T) {
 	r := newTestRepo(t)
-	r.Write(map[string]string{
+	r.Write(map[string]string{ //nolint:gosec // G101: a token file name, not a credential
 		"README.md":                     "outside the project\n",
 		"proj/screens.yaml":             "version: 1\n",
 		"proj/ds/tokens/a.tokens.json":  "{}\n",
@@ -104,7 +104,7 @@ func TestGitFSRootProject(t *testing.T) {
 	require.NoError(t, err)
 	fsys, err := repo.FS(sha)
 	require.NoError(t, err)
-	defer fsys.Close()
+	defer func() { _ = fsys.Close() }()
 	b, err := fs.ReadFile(fsys, "screens.yaml")
 	require.NoError(t, err)
 	assert.Equal(t, "version: 1\n", string(b))
@@ -196,14 +196,14 @@ func TestAHostilePromisorRemoteRunsNothingOnAGitWithoutNoLazyFetch(t *testing.T)
 	if !strings.HasPrefix(filepath.ToSlash(r.Dir), "/") {
 		url = "file:///" + filepath.ToSlash(r.Dir)
 	}
-	clone := exec.Command("git", "clone", "-q", "--no-checkout", "--filter=blob:none", url, "b")
+	clone := exec.Command("git", "clone", "-q", "--no-checkout", "--filter=blob:none", url, "b") //nolint:gosec // G204: git with arguments the test or the loader chose
 	clone.Dir = parent
 	clone.Env = testGitEnv(parent)
 	out, err := clone.CombinedOutput()
 	require.NoError(t, err, "%s", out)
 	b := filepath.Join(parent, "b")
 	for _, kv := range [][]string{{"remote.origin.url", "ssh://localhost/x"}, {"core.sshCommand", "touch PWNED"}} {
-		cfg := exec.Command("git", "-C", b, "config", kv[0], kv[1])
+		cfg := exec.Command("git", "-C", b, "config", kv[0], kv[1]) //nolint:gosec // G204: git with arguments the test or the loader chose
 		cfg.Env = testGitEnv(parent)
 		out, err := cfg.CombinedOutput()
 		require.NoError(t, err, "%s", out)
@@ -231,13 +231,13 @@ func TestOpenBare(t *testing.T) {
 	r := newTestRepo(t)
 	r.Write(map[string]string{"screens.yaml": "version: 1\n", "ds/a.tokens.json": "{}\n"})
 	first := r.Commit("one")
-	r.Write(map[string]string{"ds/a.tokens.json": "{\"b\": 1}\n"})
+	r.Write(map[string]string{"ds/a.tokens.json": "{\"b\": 1}\n"}) //nolint:gosec // G101: a token file name, not a credential
 	r.Commit("two")
 	bare := filepath.Join(t.TempDir(), "base.git")
 	r.Git("clone", "-q", "--bare", r.Dir, bare)
 
 	home := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[safe]\n\tbareRepository = explicit\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[safe]\n\tbareRepository = explicit\n"), 0o644)) //nolint:gosec // G306: an ordinary test file
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", home)
 

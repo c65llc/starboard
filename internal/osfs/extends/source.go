@@ -180,7 +180,7 @@ func scpLike(repo string) bool {
 	if slash := strings.IndexAny(repo, `/\`); slash >= 0 && slash < colon {
 		return false
 	}
-	return !(colon == 1 && filepath.VolumeName(repo) != "")
+	return colon != 1 || filepath.VolumeName(repo) == ""
 }
 
 // Unavailable is the extends-unavailable error for the base e names, which

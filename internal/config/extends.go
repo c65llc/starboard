@@ -78,7 +78,10 @@ var (
 // nothing is fetched for it.
 func (p *parser) extends(e *yamlx.Entry, cfg *Config) {
 	x := parser{yamlx.Parser{File: p.File, Invalid: "extends-invalid"}}
-	defer func() { p.Diags = append(p.Diags, x.Diags...) }()
+	defer func() {
+		p.Diags = append(p.Diags, x.Diags...)
+		cfg.ExtendsBroken = cfg.Extends == nil // set only when the block has no error
+	}()
 	if yamlx.IsNull(e.V) {
 		x.Invalidf(e.V, e.Field, "extends must be a mapping with name, repo and commit")
 		return
@@ -103,6 +106,10 @@ func (p *parser) extends(e *yamlx.Entry, cfg *Config) {
 		case "repo":
 			ext.Repo, _ = x.Str(f.V, f.Field)
 		case "commit":
+			if f.V.Kind == yaml.ScalarNode && (f.V.Tag == "!!int" || f.V.Tag == "!!float") {
+				x.Invalidf(f.V, f.Field, "extends.commit %s is read as a number; quote it", f.V.Value)
+				continue
+			}
 			if v, ok := x.Str(f.V, f.Field); ok {
 				if !CommitPattern.MatchString(v) {
 					x.Invalidf(f.V, f.Field, "extends.commit %s must be a full 40-character lowercase commit SHA; git rev-parse <ref> prints it", v)

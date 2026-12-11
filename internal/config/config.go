@@ -75,7 +75,8 @@ type Config struct {
 	Areas         []string
 	Design        *Design                  // nil when starboard.yaml has no design key
 	Capture       *Capture                 // nil when starboard.yaml has no capture key
-	Extends       *Extends                 // nil when starboard.yaml has no extends key
+	Extends       *Extends                 // nil when starboard.yaml has no extends key, or one with errors
+	ExtendsBroken bool                     // starboard.yaml has an extends key with errors (extends-invalid)
 	Rules         map[string]diag.Severity // every quality rule's effective severity
 	Limits        map[string]int
 }

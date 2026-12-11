@@ -53,6 +53,7 @@ func TestParseExtendsInvalid(t *testing.T) {
 		"no commit":         {head + "  name: shell\n  repo: ../shell\n", "extends.commit is required"},
 		"bad name":          {head + "  name: Shell\n  repo: ../shell\n  commit: " + pin + "\n", "lowercase letters and digits"},
 		"short commit":      {head + "  name: shell\n  repo: ../shell\n  commit: abc1234\n", "full 40-character"},
+		"numeric commit":    {head + "  name: shell\n  repo: ../shell\n  commit: 1234567890123456789012345678901234567890\n", "read as a number; quote it"},
 		"empty repo":        {head + "  name: shell\n  repo: \"\"\n  commit: " + pin + "\n", "must not be empty"},
 		"root path":         {head + ok + "  path: .\n", "leave path out"},
 		"climbing path":     {head + ok + "  path: ../x\n", "clean slash path"},
@@ -73,6 +74,7 @@ func TestParseExtendsInvalid(t *testing.T) {
 			cfg, ds := Parse([]byte(tc.src))
 			require.NotNil(t, cfg)
 			assert.Nil(t, cfg.Extends, "a block with a problem is left out")
+			assert.True(t, cfg.ExtendsBroken)
 			require.NotEmpty(t, ds)
 			for _, d := range ds {
 				assert.Equal(t, "extends-invalid", d.Rule, d.Message)

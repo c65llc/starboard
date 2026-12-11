@@ -549,6 +549,7 @@ func (e *editor) addWidget(v any) error {
 		return fmt.Errorf("%w: widget %s already exists", ErrBadEdit, id)
 	}
 	setPair(widgets, id, n)
+	delete(e.base, id) // now the project's own, which later ops may change
 	return nil
 }
 

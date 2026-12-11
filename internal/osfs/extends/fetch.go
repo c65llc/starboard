@@ -163,7 +163,7 @@ func initCache(bin, dir string) error {
 		return nil
 	}
 	parent := filepath.Dir(dir)
-	if err := os.MkdirAll(parent, 0o755); err != nil {
+	if err := os.MkdirAll(parent, 0o750); err != nil {
 		return fmt.Errorf("create cache: %w", err)
 	}
 	tmp, err := os.MkdirTemp(parent, ".tmp-"+filepath.Base(dir)+"-")
@@ -247,7 +247,7 @@ func runGit(ctx context.Context, bin, dir string, args ...string) ([]byte, error
 		"-c", "core.hooksPath=" + os.DevNull,
 		"--git-dir=" + dir,
 	}, args...)
-	cmd := exec.CommandContext(ctx, bin, full...)
+	cmd := exec.CommandContext(ctx, bin, full...) //nolint:gosec // G204: git with arguments the test or the loader chose
 	// A process git started (an ssh connection master, say) may outlive
 	// git and hold its output open; stop waiting for it.
 	cmd.WaitDelay = time.Second

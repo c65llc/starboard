@@ -1,0 +1,222 @@
+# extends pins a base folder of shared widgets: here design/shell of the
+# base repository beside the app, read with git at the pinned commit.
+[!exec:git] skip 'needs git'
+env HOME=$WORK/home
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_AUTHOR_NAME=t
+env GIT_AUTHOR_EMAIL=t@example.invalid
+env GIT_COMMITTER_NAME=t
+env GIT_COMMITTER_EMAIL=t@example.invalid
+env STARBOARD_CACHE=$WORK/cache
+env STARBOARD_OFFLINE=
+env STARBOARD_EXTENDS_DIR=
+
+cd base
+exec git init -q -b main
+exec git add -A
+exec git commit -q -m one
+cd $WORK/app
+
+# A pin the repository does not have is one extends-unavailable error, not
+# widget-unknown for each instance of the base's widgets.
+exits 1 starboard lint
+stdout '^starboard.yaml:6: error extends-unavailable: base "shell" \(../base at commit f{40}, path design/shell\) is unavailable'
+! stdout widget-unknown
+exec starboard extends status
+stdout '^commit: f{40}$'
+stdout '^cached: no$'
+stdout '^vendored: none'
+
+# update moves the pin to the base's HEAD and lists its widgets.
+exec starboard extends update --dry-run
+stdout '^shell: ffffffffffff → [0-9a-f]{12} \(HEAD\)$'
+stdout '^added:\n  app-footer\n  app-header\n'
+stdout 'would set extends.commit'
+grep 'commit: f{40}' starboard.yaml
+exec starboard extends update
+stdout '^starboard.yaml: extends.commit f{40} → [0-9a-f]{40}$'
+! grep 'commit: f{40}' starboard.yaml
+exec starboard extends update
+stdout 'nothing to update'
+
+# The app's screens place the base's widgets like its own (the warning is
+# orphan-screen: there are no flows here).
+exec starboard generate
+exec starboard lint
+stdout '^0 errors, 1 warning$'
+exec starboard render --widget app-header
+stdout '<title>App header — widget</title>'
+exec starboard extends fetch
+stdout '^shell [0-9a-f]{40} is already cached in '
+exec starboard extends status
+stdout '^cached: yes$'
+
+# vendor writes the copy the web, desktop and VS Code apps read, and the
+# lock that records its digest.
+exec starboard extends vendor
+stdout '^wrote starboard.lock.json$'
+stdout '^vendored shell at [0-9a-f]{40} into .starboard/base/shell/ \(1 file, sha256:3cbb50b0bb6aaab33da356a509fa29049ff67fdec5f5c432d366d6784275aaae\)'
+cmp .starboard/base/shell/screens.yaml $WORK/base/design/shell/screens.yaml
+grep '"digest": "sha256:3cbb50b0bb6aaab33da356a509fa29049ff67fdec5f5c432d366d6784275aaae"' starboard.lock.json
+exec starboard extends vendor
+stdout 'already holds shell'
+exec starboard extends status
+stdout '^vendored: .starboard/base/shell/, current$'
+exec starboard lint
+stdout '^0 errors'
+
+# An edited copy, or a stray file in it, is stale until vendored again.
+cp edited.yaml .starboard/base/shell/screens.yaml
+exits 1 starboard lint
+stdout 'error extends-vendor-stale: base "shell" \(path design/shell\): the vendored copy in .starboard/base/shell/'
+exec starboard extends status
+stdout '^vendored: .starboard/base/shell/, stale'
+cp edited.yaml .starboard/base/shell/extra.yaml
+exec starboard extends vendor
+! exists .starboard/base/shell/extra.yaml
+cmp .starboard/base/shell/screens.yaml $WORK/base/design/shell/screens.yaml
+exec starboard lint
+stdout '^0 errors'
+
+# A widget with a base widget's ID is an error unless an override says why.
+cp screens-collide.yaml docs/flows/screens.yaml
+exits 1 starboard lint
+stdout 'error widget-base-collision: widget app-header is also defined by base "shell"'
+cp starboard.yaml before-override.yaml
+appendfile starboard.yaml override.yaml
+exec starboard generate
+exec starboard lint
+stdout '^0 errors'
+cp before-override.yaml starboard.yaml
+cp screens.yaml docs/flows/screens.yaml
+
+# The base moves: update reports what changed, and refreshes the copy.
+cd $WORK/base
+cp $WORK/app/next.yaml design/shell/screens.yaml
+exec git commit -q -a -m two
+cd $WORK/app
+exec starboard extends update --dry-run
+stdout '^added:\n  tab-bar\nremoved:\n  app-footer \(1 instance in this project will be widget-unknown\)\nchanged:\n  app-header \(1 instance in this project\)\n'
+exec starboard extends update
+stdout '^vendored shell at'
+cmp .starboard/base/shell/screens.yaml $WORK/base/design/shell/screens.yaml
+exits 1 starboard lint
+stdout 'error widget-unknown: region bottom is an instance of widget app-footer'
+
+# STARBOARD_EXTENDS_DIR reads a working tree in place of the pin: a
+# warning, an error under --strict, and no vendor or update.
+env STARBOARD_EXTENDS_DIR=$WORK/base
+cp screens-next.yaml docs/flows/screens.yaml
+exec starboard generate
+exec starboard lint
+stdout 'warn extends-local: base "shell" \(path design/shell\) is read from the working tree at .*base \(STARBOARD_EXTENDS_DIR\)'
+exits 1 starboard lint --strict
+exits 2 starboard extends vendor
+stderr 'unset it to vendor the pin'
+exits 2 starboard extends update
+stderr 'unset it to update the pin'
+exec starboard extends status
+stdout '^local: .*base \(STARBOARD_EXTENDS_DIR'
+env STARBOARD_EXTENDS_DIR=
+
+# A project with no extends block, and extra arguments.
+cp plain-config.yaml starboard.yaml
+exits 2 starboard extends status
+stderr 'starboard.yaml has no extends block'
+exits 2 starboard extends fetch
+exits 2 starboard extends vendor
+exits 2 starboard extends update
+exits 2 starboard extends status extra
+
+-- base/design/shell/screens.yaml --
+widgets:
+  app-header:
+    title: App header
+    layout:
+      - {region: header, kind: header, label: Trip planner}
+  app-footer:
+    title: App footer
+    layout:
+      - {region: footer, kind: footer, label: Footer}
+-- app/starboard.yaml --
+version: 1
+platforms:
+  ios:
+    formFactors: [phone]
+areas: [home]
+extends:
+  name: shell
+  repo: ../base
+  commit: ffffffffffffffffffffffffffffffffffffffff
+  path: design/shell
+-- app/docs/flows/screens.yaml --
+screens:
+  home.main:
+    title: Home
+    area: home
+    purpose: The first screen.
+    presentation: root
+    layout:
+      - {region: top, widget: app-header}
+      - {region: bottom, widget: app-footer}
+-- app/screens.yaml --
+screens:
+  home.main:
+    title: Home
+    area: home
+    purpose: The first screen.
+    presentation: root
+    layout:
+      - {region: top, widget: app-header}
+      - {region: bottom, widget: app-footer}
+-- app/screens-collide.yaml --
+screens:
+  home.main:
+    title: Home
+    area: home
+    purpose: The first screen.
+    presentation: root
+    layout:
+      - {region: top, widget: app-header}
+      - {region: bottom, widget: app-footer}
+widgets:
+  app-header:
+    title: App header
+    layout:
+      - {region: header, kind: header, label: Our own header}
+-- app/screens-next.yaml --
+screens:
+  home.main:
+    title: Home
+    area: home
+    purpose: The first screen.
+    presentation: root
+    layout:
+      - {region: top, widget: app-header}
+      - {region: bottom, widget: tab-bar}
+-- app/override.yaml --
+  overrides:
+    - widget: app-header
+      reason: This app's header says something else.
+-- app/edited.yaml --
+widgets:
+  app-header:
+    title: App header
+    layout:
+      - {region: header, kind: header, label: Edited}
+-- app/next.yaml --
+widgets:
+  app-header:
+    title: App header
+    layout:
+      - {region: header, kind: header, label: Trips}
+  tab-bar:
+    title: Tab bar
+    layout:
+      - {region: tabs, kind: footer, label: Tabs}
+-- app/plain-config.yaml --
+version: 1
+platforms:
+  ios:
+    formFactors: [phone]
+areas: [home]
