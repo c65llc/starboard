@@ -46,6 +46,8 @@ const card = () => document.querySelector(".cli-prompt");
 const button = (name: string) =>
   [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement | undefined;
 
+// Unmount inside act so that effects still queued for the next paint run
+// (and clean up) now, not on a timer after jsdom's globals are gone.
 afterEach(async () => {
   await act(() => render(null, document.body));
   resetCliPrompt();
