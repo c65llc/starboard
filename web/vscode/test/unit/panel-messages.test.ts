@@ -49,6 +49,8 @@ describe("checkToExtension", () => {
       { type: "core", id: 20, fn: "render", args: [{}, "auth.sign-in", "phone", "", { modes: { appearance: "dark" } }] },
       { type: "core", id: 21, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }] },
       { type: "core", id: 22, fn: "walkthrough", args: [{}, "sign-in", "phone", { modes: { appearance: "dark" } }] },
+      { type: "core", id: 23, fn: "renderWidget", args: [{}, "price-card"] },
+      { type: "core", id: 24, fn: "renderWidget", args: [{}, "price-card", { modes: { appearance: "dark" } }] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -83,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "scope", "walkthrough"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "scope", "walkthrough"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -95,10 +97,17 @@ describe("checkToExtension", () => {
         type: "core",
         id: 1,
         fn,
-        args: fn === "renderMany" ? [{}, [], theme] : fn === "render" ? [{}, "a", "b", "", theme] : [{}, "a", "b", theme],
+        args:
+          fn === "renderMany"
+            ? [{}, [], theme]
+            : fn === "render"
+              ? [{}, "a", "b", "", theme]
+              : fn === "renderWidget"
+                ? [{}, "a", theme]
+                : [{}, "a", "b", theme],
       });
     const many = (n: number): Record<string, string> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`axis${i}`, "v"]));
-    for (const fn of ["render", "renderMany", "renderLayout", "walkthrough"]) {
+    for (const fn of ["render", "renderMany", "renderLayout", "renderWidget", "walkthrough"]) {
       expect((at(fn, { modes: many(MAX_THEME_AXES) }) as { ok: boolean }).ok, fn).toBe(true);
       expect((at(fn, { modes: { ["a".repeat(MAX_THEME_NAME)]: "v" } }) as { ok: boolean }).ok, fn).toBe(true);
       for (const bad of [
@@ -154,6 +163,10 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", "c"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", 2] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderWidget", args: [{}] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderWidget", args: [{}, 2] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderWidget", args: [{}, "a", "b"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderWidget", args: [{}, "a", { modes: {} }, "x"] }));
     const req = { screen: "a", formFactor: "phone" };
     expect(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, Array<typeof req>(MAX_RENDER_REQUESTS).fill(req)] }).ok).toBe(true);
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, Array<typeof req>(MAX_RENDER_REQUESTS + 1).fill(req)] }));

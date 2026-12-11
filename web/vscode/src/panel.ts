@@ -527,6 +527,8 @@ class Panel {
         return core.renderMany(read, args[1] as RenderReq[], args[2] as Theme | undefined);
       case "renderLayout":
         return core.renderLayout(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
+      case "renderWidget":
+        return core.renderWidget(read, args[1] as string, args[2] as Theme | undefined);
       case "walkthrough":
         return core.walkthrough(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "scope":

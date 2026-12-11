@@ -26,12 +26,13 @@ import { checkPath } from "./host.ts";
 /**
  * The core calls the page may make: those web/app makes (state.ts's model,
  * lint, edit and fix; the wireframes' render; the gallery's thumbnails,
- * renderMany; the screen editor's renderLayout; the walkthrough; the
+ * renderMany; the screen editor's renderLayout; the library's widget
+ * thumbnails, renderWidget; the walkthrough; the
  * screen editor's scope, which finds screens.yaml; and the canvas's
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -209,6 +210,10 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
       return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined
         : "renderLayout takes the files, a screen, a form factor and a theme";
+    case "renderWidget":
+      return (rest.length === 1 && isString(rest[0])) || (rest.length === 2 && isString(rest[0]) && isTheme(rest[1]))
+        ? undefined
+        : "renderWidget takes the files, a widget and a theme";
     case "renderMany":
       return (rest.length === 1 || (rest.length === 2 && isTheme(rest[1]))) &&
         Array.isArray(rest[0]) &&
@@ -344,7 +349,7 @@ export function checkValue(type: RequestType, value: unknown): Checked<unknown> 
     case "write":
       return ok(value === null, "that it wrote");
     case "core":
-      // render answers an SVG's text; the others an object.
+      // render and renderWidget answer an SVG's text; the others an object.
       return ok(typeof value === "string" || (typeof value === "object" && value !== null), "a result");
   }
 }

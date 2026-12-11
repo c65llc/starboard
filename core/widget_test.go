@@ -216,3 +216,63 @@ func TestEditAddWidgetToEmptyRegistry(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "screens: {}\nwidgets:\n  w:\n    title: W\n    layout:\n      - {region: r, kind: text}\n", got.Files[screensFile])
 }
+
+func TestRenderWidget(t *testing.T) {
+	got, err := RenderWidget(widgetProject(), "price-card", nil)
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(got, "<svg "), got)
+	assert.Contains(t, got, "<title>Price card — widget</title>")
+	assert.Contains(t, got, "Plan name")
+	assert.Contains(t, got, "Choose plan")
+	// No device frame, as a screen has.
+	assert.NotContains(t, got, `class="frame"`)
+	// The same bytes every time.
+	again, err := RenderWidget(widgetProject(), "price-card", nil)
+	require.NoError(t, err)
+	assert.Equal(t, got, again)
+}
+
+// An instance inside a widget is drawn expanded, as it is on a screen.
+func TestRenderWidgetExpandsInstances(t *testing.T) {
+	f := widgetProject()
+	f[screensFile] += `  plan-row:
+    title: Plan row
+    layout:
+      - region: plans
+        kind: row
+        children:
+          - {region: basic, widget: price-card, set: {name: {label: Basic tier}}}
+`
+	got, err := RenderWidget(f, "plan-row", nil)
+	require.NoError(t, err)
+	assert.Contains(t, got, "Basic tier")
+	assert.Contains(t, got, "Choose plan")
+}
+
+func TestRenderWidgetThemed(t *testing.T) {
+	f := withDesign(t, "")
+	f[screensFile] += widgetScreens[strings.Index(widgetScreens, "widgets:"):]
+	plain, err := RenderWidget(f, "price-card", nil)
+	require.NoError(t, err)
+	night, err := RenderWidget(f, "price-card", dark())
+	require.NoError(t, err)
+	assert.NotEqual(t, plain, night)
+	assert.Contains(t, night, `fill="#121212"`)
+	assert.Contains(t, plain, `fill="#FFFFFF"`)
+}
+
+func TestRenderWidgetErrors(t *testing.T) {
+	_, err := RenderWidget(widgetProject(), "nope", nil)
+	require.ErrorIs(t, err, ErrUnknownWidget)
+	assert.EqualError(t, err, "unknown widget: nope; use one of price-card")
+
+	_, err = RenderWidget(trip(t), "nope", nil)
+	require.ErrorIs(t, err, ErrUnknownWidget)
+	assert.ErrorContains(t, err, "there are no widgets yet")
+
+	_, err = RenderWidget(Files{}, "price-card", nil)
+	require.ErrorIs(t, err, ErrNoProject)
+
+	_, err = RenderWidget(Files{"starboard.yaml": "{"}, "price-card", nil)
+	require.ErrorIs(t, err, ErrNotLoaded)
+}

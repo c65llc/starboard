@@ -157,13 +157,14 @@ var Commands = []Command{
 	},
 	{
 		Name:    "render",
-		Args:    "<screen-id>",
-		Summary: "Print one screen's wireframe SVG.",
+		Args:    "<id>",
+		Summary: "Print one screen's, or with --widget one widget's, wireframe SVG.",
 		Flags: []Flag{
 			{Name: "form-factor", Arg: "F", Summary: "draw form factor F (default: the screen's first)"},
 			{Name: "o", Arg: "FILE", Summary: "write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout"},
 			{Name: "theme", Summary: "draw in the linked design system's tokens, at its base modes"},
 			{Name: "mode", Arg: "AXIS=VALUE", Repeat: true, Summary: "draw in the design system's tokens with mode axis AXIS set to VALUE; repeat for more axes; implies --theme"},
+			{Name: "widget", Summary: "the ID is a widget's: draw that widget on its own, as the editor's library shows it"},
 		},
 	},
 	{
@@ -824,8 +825,15 @@ func (inv *invocation) renderStyle(p *project.Project) (render.Style, int) {
 }
 
 func runRender(inv *invocation) int {
+	widget := *inv.bools["widget"]
 	if len(inv.args) != 1 {
+		if widget {
+			return inv.usageError("render --widget takes one widget ID")
+		}
 		return inv.usageError("render takes one screen ID")
+	}
+	if widget && inv.value("form-factor") != "" {
+		return inv.renderError("--form-factor draws a screen; a widget is drawn on its own, so leave it out")
 	}
 	// -o is a path the person typed, so it is theirs to place anywhere; the
 	// .svg suffix keeps a slip from overwriting starboard.yaml or a source.
@@ -842,6 +850,9 @@ func runRender(inv *invocation) int {
 		return ExitFindings
 	}
 	id := inv.args[0]
+	if widget {
+		return inv.renderWidget(p, id)
+	}
 	s, ok := p.Registry.Screens[id]
 	if !ok {
 		return inv.renderError("unknown screen %s", id)
@@ -863,7 +874,28 @@ func runRender(inv *invocation) int {
 	if code != ExitOK {
 		return code
 	}
-	svg := render.Wireframe(s, ff, size, st)
+	return inv.writeSVG(render.Wireframe(s, ff, size, st))
+}
+
+// renderWidget prints, or writes to -o, the widget id of p drawn on its own.
+func (inv *invocation) renderWidget(p *project.Project, id string) int {
+	w, ok := p.Registry.Widgets[id]
+	if !ok {
+		names := slices.Sorted(maps.Keys(p.Registry.Widgets))
+		if len(names) == 0 {
+			return inv.renderError("unknown widget %s; there are no widgets yet, so define one under widgets: in screens.yaml", id)
+		}
+		return inv.renderError("unknown widget %s; use %s", id, orList(names))
+	}
+	st, code := inv.renderStyle(p)
+	if code != ExitOK {
+		return code
+	}
+	return inv.writeSVG(render.Widget(w, render.WidgetWidth, st))
+}
+
+// writeSVG prints svg, or writes it to the file -o names.
+func (inv *invocation) writeSVG(svg []byte) int {
 	out := inv.value("o")
 	if out == "" {
 		_, _ = inv.stdout.Write(svg)

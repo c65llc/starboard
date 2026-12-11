@@ -360,6 +360,26 @@ func RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error)
 	return out, nil
 }
 
+// RenderWidget returns the SVG of the widget widgetID drawn on its own, as
+// `starboard render --widget` prints it: its root region render.WidgetWidth
+// wide and as tall as it needs, with no device frame, in the same style
+// Render draws a screen in for theme (nil is the neutral wireframe). An
+// instance inside the widget is drawn expanded, as it is on a screen.
+func RenderWidget(f Files, widgetID string, theme *Theme) (string, error) {
+	p, err := loadAny(f)
+	if err != nil {
+		return "", err
+	}
+	w, ok := p.Registry.Widgets[widgetID]
+	if !ok && len(p.Registry.Widgets) == 0 {
+		return "", fmt.Errorf("%w: %s; there are no widgets yet, so define one under widgets: in screens.yaml", ErrUnknownWidget, widgetID)
+	}
+	if !ok {
+		return "", unknown(ErrUnknownWidget, widgetID, slices.Sorted(maps.Keys(p.Registry.Widgets)))
+	}
+	return string(render.Widget(w, render.WidgetWidth, style(p, theme))), nil
+}
+
 // formFactorSize is the configured size of the form factor name.
 func formFactorSize(p *project.Project, name string) (config.FormFactor, error) {
 	size, ok := p.Config.FormFactors[name]

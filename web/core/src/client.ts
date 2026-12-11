@@ -50,6 +50,12 @@ export interface StarboardCore {
    * the wireframe; "" formFactor is the screen's first.
    */
   renderLayout(files: Files, screen: string, formFactor: string, theme?: Theme): Promise<RenderLayout>;
+  /**
+   * The SVG of widget (an ID under widgets: in screens.yaml) drawn on its
+   * own, as `starboard render --widget` prints it: no device frame, its root
+   * as tall as it needs, in theme as render draws (none: the neutral wireframe).
+   */
+  renderWidget(files: Files, widget: string, theme?: Theme): Promise<string>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
   /**
@@ -238,6 +244,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     renderMany: (files, reqs, theme) => call("renderMany", theme ? { files, requests: reqs, theme } : { files, requests: reqs }),
     renderLayout: (files, screen, formFactor, theme) =>
       call("renderLayout", theme ? { files, screen, formFactor, theme } : { files, screen, formFactor }),
+    renderWidget: (files, widget, theme) => call("renderWidget", theme ? { files, widget, theme } : { files, widget }),
     render: (files, screen, formFactor, region, theme) =>
       call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}) }),
     model: (files) => call("model", { files }),

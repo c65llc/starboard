@@ -439,6 +439,19 @@
   box-shadow: 0 0 0 0.5px var(--separator);
 }
 
+/* A widget's thumbnail: core's own drawing of it, where it could be drawn, fitted to the glyph's box. */
+.library__thumb {
+  flex: none;
+  width: 36px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--bg-window);
+  box-shadow: 0 0 0 0.5px var(--separator);
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .glyph__frame {
   fill: none;
   stroke: var(--label-secondary);

@@ -57,8 +57,10 @@ test("the screen editor's sidebar is a searchable component library, and screens
   await expect(item(page, "price-card widget Not linked")).toHaveAccessibleDescription(/Price card · 4 regions/);
   await expect(item(page, "search-bar widget")).toBeVisible();
   await expect(sidebar).toContainText("The design system also declares tokens for chip, with no widget in screens.yaml to place.");
-  // Each item shows a glyph of its regions.
-  await expect(item(page, "toolbar widget Airframe").locator("svg.glyph rect")).not.toHaveCount(0);
+  // A widget shows core's own drawing of it (renderWidget), as an image; a region kind a glyph of its regions.
+  await expect(item(page, "toolbar widget Airframe").locator("img.library__thumb")).toHaveAttribute("src", /^data:image\/svg\+xml,/);
+  await expect(item(page, "toolbar widget Airframe").locator("svg.glyph")).toHaveCount(0);
+  await expect(item(page, "text").locator("svg.glyph rect")).not.toHaveCount(0);
   await expectNoAxeViolations(page);
 
   // A section closes and opens.
