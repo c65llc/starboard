@@ -11,4 +11,4 @@ assertions:
     platform: web
 ---
 
-The inspector's kind and presentation fields on @screen:app.screens are selects.
+The fixed-value fields of an inspector or a dialog are selects.

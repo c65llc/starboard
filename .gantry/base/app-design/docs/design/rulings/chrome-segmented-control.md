@@ -14,4 +14,4 @@ assertions:
     platform: web
 ---
 
-The view switcher in the toolbar of @screen:app.project-window moves between @screen:app.gallery, @screen:app.screens, @screen:app.flows and @screen:app.map.
+The view switcher in the project window's toolbar moves between the app's views; the right pane's Inspector and Agent tabs are a small one.

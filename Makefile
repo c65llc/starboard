@@ -93,13 +93,15 @@ build: ## Build the CLI to bin/starboard
 	go build -o bin/starboard ./cmd/starboard
 
 # The repository consumes pinned Airframe and Gantry releases and the Starboard
-# CLI built from the current checkout.
+# CLI built from the current checkout. Gantry is pinned to the main commit
+# with extends and base: true (gantry.yaml extends app-design) until a release
+# has both.
 AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.13.0
-GANTRY := go run github.com/c65llc/gantry/cmd/gantry@v0.9.2
+GANTRY := go run github.com/c65llc/gantry/cmd/gantry@b33f1dc72e227702d59109747e2ad016af9b8946
 # The app's chrome (web/app/airframe.yaml) extends Airframe's app-design base
 # by path (extends.path): checked with Airframe main at the commit the base is
 # pinned to, until a release has extends.path, then with that release.
-AIRFRAME_APP := go run github.com/c65llc/airframe/cmd/airframe@1709afdb8577b9b4dad2ece9d4e3beee0641881f
+AIRFRAME_APP := go run github.com/c65llc/airframe/cmd/airframe@226a932f2707e3fcbc35e06475faf0af05252af3
 
 app-chrome-check: ## Check the app's chrome tokens: lint, and web/app/src/generated/chrome.css current
 	$(AIRFRAME_APP) --root web/app lint --strict

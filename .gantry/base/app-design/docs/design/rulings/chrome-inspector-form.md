@@ -11,4 +11,4 @@ assertions:
     platform: web
 ---
 
-The region inspector on @screen:app.screens docks in the right pane, which it shares with the Agent panel.
+The inspector docks in the right pane, which it shares with the Agent panel.
