@@ -45,7 +45,8 @@ func TestValidationWorkflowsRouteMacOSToOrganizationRunners(t *testing.T) {
 					Matrix struct {
 						OS      []string `yaml:"os"`
 						Include []struct {
-							OS string `yaml:"os"`
+							OS  string `yaml:"os"`
+							CLI any    `yaml:"cli"`
 						} `yaml:"include"`
 					} `yaml:"matrix"`
 				} `yaml:"strategy"`
@@ -55,6 +56,13 @@ func TestValidationWorkflowsRouteMacOSToOrganizationRunners(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, job := range workflow.Jobs {
+			for _, row := range job.Strategy.Matrix.Include {
+				if row.CLI != nil {
+					if _, ok := row.CLI.(string); !ok {
+						t.Errorf("%s job %s: CLI must be a Rust target string, empty for the native host", path, name)
+					}
+				}
+			}
 			if job.Uses != "" {
 				continue
 			}

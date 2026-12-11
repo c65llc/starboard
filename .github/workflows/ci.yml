@@ -307,13 +307,13 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            cli: false
+            cli: ""
             kind: exe
             args: --bundles nsis
             made: release/bundle/nsis/*-setup.exe
             name: Starboard_0.0.0_x64-setup.exe
           - os: ubuntu-22.04
-            cli: false
+            cli: ""
             kind: appimage
             args: --bundles appimage
             made: release/bundle/appimage/*.AppImage
