@@ -882,3 +882,36 @@ func TestModelKeepsAnExplicitContractBeforeItsFolderExists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, m.Design.Contract)
 }
+
+func TestModelExposesEditableScreenPropertiesWithoutLosingPlatformVariants(t *testing.T) {
+	files := Files{
+		"starboard.yaml": "version: 1\nplatforms:\n  macos: {formFactors: [desktop]}\n  android: {formFactors: [phone]}\nareas: [outline]\n",
+		"docs/flows/screens.yaml": `screens:
+  outline.editor:
+    title: Outline
+    area: outline
+    presentation: root
+    status: {macos: proposed, android: proposed}
+    states: [empty, editing]
+    platformNote: Native input on both targets
+    layout:
+      - {region: rows, kind: list, item: {kind: field, label: Row text}}
+`,
+	}
+	model, err := Model(files)
+	require.NoError(t, err)
+	require.Len(t, model.Screens, 1)
+	assert.Equal(t, []string{"empty", "editing"}, model.Screens[0].Properties["states"])
+	assert.Equal(t, "Native input on both targets", model.Screens[0].Properties["platformNote"])
+	assert.Equal(t, map[string]string{"macos": "proposed", "android": "proposed"}, model.Screens[0].Properties["status"])
+	assert.NotContains(t, model.Screens[0].Properties, "screenshots", "unset fields stay distinguishable from explicit values")
+}
+
+func TestModelPreservesPendingCompSentinel(t *testing.T) {
+	files := trip(t)
+	files["docs/flows/screens.yaml"] = "screens:\n  outline.editor:\n    title: Outline\n    area: trip\n    comp: pending\n"
+	model, err := Model(files)
+	require.NoError(t, err)
+	require.Len(t, model.Screens, 1)
+	assert.Equal(t, "pending", model.Screens[0].Properties["comp"])
+}

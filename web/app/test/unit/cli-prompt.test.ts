@@ -96,7 +96,7 @@ describe("the start screen's offer of the command line tools", () => {
     await act(() => button("Not now")?.click());
     expect(card()).toBeNull();
     // Back on the start screen later, in the same run of the app.
-    render(null, document.body);
+    await act(() => render(null, document.body));
     await act(() => render(h(CliPrompt, { setup: fake.setup }), document.body));
     await settle();
     expect(card()).toBeNull();

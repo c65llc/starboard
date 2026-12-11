@@ -36,6 +36,7 @@ export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, has
 export const DESIGN_AXIS: Fields<DesignAxis> = { name: true, values: true, base: true };
 
 export const SCREEN: Fields<Screen> = {
+  properties: true,
   id: true,
   title: true,
   area: true,

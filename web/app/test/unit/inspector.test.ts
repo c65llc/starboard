@@ -46,6 +46,16 @@ function mount(): { sets: [string, string, string | null][]; input: HTMLInputEle
 }
 
 describe("the inspector's text fields", () => {
+  it("keeps a native undo change local while focused, then commits on blur", () => {
+    const {sets,input} = mount();
+    input.focus();
+    input.value = "Timeline n";
+    input.dispatchEvent(new Event("change", {bubbles:true}));
+    expect(sets).toEqual([]);
+    input.blur();
+    expect(sets).toEqual([["","title","Timeline n"]]);
+  });
+
   it("commit once on Enter, not again when the field then loses focus", () => {
     const { sets, input } = mount();
     input.value = "Days";
@@ -116,7 +126,9 @@ describe("the inspector on a widget instance", () => {
 
   it("shows a part of an instance read-only", () => {
     show({ ...base, name: "pro/choose", inWidget: "price-card" });
-    expect(document.querySelectorAll("input, select")).toHaveLength(3); // the screen's fields only
+    const part = document.querySelector('[aria-label="Region · pro/choose"]');
+    expect(part).not.toBeNull();
+    expect(part?.querySelectorAll("input, select, textarea")).toHaveLength(0); // the widget part stays read-only; screen properties remain editable
     expect(document.body.textContent).toContain("Part of an instance of widget price-card");
   });
 });

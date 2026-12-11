@@ -156,6 +156,12 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         onSelect={(path) => selectRegion(screen.id, path)}
         onMove={move}
       />
+      {override ? <button type="button" class="button button--small" onClick={() => {
+        const before = app.selection.value;
+        selectRegion(screen.id);
+        void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: null }], { before, after: { screen: screen.id } });
+      }}>Use shared layout for {formFactor}</button> : null}
+
       <Inspector
         screen={screen}
         region={region}

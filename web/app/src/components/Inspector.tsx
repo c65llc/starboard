@@ -8,6 +8,9 @@
 // of the project's screen IDs.
 
 import type { TargetedEvent } from "preact";
+import { PropertyField } from "./PropertyField.tsx";
+import type { PropertyKind } from "./PropertyField.tsx";
+import { layoutValue } from "../screens/logic.ts";
 import { useRef } from "preact/hooks";
 import type { Region, Screen } from "@c65llc/starboard-core";
 
@@ -20,7 +23,7 @@ interface Props {
   presentations: string[];
   screenIds: string[];
   /** set sets key on the region at path, or on the screen when path is "". */
-  set(path: string, key: string, value: string | number | null): void;
+  set(path: string, key: string, value: unknown): void;
 }
 
 interface TextProps {
@@ -33,7 +36,7 @@ interface TextProps {
 }
 
 /**
- * TextField commits on Enter or on change, and only when the value differs.
+ * TextField commits on Enter or blur, and only when the value differs.
  * Enter always commits a differing value, so pressing it again retries an
  * edit that was refused or reloaded. The change event the browser fires
  * when the field then loses focus does not commit what Enter just did (the
@@ -64,7 +67,10 @@ function TextField({ label, value, commit, list, required, hint }: TextProps) {
         onInput={() => {
           sent.current = null;
         }}
-        onChange={(e) => done(e, false)}
+        // A browser may fire change for native undo while focus stays here.
+        // Persist on explicit Enter or blur; keep that local undo out of history.
+        onChange={(e) => { if (document.activeElement !== e.currentTarget) done(e, false); }}
+        onBlur={(e) => done(e, false)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
@@ -140,6 +146,21 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
 
 export function Inspector({ screen, region, kinds, presentations, screenIds, set }: Props) {
   const noSubmit = (e: Event) => e.preventDefault();
+  const screenFields: [string, string, PropertyKind][] = [
+    ["area", "Area", "text"], ["status", "Status (shared value or platform map)", "status"],
+    ["platforms", "Platforms", "strings"], ["platformNote", "Platform note", "text"],
+    ["states", "States", "strings"], ["files", "Implementation files by platform", "files"],
+    ["screenshots", "Screenshots by platform", "stringMap"], ["comp", "Design comp by form factor", "comp"],
+    ["fidelity", "Fidelity", "fidelity"], ["fidelityNote", "Fidelity note", "text"],
+  ];
+  const regionFields: [string, string, PropertyKind][] = [
+    ["width", "Width", "width"], ["platformNote", "Region platform note", "text"],
+    ["style", "Style tokens", "stringMap"], ["set", "Widget property overrides", "object"],
+  ];
+  if (region && ["column", "row", "section", "bar"].includes(region.kind)) regionFields.push(["children", "Child regions", "array"]);
+  if (region?.kind === "list") regionFields.push(["item", "List row", "object"], ["empty", "Empty state", "object"]);
+  if (region && ["tabs", "nav", "menu"].includes(region.kind)) regionFields.push(["items", "Navigation items", "array"]);
+  const regionValues = region && !region.inWidget ? layoutValue([region])[0] as Record<string, unknown> : {};
   return (
     <div class="inspector">
       <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
@@ -152,6 +173,11 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
           commit={(v) => set("", "presentation", v)}
         />
         <TextField label="Purpose" value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
+        <details>
+          <summary>More screen properties</summary>
+          <p class="field__hint">Shared values and explicit platform maps. Blank optional fields restore defaults. Structured fields use JSON; the core validates the source.</p>
+          {screenFields.map(([key, label, kind]) => <PropertyField key={`${key}:${JSON.stringify(screen.properties?.[key])}`} label={label} kind={kind} value={screen.properties?.[key]} commit={(value) => set("", key, value)} />)}
+        </details>
       </form>
 
       {region?.inWidget ? (
@@ -249,6 +275,10 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
               </label>
             ))}
           </fieldset>
+          <details>
+            <summary>More region properties</summary>
+            {regionFields.map(([key, label, kind]) => <PropertyField key={`${region.path}:${key}:${JSON.stringify(regionValues[key])}`} label={label} kind={kind} value={regionValues[key]} commit={(value) => set(region.path, key, value)} />)}
+          </details>
         </form>
       ) : (
         <p class="inspector__hint">Select a region in the layout to edit it.</p>
