@@ -8,6 +8,10 @@ description: A form factor's layout override drops a link that the default layou
 A screen with an override under `layouts` that has no `to` to a screen the
 default `layout` links to. Each missing link is reported once per override.
 Links an override adds are not reported: a wider layout often shows more.
+Nor is a link to a screen that is on none of the platforms drawing this
+screen at the override's form factor: when only macOS and Windows use
+`desktop` and the destination is on iOS and Android alone (`platforms`), the
+desktop layout could never link to it.
 
 ## Why it matters
 

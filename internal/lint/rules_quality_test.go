@@ -421,6 +421,21 @@ func TestRule_edge_parity(t *testing.T) {
 			want: []at{{screensYML, 20, "screens.a.two.layouts.phone"}, {screensYML, 20, "screens.a.two.layouts.phone"},
 				{screensYML, 20, "screens.a.two.layouts.web-wide"}},
 		},
+		{
+			// a.one is on iOS alone, and only the web draws web-wide, so the
+			// web-wide layout could never link to it; the phone layout could.
+			name: "not a target no platform at that form factor is on",
+			files: map[string]string{screensYML: strings.Replace(two, "    presentation: root\n", "    presentation: root\n    platforms: [ios]\n    platformNote: Only on the phone.\n", 1) + `    presentation: push
+    layout:
+      - {region: x, kind: action, to: a.one}
+    layouts:
+      phone:
+        - {region: x, kind: text}
+      web-wide:
+        - {region: x, kind: text}
+`},
+			want: []at{{screensYML, 18, "screens.a.two.layouts.phone"}},
+		},
 	})
 }
 
