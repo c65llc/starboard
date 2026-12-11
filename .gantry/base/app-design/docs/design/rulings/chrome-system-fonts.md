@@ -9,4 +9,4 @@ assertions:
   - {kind: ui-test, ref: "the chrome uses the system's fonts and ships none", platform: web}
 ---
 
-The font stacks are the base's font-ui and font-mono tokens. Flow diagrams use the same stack, so nothing on @screen:app.flow-edit loads a font file.
+The font stacks are this base's font-ui and font-mono tokens; nothing in the chrome loads a font file.

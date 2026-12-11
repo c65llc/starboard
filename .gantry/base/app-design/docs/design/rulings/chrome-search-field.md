@@ -11,4 +11,4 @@ assertions:
     platform: web
 ---
 
-Filter screens sits at the top of the sidebar on @screen:app.screens and @screen:app.gallery.
+Each view's filter sits at the top of its sidebar, as the search-field component's tokens draw it.
