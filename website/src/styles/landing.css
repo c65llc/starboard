@@ -482,6 +482,30 @@ p {
   font-size: 16px;
 }
 
+.feature-grid-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.feature .text-link {
+  display: inline-block;
+  margin-top: var(--s4);
+}
+.editor-shot {
+  margin: var(--s7) 0 0;
+}
+.editor-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(16, 30, 48, 0.14);
+}
+.editor-shot figcaption {
+  margin-top: var(--s3);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
 .ci-card {
   display: grid;
   grid-template-columns: 5fr 6fr;
