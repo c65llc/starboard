@@ -21,6 +21,11 @@ device: no server, no telemetry, fonts self-hosted.
   flowchart are cached on first use).
 - **Explore the example project** opens `examples/travel-app`, bundled at
   build time, in memory.
+- **Live demos**: `/app/?demo=<name>` opens one of uijig.com's example
+  projects, read from `https://uijig.com/demos/<name>.json`, in memory
+  (`src/demo.ts`), on the address's route (`#/screens/<id>`) or the
+  Gallery. uijig.com's walkthroughs embed the app this way; `_headers` lets
+  that origin frame `/app/` and nothing else.
 
 The app chooses by feature detection, never by user agent.
 
