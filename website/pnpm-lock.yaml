@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@astrojs/rss':
+        specifier: 4.0.19
+        version: 4.0.19
       '@astrojs/starlight':
         specifier: 0.43.1
         version: 0.43.1(@astrojs/markdown-remark@7.3.10)(astro@7.4.13(@astrojs/markdown-remark@7.3.10)(@types/node@26.6.6)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
