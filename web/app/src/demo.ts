@@ -47,6 +47,18 @@ export async function fetchDemo(name: string, get: typeof fetch = fetch, origin:
   return { name: doc.name, files: doc.files, blobs };
 }
 
+/**
+ * demoFiles is what the memory host opens: the demo's text files, and an
+ * empty file at each blob's path. Starboard only checks that a design comp
+ * exists and never draws one, so without the stand-in every screen with a
+ * comp would be comp-unreadable.
+ */
+export function demoFiles(demo: Demo): Files {
+  const files: Files = { ...demo.files };
+  for (const path of Object.keys(demo.blobs)) files[path] ??= "";
+  return files;
+}
+
 interface Bundle {
   name: string;
   files: Record<string, string>;

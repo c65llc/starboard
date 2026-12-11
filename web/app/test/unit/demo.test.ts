@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { DEMO_ORIGIN, demoName, fetchDemo } from "../../src/demo.ts";
+import { DEMO_ORIGIN, demoFiles, demoName, fetchDemo } from "../../src/demo.ts";
 
 const ok = (body: unknown) => vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })));
 
@@ -54,5 +54,16 @@ describe("fetchDemo", () => {
     ["blobs not strings", { name: "calendar", files: {}, blobs: { a: [1] } }],
   ])("refuses a document with %s", async (_, body) => {
     await expect(fetchDemo("calendar", ok(body))).rejects.toThrow(/not a project the app can open/);
+  });
+});
+
+describe("demoFiles", () => {
+  it("stands an empty file in for each blob, so comps exist, and keeps the text files", () => {
+    const files = demoFiles({
+      name: "sudoku",
+      files: { "starboard.yaml": "version: 1\n", "docs/comps/board.png": "kept" },
+      blobs: { "docs/comps/board.png": new Uint8Array([1]), "docs/comps/menu.png": new Uint8Array([2]) },
+    });
+    expect(files).toEqual({ "starboard.yaml": "version: 1\n", "docs/comps/board.png": "kept", "docs/comps/menu.png": "" });
   });
 });
