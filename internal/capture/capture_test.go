@@ -87,6 +87,18 @@ func TestBuildSomeScreensWithAPass(t *testing.T) {
 	assert.EqualError(t, err, "unknown screen trip.gone")
 }
 
+func TestBuildSomePlatforms(t *testing.T) {
+	plan, err := Build(load(t), Options{Dir: "c", Platforms: []string{"ios"}})
+	require.NoError(t, err)
+	require.Len(t, plan.Shots, 1)
+	assert.Equal(t, "c/ios/trip.map.phone.png", plan.Shots[0].File)
+
+	_, err = Build(load(t), Options{Platforms: []string{"windows"}})
+	var unknown *UnknownPlatformError
+	require.ErrorAs(t, err, &unknown)
+	assert.EqualError(t, err, "unknown platform windows; starboard.yaml configures web, ios, cli")
+}
+
 func TestBuildNothingShipped(t *testing.T) {
 	plan, err := Build(load(t), Options{Screens: []string{"trip.new"}})
 	require.NoError(t, err)

@@ -21,25 +21,25 @@ starboard --help
 Usage: starboard [--dir D] <command> [flags]
 
 Commands:
-  init [--platform P]...                                                               Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
-  fmt [--check]                                                                        Rewrite the project's files in canonical form, listing each one.
-  lint [--json] [--fix] [--strict]                                                     Check the project and report its errors and warnings.
-  rules [--json]                                                                       List every lint rule: its ID, kind, default severity and summary.
-  generate [--check]                                                                   Write <content>/generated: the app map, the screen catalog and the wireframes.
-  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>  Print one screen's, or with --widget one widget's, wireframe SVG.
-  capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]             Screenshot every shipped screen with capture.command; record them as Gantry frames.
-  widget link [--dry-run] <widget-id>                                                  Point a widget's style picks at the tokens airframe widget declare made for it.
-  extends fetch                                                                        Fetch the base's repository at the pinned commit into the cache.
-  extends status                                                                       Print the pin, the cache and the state of the vendored copy.
-  extends vendor                                                                       Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
-  extends update [--to R] [--dry-run]                                                  Move the pin to another commit and report what changes in the base's widgets.
-  schema <config|screens>                                                              Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
-  mcp [--read-only]                                                                    Serve the project to coding agents over MCP on stdin and stdout.
-  skills install [--agent A]... [--dry-run]                                            Install the skills for each agent the project uses, or each --agent.
-  skills list                                                                          List the skills this release carries.
-  skills hooks <agent|pre-commit>                                                      Print configuration that runs fmt and lint after edits; edits nothing.
-  skills mcp [--read-only] <agent>                                                     Print MCP client configuration that starts starboard mcp; edits nothing.
-  version                                                                              Print starboard's version.
+  init [--platform P]...                                                                      Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
+  fmt [--check]                                                                               Rewrite the project's files in canonical form, listing each one.
+  lint [--json] [--fix] [--strict]                                                            Check the project and report its errors and warnings.
+  rules [--json]                                                                              List every lint rule: its ID, kind, default severity and summary.
+  generate [--check]                                                                          Write <content>/generated: the app map, the screen catalog and the wireframes.
+  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>         Print one screen's, or with --widget one widget's, wireframe SVG.
+  capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  widget link [--dry-run] <widget-id>                                                         Point a widget's style picks at the tokens airframe widget declare made for it.
+  extends fetch                                                                               Fetch the base's repository at the pinned commit into the cache.
+  extends status                                                                              Print the pin, the cache and the state of the vendored copy.
+  extends vendor                                                                              Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
+  extends update [--to R] [--dry-run]                                                         Move the pin to another commit and report what changes in the base's widgets.
+  schema <config|screens>                                                                     Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
+  mcp [--read-only]                                                                           Serve the project to coding agents over MCP on stdin and stdout.
+  skills install [--agent A]... [--dry-run]                                                   Install the skills for each agent the project uses, or each --agent.
+  skills list                                                                                 List the skills this release carries.
+  skills hooks <agent|pre-commit>                                                             Print configuration that runs fmt and lint after edits; edits nothing.
+  skills mcp [--read-only] <agent>                                                            Print MCP client configuration that starts starboard mcp; edits nothing.
+  version                                                                                     Print starboard's version.
 
 Flags:
   --dir D  work in directory D (default: the working directory)
@@ -257,7 +257,7 @@ usage error.
 ## `starboard capture`
 
 ```text
-starboard [--dir D] capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]
+starboard [--dir D] capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]
 ```
 
 Takes a screenshot of every shipped screen, on each of its platforms, at
@@ -268,10 +268,14 @@ start the app or drive a browser: it writes a plan, runs the project's
 it, and checks that every planned PNG was written. It deletes the planned
 PNGs before running the command, so a shot left over from an earlier run
 never passes for this one. A project whose files do not load cleanly is
-refused before anything runs. With screen IDs it plans only those screens.
+refused before anything runs. With screen IDs it plans only those screens,
+and with `--platform` only those platforms, so a project whose platforms
+are captured by different tools (a browser for the web, a simulator for
+iOS) runs `capture` once per platform, each with its own command.
 
 | Flag | Meaning |
 | --- | --- |
+| `--platform P` | Plan only platform P's shots; repeat for more. A platform `starboard.yaml` does not configure is a usage error. |
 | `--pass N` | Record each capture as a [Gantry](https://gantry.uijig.com/) evidence frame of pass N, through `gantry evidence add`, labelled `<N>-<platform>-<screen>-<form-factor>`. N is the pass's ID (`001`), not its folder (`001-release`); the pass is checked with `gantry evidence ls` before anything is captured. |
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
