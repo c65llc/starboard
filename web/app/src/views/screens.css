@@ -478,6 +478,11 @@
   fill: var(--fill-quiet);
 }
 
+/* The glyph's own background, for a shape that covers another (overlay). */
+.glyph__ground {
+  fill: var(--bg-window);
+}
+
 /* --- the screen picker (the subbar's first control) ----------------------- */
 
 .screen-picker {
