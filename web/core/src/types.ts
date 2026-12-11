@@ -129,6 +129,8 @@ export interface BaseInfo {
 export interface SetFields {
   label?: string;
   to?: string;
+  /** Replaces the params of the widget region's link, such as { event: "standup" }. */
+  params?: Record<string, string>;
 }
 
 /** design.Axis: one mode axis of a design system's contract, e.g. appearance: light | dark. */
@@ -201,6 +203,8 @@ export interface Region {
   kind: string;
   label: string;
   to: string;
+  /** What the link opens its screen with, such as { category: "terrain" }; absent when unset. */
+  params?: Record<string, string>;
   requires: string;
   status: string;
   platformNote: string;
@@ -244,6 +248,8 @@ export interface EmptyState {
 export interface NavItem {
   label: string;
   to: string;
+  /** What the link opens its screen with; absent when unset. */
+  params?: Record<string, string>;
   requires: string;
   status: string;
   path: string;

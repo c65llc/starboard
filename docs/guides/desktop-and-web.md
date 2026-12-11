@@ -150,6 +150,45 @@ Two rules keep an override honest:
   wide layout really does drop a way out, say why in the review, or set the
   rule's severity in `starboard.yaml`.
 
+## Screens that only some form factors have
+
+Some screens exist only at one size. A shop's filters open in a sheet on a
+phone, while on a desktop the same filters sit in a rail beside the
+results. Say so with the screen's `formFactors`:
+
+```yaml
+screens:
+  catalog.filters:
+    title: Filters
+    area: catalog
+    presentation: sheet
+    formFactors: [web-narrow]
+```
+
+Starboard then draws, captures and shows the sheet only at `web-narrow`,
+and the catalog's `web-wide` layout may leave out its Filters button
+without an [edge-parity](../../rules/edge-parity/) warning. The rail on the
+desktop uses the same region names as the sheet, so a flow can point at
+`@catalog.filters#scale` on a phone and `@catalog.browse#scale` beside the
+results.
+
+## One screen, opened in different states
+
+A link can say what it opens its screen with. Category chips that open
+the same catalog at different categories are not copies of each other:
+
+```yaml
+- region: categories
+  kind: wrap
+  children:
+    - {region: minis, kind: action, label: Miniatures, to: catalog.browse, params: {category: minis}}
+    - {region: terrain, kind: action, label: Terrain, to: catalog.browse, params: {category: terrain}}
+```
+
+[duplicate-edge](../../rules/duplicate-edge/) only reports two links side
+by side when they go to the same screen with the same `params`. The app map
+still draws one arrow from the storefront to the catalog.
+
 Region names only need to be unique within one layout tree, so `shell` and
 `main`, which exist only on the web, do not clash with anything on the
 phone.

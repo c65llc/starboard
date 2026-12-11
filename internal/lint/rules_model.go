@@ -18,6 +18,7 @@ import (
 	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/flows"
+	"github.com/c65llc/starboard/internal/generate"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/selector"
@@ -198,11 +199,32 @@ func ruleUnknownPlatform(p *project.Project, _ *Context) []diag.Diagnostic {
 func ruleUnknownFormFactor(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
+		drawn := map[string]bool{}
+		for _, pl := range generate.Platforms(p, s) {
+			for _, ff := range p.Config.Platforms[pl].FormFactors {
+				drawn[ff] = true
+			}
+		}
+		for i, ff := range s.FormFactors {
+			at := fmt.Sprintf("%s.formFactors[%d]", screenPath(s), i)
+			if _, ok := p.Config.FormFactors[ff]; !ok {
+				out = append(out, finding("unknown-form-factor", registryFile(p), s.FieldLine("formFactors"), at,
+					"unknown form factor %s; define it under formFactors in %s", ff, config.FileName))
+			} else if !drawn[ff] {
+				out = append(out, finding("unknown-form-factor", registryFile(p), s.FieldLine("formFactors"), at,
+					"%s is not a form factor of any of the screen's platforms in %s", ff, config.FileName))
+			}
+		}
 		for _, ff := range slices.Sorted(maps.Keys(s.Layouts)) {
 			if _, ok := p.Config.FormFactors[ff]; !ok {
 				out = append(out, finding("unknown-form-factor", registryFile(p), s.FieldLine("layouts"),
 					screenPath(s)+".layouts."+ff,
 					"unknown form factor %s; define it under formFactors in %s", ff, config.FileName))
+			} else if len(s.FormFactors) > 0 && !slices.Contains(s.FormFactors, ff) {
+				out = append(out, finding("unknown-form-factor", registryFile(p), s.FieldLine("layouts"),
+					screenPath(s)+".layouts."+ff,
+					"%s is drawn only at %s, so a %s layout is never used; remove it or add %s to formFactors",
+					s.ID, strings.Join(s.FormFactors, ", "), ff, ff))
 			}
 		}
 		for _, ff := range slices.Sorted(maps.Keys(s.Comp.Per)) {

@@ -60,6 +60,7 @@ export const REGION: Fields<Region> = {
   kind: true,
   label: true,
   to: true,
+  params: false,
   requires: true,
   status: true,
   platformNote: true,
