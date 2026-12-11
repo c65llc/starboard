@@ -46,6 +46,16 @@ function mount(): { sets: [string, string, string | null][]; input: HTMLInputEle
 }
 
 describe("the inspector's text fields", () => {
+  it("keeps a native undo change local while focused, then commits on blur", () => {
+    const {sets,input} = mount();
+    input.focus();
+    input.value = "Timeline n";
+    input.dispatchEvent(new Event("change", {bubbles:true}));
+    expect(sets).toEqual([]);
+    input.blur();
+    expect(sets).toEqual([["","title","Timeline n"]]);
+  });
+
   it("commit once on Enter, not again when the field then loses focus", () => {
     const { sets, input } = mount();
     input.value = "Days";

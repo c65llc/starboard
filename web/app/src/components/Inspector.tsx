@@ -36,7 +36,7 @@ interface TextProps {
 }
 
 /**
- * TextField commits on Enter or on change, and only when the value differs.
+ * TextField commits on Enter or blur, and only when the value differs.
  * Enter always commits a differing value, so pressing it again retries an
  * edit that was refused or reloaded. The change event the browser fires
  * when the field then loses focus does not commit what Enter just did (the
@@ -67,7 +67,10 @@ function TextField({ label, value, commit, list, required, hint }: TextProps) {
         onInput={() => {
           sent.current = null;
         }}
-        onChange={(e) => done(e, false)}
+        // A browser may fire change for native undo while focus stays here.
+        // Persist on explicit Enter or blur; keep that local undo out of history.
+        onChange={(e) => { if (document.activeElement !== e.currentTarget) done(e, false); }}
+        onBlur={(e) => done(e, false)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
