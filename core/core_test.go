@@ -906,3 +906,12 @@ func TestModelExposesEditableScreenPropertiesWithoutLosingPlatformVariants(t *te
 	assert.Equal(t, map[string]string{"macos": "proposed", "android": "proposed"}, model.Screens[0].Properties["status"])
 	assert.NotContains(t, model.Screens[0].Properties, "screenshots", "unset fields stay distinguishable from explicit values")
 }
+
+func TestModelPreservesPendingCompSentinel(t *testing.T) {
+	files := trip(t)
+	files["docs/flows/screens.yaml"] = "screens:\n  outline.editor:\n    title: Outline\n    area: trip\n    comp: pending\n"
+	model, err := Model(files)
+	require.NoError(t, err)
+	require.Len(t, model.Screens, 1)
+	assert.Equal(t, "pending", model.Screens[0].Properties["comp"])
+}

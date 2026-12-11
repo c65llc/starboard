@@ -686,7 +686,9 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 		status = s.Status.Per
 	}
 	var comp any = s.Comp.All
-	if len(s.Comp.Per) > 0 {
+	if s.Comp.Pending {
+		comp = "pending"
+	} else if len(s.Comp.Per) > 0 {
 		comp = s.Comp.Per
 	}
 	screenshots := map[string]string{}
