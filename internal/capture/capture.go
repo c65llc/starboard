@@ -88,6 +88,9 @@ func Build(p *project.Project, o Options) (Plan, error) {
 				if !ok {
 					continue // unknown-form-factor reports it
 				}
+				if len(s.FormFactors) > 0 && !slices.Contains(s.FormFactors, ff) {
+					continue // the screen is not drawn at this form factor
+				}
 				shot := Shot{
 					Screen: id, Title: s.Title, Presentation: s.Presentation,
 					Platform: pl, FormFactor: ff, Width: size.Width, Height: size.Height,

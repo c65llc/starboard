@@ -8,6 +8,9 @@ description: A form factor's layout override drops a link that the default layou
 A screen with an override under `layouts` that has no `to` to a screen the
 default `layout` links to. Each missing link is reported once per override.
 Links an override adds are not reported: a wider layout often shows more.
+Nor is a link to a screen whose `formFactors` leaves out the override's form
+factor: a filters sheet drawn only at `web-narrow` cannot be linked to from
+the `web-wide` layout, where the filters sit beside the results instead.
 
 ## Why it matters
 
@@ -20,9 +23,11 @@ goes to the same places on every screen size, just from a different control.
 ## How to fix
 
 Add the missing link to the override, on whatever control leads there on
-that form factor. If the screen really cannot go there on that form factor,
-say why in the screen's `purpose` or a flow; there is no per-link exception,
-so a project where that is common can lower this rule's severity.
+that form factor. If the destination only exists on some form factors, list them in its
+`formFactors`. If the screen really cannot go there on that form factor for
+another reason, say why in the screen's `purpose` or a flow; there is no
+per-link exception, so a project where that is common can lower this rule's
+severity.
 
 ## Example
 

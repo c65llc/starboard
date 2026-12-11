@@ -418,6 +418,13 @@ func TestParseInvalid(t *testing.T) {
 		{"nav item unknown key", region("{ region: x, kind: tabs, items: [{ label: a, kind: text }] }"), "schema-invalid", "screens.a.b.layout[0].items[0].kind", "unknown key kind"},
 		{"nav item label missing", region("{ region: x, kind: tabs, items: [{ to: a.b }] }"), "schema-invalid", "screens.a.b.layout[0].items[0]", "screens.a.b.layout[0].items[0].label is required"},
 		{"nav item status bad", region("{ region: x, kind: tabs, items: [{ label: a, status: maybe }] }"), "schema-invalid", "screens.a.b.layout[0].items[0].status", "screens.a.b.layout[0].items[0].status must be shipped or proposed"},
+		{"params without to", region("{ region: x, kind: action, params: { tab: files } }"), "schema-invalid", "screens.a.b.layout[0].params", "screens.a.b.layout[0].params says what a link opens its screen with, so it needs a to"},
+		{"params not mapping", region("{ region: x, kind: action, to: a.b, params: files }"), "schema-invalid", "screens.a.b.layout[0].params", "screens.a.b.layout[0].params must be a mapping"},
+		{"params empty", region("{ region: x, kind: action, to: a.b, params: {} }"), "schema-invalid", "screens.a.b.layout[0].params", "screens.a.b.layout[0].params must name at least one parameter, or be left out"},
+		{"param name invalid", region("{ region: x, kind: action, to: a.b, params: { Tab: files } }"), "schema-invalid", "screens.a.b.layout[0].params.Tab", "parameter name Tab must match ^[a-z][a-z0-9-]*$"},
+		{"param value not scalar", region("{ region: x, kind: action, to: a.b, params: { tab: [a] } }"), "schema-invalid", "screens.a.b.layout[0].params.tab", "screens.a.b.layout[0].params.tab must be a single value, such as terrain or 20"},
+		{"nav item params without to", region("{ region: x, kind: menu, items: [{ label: a, params: { tab: b } }] }"), "schema-invalid", "screens.a.b.layout[0].items[0].params", "screens.a.b.layout[0].items[0].params says what a link opens its screen with, so it needs a to"},
+		{"formFactors not list", "screens:\n  a.b:\n    formFactors: phone\n" + req, "schema-invalid", "screens.a.b.formFactors", "screens.a.b.formFactors must be a list of strings"},
 		{"unmapped not list", "unmapped: x\n", "schema-invalid", "unmapped", "unmapped must be a list"},
 		{"unmapped entry not mapping", "unmapped: [x]\n", "schema-invalid", "unmapped[0]", "unmapped[0] must be a mapping"},
 		{"unmapped unknown key", "unmapped:\n  - { path: a, reason: b, why: c }\n", "schema-invalid", "unmapped[0].why", "unknown key why"},
@@ -582,6 +589,27 @@ func TestContainerLayout(t *testing.T) {
 	// grid takes padding and gap.
 	reg = parseOK(t, region("{ region: x, kind: grid, padding: 8, gap: 4 }"))
 	assert.Equal(t, 8, *reg.Screens["a.b"].Layout[0].Layout.Padding)
+}
+
+func TestParams(t *testing.T) {
+	reg, ds := Parse([]byte(`screens:
+  a.b:
+    title: T
+    area: a
+    presentation: push
+    formFactors: [phone]
+    layout:
+      - {region: x, kind: action, to: a.b, params: {category: terrain, max: 20, sale: true}}
+      - region: m
+        kind: menu
+        items:
+          - {label: Files, to: a.b, params: {tab: files}}
+`))
+	require.Empty(t, ds)
+	s := reg.Screens["a.b"]
+	assert.Equal(t, []string{"phone"}, s.FormFactors)
+	assert.Equal(t, map[string]string{"category": "terrain", "max": "20", "sale": "true"}, s.Layout[0].Params)
+	assert.Equal(t, map[string]string{"tab": "files"}, s.Layout[1].Items[0].Params)
 }
 
 func TestPosition(t *testing.T) {

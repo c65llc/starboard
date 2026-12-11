@@ -282,6 +282,13 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 		if err := instanceKey(t.node, op); err != nil {
 			return err
 		}
+		if op.Key == "to" && op.Value == nil {
+			// params say what the link opens its screen with; without the
+			// link they are invalid, so clearing to clears them too.
+			if err := setKey(t.node, "params", nil); err != nil {
+				return err
+			}
+		}
 		return setKey(t.node, op.Key, op.Value)
 	case op.Op != "set" && t.parent != nil:
 		if op.Op == "removeRegion" {

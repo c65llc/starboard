@@ -7,10 +7,13 @@ description: A platform, a layout override or a comp names a form factor that is
 
 A form factor name that is neither built in nor defined under `formFactors`
 in `starboard.yaml`. The built-in form factors are `phone`, `tablet`,
-`desktop`, `web-narrow` and `web-wide`. It is checked in three places:
+`desktop`, `web-narrow` and `web-wide`. It is checked in four places:
 
 - a platform's `formFactors` list in `starboard.yaml`;
-- the keys of a screen's `layouts` overrides in `screens.yaml`;
+- a screen's own `formFactors` in `screens.yaml`, where each must also be a
+  form factor of one of the screen's platforms;
+- the keys of a screen's `layouts` overrides in `screens.yaml`, which must
+  also be among the screen's `formFactors` when it lists them;
 - the keys of a screen's `comp` when it is a mapping of form factor to comp.
 
 ## Why it matters

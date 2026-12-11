@@ -14,7 +14,10 @@ parent:
 
 The finding is on the second link. Links to the same screen from different
 parts of a layout, such as one in the app bar and one in a list, are not
-reported.
+reported, and neither are links whose `params` differ: chips that open one
+catalog at different categories are
+`{to: catalog.browse, params: {category: terrain}}` and
+`{to: catalog.browse, params: {category: minis}}`.
 
 ## Why it matters
 
@@ -26,7 +29,8 @@ questioning: one of them is probably redundant.
 ## How to fix
 
 Point the link at the screen it should open, or remove the redundant
-control.
+control. If both really open the same screen in different states, say how
+with `params`.
 
 ## Example
 

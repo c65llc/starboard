@@ -185,6 +185,7 @@ export function regionValue(r: Region): Mapping {
   for (const key of ["columns", "align", "justify", "padding", "gap"] as const) {
     if (r[key] !== undefined) out[key] = r[key];
   }
+  if (r.params && Object.keys(r.params).length > 0) out["params"] = { ...r.params };
   if (r.position !== undefined) out["position"] = { ...r.position };
   if (r.width) out["width"] = widthValue(r.width);
   if (Object.keys(r.style).length > 0) out["style"] = { ...r.style };
@@ -195,6 +196,7 @@ export function regionValue(r: Region): Mapping {
     out["items"] = r.items.map((it) => {
       const item: Mapping = { label: it.label };
       if (it.to) item["to"] = it.to;
+      if (it.params && Object.keys(it.params).length > 0) item["params"] = { ...it.params };
       if (it.requires) item["requires"] = it.requires;
       if (it.status) item["status"] = it.status;
       return item;
@@ -225,6 +227,7 @@ function instanceValue(r: Region): Mapping {
       const m: Mapping = {};
       if (f?.label !== undefined) m["label"] = f.label;
       if (f?.to !== undefined) m["to"] = f.to;
+      if (f?.params !== undefined) m["params"] = { ...f.params };
       set[name] = m;
     }
     out["set"] = set;

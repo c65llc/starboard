@@ -367,6 +367,29 @@ func TestEditValues(t *testing.T) {
 	assert.Contains(t, got.Files[addFlowFile], "title: One\nstatus: shipped # not yet shipped\n")
 }
 
+func TestEditClearingALinkClearsItsParams(t *testing.T) {
+	// params without to are invalid, so clearing to (the Inspector's
+	// Navigates to emptied) takes the params with it, on a region and on a
+	// nav item.
+	f := editProject(t)
+	got, err := Edit(f, []EditOp{
+		{Op: "set", Screen: "trip.timeline", Path: "layout[2]", Key: "params", Value: jsonValue(t, `{"day": "1"}`)},
+		{Op: "set", Screen: "trip.timeline", Path: "layout[3].items[0]", Key: "params", Value: jsonValue(t, `{"tab": "all"}`)},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files[screensFile], "day:")
+	maps.Copy(f, got.Files)
+	got, err = Edit(f, []EditOp{
+		{Op: "set", Screen: "trip.timeline", Path: "layout[2]", Key: "to", Value: nil},
+		{Op: "set", Screen: "trip.timeline", Path: "layout[3].items[0]", Key: "to", Value: nil},
+	})
+	require.NoError(t, err)
+	assert.NotContains(t, got.Files[screensFile], "params")
+	for _, d := range got.Diagnostics {
+		assert.NotContains(t, d.Message, "params", "%v", d)
+	}
+}
+
 func TestEditKeepsValueComment(t *testing.T) {
 	f := editProject(t)
 	got, err := Edit(f, []EditOp{{Op: "set", Screen: "activity.editor", Key: "status.web", Value: "beta"}})
