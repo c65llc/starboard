@@ -1,6 +1,6 @@
 ---
 title: starboard.yaml
-description: Every setting in a project's starboard.yaml - platforms, form factors, vocabularies, areas and lint severities.
+description: Every setting in a project's starboard.yaml - platforms, form factors, vocabularies, areas, the extended base and lint severities.
 ---
 
 `starboard.yaml` sits at the project root and configures the project. Its
@@ -44,6 +44,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `areas` | no | The product areas, in the order generated pages list them. Each screen's `area` must be one ([unknown-area](../../rules/unknown-area/)). |
 | `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
 | `capture` | no | How `starboard capture` gets screenshots of the running app. See [capture](#capture). |
+| `extends` | no | A pinned base whose widgets the screens can use. See [extends](#extends). |
 | `lint` | no | Quality rule severities and limits. See [lint](#lint). |
 
 Keys are written in this order; `starboard fmt` puts them back in it.
@@ -174,6 +175,55 @@ capture:
 | `dir` | Where the plan and the captures go, relative to the project root. Default `.starboard/captures`. Add it to `.gitignore`: frames worth keeping are recorded as Gantry evidence. |
 | `appearance` | The appearance the captures are taken in, recorded on each Gantry frame. Default `light`. |
 
+## extends
+
+Pins a base: a folder, in another repository or this one, whose
+`screens.yaml` holds widgets this project's screens place as instances,
+such as a header or a tab bar several apps share. The base's top-level
+`widgets` become this project's base widgets: read-only, and used like the
+project's own. See the [extends guide](../../guides/extends/).
+
+```yaml
+extends:
+  name: shell
+  repo: https://github.com/example/design-base.git
+  commit: 254d15f0123456789abcdef0123456789abcdef0
+  path: design/shell
+  overrides:
+    - widget: app-header
+      reason: The trip planner's header carries the trip switcher.
+```
+
+| Key | Value |
+| --- | --- |
+| `name` | Required. The base's name: lowercase letters, digits and hyphens, starting with a letter. Its vendored copy is `.starboard/base/<name>/`. |
+| `repo` | Required. The base's git repository: a URL or path git can clone, a path relative to this project, or `.` for this project's own repository. |
+| `commit` | Required. The full 40-character commit the base is read at. `starboard extends update` moves it. |
+| `path` | The base's folder in its repository, the one holding its `screens.yaml`, relative to the repository's root. Default: the root. |
+| `overrides` | The base widgets this project redefines on purpose, each with a `widget` and a `reason`. |
+
+Each entry of `overrides`:
+
+| Key | Value |
+| --- | --- |
+| `widget` | Required. The ID of a base widget that `screens.yaml` defines again. |
+| `reason` | Required. Why the project's own widget replaces the base's, in a sentence. |
+
+A widget under `widgets` with the ID of a base widget is a
+[widget-base-collision](../../rules/widget-base-collision/) error unless
+`overrides` names it; the project's widget is used either way. A block
+Starboard cannot use is [extends-invalid](../../rules/extends-invalid/).
+
+The `starboard` CLI reads the base from git
+([extends-unavailable](../../rules/extends-unavailable/)). The web, desktop
+and VS Code apps cannot, so they read the copy `starboard extends vendor`
+writes to `.starboard/base/<name>/`, checked against the digest in
+`starboard.lock.json`
+([extends-unsupported](../../rules/extends-unsupported/),
+[extends-vendor-stale](../../rules/extends-vendor-stale/)). Nothing in
+`.starboard/` is ever the project's own: `content` cannot be there, and
+`screenFiles` never match there.
+
 ## lint
 
 ```yaml
@@ -188,8 +238,8 @@ lint:
 `rules` sets the severity of a quality rule to `error`, `warn` or `off`.
 The quality rules are `deep-nesting`, `design-missing`,
 `design-token-invalid`, `design-token-missing`, `duplicate-edge`,
-`edge-parity`, `flow-ref-not-in-diagram`, `label-too-long`, `missing-purpose`,
-`orphan-screen`, `step-without-ref` and `unreachable-screen`; each one's
+`edge-parity`, `extends-local`, `flow-ref-not-in-diagram`,
+`label-too-long`, `missing-purpose`, `orphan-screen`, `step-without-ref` and `unreachable-screen`; each one's
 page gives its default. Correctness rules are always errors, and naming one
 here is a `config-invalid` error.
 
