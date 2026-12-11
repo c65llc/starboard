@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// What the Vite configs share: the version the header shows and the core's
+// What the Vite configs share: the version About shows and the core's
 // assets. Side-effect free, so importing it evaluates no config: the PWA's
 // (vite.config.ts) refuses a pre-release STARBOARD_VERSION when it is
 // evaluated, and the desktop build (vite.config.desktop.ts), which takes
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import type { Plugin } from "vite";
 
-// The version the header shows, the same one the website shows
+// The version About shows, the same one the website shows
 // (website/scripts/version.mjs): STARBOARD_VERSION, which the site and
 // publish workflows set to the release tag; else the newest stable release
 // tag reachable from HEAD; else "dev". Never package.json's version, which

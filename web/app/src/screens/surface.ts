@@ -69,3 +69,37 @@ export const isDark = (hex: string, chrome = "#ffffff"): boolean => {
 /** ring is the better contrast either ring of an indicator of the kind has against the surface. */
 export const ring = (kind: Kind, surface: string): number =>
   Math.max(contrast(DARK_INK[kind], surface), contrast(LIGHT_INK[kind], surface));
+
+/**
+ * cssHex is an opaque CSS colour as #rrggbb: a #rrggbb is itself, and an
+ * oklch() (as src/generated/chrome.css writes the chrome's colours) is
+ * converted through OKLab and linear sRGB, clamped to the gamut. Anything
+ * else, or a translucent oklch(), is fallback.
+ */
+export function cssHex(value: string, fallback = "#ffffff"): string {
+  const v = value.trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+  const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*\)$/i.exec(v);
+  if (!m) return fallback;
+  const l = Number(m[1]) / (m[2] === "%" ? 100 : 1);
+  const c = Number(m[3]);
+  const h = (Number(m[4]) * Math.PI) / 180;
+  const a = c * Math.cos(h);
+  const b = c * Math.sin(h);
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const linear = [
+    4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+  const hex = linear.map((x) => {
+    const clamped = Math.min(1, Math.max(0, x));
+    const srgb = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+    return Math.round(srgb * 255)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${hex.join("")}`;
+}

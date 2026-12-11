@@ -92,7 +92,7 @@ interface Rig {
   selects: (string | undefined)[];
   focuses: string[];
   moved: string[];
-  inserts: { kind: string; slot: Slot; project: number }[];
+  inserts: { kind: string; widget?: string | undefined; slot: Slot; project: number }[];
   began: number;
   project: { current: number };
   /** update renders again with context changed by change. */
@@ -182,7 +182,7 @@ function mount(opts: { answers?: "auto" | "manual"; refuse?: boolean; outcome?: 
     focus: (p) => void rig.focuses.push(p),
     began: () => void rig.began++,
     moved: (p) => void rig.moved.push(p),
-    insert: (kind, slot, project) => void rig.inserts.push({ kind, slot, project }),
+    insert: (place, slot, project) => void rig.inserts.push({ ...place, slot, project }),
   };
   act(() => render(h(Harness, { options: rig.options }), host));
   return rig;
@@ -195,7 +195,7 @@ const key = (rig: Rig, k: string, init: KeyboardEventInit = {}) => {
 };
 
 /** press puts a pointer down on a fresh element, which hands it to beginDrag as the canvas's options do. */
-function press(rig: Rig, what: { path: string; kind?: string }, at: { x: number; y: number }, init: PointerEventInit = {}): HTMLElement {
+function press(rig: Rig, what: { path: string; kind?: string; widget?: string }, at: { x: number; y: number }, init: PointerEventInit = {}): HTMLElement {
   const el = document.createElement("div");
   document.body.append(el);
   el.addEventListener("pointerdown", (e) => rig.api().beginDrag(e as PointerEvent, what), { once: true });
@@ -211,7 +211,7 @@ const pointer = (type: string, x: number, y: number, init: PointerEventInit = {}
 const said = (rig: Rig) => rig.said.filter((n): n is Note => n !== null).map((n) => n.text);
 
 describe("DRAG_PX", () => {
-  it("is one threshold, shared by the canvas's regions and the palette", () => {
+  it("is one threshold, shared by the canvas's regions and the library", () => {
     expect(DRAG_PX).toBe(4);
   });
 });
@@ -505,7 +505,7 @@ describe("dragging a region", () => {
   });
 });
 
-describe("dragging a kind from the palette", () => {
+describe("dragging an item from the library", () => {
   it("selects nothing as it starts, offers every place, and dropped where core allows, hands the add over", async () => {
     const rig = mount({ context: { selected: "layout[1]" } });
     press(rig, { path: "", kind: "text" }, { x: 50, y: -30 });
@@ -523,6 +523,19 @@ describe("dragging a kind from the palette", () => {
     expect(said(rig)).toEqual([]);
   });
 
+  it("a widget dropped where core allows adds an instance of it, named for the widget", async () => {
+    const rig = mount();
+    press(rig, { path: "", kind: "section", widget: "price-card" }, { x: 50, y: -30 });
+    pointer("pointermove", 50, 170);
+    expect(rig.api().move?.widget).toBe("price-card");
+    pointer("pointerup", 50, 170);
+    await settle();
+    expect(rig.runs.map((r) => r.op)).toEqual([
+      { op: "insertRegion", screen: "s", path: "layout[2]", index: 0, value: { region: "price-card", widget: "price-card" } },
+    ]);
+    expect(rig.inserts).toEqual([{ kind: "section", widget: "price-card", slot: expect.objectContaining({ into: "layout[2]", index: 0 }), project: 1 }]);
+  });
+
   it("refused, or released off the canvas, is Not added", async () => {
     const rig = mount({ refuse: true });
     press(rig, { path: "", kind: "text" }, { x: 50, y: -30 });
@@ -537,7 +550,7 @@ describe("dragging a kind from the palette", () => {
     expect(rig.inserts).toEqual([]);
   });
 
-  it("a palette press by touch is a drag at once: only a region waits for a long press", () => {
+  it("a library press by touch is a drag at once: only a region waits for a long press", () => {
     const rig = mount();
     press(rig, { path: "", kind: "text" }, { x: 50, y: -30 }, { pointerType: "touch" });
     pointer("pointermove", 50, 170, { pointerType: "touch" });

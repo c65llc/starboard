@@ -10,7 +10,7 @@ GOLANGCI_LINT ?= $(or $(shell command -v golangci-lint 2>/dev/null),$(shell go e
 
 .DEFAULT_GOAL := help
 
-.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build design-check examples-check docs-kinds docs-kinds-check site-hero site-hero-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-cli desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
+.PHONY: help ci test cover lint actionlint wasm-vet fmt-check tidy-check spdx build app-chrome-check design-check examples-check docs-kinds docs-kinds-check site-hero site-hero-check wasm web-install web-test web-e2e vscode-test vscode-package desktop-cli desktop-app desktop-test desktop-build site sync-standards diff-standards worktree-gc
 
 help: ## Show this help message
 	@echo "Available targets:"
@@ -96,8 +96,16 @@ build: ## Build the CLI to bin/starboard
 # CLI built from the current checkout.
 AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.13.0
 GANTRY := go run github.com/c65llc/gantry/cmd/gantry@v0.9.2
+# The app's chrome (web/app/airframe.yaml) extends Airframe's app-design base
+# by path (extends.path): checked with Airframe main at the commit the base is
+# pinned to, until a release has extends.path, then with that release.
+AIRFRAME_APP := go run github.com/c65llc/airframe/cmd/airframe@7428ac5e401fcd3f158fae2b30cae4a7dc2bfc9f
 
-design-check: build ## Check the repo's design tokens, rulings and screen reference
+app-chrome-check: ## Check the app's chrome tokens: lint, and web/app/src/generated/chrome.css current
+	$(AIRFRAME_APP) --root web/app lint --strict
+	$(AIRFRAME_APP) --root web/app build --check
+
+design-check: build app-chrome-check ## Check the repo's design tokens, rulings and screen reference
 	$(AIRFRAME) lint --format gate
 	$(AIRFRAME) build --check
 	$(GANTRY) lint --strict

@@ -8,13 +8,28 @@
 //! its IPC from: `tauri://localhost` and `ipc://localhost` on macOS and
 //! Linux, `http://tauri.localhost` (`https://` when the app asks for it)
 //! and `http://ipc.localhost` on Windows and Android. Nothing else is,
-//! however it is spelled: no port, no other host, no other scheme.
+//! however it is spelled: no port, no other host, no other scheme. In a
+//! debug build run by `tauri dev`, the page comes from the dev server
+//! instead (its own, on 127.0.0.1:1430, when the config names none), so
+//! that server's origin is the app's too (dev_url).
 
 use tauri::Url;
 
-/// allowed is whether the main webview may navigate to url on this OS.
-pub fn allowed(url: &Url) -> bool {
+/// allowed is whether the main webview may navigate to url on this OS:
+/// the app's own origin, or dev's (dev_url).
+pub fn allowed(url: &Url, dev: Option<&Url>) -> bool {
     is_app_url(url, cfg!(any(windows, target_os = "android")))
+        || dev.is_some_and(|d| d.origin() == url.origin())
+}
+
+/// dev_url is the dev server's address, the configured one in a debug
+/// build and none in a release build, which serves the page itself.
+pub fn dev_url(configured: Option<&Url>) -> Option<Url> {
+    if cfg!(debug_assertions) {
+        configured.cloned()
+    } else {
+        None
+    }
 }
 
 /// is_app_url is whether url is the app's own origin, where Tauri serves
@@ -111,7 +126,35 @@ mod tests {
         } else {
             "tauri://localhost/index.html"
         };
-        assert!(allowed(&url(own)));
-        assert!(!allowed(&url("https://starboard.uijig.com")));
+        assert!(allowed(&url(own), None));
+        assert!(!allowed(&url("https://starboard.uijig.com"), None));
+    }
+
+    #[test]
+    fn the_dev_servers_origin_is_allowed_and_nothing_else_beside_it() {
+        let dev = url("http://127.0.0.1:1430/");
+        for s in [
+            "http://127.0.0.1:1430/",
+            "http://127.0.0.1:1430/index.html#/screens",
+        ] {
+            assert!(allowed(&url(s), Some(&dev)), "{s}");
+        }
+        for s in [
+            "http://127.0.0.1:1431/",
+            "http://localhost:1430/",
+            "https://127.0.0.1:1430/",
+            "https://starboard.uijig.com",
+        ] {
+            assert!(!allowed(&url(s), Some(&dev)), "{s}");
+        }
+        // Without a dev server, as in every release build, the dev origin is refused.
+        assert!(!allowed(&url("http://127.0.0.1:1430/"), None));
+    }
+
+    #[test]
+    fn a_release_build_has_no_dev_server() {
+        let dev = url("http://127.0.0.1:1430/");
+        assert_eq!(dev_url(Some(&dev)).is_some(), cfg!(debug_assertions));
+        assert_eq!(dev_url(None), None);
     }
 }

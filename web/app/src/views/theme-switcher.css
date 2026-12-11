@@ -3,7 +3,7 @@
 
 /* The wireframe theme switcher, in the screen toolbar and the gallery's
    head: a compact row of labelled selects and the Neutral checkbox.
-   Colours, type and spacing come only from tokens.css. */
+   Colours, type and spacing come only from the chrome tokens. */
 
 .theme-switcher {
   display: flex;

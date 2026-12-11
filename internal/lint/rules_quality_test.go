@@ -209,6 +209,14 @@ func TestRule_comp_missing(t *testing.T) {
 			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third + "    status: proposed\n", "a.png": "x"},
 		},
 		{
+			name:  "comp: pending is not reported",
+			files: map[string]string{screensYML: withComp("trip.timeline", "a.png") + third + "    comp: pending\n", "a.png": "x"},
+		},
+		{
+			name:  "a pending comp does not give its area comps",
+			files: map[string]string{screensYML: withComp("trip.timeline", "pending") + third},
+		},
+		{
 			name: "shipped on one platform is shipped",
 			files: map[string]string{
 				screensYML: withComp("trip.timeline", "a.png") + third + "    status: { ios: proposed, web: shipped }\n",
@@ -232,7 +240,7 @@ func TestRule_label_too_long(t *testing.T) {
 	ok := strings.Repeat("é", 40)
 	runQuality(t, "label-too-long", []ruleCase{
 		{
-			name: "regions and nav items, counted in runes",
+			name: "regions other than text and nav items, counted in runes",
 			files: map[string]string{screensYML: `screens:
   a.one:
     title: A
@@ -242,6 +250,7 @@ func TestRule_label_too_long(t *testing.T) {
     layout:
       - {region: r, kind: action, label: ` + long + `}
       - {region: s, kind: action, label: ` + ok + `}
+      - {region: copy, kind: text, label: ` + long + `}
       - region: t
         kind: tabs
         items:
@@ -253,8 +262,9 @@ func TestRule_label_too_long(t *testing.T) {
 `},
 			want: []at{
 				{screensYML, 8, "screens.a.one.layout[0].label"},
-				{screensYML, 13, "screens.a.one.layout[2].items[0].label"},
-				{screensYML, 17, "screens.a.one.layout[3].item.label"},
+				// A text region's label (line 10) is its copy: not reported.
+				{screensYML, 14, "screens.a.one.layout[3].items[0].label"},
+				{screensYML, 18, "screens.a.one.layout[4].item.label"},
 			},
 		},
 		{

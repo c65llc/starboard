@@ -10,6 +10,9 @@
 //! - **Open Folder…** (Cmd/Ctrl+O) sends the page `menu-open {kind: "folder"}`;
 //! - **Open Recent** is a submenu of the recent projects, each of which
 //!   sends `menu-open {kind: "recent", path}`;
+//! - **Close Project** (Shift+Cmd/Ctrl+W) sends the page `menu-close`,
+//!   which goes back to the start screen, as the project menu's Close
+//!   Project does (@ruling:chrome-brand-on-start-only);
 //! - **Check for Updates…** runs update.rs's check, which never involves
 //!   the page;
 //! - **Install Command Line Tools…** runs cli.rs's install, which puts the
@@ -19,6 +22,11 @@
 //! buttons do: open_dialog, or open_recent, which refuses a path the recent
 //! list does not hold and drops one that has moved. The menu is rebuilt
 //! (refresh) whenever the recent list may have changed.
+//!
+//! The About item (in the app menu on macOS, in Help elsewhere) is Tauri's
+//! native About panel, given the version, copyright, license and website
+//! (about_metadata): the version is there, and nowhere in the window
+//! (@ruling:chrome-version-in-about).
 //!
 //! Edit's **Undo** (Cmd/Ctrl+Z) and **Redo** (Shift+Cmd+Z on macOS,
 //! Ctrl+Y on Windows, Shift+Ctrl+Z on Linux) are the app's own items in
@@ -30,7 +38,9 @@
 //! or the canvas's (web/app src/host/desktop-edit.ts).
 
 use serde::Serialize;
-use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{
+    AboutMetadata, IsMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu,
+};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::recents::Recent;
@@ -43,6 +53,15 @@ pub const MENU_OPEN: &str = "menu-open";
 pub const MENU_UNDO: &str = "menu-undo";
 pub const MENU_REDO: &str = "menu-redo";
 
+/// The event File → Close Project sends the page.
+pub const MENU_CLOSE: &str = "menu-close";
+
+/// The About panel's website and copyright.
+pub const WEBSITE: &str = "https://starboard.uijig.com";
+pub const SOURCE: &str = "https://github.com/c65llc/starboard";
+pub const COPYRIGHT: &str = "© 2026 C65 LLC";
+pub const LICENSE: &str = "AGPL-3.0-only";
+
 /// The window the page is in.
 const MAIN_WINDOW: &str = "main";
 
@@ -50,6 +69,7 @@ const ID_OPEN_FOLDER: &str = "open-folder";
 const ID_OPEN_RECENT: &str = "open-recent";
 const ID_NO_RECENT: &str = "no-recent";
 const ID_RECENT: &str = "recent:";
+const ID_CLOSE_PROJECT: &str = "close-project";
 const ID_UNDO: &str = "edit-undo";
 const ID_REDO: &str = "edit-redo";
 
@@ -115,8 +135,9 @@ fn recent_id(path: &str) -> String {
 
 /// file_entries is what the menu puts at the top of File, for the recent
 /// list given: Open Folder…, Open Recent with each recent project newest
-/// first (or a disabled line saying there are none), a separator, Check for
-/// Updates…, Install Command Line Tools…, and a separator.
+/// first (or a disabled line saying there are none), Close Project, a
+/// separator, Check for Updates…, Install Command Line Tools…, and a
+/// separator.
 pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
     let mut list: Vec<Entry> = recents
         .iter()
@@ -132,6 +153,12 @@ pub fn file_entries(recents: &[Recent]) -> Vec<Entry> {
             label: "Open Recent".to_string(),
             items: list,
         },
+        item(
+            ID_CLOSE_PROJECT,
+            "Close Project",
+            true,
+            Some("Shift+CmdOrCtrl+W"),
+        ),
         Entry::Separator,
         item(crate::update::ID_CHECK, "Check for Updates…", true, None),
         item(
@@ -158,12 +185,13 @@ pub fn edit_entries(os: &str) -> Vec<Entry> {
     ]
 }
 
-/// edit_event is the event the menu entry of id sends the page, if it is
-/// Undo or Redo.
+/// edit_event is the event the menu entry of id sends the page with no
+/// payload, if it is Undo, Redo or Close Project.
 pub fn edit_event(id: &str) -> Option<&'static str> {
     match id {
         ID_UNDO => Some(MENU_UNDO),
         ID_REDO => Some(MENU_REDO),
+        ID_CLOSE_PROJECT => Some(MENU_CLOSE),
         _ => None,
     }
 }
@@ -239,11 +267,69 @@ fn with_own_undo<R: Runtime>(app: &AppHandle<R>, menu: &Menu<R>) -> tauri::Resul
     menu.append(&Submenu::with_items(app, "Edit", true, &ours)?)
 }
 
+/// about_metadata is what the native About panel shows: the app's name and
+/// version, the copyright, the license and the website, with the source's
+/// address as the comment.
+pub fn about_metadata(name: &str, version: &str) -> AboutMetadata<'static> {
+    AboutMetadata {
+        name: Some(name.to_string()),
+        version: Some(version.to_string()),
+        short_version: about_build(),
+        copyright: Some(COPYRIGHT.to_string()),
+        license: Some(LICENSE.to_string()),
+        website: Some(WEBSITE.to_string()),
+        website_label: Some("starboard.uijig.com".to_string()),
+        comments: Some(format!(
+            "Screens and flows, as plain files.\nSource: {SOURCE}"
+        )),
+        credits: Some(format!("Source: {SOURCE}")),
+        ..Default::default()
+    }
+}
+
+/// about_build is the About panel's build, shown in brackets after the
+/// version. macOS reads it from the bundle's CFBundleVersion when it is not
+/// given, which Tauri sets to the version itself, so the panel said the
+/// version twice ("1.2.3 (1.2.3)"); an empty build shows none. Elsewhere
+/// muda puts any build in brackets after the version, so there is none.
+fn about_build() -> Option<String> {
+    cfg!(target_os = "macos").then(String::new)
+}
+
+/// is_about reports whether a predefined item labelled text is Tauri's About.
+pub fn is_about(text: &str) -> bool {
+    text.starts_with("About")
+}
+
+/// with_about puts an About with about_metadata in place of Tauri's own
+/// (whose panel has no license or website), wherever Tauri's menu put it:
+/// the app menu on macOS, Help elsewhere.
+fn with_about<R: Runtime>(app: &AppHandle<R>, menu: &Menu<R>) -> tauri::Result<()> {
+    let info = app.package_info();
+    let meta = about_metadata(&info.name, &info.version.to_string());
+    for kind in menu.items()? {
+        let Some(sub) = kind.as_submenu() else {
+            continue;
+        };
+        for (at, item) in sub.items()?.iter().enumerate() {
+            if let MenuItemKind::Predefined(p) = item {
+                if is_about(&p.text()?) {
+                    sub.remove(p)?;
+                    let ours = PredefinedMenuItem::about(app, None, Some(meta))?;
+                    return sub.insert(&ours, at);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// build is Tauri's standard menu with file_entries at the top of File, and
 /// edit_entries in place of its Undo and Redo.
 pub fn build<R: Runtime>(app: &AppHandle<R>, recents: &[Recent]) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
     with_own_undo(app, &menu)?;
+    with_about(app, &menu)?;
     let made = file_entries(recents)
         .iter()
         .map(|e| make(app, e))
@@ -290,7 +376,7 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// on_event sends the page what a chosen menu entry asks it to open, or
-/// menu-undo or menu-redo; Check for Updates… runs update::check instead,
+/// menu-undo, menu-redo or menu-close; Check for Updates… runs update::check instead,
 /// and Install Command Line Tools… cli::install.
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     if id == crate::update::ID_CHECK {
@@ -359,13 +445,22 @@ mod tests {
                 ("recent:/w/beta".to_string(), "beta".to_string(), true),
             ]
         );
-        assert_eq!(entries[2], Entry::Separator);
         assert_eq!(
-            entries[3],
+            entries[2],
+            item(
+                ID_CLOSE_PROJECT,
+                "Close Project",
+                true,
+                Some("Shift+CmdOrCtrl+W")
+            )
+        );
+        assert_eq!(entries[3], Entry::Separator);
+        assert_eq!(
+            entries[4],
             item(crate::update::ID_CHECK, "Check for Updates…", true, None)
         );
         assert_eq!(
-            entries[4],
+            entries[5],
             item(
                 crate::cli::ID_INSTALL,
                 "Install Command Line Tools…",
@@ -373,8 +468,8 @@ mod tests {
                 None
             )
         );
-        assert_eq!(entries[5], Entry::Separator);
-        assert_eq!(entries.len(), 6);
+        assert_eq!(entries[6], Entry::Separator);
+        assert_eq!(entries.len(), 7);
     }
 
     #[test]
@@ -420,6 +515,35 @@ mod tests {
         ] {
             assert_eq!(action(none), None, "{none}");
         }
+    }
+
+    /// Close Project goes back to the start screen: the page closes the
+    /// project on menu-close, and nothing opens.
+    #[test]
+    fn close_project_sends_the_page_menu_close() {
+        assert_eq!(edit_event(ID_CLOSE_PROJECT), Some("menu-close"));
+        assert_eq!(action(ID_CLOSE_PROJECT), None);
+    }
+
+    /// The version is in About, with the copyright, license and website.
+    #[test]
+    fn about_shows_the_version_copyright_license_and_website() {
+        let meta = about_metadata("Starboard", "1.2.3");
+        assert_eq!(meta.name.as_deref(), Some("Starboard"));
+        assert_eq!(meta.version.as_deref(), Some("1.2.3"));
+        // The version once: no build after it, on macOS an empty one.
+        let build = meta.short_version.clone();
+        if cfg!(target_os = "macos") {
+            assert_eq!(build.as_deref(), Some(""));
+        } else {
+            assert_eq!(build, None);
+        }
+        assert_eq!(meta.copyright.as_deref(), Some("© 2026 C65 LLC"));
+        assert_eq!(meta.license.as_deref(), Some("AGPL-3.0-only"));
+        assert_eq!(meta.website.as_deref(), Some("https://starboard.uijig.com"));
+        assert!(meta.comments.unwrap().contains(SOURCE));
+        assert!(is_about("About Starboard"));
+        assert!(!is_about("Quit Starboard"));
     }
 
     #[test]

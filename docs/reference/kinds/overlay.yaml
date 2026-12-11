@@ -1,0 +1,5 @@
+- region: hero
+  kind: overlay
+  children:
+    - {region: photo, kind: media, label: Cover photo}
+    - {region: caption, kind: header, label: Trip name over the photo}

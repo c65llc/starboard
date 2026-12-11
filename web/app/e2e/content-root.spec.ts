@@ -7,7 +7,7 @@
 
 import { expect, test } from "./test.ts";
 import { travelApp } from "./fixtures/travel-app.ts";
-import { cspViolations, hostFiles, openFiles } from "./helpers.ts";
+import { cspViolations, expectScreenListed, hostFiles, openFiles } from "./helpers.ts";
 import type { Files } from "./helpers.ts";
 
 const STALE = "generated/wireframes/retired.phone.svg";
@@ -27,9 +27,7 @@ test("a content: . project shows its screens, and Fix deletes a stale generated 
   const csp = cspViolations(page);
   await page.goto("./");
   await openFiles(page, atRoot(), "travel-app");
-  await expect(page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^trip\.timeline/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectScreenListed(page, "trip.timeline", 30_000);
 
   const lint = page.getByRole("region", { name: "Lint findings" });
   await lint.getByRole("button", { name: /^Fix \d+ automatically$/ }).click();

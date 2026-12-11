@@ -1,70 +1,96 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Copyright 2026 C65 LLC */
 
-/* The screen editor's side panel: the region tree, its buttons and the
-   inspector's forms. Split from screens.css to keep each file focused. */
+/* The screen editor's inspector, on the right pane's Inspector tab: the
+   layout tree with its + − ↑ ↓ buttons, then the Region and Screen forms,
+   each a section under a hairline with right-aligned labels
+   (@ruling:chrome-inspector-form). */
 
 .screens__aside {
-  flex: 0 1 300px;
-  min-width: 260px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border-left: 1px solid var(--color-border);
+}
+
+/* Outside a shell (the VS Code panel), the inspector is a column of its own. */
+.screens > .screens__aside {
+  flex: 0 1 300px;
+  min-width: 260px;
+  border-left: 1px solid var(--separator);
+}
+
+.screens__aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3) var(--space-1);
+}
+
+.screens__tree-actions {
+  display: flex;
+}
+
+.tb-btn--small {
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+}
+
+.tb-btn--small .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .region-tree {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-2) var(--space-3);
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  border-bottom: 1px solid var(--separator);
 }
 
 .region-tree__row {
+  height: 24px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  cursor: pointer;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: var(--text-small);
+  cursor: default;
 }
 
 .region-tree__row:hover {
-  background: var(--color-surface-sunken);
+  background: var(--fill-hover);
 }
 
 .region-tree__row[aria-selected="true"] {
-  background: var(--color-ok-bg);
-  color: var(--color-ok);
-  font-weight: var(--weight-semibold);
+  background: var(--fill-selected);
 }
 
 .region-tree__row--depth-1 {
-  padding-left: calc(var(--space-2) + 16px);
+  padding-left: calc(6px + 16px);
 }
 
 .region-tree__row--depth-2 {
-  padding-left: calc(var(--space-2) + 32px);
+  padding-left: calc(6px + 32px);
 }
 
 .region-tree__row--depth-3 {
-  padding-left: calc(var(--space-2) + 48px);
+  padding-left: calc(6px + 48px);
 }
 
 .region-tree__row--depth-4,
 .region-tree__row--depth-5,
 .region-tree__row--depth-6 {
-  padding-left: calc(var(--space-2) + 64px);
+  padding-left: calc(6px + 64px);
 }
 
 .region-tree__name {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-small);
 }
 
 .region-tree__name--item {
@@ -72,61 +98,101 @@
 }
 
 .region-tree__kind {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-
-.region-tree__row[aria-selected="true"] .region-tree__kind {
-  color: var(--color-ok);
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
 }
 
 .region-tree__empty,
 .inspector__hint {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-secondary);
-}
-
-.screens__tree-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--label-secondary);
 }
 
 .inspector {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
 }
 
 .inspector__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 6px;
+  padding: 10px var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--separator);
+}
+
+.inspector > .inspector__hint {
+  padding: 10px var(--space-3);
+  border-bottom: 1px solid var(--separator);
+}
+
+.inspector__title {
+  margin-bottom: 2px;
+}
+
+/* A form row: the label right-aligned in its column, the control beside it. */
+.inspector .field {
+  display: grid;
+  grid-template-columns: var(--inspector-form-row-label-w) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--inspector-form-row-gap);
+  row-gap: 2px;
+  color: var(--inspector-form-row-label);
+  font-size: var(--text-small);
+}
+
+.inspector .field > span {
+  text-align: right;
+}
+
+.inspector .field input,
+.inspector .field select {
+  height: 24px;
+  font-size: var(--text-small);
+}
+
+.inspector .field__hint {
+  grid-column: 2;
 }
 
 .inspector__status {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: var(--inspector-form-row-label-w) minmax(0, 1fr);
+  column-gap: var(--inspector-form-row-gap);
+  row-gap: var(--space-1);
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  padding: 0;
+  border: 0;
+  font-size: var(--text-small);
 }
 
 .inspector__status legend {
-  padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  float: left;
+  grid-column: 1;
+  padding: 0;
+  text-align: right;
+  font-size: var(--text-small);
+  color: var(--inspector-form-row-label);
+}
+
+.inspector__status .radio {
+  grid-column: 2;
 }
 
 .radio {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  color: var(--color-ink);
+  min-height: 24px;
+  color: var(--label-primary);
+}
+
+/* 24px apart at least, centre to centre (WCAG 2.5.8). */
+.radio input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  flex: none;
+  accent-color: var(--accent);
 }

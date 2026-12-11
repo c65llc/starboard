@@ -21,6 +21,7 @@ import { MapFind } from "../components/MapFind.tsx";
 import { MapFocus } from "../components/MapFocus.tsx";
 import { linksOf, MapPanel } from "../components/MapPanel.tsx";
 import { MapTable } from "../components/MapTable.tsx";
+import { InSidebar } from "../components/Slots.tsx";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
 import type { SelectBy } from "../map/centre.ts";
@@ -344,28 +345,32 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
         <MapFind nodes={findable.nodes} choose={found} disabled={findable.nodes.length === 0} />
         <MapFocus level={level} recentre={mode} onLevel={changeLevel} onRecentre={changeMode} centred={centre !== null} onAll={clear} />
         <MapZoom zoom={zoom} announced={announced} onZoom={changeZoom} onFit={fit} />
-        <div class="map__filters">
-          <label class="map__filter">
-            Platform
-            <select value={shown.platform} onChange={(e) => setPlatform((e.currentTarget as HTMLSelectElement).value)}>
-              <option value="">All</option>
-              {platforms.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label class="map__filter">
-            <input type="checkbox" checked={showProposed} onChange={(e) => setShowProposed((e.currentTarget as HTMLInputElement).checked)} />
-            Show proposed
-          </label>
-          <label class="map__filter">
-            <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected((e.currentTarget as HTMLInputElement).checked)} />
-            Only links of selected
-          </label>
-        </div>
       </div>
+      <InSidebar>
+        <div class="sidebar-filters">
+          <div class="map__filters">
+            <label class="map__filter">
+              Platform
+              <select value={shown.platform} onChange={(e) => setPlatform((e.currentTarget as HTMLSelectElement).value)}>
+                <option value="">All</option>
+                {platforms.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class="map__filter">
+              <input type="checkbox" checked={showProposed} onChange={(e) => setShowProposed((e.currentTarget as HTMLInputElement).checked)} />
+              Show proposed
+            </label>
+            <label class="map__filter">
+              <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected((e.currentTarget as HTMLInputElement).checked)} />
+              Only links of selected
+            </label>
+          </div>
+        </div>
+      </InSidebar>
       <p id="map-help" class="map__help">
         Click a screen, or Tab to it, to select it and highlight its links; arrow keys move to the nearest screen; Space centres on a
         screen; Enter opens it in the screen editor; Escape clears the selection; type in Find a screen to jump to it. On the map, + and

@@ -36,12 +36,14 @@ var (
 	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
 	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
 	setKeys      = []string{"label", "to"}
+	positionKeys = []string{"x", "y", "width", "height"}
 	screenKeys   = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote",
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width",
+		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width", "columns",
+		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
 	navItemKeys  = []string{"label", "to", "requires", "status"}
@@ -152,6 +154,9 @@ func region(n *yaml.Node, leaves leafSet) {
 			region(v, leaves)
 		case "style":
 			reorder(v, styleKeys)
+			leaves[v] = true
+		case "position":
+			reorder(v, positionKeys)
 			leaves[v] = true
 		case "set":
 			leaf = false

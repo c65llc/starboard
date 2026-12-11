@@ -56,7 +56,7 @@ function init(): void {
     flowchart: { htmlLabels: false, wrappingWidth: 400 },
     suppressErrorRendering: true,
     theme: "neutral",
-    fontFamily: "Inter Variable, Inter, system-ui, sans-serif",
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
   });
 }
 

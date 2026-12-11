@@ -490,7 +490,7 @@ func TestModelEmptyProject(t *testing.T) {
 	m, err := Model(Files{config.FileName: "version: 1\n"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"screens":[],"flows":[],"areas":[],"idPattern":`+marshal(t, m.IDPattern)+
-		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`}`, marshal(t, m))
+		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`,"kindInfo":`+marshal(t, m.KindInfo)+`}`, marshal(t, m))
 }
 
 // The vocabularies the app's inspector offers are the registry's, sorted.
@@ -505,6 +505,21 @@ func TestModelVocabularies(t *testing.T) {
 	assert.Equal(t, flows.RefPattern.String(), m.RefPattern)
 	assert.Equal(t, flows.IDPattern.String(), m.FlowIDPattern)
 	assert.Equal(t, []string{"id", "title", "status", "entry", "actors", "platforms"}, m.FlowKeys)
+
+	// kindInfo has every kind once, grouped, with the registry's flags.
+	require.Len(t, m.KindInfo, len(m.Kinds))
+	byKind := map[string]KindInfo{}
+	for _, k := range m.KindInfo {
+		byKind[k.Kind] = k
+	}
+	assert.Equal(t, KindInfo{Kind: "column", Group: "layout", GroupLabel: "Layout", Summary: "A container that stacks its children top to bottom.", Container: true}, byKind["column"])
+	assert.Equal(t, KindInfo{Kind: "tabs", Group: "navigation", GroupLabel: "Navigation", Summary: "A tab bar: its items side by side.", Nav: true}, byKind["tabs"])
+	assert.Equal(t, "controls", byKind["primary-action"].Group)
+	assert.Equal(t, KindInfo{Kind: "grid", Group: "layout", GroupLabel: "Layout", Summary: "A grid of cells, in rows and columns.", Container: true}, byKind["grid"])
+	assert.Equal(t, KindInfo{Kind: "popover", Group: "content", GroupLabel: "Content", Summary: "Content shown over the screen, near what opened it.", Container: true}, byKind["popover"])
+	assert.False(t, byKind["spacer"].Container, "a spacer holds nothing")
+	assert.True(t, byKind["card"].Container, "a card may hold children")
+	assert.Equal(t, "column", m.KindInfo[0].Kind, "in the reference's order")
 }
 
 // The web app derives every reference regular expression from RefPattern;
@@ -600,7 +615,25 @@ func TestModelSummarisesALinkedDesign(t *testing.T) {
 	require.NoError(t, err)
 	var raw map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(out, &raw))
-	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"ok":true}`, string(raw["design"]))
+	assert.JSONEq(t, `{"path":"brand","contract":"brand/design-system/generated/json/tokens.json","hash":"`+m.Design.Hash+`","axes":[{"name":"appearance","values":["light","dark"],"base":"light"},{"name":"density","values":["compact","standard","relaxed"],"base":"standard"}],"widgets":[],"ok":true}`, string(raw["design"]))
+}
+
+func TestModelListsTheWidgetsTheContractDeclared(t *testing.T) {
+	f := withDesign(t, "")
+	f["brand/design-system/generated/json/tokens.json"] = `{"version":1,"tokens":{` +
+		`"surface":{"type":"color","value":"#fff"},` +
+		`"row-root-surface":{"type":"color","value":"#fff","widget":"row"},` +
+		`"price-card-name-text":{"type":"color","value":"#000","widget":"price-card"},` +
+		`"price-card-card-surface":{"type":"color","value":"#fff","widget":"price-card"}}}`
+	m, err := Model(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"price-card", "row"}, m.Design.Widgets, "each once, sorted")
+
+	f["brand/design-system/generated/json/tokens.json"] = "{"
+	m, err = Model(f)
+	require.NoError(t, err)
+	assert.False(t, m.Design.Ok)
+	assert.Equal(t, []string{}, m.Design.Widgets, "none when the contract cannot be used")
 }
 
 func TestModelAnAxisWithoutValuesIsAnEmptyAxis(t *testing.T) {

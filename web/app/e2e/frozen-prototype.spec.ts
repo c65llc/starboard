@@ -20,7 +20,7 @@ test("the app runs with Object.prototype frozen, as the desktop app's window has
   });
   await page.goto("./");
   expect(await page.evaluate(() => Object.isFrozen(Object.prototype))).toBe(true);
-  await page.getByRole("button", { name: "Explore the example project" }).click();
+  await page.getByRole("button", { name: "Open Example Project" }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   for (const [hash, heading] of [
     ["#/screens/trip.timeline", "Timeline"],

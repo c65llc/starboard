@@ -2,21 +2,31 @@
 // Copyright 2026 C65 LLC
 
 // New screen: a button and a modal <dialog> (the browser keeps focus
-// inside it and closes it on Escape; focus goes back to the button). The
+// inside it and closes it on Escape; focus goes back where it was). In the
+// screen editor there is no button: the screen picker and the project menu
+// ask for the dialog through newScreenOpen. The
 // ID is checked against core's own form (model.idPattern) before the
 // addScreen edit runs; once saved, the editor opens the new screen.
 
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Model } from "@c65llc/starboard-core";
 
 import { navigate } from "../router.ts";
-import { selectRegion, words } from "../screens/editor.ts";
+import { newScreenOpen, selectRegion, words } from "../screens/editor.ts";
 import { edit } from "../screens/history.ts";
 import { newScreenProblem } from "../screens/logic.ts";
 
-export function NewScreen({ model }: { model: Model }) {
+interface Props {
+  model: Model;
+  /** Show the New screen button; without it, the dialog opens when newScreenOpen is set. */
+  button?: boolean;
+}
+
+export function NewScreen({ model, button = true }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  // Where focus was when the dialog opened: it goes back there.
+  const from = useRef<HTMLElement | null>(null);
   const idField = useRef<HTMLInputElement>(null);
   const [id, setId] = useState("");
   const [title, setTitle] = useState("");
@@ -26,6 +36,7 @@ export function NewScreen({ model }: { model: Model }) {
   const [busy, setBusy] = useState(false);
 
   const show = () => {
+    from.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     setId("");
     setTitle("");
     setArea(model.areas[0] ?? "");
@@ -35,6 +46,12 @@ export function NewScreen({ model }: { model: Model }) {
     idField.current?.focus();
   };
   const close = () => dialog.current?.close();
+  const asked = newScreenOpen.value;
+  useEffect(() => {
+    if (button || !asked) return;
+    newScreenOpen.value = false;
+    if (!dialog.current?.open) show();
+  }, [asked, button]);
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -61,14 +78,19 @@ export function NewScreen({ model }: { model: Model }) {
 
   return (
     <>
-      <button type="button" class="button button--primary button--small" ref={opener} onClick={show}>
-        New screen
-      </button>
+      {button ? (
+        <button type="button" class="button button--plain button--small new-screen" ref={opener} onClick={show}>
+          New screen
+        </button>
+      ) : null}
       <dialog
         class="dialog"
         ref={dialog}
         aria-labelledby="new-screen-title"
-        onClose={() => opener.current?.focus()}
+        onClose={() => {
+          const back = from.current?.isConnected ? from.current : opener.current;
+          back?.focus();
+        }}
       >
         <form class="dialog__form" onSubmit={(e) => void submit(e)} noValidate>
           <h2 id="new-screen-title" class="dialog__title">

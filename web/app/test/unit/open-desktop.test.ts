@@ -13,6 +13,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { NativeOpener, NativeRecent } from "../../src/host/host.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
 import { app, fromMenu, nativeOpener, nativeRecentsChanged, openError, openNativeRecent } from "../../src/store.ts";
+
+/** recentButton is Recent's row that opens the project named name (its name heard is "Open <name> …"). */
+function recentButton(name: string): HTMLButtonElement {
+  const row = [...document.querySelectorAll<HTMLButtonElement>("button.recent__row")].find((b) => b.querySelector(".recent__name")?.textContent === name);
+  if (!row) throw new Error(`no Recent row for ${name}`);
+  return row;
+}
 import { Open, shownPath } from "../../src/views/Open.tsx";
 
 /** fakeOpener lists recents, counts each read of it, and cancels the dialog; reopening one that has moved takes it off. */
@@ -58,11 +65,11 @@ describe("Open in the desktop app", () => {
   it("reads Recent again after the folder dialog is cancelled", async () => {
     const fake = fakeOpener([{ path: "/work/alpha", name: "alpha", openedAt: Date.now() }]);
     nativeOpener.value = fake.opener;
-    await act(() => render(h(Open, {}), document.body));
+    await act(() => render(h(Open, { externalLinks: true }), document.body));
     await flush();
     expect(names()).toEqual(["alpha"]);
     const before = fake.reads;
-    const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Open folder"));
+    const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Open Folder"));
     await act(() => button?.click());
     await flush();
     expect(fake.reads).toBeGreaterThan(before);
@@ -74,10 +81,10 @@ describe("Open in the desktop app", () => {
       { path: "/work/moved", name: "moved", openedAt: Date.now() },
     ]);
     nativeOpener.value = fake.opener;
-    await act(() => render(h(Open, {}), document.body));
+    await act(() => render(h(Open, { externalLinks: true }), document.body));
     await flush();
     expect(names()).toEqual(["alpha", "moved"]);
-    await act(() => (document.querySelector('[aria-label="Open moved"]') as HTMLButtonElement).click());
+    await act(() => recentButton("moved").click());
     await flush();
     expect(names()).toEqual(["alpha"]);
     expect(document.querySelector('[role="alert"]')?.textContent).toMatch(/removed from Recent/);
@@ -99,7 +106,7 @@ describe("Open in the desktop app", () => {
       arg: () => Promise.resolve(null),
     };
     nativeOpener.value = opener;
-    await act(() => render(h(Open, {}), document.body));
+    await act(() => render(h(Open, { externalLinks: true }), document.body));
     await act(() => {
       nativeRecentsChanged.value++;
     });
@@ -125,11 +132,11 @@ describe("Open in the desktop app", () => {
       return Promise.reject(new Error("stop"));
     };
     nativeOpener.value = fake.opener;
-    await act(() => render(h(Open, {}), document.body));
+    await act(() => render(h(Open, { externalLinks: true }), document.body));
     await flush();
-    expect(document.querySelector(".recent__meta")?.textContent).toContain("C:\\work\\alpha");
-    expect(document.querySelector(".recent__meta")?.textContent).not.toContain("\\\\?\\");
-    await act(() => (document.querySelector('[aria-label="Open alpha"]') as HTMLButtonElement).click());
+    expect(document.querySelector(".recent__row small")?.textContent).toContain("C:\\work\\alpha");
+    expect(document.querySelector(".recent__row small")?.textContent).not.toContain("\\\\?\\");
+    await act(() => recentButton("alpha").click());
     await flush();
     expect(reopened).toEqual(["\\\\?\\C:\\work\\alpha"]);
   });

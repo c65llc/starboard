@@ -10,6 +10,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // FileName is the registry's name; diagnostics from Parse carry it.
@@ -49,14 +50,20 @@ const (
 
 // Comp is a screen's design comp: one path for every form factor (All), or
 // one per form factor (Per). Paths are exact, repo-relative, and name an
-// image or an HTML board.
+// image or an HTML board. Pending is comp: pending, a comp that is still to
+// be made, such as a new screen's before starboard capture --comps runs: it
+// has no paths.
 type Comp struct {
-	All string
-	Per map[string]string
+	All     string
+	Per     map[string]string
+	Pending bool
 }
 
-// IsZero reports whether the screen names no comp.
-func (c Comp) IsZero() bool { return c.All == "" && len(c.Per) == 0 }
+// CompPending is the comp value that marks a screen's comp as still to be made.
+const CompPending = "pending"
+
+// IsZero reports whether the screen names no comp, not even a pending one.
+func (c Comp) IsZero() bool { return c.All == "" && len(c.Per) == 0 && !c.Pending }
 
 // Paths returns each comp path with its key: "" for All, else the form
 // factor, sorted by key.
@@ -85,7 +92,9 @@ type Empty struct{ Label string }
 type Width struct{ Px, Num, Den int }
 
 // Region is one node of a layout tree. Children is set only on containers,
-// Item and Empty only on lists, and Items only on navigation kinds.
+// Item and Empty only on lists, Items only on navigation kinds, Columns
+// (0 when unset) only on a grid, Layout only on containers, and Position
+// only on a child of a freeform.
 //
 // Style maps a style role (StyleRoles) to the design token that paints this
 // region and its children in place of the project's role token.
@@ -101,6 +110,9 @@ type Width struct{ Px, Num, Den int }
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
 	Width                                                 Width
+	Columns                                               int
+	Layout                                                Layout
+	Position                                              *Position
 	Style                                                 map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
@@ -109,6 +121,37 @@ type Region struct {
 	Empty                                                 *Empty
 	Items                                                 []NavItem
 	Line                                                  int
+}
+
+// Layout is how a container lays out its children, each part only when
+// written: Align across its axis (start, center, end or stretch), Justify
+// along it (start, center, end or space-between), and Padding and Gap in
+// pixels in place of the style's. Its zero value is the default layout.
+type Layout struct {
+	Align, Justify string
+	Padding, Gap   *int
+}
+
+// IsZero reports whether no part of the layout is written.
+func (l Layout) IsZero() bool {
+	return l.Align == "" && l.Justify == "" && l.Padding == nil && l.Gap == nil
+}
+
+// Position is where a child of a freeform sits: X and Y from the freeform's
+// top left inside its caption, and its Width and Height, 0 when unset.
+type Position struct{ X, Y, Width, Height int }
+
+// The values a container's align and justify may take.
+var (
+	Aligns   = map[string]bool{"start": true, "center": true, "end": true, "stretch": true}
+	Justifys = map[string]bool{"start": true, "center": true, "end": true, "space-between": true}
+)
+
+// Aligned are the containers whose children align and justify apply to:
+// those that lay them out in one stack, one row, or lines that wrap.
+var Aligned = map[string]bool{
+	"column": true, "section": true, "card": true, "sidebar": true, "disclosure": true, "popover": true,
+	"row": true, "bar": true, "footer": true, "wrap": true,
 }
 
 // WidgetSet is what an instance changes on one region of its widget: its
@@ -210,18 +253,52 @@ type Registry struct {
 var WidgetPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // Containers are the kinds that may hold children.
-var Containers = map[string]bool{"column": true, "row": true, "section": true, "bar": true}
+var Containers = map[string]bool{
+	"column": true, "row": true, "section": true, "bar": true, "footer": true,
+	"card": true, "grid": true, "wrap": true, "split": true, "sidebar": true,
+	"scroll": true, "carousel": true, "overlay": true, "tab-group": true,
+	"accordion": true, "disclosure": true, "popover": true, "freeform": true,
+}
 
 // NavKinds are the navigation kinds, the ones that may hold items.
 var NavKinds = map[string]bool{"tabs": true, "nav": true, "menu": true}
 
+// DefaultColumns is a grid's column count when it does not set columns, and
+// MaxColumns the most it may set.
+const (
+	DefaultColumns = 2
+	MaxColumns     = 12
+)
+
 // Kinds is every region kind the renderer knows.
 var Kinds = map[string]bool{
-	"column": true, "row": true, "section": true, "bar": true,
+	"column": true, "row": true, "section": true, "bar": true, "footer": true,
+	"grid": true, "wrap": true, "split": true, "sidebar": true,
+	"scroll": true, "carousel": true, "overlay": true,
+	"tab-group": true, "accordion": true, "disclosure": true, "popover": true,
+	"freeform": true, "spacer": true, "divider": true,
 	"tabs": true, "nav": true, "menu": true,
 	"header": true, "text": true, "list": true, "card": true, "media": true,
 	"map": true, "banner": true, "form": true, "field": true,
 	"action": true, "primary-action": true,
+}
+
+// MaxPixels is the most a padding, gap or position may be.
+const MaxPixels = 10000
+
+// ContainerNames is Containers' kinds, sorted and joined for a message:
+// "accordion, bar, card, … and wrap".
+func ContainerNames() string { return joinNames(Containers) }
+
+// joinNames is set's keys, sorted and joined for a message: "a, b and c".
+func joinNames(set map[string]bool) string { return join(set, " and ") }
+
+// joinChoices is set's keys as choices: "a, b or c".
+func joinChoices(set map[string]bool) string { return join(set, " or ") }
+
+func join(set map[string]bool, last string) string {
+	all := slices.Sorted(maps.Keys(set))
+	return strings.Join(all[:len(all)-1], ", ") + last + all[len(all)-1]
 }
 
 // Presentations are the ways a screen may be presented.

@@ -230,7 +230,8 @@ test("keyboard traversal: Tab reaches the nodes, focus selects, arrows move to t
   // highlight each item"; Option-Tab is its key for every control.
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
   await openMap(page);
-  await page.getByRole("checkbox", { name: "Only links of selected" }).focus();
+  // The filters are in the sidebar; the zoom's last button comes right before the map.
+  await page.getByRole("button", { name: "100%" }).focus();
   await page.keyboard.press(tab);
   await expect(node(page, "auth.sign-in")).toBeFocused();
   await expect(node(page, "auth.sign-in")).toHaveAttribute("data-selected", "true");

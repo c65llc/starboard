@@ -207,7 +207,7 @@ test("the zoom buttons and keys step the percentage", async ({ page }) => {
   expect(csp).toEqual([]);
 });
 
-test("the zoom controls sit between Focus and the filters in the Tab order", async ({ page, browserName }) => {
+test("the zoom controls sit after Focus and right before the map in the Tab order", async ({ page, browserName }) => {
   // Safari's Tab skips links and buttons unless the user turns on "Press Tab
   // to highlight each item"; Option-Tab is its key for every control.
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
@@ -219,7 +219,8 @@ test("the zoom controls sit between Focus and the filters in the Tab order", asy
     await page.keyboard.press(tab);
     const at = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
-      if (el.closest(".map__canvas")) return "map";
+      // Firefox makes the map's scroll box a Tab stop of its own, before the drawing in it: either is the map.
+      if (el.closest(".map__scroll")) return "map";
       return el.getAttribute("aria-label") ?? el.closest("label")?.textContent?.trim() ?? el.textContent?.trim() ?? el.tagName;
     });
     names.push(at);
@@ -229,8 +230,8 @@ test("the zoom controls sit between Focus and the filters in the Tab order", asy
   const at = names.indexOf("Zoom out");
   expect(names.slice(at, at + 4)).toEqual(zoom);
   expect(names.findIndex((n) => n.startsWith("Re-centre on"))).toBeLessThan(at);
-  expect(names.findIndex((n) => n.startsWith("Platform"))).toBeGreaterThan(at + 3);
-  expect(names[names.length - 1]).toBe("map");
+  // The filters are in the sidebar, before the toolbar: the map comes next.
+  expect(names.slice(at + 4)).toEqual(["map"]);
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });

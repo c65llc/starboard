@@ -25,7 +25,7 @@ import type { Download, Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 
 import { expect, test } from "./test.ts";
-import { coreFormat, cspViolations, expectNoAxeViolations, REGISTRY, toScreens } from "./helpers.ts";
+import { coreFormat, cspViolations, expectNoAxeViolations, pickScreen, REGISTRY, toScreens } from "./helpers.ts";
 import type { Files } from "./helpers.ts";
 
 const example = fileURLToPath(new URL("../../../examples/travel-app", import.meta.url));
@@ -55,7 +55,7 @@ const onDisk = (path: string): string | undefined => {
 
 async function openViewOnly(page: Page): Promise<void> {
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Open folder (view only)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Folder (View Only)…" })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles(dir);
   await expect(page.getByRole("banner")).toContainText("View only");
   await expect(page.getByRole("banner")).toContainText("travel-app");
@@ -65,7 +65,7 @@ async function openViewOnly(page: Page): Promise<void> {
 }
 
 async function editTimelineLabel(page: Page, text: string): Promise<void> {
-  await page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^trip\.timeline/ }).click();
+  await pickScreen(page, "trip.timeline");
   const tree = page.getByRole("tree", { name: /^Layout/ });
   await tree.getByRole("treeitem", { name: /^add-activity / }).click();
   const label = page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true });
@@ -79,7 +79,7 @@ test("an undo on a view-only folder says both that it was undone and that it was
   await editTimelineLabel(page, "Plan it");
   await page.getByRole("button", { name: "Undo" }).click();
   // "Undone" alone would hide that the change is still one to download.
-  await expect(page.locator(".toolbar__status")).toHaveText("Undone. Change kept for download");
+  await expect(page.locator(".screen-toolbar__status")).toHaveText("Undone. Change kept for download");
 });
 
 /** toFlows leaves the screen editor for the Flows view; the header, and its panel, stay. */
@@ -184,7 +184,7 @@ test("one changed file downloads alone, by its base name, with its project path 
   await expect(again).toBeFocused();
   // The app goes on showing the edit it handed over.
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Screens" }).click();
-  await page.getByRole("navigation", { name: "Screens" }).getByRole("link", { name: /^trip\.timeline/ }).click();
+  await pickScreen(page, "trip.timeline");
   await page.getByRole("tree", { name: /^Layout/ }).getByRole("treeitem", { name: /^add-activity / }).click();
   await expect(page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true })).toHaveValue(
     "Add a stop",

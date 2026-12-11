@@ -7,10 +7,13 @@ description: A region's kind is not one of the kinds the renderer knows.
 
 A region whose `kind` is not one of the fixed vocabulary:
 
-- containers: `column`, `row`, `section`, `bar`
+- containers: `column`, `row`, `section`, `bar`, `footer`, `card`, `grid`,
+  `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`,
+  `accordion`, `disclosure`, `popover`, `freeform`
+- spacing: `spacer`, `divider`
 - navigation: `tabs`, `nav`, `menu`
-- content: `header`, `text`, `list`, `card`, `media`, `map`, `banner`,
-  `form`, `field`
+- content: `header`, `text`, `list`, `media`, `map`, `banner`, `form`,
+  `field`
 - actions: `action`, `primary-action`
 
 ## Why it matters

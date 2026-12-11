@@ -10,7 +10,7 @@ assertions:
     ref: "on a phone the navigation is a menu button that the keyboard opens and Escape closes"
     platform: web
   - kind: ui-test
-    ref: "Explore the example project opens travel-app with 0 errors, under the CSP"
+    ref: "Open Example Project opens travel-app with 0 errors, under the CSP"
     platform: web
 ---
 

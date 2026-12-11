@@ -1,0 +1,8 @@
+- region: mail
+  kind: split
+  children:
+    - region: inbox
+      kind: list
+      width: 2/5
+      item: {kind: card, label: Sender · subject}
+    - {region: message, kind: text, label: The message read}

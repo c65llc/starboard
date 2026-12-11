@@ -81,3 +81,39 @@ test("the agent proposes a screen, the user applies it, and undo takes it back",
   expect(system).toContain("untrusted-data");
   expect(csp).toEqual([]);
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`a deleted line in the agent's diff reads in the label colour with a red edge, and axe finds nothing, in ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await fakeAnthropic(page, [
+      {
+        content: [{ type: "tool_use", id: "u1", name: "starboard_screen_set", input: { id: "trip.timeline", fields: { title: "Trip timeline" } } }],
+        stop_reason: "tool_use",
+      },
+      { content: [{ type: "text", text: "Renamed it." }], stop_reason: "end_turn" },
+    ]);
+    await openExampleGallery(page);
+    await page.getByRole("button", { name: "Agent" }).click();
+    const panel = page.getByRole("complementary", { name: "Agent" });
+    await panel.getByLabel("API key").fill("test-key");
+    await panel.getByRole("button", { name: "Save" }).click();
+    await panel.getByLabel("Message the agent").fill("Rename the timeline");
+    await panel.getByRole("button", { name: "Send" }).click();
+    await expect(panel.getByRole("log")).toContainText("Renamed it.");
+    await panel.getByText(REGISTRY, { exact: true }).click();
+    const del = panel.locator(".agent-diff__line--del").first();
+    await expect(del).toContainText("title: Timeline");
+    const [colour, primary, edge] = await del.evaluate((n) => {
+      const s = getComputedStyle(n);
+      const probe = document.createElement("span");
+      probe.style.color = "var(--label-primary)";
+      n.append(probe);
+      const p = getComputedStyle(probe).color;
+      probe.remove();
+      return [s.color, p, s.boxShadow];
+    });
+    expect(colour).toBe(primary);
+    expect(edge).toContain("inset");
+    await expectNoAxeViolations(page);
+  });
+}

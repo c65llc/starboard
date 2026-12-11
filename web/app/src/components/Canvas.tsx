@@ -8,22 +8,24 @@
 // path. The layer is a roving-tabindex listbox, one Tab stop; Enter or a
 // double-click edits the region's label in place. A region moves by dragging
 // it or in a keyboard move mode (M, or the Move button): useMove.ts has both.
-// A kind dragged from the palette (above the canvas) is the same drag, added
-// here with one history edit; the palette's buttons add a region where
-// "+ Region" does.
+// An item dragged from the library (the sidebar, components/Library.tsx) is
+// the same drag, added here with one history edit; Enter on an item adds it
+// where "+ Region" does. The library reaches the canvas showing through
+// canvasPort (screens/editor.ts), as it is drawn in another part of the window.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
 
 import { dryEdit, getCore } from "../core.ts";
-import { canvasFocus } from "../screens/editor.ts";
+import { canvasFocus, canvasPort } from "../screens/editor.ts";
 import { inkVars } from "../screens/inks.ts";
-import { isDark } from "../screens/surface.ts";
+import { cssHex, isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
+import { insertValue, placeName } from "../screens/library.ts";
+import type { Placeable } from "../screens/library.ts";
 import { insertAt, instanceHint, regionName, treeRows, widgetPartHint } from "../screens/logic.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
-import { Palette } from "./Palette.tsx";
 import { newRegionName, useMove } from "./useMove.ts";
 import type { Note } from "./useMove.ts";
 import { dataUrl } from "./Wireframe.tsx";
@@ -39,8 +41,6 @@ interface Props {
   /** The selected region's path. */
   selected?: string | undefined;
   onSelect(path?: string): void;
-  /** The kinds the palette offers (the registry's); none, no palette. */
-  kinds?: string[];
 }
 
 type Drawn =
@@ -61,9 +61,9 @@ const isRegion = (start: { name: string; kind: string; label: string }, region: 
 const LABEL_MIN_W = "96px";
 const LABEL_MIN_H = "28px";
 
-/** The page's ground, under the stage, as tokens.css has it for the colour scheme showing: a translucent surface is judged over it. */
+/** The canvas ground under the stage (--bg-canvas, src/generated/chrome.css) for the colour scheme showing: a translucent surface is judged over it. */
 function useChrome(): string {
-  const read = () => getComputedStyle(document.documentElement).getPropertyValue("--color-ground").trim() || "#ffffff";
+  const read = () => cssHex(getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas"));
   const [chrome, setChrome] = useState(read);
   useEffect(() => {
     const scheme = matchMedia("(prefers-color-scheme: dark)");
@@ -74,7 +74,7 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect, kinds }: Props) {
+export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect }: Props) {
   const key = `${screen.id}\u0000${formFactor}`;
   const title = screen.title || screen.id;
   const alt = `Wireframe of ${screen.id} on ${formFactor}`;
@@ -89,9 +89,9 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   // What a move ended in, said while the selection it is about is the one selected.
   const [note, setNote] = useState<Note | null>(null);
   const [, redraw] = useState(0);
-  // Palette kinds asked for while the drawing is stale or an add is still saving: each is added in
+  // Library items asked for while the drawing is stale or an add is still saving: each is added in
   // turn once the one before it is drawn, so it lands after it, selected, with a name of its own.
-  const queued = useRef<string[]>([]);
+  const queued = useRef<Placeable[]>([]);
   const adding = useRef(false);
   // The path to focus once its option is drawn: a moved region, at its new place.
   const refocus = useRef<string | undefined>(undefined);
@@ -189,7 +189,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     moved: (path) => {
       refocus.current = path;
     },
-    insert: (kind, slot, project) => void insert(kind, slot.into, slot.index, slot.path, project),
+    insert: (place, slot, project) => void insert(place, slot.into, slot.index, slot.path, project),
   });
 
   // A moved region takes focus at its new place once it is drawn.
@@ -220,21 +220,21 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   useEffect(() => setNote(null), [steps]);
   useEffect(() => setNote((n) => (n && n.at !== selected ? null : n)), [selected]);
 
-  /** insert adds a region of kind at path (index of into's children), selects it, and says so once it is saved. */
-  const insert = async (kind: string, into: string, index: number, path: string, project = app.reads.value) => {
+  /** insert adds what place places at path (index of into's children), selects it, and says so once it is saved. */
+  const insert = async (place: Placeable, into: string, index: number, path: string, project = app.reads.value) => {
     const c = ctx.current;
     const own = ++turn.current;
-    const name = newRegionName(c.screen, kind);
+    const name = newRegionName(c.screen, placeName(place));
     const before = { screen: c.screen.id, ...(c.selected !== undefined ? { region: c.selected } : {}) };
     setNote(null);
     onSelect(path);
-    const outcome = await edit([{ op: "insertRegion", screen: c.screen.id, path: into, index, value: { region: name, kind } }], {
+    const outcome = await edit([{ op: "insertRegion", screen: c.screen.id, path: into, index, value: insertValue(place, name) }], {
       before,
       after: { screen: c.screen.id, region: path },
     });
     // Left, or begun a move, or another project opened meanwhile: nothing here is about what is shown now.
     if (turn.current !== own || project !== app.reads.value) return;
-    if (outcome === "saved" || outcome === "pending") setNote({ text: `Added ${name}`, at: path });
+    if (outcome === "saved" || outcome === "pending") setNote({ text: place.widget !== undefined ? `Added ${name}, an instance of ${place.widget}` : `Added ${name}`, at: path });
     else {
       queued.current = []; // the next would not land where it was asked for
       onSelect(c.selected);
@@ -243,31 +243,32 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   };
 
   /**
-   * addKind is the palette's button: a region of kind goes where "+ Region"
-   * puts one. Pressed again before the last add is saved and drawn (two
-   * quick clicks), it is queued, not dropped: the user asked for two.
+   * addPlace is Enter on a library item: what it places goes where "+ Region"
+   * puts a region. Asked again before the last add is saved and drawn (two
+   * quick Enters), it is queued, not dropped: the user asked for two.
    */
-  const addKind = (kind: string) => {
+  const addPlace = (place: Placeable): boolean => {
     const c = ctx.current;
-    if (c.editing !== undefined || moving.current) return;
+    if (c.editing !== undefined || moving.current) return false;
     if (c.stale || adding.current) {
-      queued.current.push(kind);
-      return;
+      queued.current.push(place);
+      return true;
     }
     const rows = treeRows(c.layout);
     const at = insertAt(rows, rows.find((r) => r.region.path === c.selected), c.root, c.layout.length);
     adding.current = true;
-    void insert(kind, at.into, at.index, at.path).finally(() => {
+    void insert(place, at.into, at.index, at.path).finally(() => {
       adding.current = false;
       redraw((n) => n + 1); // draw again, so a queued add goes on once this one is drawn
     });
+    return true;
   };
   // The next queued add, once the last is saved and drawn.
   useEffect(() => {
     const next = queued.current[0];
     if (next === undefined || stale || adding.current || moving.current || editing !== undefined) return;
     queued.current = queued.current.slice(1);
-    addKind(next);
+    addPlace(next);
   });
 
   const onPointerDown = (e: PointerEvent, path: string) => {
@@ -276,8 +277,17 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     beginDrag(e, { path });
   };
 
-  /** A kind of the palette pressed: dragged onto the canvas, it adds a region there. */
-  const onPaletteDown = (kind: string, e: PointerEvent) => beginDrag(e, { path: "", kind });
+  // The library's way in: its items add here, and its presses become this canvas's drags.
+  const port = useRef({ add: addPlace, drag: (place: Placeable, e: PointerEvent) => beginDrag(e, { path: "", ...place }) });
+  port.current.add = addPlace;
+  port.current.drag = (place, e) => beginDrag(e, { path: "", ...place });
+  useEffect(() => {
+    const mine = { add: (p: Placeable) => port.current.add(p), drag: (p: Placeable, e: PointerEvent) => port.current.drag(p, e) };
+    canvasPort.value = mine;
+    return () => {
+      if (canvasPort.value === mine) canvasPort.value = null;
+    };
+  }, []);
 
   const focusOption = (path: string) =>
     layer.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`)?.focus();
@@ -365,7 +375,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       ? refusal
         ? `Can't ${move.kind !== undefined ? "add" : "move"} here: ${refusal}`
         : move.kind !== undefined
-          ? `Adding ${move.kind}`
+          ? `Adding ${move.widget ?? move.kind}`
           : `Moving ${moved ? regionName(moved) : "the region"}`
       : hovered
         ? `${hovered.label}${refusal ? ` — can't move here: ${refusal}` : ""}`
@@ -381,7 +391,6 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   return (
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root}>
-      {kinds && kinds.length > 0 ? <Palette kinds={kinds} onInsert={addKind} onDragStart={onPaletteDown} /> : null}
       {drawn && "src" in drawn ? (
         <div
           class="canvas__stage"

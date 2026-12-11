@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { DeletionRefusedError, InvalidPathError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
-import { CLI_CHANGED, DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_OPEN, onMenuOpen, tauriCliSetup, TauriHost } from "../../src/host/tauri.ts";
+import { CLI_CHANGED, DesktopError, desktopOpener, FILES_CHANGED, followDesign, followOpened, followProject, MENU_CLOSE, MENU_OPEN, onMenuClose, onMenuOpen, tauriCliSetup, TauriHost } from "../../src/host/tauri.ts";
 import type { Bridge, Events, Opened, RecentProject } from "../../src/host/tauri.ts";
 import { createState, RELOADED_NOTICE } from "../../src/state.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -377,7 +377,7 @@ const stateCore: StateCore = {
     Promise.resolve({ files: Object.fromEntries(ops.map((op) => [op.key ?? "", String(op.value)])), diagnostics: [] }),
   lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
   model: (): Promise<Model> =>
-    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [] }),
+    Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
   fix: () => Promise.resolve({ write: {}, remove: [] }),
 };
 
@@ -674,6 +674,16 @@ describe("the desktop app's menu", () => {
     expect(state.host.value?.name).toBe("travel-app");
   });
 
+  it("File → Close Project (menu-close) closes the project, as the project menu's Close Project does", async () => {
+    const fake = fakeDesktop();
+    let closed = 0;
+    await onMenuClose(fake.events, () => (closed += 1));
+    expect(MENU_CLOSE).toBe("menu-close");
+    fake.emit(MENU_CLOSE, null);
+    expect(closed).toBe(1);
+    expect(fake.calls).toEqual([]);
+  });
+
   it("a malformed menu-open opens nothing", async () => {
     const { fake, opens } = await menuApp();
     for (const payload of [null, "folder", { kind: "recent" }, { kind: "recent", path: 3 }, { kind: "quit" }]) {
@@ -749,7 +759,7 @@ describe("following the project the desktop app shows", () => {
 
 /** The design system's contract is the one file the watcher is told to follow, though it lives under a skipped folder (build/). */
 describe("watching the design contract the desktop app shows", () => {
-  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], ok });
+  const design = (contract: string, ok = true) => ({ path: "brand", contract, hash: "0", axes: [], widgets: [], ok });
   const modelWith = (d?: ReturnType<typeof design>): Model => ({
     screens: [],
     flows: [],
@@ -762,6 +772,7 @@ describe("watching the design contract the desktop app shows", () => {
     presentations: [],
     widgets: [],
     styleRoles: [],
+    kindInfo: [],
     ...(d ? { design: d } : {}),
   });
 

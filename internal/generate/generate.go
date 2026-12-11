@@ -369,6 +369,10 @@ func (g *graph) comp(b *strings.Builder, s *registry.Screen, dir string) {
 	if s.Comp.IsZero() {
 		return
 	}
+	if s.Comp.Pending {
+		b.WriteString("\nComp: pending.\n")
+		return
+	}
 	var comps []string
 	if s.Comp.All != "" {
 		comps = append(comps, "every form factor: "+compLink(s.ID+" comp", rel(dir, s.Comp.All)))

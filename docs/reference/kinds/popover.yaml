@@ -1,0 +1,6 @@
+- {region: filter, kind: action, label: Filter}
+- region: filters
+  kind: popover
+  children:
+    - {region: when, kind: field, label: Date range}
+    - {region: apply, kind: primary-action, label: Apply}

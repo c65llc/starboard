@@ -1,0 +1,3 @@
+- {region: welcome, kind: header, label: Welcome}
+- {region: gap, kind: spacer}
+- {region: start, kind: primary-action, label: Get started}

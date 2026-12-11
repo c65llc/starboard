@@ -6,7 +6,7 @@
 // type's keys, so tsc fails when a field is added to or removed from a type
 // without this file; the test fails when Go marshals a field the type lacks.
 
-import type { DesignAxis, DesignInfo, Diagnostic, Flow, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
+import type { DesignAxis, DesignInfo, Diagnostic, Flow, KindInfo, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
 
 /** fields lists T's keys; `true` marks a field Go always sends, `false` one it may omit (omitempty). */
 type Fields<T> = Record<keyof T, boolean>;
@@ -24,11 +24,14 @@ export const MODEL: Fields<Model> = {
   design: false,
   widgets: true,
   styleRoles: true,
+  kindInfo: true,
 };
+
+export const KIND_INFO: Fields<KindInfo> = { kind: true, group: true, groupLabel: true, summary: true, container: true, nav: true };
 
 export const WIDGET: Fields<Widget> = { id: true, title: true, purpose: true, tokens: true, layout: true, line: true };
 
-export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, hash: true, axes: true, ok: true };
+export const DESIGN_INFO: Fields<DesignInfo> = { path: true, contract: true, hash: true, axes: true, widgets: true, ok: true };
 
 export const DESIGN_AXIS: Fields<DesignAxis> = { name: true, values: true, base: true };
 
@@ -58,6 +61,12 @@ export const REGION: Fields<Region> = {
   status: true,
   platformNote: true,
   width: true,
+  columns: false,
+  align: false,
+  justify: false,
+  padding: false,
+  gap: false,
+  position: false,
   style: true,
   widget: true,
   inWidget: true,

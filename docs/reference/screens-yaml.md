@@ -51,7 +51,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
-| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)). Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)). The catalog shows it. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. The catalog shows it. |
 | `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
 | `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
@@ -70,15 +70,21 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `region` | The region's name: lowercase letters, digits and hyphens, starting with a letter. Required everywhere except on a list's `item`. Unique within one layout tree, `item`s included ([duplicate-region](../../rules/duplicate-region/)). |
 | `kind` | Required, except on an instance. One of the [kinds below](#kinds) ([unknown-kind](../../rules/unknown-kind/)). |
 | `widget` | Makes the region an instance of that widget. See [Widgets](#widgets). |
-| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters. |
+| `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters, except on a `text` region, whose label may be its copy. |
 | `to` | The ID of the screen it links to (a screen, never `screen#region`). It must be registered ([edge-unresolved](../../rules/edge-unresolved/)) and share a platform with this screen, unless this region has a `platformNote` ([edge-platform-mismatch](../../rules/edge-platform-mismatch/)). |
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
 | `platformNote` | Why this region links to a screen on other platforms. |
-| `width` | For a child of a `row`: pixels (`220`) or a fraction of the row (`1/3`). |
+| `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
+| `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
+| `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
+| `justify` | How a container's children are spread along its axis: `start` (the default), `center`, `end` or `space-between`. See [Layout](#layout). |
+| `padding` | Containers only: pixels inside the container, around its children. See [Layout](#layout). |
+| `gap` | Containers only: pixels between the container's children. See [Layout](#layout). |
+| `position` | A child of a `freeform` only: where it sits, `{x, y}` in pixels from the freeform's top left, and optionally its `width` and `height`. Anywhere else it is [position-outside-freeform](../../rules/position-outside-freeform/). |
 | `style` | The design tokens that paint this region and everything inside it, by role. See [Style](#style). |
 | `set` | On an instance only: the labels and links it changes, by the widget's region names. See [Widgets](#widgets). |
-| `children` | Containers only: the regions inside, a list of regions. |
+| `children` | Containers only (`column`, `row`, `section`, `bar`, `footer`, `card`, `grid`, `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`, `accordion`, `disclosure`, `popover` and `freeform`): the regions inside, a list of regions. |
 | `item` | `list` only: the one region each row is drawn as. |
 | `empty` | `list` only: the empty state, `{label: …}`. |
 | `items` | `tabs`, `nav` and `menu` only: the entries. |
@@ -94,6 +100,44 @@ the same parts of the screen, so a flow's `@screen#region` reference holds
 on every form factor. [edge-parity](../../rules/edge-parity/) warns when an
 override drops a link the default layout has. See
 [Desktop and web layouts](../../guides/desktop-and-web/).
+
+## Layout
+
+A container lays out its children the way a design tool's auto layout does,
+and four keys change how:
+
+```yaml
+- region: toolbar
+  kind: bar
+  align: center
+  justify: space-between
+  padding: 12
+  children:
+    - {region: back, kind: action, label: Back}
+    - {region: save, kind: primary-action, label: Save}
+- region: empty
+  kind: column
+  align: center
+  justify: center
+  gap: 16
+  children:
+    - {region: message, kind: header, label: Nothing here yet}
+    - {region: start, kind: primary-action, label: Start}
+```
+
+| Key | On | Value |
+| --- | --- | --- |
+| `align` | `column`, `section`, `card`, `sidebar`, `disclosure`, `popover`, `row`, `bar`, `footer`, `wrap` | Across the axis. `stretch`, the default, makes each child as wide as a stack (as tall as a row). `start`, `center` and `end` size each child to its content instead (a `header`, `text`, `action`, `primary-action`, `field`, `card`, `banner` or `menu` to its label, any other to the room, or its `width`) and place it there. |
+| `justify` | the same | Along the axis. `start`, the default, packs the children at the start; `center` and `end` move them; `space-between` puts the room left between them. In a row, a child that hugs its label then does not stretch. In a stack, a child that fills (a `list`, `form`, `spacer` or stretching container) takes the room first, so `justify` changes nothing. In a `wrap`, each line is spread. |
+| `padding` | every container | Pixels around the children, below the caption as well as beside and under them, in place of the wireframe's own. `0` is none. |
+| `gap` | every container | Pixels between the children, in place of the wireframe's own. |
+
+`align` or `justify` on any other kind, or `padding` or `gap` on a kind that
+holds no children, is [schema-invalid](../../rules/schema-invalid/).
+
+Fixed positions are not a layout key: only a child of a
+[`freeform`](#freeform) may have a `position`, so a region placed at fixed
+coordinates is always inside a container made for it.
 
 ## Style
 
@@ -197,8 +241,11 @@ is not defined is [widget-unknown](../../rules/widget-unknown/).
 Each kind below shows a layout and the wireframe `starboard render` draws
 from it, in a small 360 × 320 frame. In a full screen, the regions of a
 layout stack top to bottom: a `bar` first in the layout pins to the top of
-the frame, `tabs` last pins to the bottom, and `list`, `form` and the
-containers share the height that is left. Region names appear in small
+the frame, `tabs` last pins to the bottom with a `footer` just before it
+pinned above them (or a `footer` last on its own), and `list`, `form`,
+`spacer` and the stretching containers (`column`, `row`, `section`,
+`split`, `sidebar` and `scroll`) share the height that is left. The other
+containers are as tall as what they hold. Region names appear in small
 monospace at the top right, a `requires` shows a lock and its name, and a
 `proposed` region is dashed. What does not fit is clipped, with a marker.
 
@@ -263,6 +310,216 @@ A container for a toolbar or app bar: its `children` sit side by side. A
 
 ![The bar wireframe: a bar at the top holding a header and an action with a lock marked viewTrip](./kinds/bar.svg)
 
+### `grid`
+
+A grid of cells, in rows and columns. It fills `columns` equal columns
+with its `children`, row by row, like a photo grid or a dashboard of cards.
+Each row is as tall as its tallest child. `columns` is 2 when it is not
+set.
+
+```yaml
+- region: albums
+  kind: grid
+  columns: 3
+  children:
+    - {region: first, kind: card, label: Album}
+    - {region: second, kind: card, label: Album}
+    - {region: third, kind: card, label: Album}
+    - {region: fourth, kind: card, label: Album}
+    - {region: fifth, kind: card, label: Album}
+```
+
+![The grid wireframe: five cards in rows of three](./kinds/grid.svg)
+
+### `wrap`
+
+Children side by side, wrapping onto new lines. Its `children` sit side
+by side, and a new line starts when the next one does not fit, like a set
+of tags or filter chips. A child is as wide as its label needs, or its own
+`width`.
+
+```yaml
+- region: tags
+  kind: wrap
+  children:
+    - {region: food, kind: action, label: Food}
+    - {region: museums, kind: action, label: Museums}
+    - {region: nightlife, kind: action, label: Nightlife}
+    - {region: outdoors, kind: action, label: Outdoors}
+    - {region: shopping, kind: action, label: Shopping}
+```
+
+![The wrap wireframe: five chips that run onto three lines](./kinds/wrap.svg)
+
+### `split`
+
+Two or more panes side by side, divided. It is a split view, with a
+divider between each pane, such as a mail client's list and message. A
+pane's `width` is pixels or a fraction, as in a `row`.
+
+```yaml
+- region: mail
+  kind: split
+  children:
+    - region: inbox
+      kind: list
+      width: 2/5
+      item: {kind: card, label: Sender · subject}
+    - {region: message, kind: text, label: The message read}
+```
+
+![The split wireframe: a list two fifths wide, a divider with a grip, and the message pane](./kinds/split.svg)
+
+### `sidebar`
+
+A side pane beside the main content. It holds any regions, stacked top
+to bottom: a search field, a `nav`, a button at the foot. Beside other
+regions in a `row` or `split`, it takes a third of the width, at most
+240 px, unless it has a `width`.
+
+```yaml
+- region: shell
+  kind: row
+  children:
+    - region: side
+      kind: sidebar
+      children:
+        - {region: search, kind: field, label: Search}
+        - region: places
+          kind: nav
+          items:
+            - {label: Notes}
+            - {label: Trash}
+    - {region: note, kind: text, label: The note open}
+```
+
+![The sidebar wireframe: a narrow panel holding a search field and a nav, beside the note](./kinds/sidebar.svg)
+
+### `scroll`
+
+A region that scrolls its children. Its `children` stack at their
+natural heights, and what does not fit is hidden below the edge, with a
+scroll bar. Unlike the frame's own clipping, this draws no overflow marker.
+
+```yaml
+- region: terms
+  kind: scroll
+  children:
+    - {region: intro, kind: header, label: Terms of service}
+    - {region: body, kind: media, label: Long legal text}
+    - {region: more, kind: media, label: More legal text}
+    - {region: agree, kind: primary-action, label: I agree}
+```
+
+![The scroll wireframe: a header and a long text block, the rest hidden, with a scroll bar on the right](./kinds/scroll.svg)
+
+### `carousel`
+
+Children one after another, scrolled sideways. Its `children` are slides
+side by side, each four fifths of the width so the next one peeks in, or
+its own `width`, with a page dot per slide below.
+
+```yaml
+- region: featured
+  kind: carousel
+  children:
+    - {region: first, kind: card, label: Featured trip}
+    - {region: second, kind: card, label: Featured trip}
+    - {region: third, kind: card, label: Featured trip}
+```
+
+![The carousel wireframe: one slide with the next one peeking in, and three page dots](./kinds/carousel.svg)
+
+### `overlay`
+
+Children layered on top of one another. It is a z-stack: its first child
+fills it, and the rest are layered over that one at its foot, such as a
+caption over a photo.
+
+```yaml
+- region: hero
+  kind: overlay
+  children:
+    - {region: photo, kind: media, label: Cover photo}
+    - {region: caption, kind: header, label: Trip name over the photo}
+```
+
+![The overlay wireframe: a photo with a header drawn over its lower edge](./kinds/overlay.svg)
+
+### `freeform`
+
+Children placed at positions of their own. It is a container for fixed
+positioning: each child with a `position` sits where it says, `x` and `y`
+pixels from the freeform's top left (inside its caption), as wide as its
+`width` or its content, and as tall as its `height` or its content.
+Children are drawn in the order written, so a later one is drawn over an
+earlier one, and what runs past the freeform's edge is hidden. A child
+without a `position` is stacked at the top. A `position` anywhere but on a
+freeform's child is
+[position-outside-freeform](../../rules/position-outside-freeform/).
+
+```yaml
+- region: route
+  kind: freeform
+  children:
+    - region: map
+      kind: media
+      label: Route map
+      position:
+        x: 0
+        y: 0
+        width: 330
+        height: 200
+    - {region: start, kind: action, label: Start, position: {x: 24, y: 140}}
+    - {region: stop, kind: action, label: Stop, position: {x: 230, y: 40}}
+```
+
+![The freeform wireframe: a route map with a Start action placed near its bottom left and a Stop action near its top right](./kinds/freeform.svg)
+
+### `footer`
+
+The bottom of a screen or section. It is a bottom bar, such as a checkout
+bar or a bottom toolbar: its `children` sit side by side, as in a `bar`. A
+`footer` last in a layout, or just before a trailing `tabs`, pins to the
+bottom of the frame.
+
+```yaml
+- {region: summary, kind: text, label: 3 items · $42.00}
+- region: checkout-bar
+  kind: footer
+  children:
+    - {region: total, kind: text, label: Total $42.00}
+    - {region: pay, kind: primary-action, label: Pay now, to: checkout.pay}
+```
+
+![The footer wireframe: a text region at the top and a bar pinned to the bottom holding a total and a Pay now primary action](./kinds/footer.svg)
+
+### `spacer`
+
+Empty space between regions. It takes the height left, pushing what
+follows to the bottom; in a `row`, the width left. It draws only its name.
+
+```yaml
+- {region: welcome, kind: header, label: Welcome}
+- {region: gap, kind: spacer}
+- {region: start, kind: primary-action, label: Get started}
+```
+
+![The spacer wireframe: a header at the top, empty space, and a primary action at the bottom](./kinds/spacer.svg)
+
+### `divider`
+
+A line between regions. It is a rule across a stack, or upright and thin
+between regions side by side in a `row`.
+
+```yaml
+- {region: account, kind: action, label: Account}
+- {region: rule, kind: divider}
+- {region: sign-out, kind: action, label: Sign out}
+```
+
+![The divider wireframe: two actions with a line between them](./kinds/divider.svg)
+
 ### `tabs`
 
 A tab bar: its `items` side by side. `tabs` last in a layout pins to the
@@ -312,6 +569,67 @@ A menu, or a set of choices such as a picker: its `items` in a row.
 
 ![The menu wireframe: three menu entries in a row](./kinds/menu.svg)
 
+### `tab-group`
+
+Tabs with the content of the chosen one. Each child is a panel, and its
+`label` (or name) is its tab. The first panel is drawn open below the tabs;
+the others are drawn as their tabs. Use `tabs` for a tab bar that leads to
+other screens.
+
+```yaml
+- region: details
+  kind: tab-group
+  children:
+    - region: overview
+      kind: column
+      label: Overview
+      children:
+        - {region: summary, kind: text, label: Dates · places}
+        - {region: map, kind: media, label: Route map}
+    - {region: people, kind: list, label: People}
+    - {region: costs, kind: list, label: Costs}
+```
+
+![The tab-group wireframe: three tabs, Overview selected, and the Overview panel below them](./kinds/tab-group.svg)
+
+### `accordion`
+
+Sections that open and close, one or more at a time. It is a stack of
+collapsible sections: the first child is drawn open, the others closed, as
+one strip each with its label.
+
+```yaml
+- region: faq
+  kind: accordion
+  children:
+    - region: billing
+      kind: section
+      label: Billing
+      children:
+        - {region: answer, kind: text, label: How billing works}
+    - {region: refunds, kind: section, label: Refunds}
+    - {region: privacy, kind: section, label: Privacy}
+```
+
+![The accordion wireframe: the Billing section open, then Refunds and Privacy closed](./kinds/accordion.svg)
+
+### `disclosure`
+
+One section that opens and closes. It is one expandable group, drawn
+open: a caption with a disclosure mark, its `children` stacked below, as in
+a `section`.
+
+```yaml
+- region: advanced
+  kind: disclosure
+  label: Advanced options
+  children:
+    - {region: proxy, kind: field, label: Proxy server}
+    - {region: port, kind: field, label: Port}
+```
+
+![The disclosure wireframe: an open Advanced options group holding two fields](./kinds/disclosure.svg)
+
 ### `header`
 
 A heading or title.
@@ -324,7 +642,8 @@ A heading or title.
 
 ### `text`
 
-A line or paragraph of text.
+A line or paragraph of text. Its label may be the copy itself, such as a
+tagline: [label-too-long](../../rules/label-too-long/) does not apply.
 
 ```yaml
 - {region: summary, kind: text, label: Dates · places · nights}
@@ -349,7 +668,9 @@ list's empty state.
 
 ### `card`
 
-One card: a self-contained summary, often a list's `item`.
+One card: a self-contained summary, often a list's `item`. A card may hold
+`children`, stacked as in a `section`, when its parts need names of their
+own; it is then as tall as they need.
 
 ```yaml
 - {region: next-trip, kind: card, label: Trip · dates · people}
@@ -386,6 +707,24 @@ A message across the screen, such as a warning or a notice.
 ```
 
 ![The banner wireframe: one wide box with its label](./kinds/banner.svg)
+
+### `popover`
+
+Content shown over the screen, near what opened it. It is a floating
+panel, such as a filter menu or a tooltip with controls: its `children`
+stacked in a raised box with a pointer, no wider than 280 px. A screen that
+is itself a modal, a sheet or a dialog is a `presentation`, not a region.
+
+```yaml
+- {region: filter, kind: action, label: Filter}
+- region: filters
+  kind: popover
+  children:
+    - {region: when, kind: field, label: Date range}
+    - {region: apply, kind: primary-action, label: Apply}
+```
+
+![The popover wireframe: a Filter action with a floating panel below it holding a field and an Apply button](./kinds/popover.svg)
 
 ### `form`
 

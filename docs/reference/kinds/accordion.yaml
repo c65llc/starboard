@@ -1,0 +1,10 @@
+- region: faq
+  kind: accordion
+  children:
+    - region: billing
+      kind: section
+      label: Billing
+      children:
+        - {region: answer, kind: text, label: How billing works}
+    - {region: refunds, kind: section, label: Refunds}
+    - {region: privacy, kind: section, label: Privacy}

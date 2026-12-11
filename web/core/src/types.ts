@@ -74,6 +74,22 @@ export interface Model {
   widgets: Widget[];
   /** The roles a region's style may give a token, sorted (registry.StyleRoles). */
   styleRoles: string[];
+  /** Every region kind, grouped, in the reference's order (registry.KindGroups). */
+  kindInfo: KindInfo[];
+}
+
+/** core.KindInfo: one region kind for an editor's library. */
+export interface KindInfo {
+  kind: string;
+  /** The group's key (layout, navigation, content, controls) and its name. */
+  group: string;
+  groupLabel: string;
+  /** What the kind is, in one sentence: its reference section's first. */
+  summary: string;
+  /** It holds children (a column, row, section or bar). */
+  container: boolean;
+  /** It holds items (tabs, nav or menu). */
+  nav: boolean;
 }
 
 /** core.Widget: a reusable region tree that screens place as instances. */
@@ -112,6 +128,8 @@ export interface DesignInfo {
   contract: string;
   hash: string;
   axes: DesignAxis[];
+  /** The widget IDs the contract declared tokens for (airframe widget declare), sorted; none when not ok. */
+  widgets: string[];
   ok: boolean;
 }
 
@@ -149,6 +167,14 @@ export interface Screen {
 }
 
 /** core.Region: one node of a layout tree. */
+/** core.Position: where a child of a freeform sits, in pixels; width and height absent when not written. */
+export interface Position {
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
 export interface Region {
   name: string;
   kind: string;
@@ -159,6 +185,18 @@ export interface Region {
   platformNote: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
+  /** A grid's column count as written; absent when unset (the grid draws 2). */
+  columns?: number;
+  /** A container's children across its axis: start, center, end or stretch; absent when unset (stretch). */
+  align?: string;
+  /** A container's children along its axis: start, center, end or space-between; absent when unset (start). */
+  justify?: string;
+  /** A container's padding in pixels; absent when unset (the style's). */
+  padding?: number;
+  /** The pixels between a container's children; absent when unset (the style's). */
+  gap?: number;
+  /** A freeform child's place in pixels; absent for any other region. */
+  position?: Position;
   /** Paint role to token path, such as { surface: "color.surface.raised" }; {} when unstyled. */
   style: Record<string, string>;
   /** The widget this region is an instance of, or "". */
@@ -327,8 +365,8 @@ export interface RegionBox {
   y: number;
   w: number;
   h: number;
-  /** The direction a container lays its children out in; "" for every other kind. */
-  axis: "column" | "row" | "";
+  /** The direction a container lays its children out in ("grid": left to right in lines that wrap); "" for a kind that holds no children. */
+  axis: "column" | "row" | "grid" | "";
   /** False when the region is clipped away entirely; its rect is then zero. */
   shown: boolean;
 }

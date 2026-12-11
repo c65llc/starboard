@@ -1,0 +1,13 @@
+- region: route
+  kind: freeform
+  children:
+    - region: map
+      kind: media
+      label: Route map
+      position:
+        x: 0
+        y: 0
+        width: 330
+        height: 200
+    - {region: start, kind: action, label: Start, position: {x: 24, y: 140}}
+    - {region: stop, kind: action, label: Stop, position: {x: 230, y: 40}}

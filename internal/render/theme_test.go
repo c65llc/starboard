@@ -570,3 +570,34 @@ func TestScoperWithoutProjectTokens(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, st.Surface, st.Scoped.For(map[string]string{"surface": "ink"}).Surface)
 }
+
+// The layout containers draw in a theme's colours, light and dark, with the
+// neutral render's shapes and boxes: nothing of the grey box is left.
+func TestThemedContainers(t *testing.T) {
+	for _, appearance := range []string{"light", "dark"} {
+		th := fixtureTheme(t, map[string]string{"appearance": appearance})
+		for part, ffName := range []string{"desktop", "tablet", "phone", "phone"} {
+			name := "themed-containers-" + strconv.Itoa(part) + "-" + appearance
+			t.Run(name, func(t *testing.T) {
+				s, ff := containers(part), formFactor(t, ffName)
+				got := Wireframe(s, ffName, ff, FromTheme(th))
+				assertWellFormed(t, got)
+				assertNoNegativeSizes(t, got, name)
+				lower := strings.ToLower(string(got))
+				for _, n := range neutralColours() {
+					assert.NotContains(t, lower, n, "neutral colour %s", n)
+				}
+				neutral := Wireframe(s, ffName, ff, NeutralStyle())
+				assert.Equal(t, classes(neutral), classes(got))
+				_, _, nb := WireframeBoxes(s, ffName, ff, NeutralStyle())
+				_, _, tb := WireframeBoxes(s, ffName, ff, FromTheme(th))
+				require.Len(t, tb, len(nb))
+				for i := range nb {
+					assert.Equal(t, nb[i].Path, tb[i].Path)
+					assert.Equal(t, nb[i].Axis, tb[i].Axis)
+				}
+				golden(t, name, got)
+			})
+		}
+	}
+}

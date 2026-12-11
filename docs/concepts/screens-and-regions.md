@@ -97,6 +97,13 @@ not measure it: capturing the build and comparing it with the comp is a
 separate step. Generated screen pages show image comps inline and link
 HTML boards.
 
+A screen whose comp is still to be made, such as a new one whose comp
+`starboard capture --comps` will take, says `comp: pending`. It is not
+reported missing, so `lint --strict` stays green until the comp exists;
+its screen page says the comp is pending, and `capture --comps` replaces
+`pending` with the paths it writes. A pending comp has nothing to judge, so
+it takes no `fidelity`.
+
 ## Regions
 
 A screen's `layout` is a tree of **regions**: the named parts of the screen.
@@ -108,12 +115,16 @@ The kinds are a small fixed vocabulary that the renderer knows how to draw:
 
 | Group | Kinds |
 | --- | --- |
-| containers | `column`, `row`, `section`, `bar` |
+| containers | `column`, `row`, `section`, `bar`, `footer`, `card`, `grid`, `wrap`, `split`, `sidebar`, `scroll`, `carousel`, `overlay`, `tab-group`, `accordion`, `disclosure`, `popover`, `freeform` |
+| spacing | `spacer`, `divider` |
 | navigation | `tabs`, `nav` (a sidebar), `menu` |
-| content | `header`, `text`, `list`, `card`, `media`, `map`, `banner`, `form`, `field` |
+| content | `header`, `text`, `list`, `media`, `map`, `banner`, `form`, `field` (and `card`, a container) |
 | actions | `action`, `primary-action` |
 
-Only containers hold `children`. A `list` has an `item`, the region each of
+Only containers hold `children`; a `grid` also has `columns`. A container's
+`align`, `justify`, `padding` and `gap` lay its children out as a design
+tool's auto layout does, and only a child of a `freeform` may have a fixed
+`position` (see [Layout](../../reference/screens-yaml/#layout)). A `list` has an `item`, the region each of
 its rows is drawn as, and an `empty` state. `tabs`, `nav` and `menu` have
 `items`, each with a `label` and usually a `to`.
 

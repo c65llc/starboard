@@ -79,8 +79,8 @@ const theme = EditorView.theme({
   },
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--color-flow)", color: "var(--color-on-flow)" },
   ".cm-completionDetail": { color: "inherit", opacity: "1", marginLeft: "1em" },
-  ".cm-diagnostic-error": { borderLeftColor: "var(--color-error)" },
-  ".cm-diagnostic-warning": { borderLeftColor: "var(--color-warn)" },
+  ".cm-diagnostic-error": { borderLeftColor: "var(--status-error)" },
+  ".cm-diagnostic-warning": { borderLeftColor: "var(--status-warn)" },
 });
 
 /** decorate marks each match of re with class cls, from skip(match) characters into it. */

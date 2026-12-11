@@ -50,11 +50,34 @@
     "status": { "enum": ["shipped", "proposed"] },
     "fidelity": { "enum": ["matched", "drifted", "waived"] },
     "presentation": { "enum": ["root", "push", "tab", "sheet", "dialog", "window", "route"] },
-    "container": { "enum": ["column", "row", "section", "bar"] },
+    "container": {
+      "enum": [
+        "column", "row", "section", "bar", "footer", "card", "grid", "wrap", "split", "sidebar",
+        "scroll", "carousel", "overlay", "tab-group", "accordion", "disclosure", "popover", "freeform"
+      ]
+    },
+    "aligned": {
+      "enum": ["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]
+    },
+    "pixels": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "position": {
+      "description": "Where a child of a freeform sits, in pixels from the freeform's top left inside its caption.",
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "$ref": "#/$defs/pixels" },
+        "y": { "$ref": "#/$defs/pixels" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 10000 }
+      }
+    },
     "navKind": { "enum": ["tabs", "nav", "menu"] },
     "kind": {
       "enum": [
-        "column", "row", "section", "bar",
+        "column", "row", "section", "bar", "footer",
+        "grid", "wrap", "split", "sidebar", "scroll", "carousel", "overlay",
+        "tab-group", "accordion", "disclosure", "popover", "freeform", "spacer", "divider",
         "tabs", "nav", "menu",
         "header", "text", "list", "card", "media", "map", "banner", "form", "field",
         "action", "primary-action"
@@ -96,7 +119,7 @@
         },
         "platformNote": { "$ref": "#/$defs/string" },
         "comp": {
-          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one.",
+          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one; pending while it is still to be made.",
           "oneOf": [
             { "$ref": "#/$defs/string" },
             { "type": "object", "additionalProperties": { "$ref": "#/$defs/string" } }
@@ -182,6 +205,7 @@
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
         "width": { "$ref": "#/$defs/width" },
+        "position": { "$ref": "#/$defs/position" },
         "set": {
           "description": "Labels and links changed on the widget's regions, keyed by their names in the widget.",
           "type": ["object", "null"],
@@ -197,7 +221,7 @@
       }
     },
     "width": {
-      "description": "Pixels, or a fraction such as \"1/3\"; meaningful on children of a row.",
+      "description": "Pixels, or a fraction such as \"1/3\"; meaningful on children of a row, bar, footer, split, wrap or carousel.",
       "oneOf": [
         { "type": "integer", "minimum": 1 },
         { "type": "string", "pattern": "^[1-9][0-9]*/[1-9][0-9]*$" }
@@ -222,9 +246,26 @@
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
         "width": { "$ref": "#/$defs/width" },
+        "columns": {
+          "description": "Allowed only on grid: how many columns its children fill, row by row. Default 2.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "position": { "$ref": "#/$defs/position" },
+        "align": {
+          "description": "How a container's children sit across its axis. Default: stretch.",
+          "enum": ["start", "center", "end", "stretch"]
+        },
+        "justify": {
+          "description": "How a container's children are spread along its axis. Default: start.",
+          "enum": ["start", "center", "end", "space-between"]
+        },
+        "padding": { "description": "Pixels inside the container, around its children.", "$ref": "#/$defs/pixels" },
+        "gap": { "description": "Pixels between the container's children.", "$ref": "#/$defs/pixels" },
         "style": { "$ref": "#/$defs/style" },
         "children": {
-          "description": "Allowed only on column, row, section and bar.",
+          "description": "Allowed only on containers: column, row, section, bar, footer, card, grid, wrap, split, sidebar, scroll, carousel, overlay, tab-group, accordion, disclosure, popover and freeform.",
           "$ref": "#/$defs/tree"
         },
         "item": {
@@ -247,7 +288,15 @@
       "allOf": [
         {
           "if": { "required": ["kind"], "properties": { "kind": { "not": { "$ref": "#/$defs/container" } } } },
-          "then": { "properties": { "children": false } }
+          "then": { "properties": { "children": false, "padding": false, "gap": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "$ref": "#/$defs/aligned" } } } },
+          "then": { "properties": { "align": false, "justify": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "const": "grid" } } } },
+          "then": { "properties": { "columns": false } }
         },
         {
           "if": { "required": ["kind"], "properties": { "kind": { "not": { "const": "list" } } } },

@@ -41,6 +41,7 @@ function model(screens: Screen[], areas: string[]): Model {
     presentations: [],
     widgets: [],
     styleRoles: [],
+    kindInfo: [],
   };
 }
 

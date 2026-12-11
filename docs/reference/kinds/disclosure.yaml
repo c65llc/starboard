@@ -1,0 +1,6 @@
+- region: advanced
+  kind: disclosure
+  label: Advanced options
+  children:
+    - {region: proxy, kind: field, label: Proxy server}
+    - {region: port, kind: field, label: Port}

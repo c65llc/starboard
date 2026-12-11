@@ -392,9 +392,38 @@ type ModelResult struct {
 	Widgets []Widget `json:"widgets"`
 	// StyleRoles are the keys a region's style may set, sorted.
 	StyleRoles []string `json:"styleRoles"`
+	// KindInfo describes every region kind, grouped, in the reference's
+	// order (registry.KindGroups).
+	KindInfo []KindInfo `json:"kindInfo"`
 	// Design summarises the linked design system; it is absent when
 	// starboard.yaml has no design key.
 	Design *DesignInfo `json:"design,omitempty"`
+}
+
+// KindInfo is one region kind for an editor's library: its group (an ID
+// and a label), what it is in one sentence, and whether it holds children
+// (Container) or items (Nav).
+type KindInfo struct {
+	Kind       string `json:"kind"`
+	Group      string `json:"group"`
+	GroupLabel string `json:"groupLabel"`
+	Summary    string `json:"summary"`
+	Container  bool   `json:"container"`
+	Nav        bool   `json:"nav"`
+}
+
+// kindInfo is KindInfo for every kind, in registry.KindGroups' order.
+func kindInfo() []KindInfo {
+	var out []KindInfo
+	for _, g := range registry.KindGroups {
+		for _, k := range g.Kinds {
+			out = append(out, KindInfo{
+				Kind: k.Kind, Group: g.ID, GroupLabel: g.Label, Summary: k.Summary,
+				Container: registry.Containers[k.Kind], Nav: registry.NavKinds[k.Kind],
+			})
+		}
+	}
+	return out
 }
 
 // DesignInfo is a linked design system as the app and the editor see it. Path
@@ -404,13 +433,16 @@ type ModelResult struct {
 // a host can tell the contract changed. Contract is "" when it cannot be
 // located (an escaping design.contract is never echoed), so consumers gate on
 // Ok and read Contract only when it is true. Axes are the contract's mode axes in
-// file order, none when it cannot be used. Ok is false when lint would report
-// design-missing, or the design path does not exist.
+// file order, none when it cannot be used. Widgets are the widget IDs the
+// contract declared tokens for (airframe widget declare), sorted, none when it
+// cannot be used: a widget among them can be linked (LinkWidget). Ok is false
+// when lint would report design-missing, or the design path does not exist.
 type DesignInfo struct {
 	Path     string        `json:"path"`
 	Contract string        `json:"contract"`
 	Hash     string        `json:"hash"`
 	Axes     []design.Axis `json:"axes"`
+	Widgets  []string      `json:"widgets"`
 	Ok       bool          `json:"ok"`
 }
 
@@ -452,7 +484,10 @@ type Widget struct {
 }
 
 // Region is one node of a layout tree. Width is as written: pixels such
-// as "240", a fraction such as "1/3", or "". Path locates it in
+// as "240", a fraction such as "1/3", or "". Columns is a grid's column
+// count as written, or 0 (omitted) when unset. Align, Justify, Padding and
+// Gap are a container's layout and Position a freeform child's place, each
+// omitted when not written. Path locates it in
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
 //
@@ -472,6 +507,12 @@ type Region struct {
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
 	Width        string               `json:"width"`
+	Columns      int                  `json:"columns,omitempty"`
+	Align        string               `json:"align,omitempty"`
+	Justify      string               `json:"justify,omitempty"`
+	Padding      *int                 `json:"padding,omitempty"`
+	Gap          *int                 `json:"gap,omitempty"`
+	Position     *Position            `json:"position,omitempty"`
 	Style        map[string]string    `json:"style"`
 	Widget       string               `json:"widget"`
 	InWidget     string               `json:"inWidget"`
@@ -570,6 +611,7 @@ func Model(f Files) (ModelResult, error) {
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 		Widgets:       []Widget{},
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
+		KindInfo:      kindInfo(),
 	}
 	for _, id := range p.Registry.WidgetOrder {
 		w := p.Registry.Widgets[id]
@@ -594,14 +636,26 @@ func designInfo(d *config.Design, fsys fs.FS) *DesignInfo {
 	if d == nil {
 		return nil
 	}
-	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}}
+	info := &DesignInfo{Path: d.Path, Axes: []design.Axis{}, Widgets: []string{}}
 	o, hash := openDesign(fsys, *d)
 	info.Contract, info.Hash = o.File, hash
 	if o.Contract != nil {
 		info.Axes = copyAxes(o.Contract.Axes)
+		info.Widgets = declaredWidgets(o.Contract)
 		info.Ok = true
 	}
 	return info
+}
+
+// declaredWidgets are the widget IDs c declared tokens for, sorted, never nil.
+func declaredWidgets(c *design.Contract) []string {
+	seen := map[string]bool{}
+	for _, t := range c.Tokens {
+		if t.Widget != "" {
+			seen[t.Widget] = true
+		}
+	}
+	return append([]string{}, slices.Sorted(maps.Keys(seen))...)
 }
 
 // copyAxes is a deep copy of a cached contract's axes, never nil, so a caller
@@ -688,11 +742,15 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, Width: widthOf(r.Width),
+		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
+		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
 		Items:    make([]NavItem, 0, len(r.Items)),
 		Path:     at, Line: r.Line,
+	}
+	if p := r.Position; p != nil {
+		out.Position = &Position{X: p.X, Y: p.Y, Width: p.Width, Height: p.Height}
 	}
 	if r.Item != nil {
 		item := regionOf(r.Item, at+".item")
@@ -731,6 +789,15 @@ func setOf(set map[string]registry.WidgetSet) map[string]SetFields {
 		out[name] = f
 	}
 	return out
+}
+
+// Position is where a child of a freeform sits, in pixels: X and Y, and
+// its Width and Height, 0 (omitted) when not written.
+type Position struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width,omitempty"`
+	Height int `json:"height,omitempty"`
 }
 
 // widthOf writes w as screens.yaml does.

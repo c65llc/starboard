@@ -3,7 +3,7 @@
 
 /* Walk through: the storyboard strip, then the current step (wireframe |
    details, wrapping on narrow windows). Colours, type and spacing come
-   only from tokens.css. */
+   only from the chrome tokens. */
 
 .walk__select {
   display: flex;
