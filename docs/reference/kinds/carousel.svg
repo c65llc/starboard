@@ -12,7 +12,7 @@
 <text class="label" x="44" y="88" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Featured trip</text>
 <text class="name" x="299" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">first</text>
 <rect class="region" x="313" y="48" width="59" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="name" x="366" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">second</text>
+<text class="label" x="321" y="88" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Featu…</text>
 </g>
 <circle class="dot" cx="194" cy="126" r="3" fill="#9A9A92" stroke="#9A9A92" stroke-width="1"/>
 <circle class="dot" cx="204" cy="126" r="3" fill="none" stroke="#9A9A92" stroke-width="1"/>
