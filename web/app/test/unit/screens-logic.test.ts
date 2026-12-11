@@ -382,3 +382,15 @@ describe("a new screen", () => {
     expect(newScreenProblem({ id: "trip.map", title: " " }, screens, pattern)).toMatch(/title/);
   });
 });
+
+it("preserves every authored layout field when replacing a structured subtree", () => {
+  const nested = region("grid", "layout[0].children[0]", {kind:"grid",columns:3,align:"center",justify:"end",padding:12,gap:0,position:{x:10,y:20,width:300,height:200},children:[
+    region("row","layout[0].children[0].children[0]",{kind:"row",padding:4,gap:8})
+  ]});
+  const layout = [region("canvas","layout[0]",{kind:"freeform",children:[nested]})];
+  expect(layoutValue(layout)).toEqual([{region:"canvas",kind:"freeform",children:[{
+    region:"grid",kind:"grid",columns:3,align:"center",justify:"end",padding:12,gap:0,position:{x:10,y:20,width:300,height:200},children:[
+      {region:"row",kind:"row",padding:4,gap:8}
+    ]
+  }]}]);
+});

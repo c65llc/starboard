@@ -182,6 +182,10 @@ export function regionValue(r: Region): Mapping {
   for (const key of ["label", "to", "requires", "status", "platformNote"] as const) {
     if (r[key]) out[key] = r[key];
   }
+  for (const key of ["columns", "align", "justify", "padding", "gap"] as const) {
+    if (r[key] !== undefined) out[key] = r[key];
+  }
+  if (r.position !== undefined) out["position"] = { ...r.position };
   if (r.width) out["width"] = widthValue(r.width);
   if (Object.keys(r.style).length > 0) out["style"] = { ...r.style };
   if (r.children.length > 0) out["children"] = r.children.map(regionValue);
