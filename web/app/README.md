@@ -54,6 +54,14 @@ The app chooses by feature detection, never by user agent.
   navigator), the toolbar (project menu, view switcher, problems, pane
   toggles) and the right pane (Inspector and Agent). There is no footer;
   the version is in About.
+- The shell is shared: `src/components/AppShell.tsx`, `src/views/Open.tsx`
+  (the start screen), `src/shell.ts`, `src/components/Slots.tsx`,
+  `src/host/window-chrome.ts` and the `ShellHost` interface
+  (`src/shell-host.ts`) are byte-identical in Starboard, Gantry and
+  Airframe. What differs (name, links, views, the desktop app's opening)
+  is in `src/shell-adapter.ts`, Starboard's `ShellHost`. Change a shared
+  file in all three apps with the same diff and update
+  `shared-shell.sha256`; `test/unit/shared-shell.test.ts` checks it.
 
 ## Development
 
