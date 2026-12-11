@@ -88,6 +88,11 @@ var CorrectnessRules = map[string]bool{
 	"vocabulary-unknown":        true,
 	"not-formatted":             true,
 	"generated-stale":           true,
+	"extends-invalid":           true,
+	"extends-unavailable":       true,
+	"extends-unsupported":       true,
+	"extends-vendor-stale":      true,
+	"widget-base-collision":     true,
 }
 
 // QualityRules maps each quality rule ID to its default severity. A project
@@ -108,6 +113,7 @@ var QualityRules = map[string]Severity{
 	"design-token-invalid":    Error,
 	"style-token-missing":     Error,
 	"widget-tokens-missing":   Warn,
+	"extends-local":           Warn,
 }
 
 // Sort orders ds by File, Line, Rule, Path, then Message.

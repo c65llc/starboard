@@ -50,10 +50,15 @@ const (
 )
 
 // Options configure a server. ReadOnly leaves the write tools out.
-// Version is the server version initialize reports.
+// Version is the server version initialize reports. Base is how a base the
+// project extends is read, project.Vendored when nil (the vendored copy, as
+// a build with no git reads it), and Dir the project's absolute root on
+// disk, "" when it has none.
 type Options struct {
 	ReadOnly bool
 	Version  string
+	Base     project.BaseSource
+	Dir      string
 }
 
 // instructions is what initialize tells the client about the server.

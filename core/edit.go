@@ -16,9 +16,11 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/flows"
 	"github.com/c65llc/starboard/internal/format"
+	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/yamlx"
 )
@@ -31,6 +33,9 @@ var (
 	ErrBadPath = errors.New("invalid region path")
 	// ErrBadEdit: an EditOp's Key, Value or Index cannot be applied.
 	ErrBadEdit = errors.New("invalid edit")
+	// ErrBaseWidget: an EditOp changes, removes or redefines a widget of
+	// the base the project extends, which is read-only.
+	ErrBaseWidget = errors.New("the widget belongs to the extended base, which this project cannot edit")
 )
 
 // EditOp is one change to a project. Op says which:
@@ -114,6 +119,8 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 		return EditResult{}, fmt.Errorf("%w: content %s is outside the project", ErrNotLoaded, p.Config.Content)
 	}
 	e := &editor{
+		base:    baseWidgets(p),
+		extends: p.Config.Extends,
 		content: content,
 		regName: path.Join(content, registry.FileName),
 		flows:   map[string]string{},
@@ -145,12 +152,32 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 
 // editor holds the decoded files ops have touched.
 type editor struct {
+	base    map[string]string // the base's widgets, by ID, to its name
+	extends *config.Extends   // nil when the project extends no base
 	content string
 	regName string
 	regSrc  string
 	reg     *yaml.Node // the registry's document node, once decoded
 	flows   map[string]string
 	docs    map[string]*flowDoc // by stem, once decoded
+}
+
+// baseWidgets is the ID of every widget p takes from its base, as it is,
+// to the base's name.
+func baseWidgets(p *project.Project) map[string]string {
+	out := map[string]string{}
+	for id, w := range p.Registry.Widgets {
+		if w.Base != "" {
+			out[id] = w.Base
+		}
+	}
+	return out
+}
+
+// overridden reports whether starboard.yaml redefines the base widget id
+// on purpose (extends.overrides).
+func (e *editor) overridden(id string) bool {
+	return e.extends != nil && e.extends.Overridden(id)
 }
 
 // flowDoc is a flow split at its front matter. fm is nil while the front
@@ -165,6 +192,9 @@ type flowDoc struct {
 var opNames = []string{"addFlow", "addScreen", "addWidget", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
 
 func (e *editor) apply(op EditOp, f Files) error {
+	if name, ok := e.base[op.Widget]; ok && op.Widget != "" && op.Op != "addWidget" {
+		return fmt.Errorf("%w: widget %s is base %q's; change it in the base's repository, then run starboard extends update", ErrBaseWidget, op.Widget, name)
+	}
 	switch op.Op {
 	case "setFlowMeta", "writeFlowBody":
 		d, err := e.flow(op.Flow, f)
@@ -506,6 +536,9 @@ func (e *editor) addWidget(v any) error {
 	id := n.Content[i+1].Value
 	if !registry.WidgetPattern.MatchString(id) {
 		return fmt.Errorf("%w: a widget ID is lowercase letters, digits and hyphens, starting with a letter, such as price-card; not %q", ErrBadEdit, id)
+	}
+	if name, ok := e.base[id]; ok && !e.overridden(id) {
+		return fmt.Errorf("%w: base %q already defines widget %s; use it as it is, choose another ID, or redefine it on purpose under extends.overrides in starboard.yaml first", ErrBaseWidget, name, id)
 	}
 	n.Content = slices.Delete(n.Content, i, i+2)
 	widgets, err := e.widgets(true)

@@ -120,7 +120,7 @@ func TestWriteJSONPropagatesWriteError(t *testing.T) {
 }
 
 func TestRuleTables(t *testing.T) {
-	assert.Len(t, CorrectnessRules, 34)
+	assert.Len(t, CorrectnessRules, 39)
 	for _, id := range []string{"config-invalid", "yaml-syntax", "yaml-alias-not-allowed", "generated-stale", "not-formatted"} {
 		assert.True(t, CorrectnessRules[id], id)
 	}
@@ -133,6 +133,7 @@ func TestRuleTables(t *testing.T) {
 		"flow-ref-not-in-diagram": Warn,
 		"duplicate-edge":          Warn,
 		"deep-nesting":            Warn,
+		"extends-local":           Warn,
 		"edge-parity":             Warn,
 		"step-without-ref":        Warn,
 		"design-missing":          Error,

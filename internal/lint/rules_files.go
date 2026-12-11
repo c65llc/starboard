@@ -310,6 +310,8 @@ func globEach(p *project.Project, fn func(where string, line int, pl, pattern st
 				// which could lead outside the root or loop.
 				matches, err := doublestar.Glob(p.FS, globRoot(root, pattern),
 					doublestar.WithFilesOnly(), doublestar.WithNoFollow(), doublestar.WithFailOnIOErrors())
+				// The vendored copy of a base is never the project's own.
+				matches = slices.DeleteFunc(matches, project.InVendor)
 				fn(fmt.Sprintf("platforms.%s.roots[%d]", pl, i), itemLine(src, i, "platforms", pl, "roots"),
 					pl, pattern, matches, err)
 			}

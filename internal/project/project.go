@@ -42,6 +42,9 @@ type WriteFS interface {
 // "add-activity"), never by its front matter id. FlowFiles is the sorted
 // project-relative paths of the flow files. Sources holds the raw bytes of
 // starboard.yaml, screens.yaml and every flow file, keyed by slash path.
+// Base describes the base the project extends and BaseFiles holds the files
+// read from it, keyed by slash path from the base's folder; both are nil
+// unless starboard.yaml has an extends block whose base loaded.
 type Project struct {
 	FS        fs.FS
 	Config    *config.Config
@@ -49,6 +52,8 @@ type Project struct {
 	Flows     map[string]*flows.Flow
 	FlowFiles []string
 	Sources   map[string][]byte
+	Base      *BaseInfo
+	BaseFiles map[string][]byte
 }
 
 // Load reads the project at the root of fsys. A missing starboard.yaml
@@ -58,7 +63,17 @@ type Project struct {
 // set. Only *.md files directly in <content>/flows/ are flows. Every
 // diagnostic's File is project-relative, and the diagnostics are sorted. Any
 // read failure other than a missing file is returned as the error.
+//
+// A project that extends a base reads it from its vendored copy (Vendored),
+// as a build with no git must; LoadWith takes another BaseSource.
 func Load(fsys fs.FS) (*Project, []diag.Diagnostic, error) {
+	return LoadWith(fsys, Vendored{}, "")
+}
+
+// LoadWith is Load reading the base the project extends, if any, through
+// src. dir is the project's absolute root on disk when known, "" when not:
+// a source resolves a relative repo, or repo ".", against it.
+func LoadWith(fsys fs.FS, src BaseSource, dir string) (*Project, []diag.Diagnostic, error) {
 	data, err := fs.ReadFile(fsys, config.FileName)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, ErrNoProject
@@ -88,11 +103,21 @@ func Load(fsys fs.FS) (*Project, []diag.Diagnostic, error) {
 		return p, ds, nil
 	}
 
-	more, err := p.loadRegistry(path.Join(content, registry.FileName))
+	var base *registry.Base
+	if cfg.Extends != nil {
+		var more []diag.Diagnostic
+		if base, more, err = p.loadBase(src, dir, content); err != nil {
+			return nil, nil, err
+		}
+		ds = append(ds, more...)
+	}
+
+	more, err := p.loadRegistry(path.Join(content, registry.FileName), base)
 	if err != nil {
 		return nil, nil, err
 	}
 	ds = append(ds, more...)
+	ds = append(ds, p.checkOverrides()...)
 
 	more, err = p.loadFlows(path.Join(content, "flows"))
 	if err != nil {
@@ -105,7 +130,7 @@ func Load(fsys fs.FS) (*Project, []diag.Diagnostic, error) {
 }
 
 // loadRegistry parses the registry at name, if there is one.
-func (p *Project) loadRegistry(name string) ([]diag.Diagnostic, error) {
+func (p *Project) loadRegistry(name string, base *registry.Base) ([]diag.Diagnostic, error) {
 	data, err := fs.ReadFile(p.FS, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -114,7 +139,7 @@ func (p *Project) loadRegistry(name string) ([]diag.Diagnostic, error) {
 		return nil, err
 	}
 	p.Sources[name] = data
-	reg, ds := registry.Parse(data)
+	reg, ds := registry.ParseWith(data, base)
 	if reg != nil { // nil only when the YAML is unreadable; keep the empty registry
 		p.Registry = reg
 	}

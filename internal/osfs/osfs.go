@@ -46,6 +46,16 @@ func Open(root string) (*Dir, error) {
 // Close releases the directory.
 func (d *Dir) Close() error { return d.root.Close() }
 
+// Path is the directory's absolute path, "" when it cannot be made
+// absolute.
+func (d *Dir) Path() string {
+	abs, err := filepath.Abs(d.root.Name())
+	if err != nil {
+		return ""
+	}
+	return abs
+}
+
 // Open opens name for reading. A name that is not a valid slash path, or
 // that resolves outside the directory through a symbolic link, is refused.
 func (d *Dir) Open(name string) (fs.File, error) { return d.fsys.Open(name) }

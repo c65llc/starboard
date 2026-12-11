@@ -75,6 +75,7 @@ type Config struct {
 	Areas         []string
 	Design        *Design                  // nil when starboard.yaml has no design key
 	Capture       *Capture                 // nil when starboard.yaml has no capture key
+	Extends       *Extends                 // nil when starboard.yaml has no extends key
 	Rules         map[string]diag.Severity // every quality rule's effective severity
 	Limits        map[string]int
 }
@@ -137,7 +138,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
 	"vocabularies": true, "areas": true, "design": true, "lint": true,
-	"capture": true,
+	"capture": true, "extends": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -172,11 +173,14 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.lint(e, cfg)
 		case "capture":
 			p.capture(e, cfg)
+		case "extends":
+			p.extends(e, cfg)
 		}
 	}
 	if !hasVersion {
 		p.Invalidf(n, "", "version is required")
 	}
+	p.contentOutsideVendor(entries, cfg)
 	if platforms != nil {
 		p.platforms(platforms, cfg)
 	}

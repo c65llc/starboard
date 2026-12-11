@@ -39,7 +39,7 @@ func runCapture(inv *invocation) int {
 		return inv.fail(err)
 	}
 	defer func() { _ = d.Close() }()
-	p, ds, err := project.Load(d)
+	p, ds, err := loadDir(d)
 	if err != nil {
 		return inv.fail(err)
 	}

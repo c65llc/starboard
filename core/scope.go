@@ -12,6 +12,7 @@ import (
 
 	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
+	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 )
 
@@ -67,6 +68,16 @@ func Scope(f Files) (ScopeResult, error) {
 	}
 	designNames := designFiles(p.Config.Design, fsys)
 	res.Walk, res.Named = reach(p.Config, p.Registry, content, designNames)
+	if e := p.Config.Extends; e != nil {
+		// The vendored copy of the base, which a host with no git reads it
+		// from, and the lock it is checked against: every file of the copy
+		// counts toward its digest, so the whole folder is walked and read.
+		res.Walk = addWalk(res.Walk, project.VendorPath(e.Name))
+		if !slices.Contains(res.Named, project.LockFile) && !slices.Contains(res.Walk, ".") {
+			res.Named = append(res.Named, project.LockFile)
+			slices.Sort(res.Named)
+		}
+	}
 	inScope := func(name string) bool {
 		_, ok := f[name]
 		return ok && name != config.FileName && !inContent(name, content)
@@ -81,6 +92,13 @@ func Scope(f Files) (ScopeResult, error) {
 	for _, name := range designNames {
 		if inScope(name) {
 			read[name] = true
+		}
+	}
+	if e := p.Config.Extends; e != nil {
+		for name := range f {
+			if (name == project.LockFile || under(name, project.VendorPath(e.Name))) && inScope(name) {
+				read[name] = true
+			}
 		}
 	}
 
@@ -236,6 +254,18 @@ func literalDir(pattern string) (dir string, ok bool) {
 		return "", false
 	}
 	return strings.Join(elems[:n], "/"), true
+}
+
+// addWalk adds dir to walk, a sorted list of directories none inside
+// another, unless one already holds it.
+func addWalk(walk []string, dir string) []string {
+	if slices.ContainsFunc(walk, func(w string) bool { return w == "." || w == dir || under(dir, w) }) {
+		return walk
+	}
+	walk = slices.DeleteFunc(walk, func(w string) bool { return under(w, dir) })
+	walk = append(walk, dir)
+	slices.Sort(walk)
+	return walk
 }
 
 // validName reports whether name is a project-relative slash path other

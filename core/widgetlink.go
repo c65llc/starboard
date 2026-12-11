@@ -75,6 +75,9 @@ func PlanLink(p *project.Project, fsys fs.FS, id string) (LinkPlan, error) {
 	if !ok {
 		return LinkPlan{}, fmt.Errorf("%w: %s", ErrUnknownWidget, id)
 	}
+	if w.Base != "" {
+		return LinkPlan{}, fmt.Errorf("%w: widget %s is base %q's; link it in the base's repository (starboard widget link there), then run starboard extends update", ErrBaseWidget, id, w.Base)
+	}
 	if p.Config.Design == nil {
 		return LinkPlan{}, fmt.Errorf("%w: starboard.yaml names no design system", ErrNoContract)
 	}

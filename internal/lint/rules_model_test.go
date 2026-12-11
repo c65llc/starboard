@@ -599,7 +599,8 @@ func TestRule_vocabulary_unknown(t *testing.T) {
 
 // loadOnly are the rules the loader reports; lint runs no code for them.
 var loadOnly = []string{
-	"config-invalid", "duplicate-region", "duplicate-screen", "flow-frontmatter-invalid", "id-invalid",
+	"config-invalid", "duplicate-region", "extends-invalid", "extends-local", "extends-unavailable",
+	"extends-unsupported", "extends-vendor-stale", "widget-base-collision", "duplicate-screen", "flow-frontmatter-invalid", "id-invalid",
 	"position-outside-freeform", "schema-invalid", "unknown-kind", "unknown-presentation", "widget-cycle", "widget-set-unknown", "widget-unknown",
 	"yaml-alias-not-allowed", "yaml-syntax",
 }

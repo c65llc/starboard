@@ -34,6 +34,7 @@ import (
 	"github.com/c65llc/starboard/internal/lint"
 	"github.com/c65llc/starboard/internal/mcp"
 	"github.com/c65llc/starboard/internal/osfs"
+	"github.com/c65llc/starboard/internal/osfs/extends"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/render"
@@ -188,6 +189,7 @@ var Commands = []Command{
 			Flags:   []Flag{{Name: "dry-run", Summary: "list the files link would write, and change nothing"}},
 		}},
 	},
+	extendsCommand,
 	{
 		Name:    "schema",
 		Args:    "<config|screens>",
@@ -256,6 +258,10 @@ var handlers = map[string]func(*invocation) int{
 	"version":  runVersion,
 
 	"widget link":      runWidgetLink,
+	"extends fetch":    runExtendsFetch,
+	"extends status":   runExtendsStatus,
+	"extends vendor":   runExtendsVendor,
+	"extends update":   runExtendsUpdate,
 	"skills install":   runSkillsInstall,
 	"skills list":      runSkillsList,
 	"skills hooks":     runSkillsHooks,
@@ -515,12 +521,19 @@ func (inv *invocation) load() (*osfs.Dir, *project.Project, []diag.Diagnostic, e
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	p, ds, err := project.Load(d)
+	p, ds, err := loadDir(d)
 	if err != nil {
 		_ = d.Close()
 		return nil, nil, nil, err
 	}
 	return d, p, ds, nil
+}
+
+// loadDir loads the project in d as the CLI does: a base it extends is
+// read from git at its pinned commit (extends.Source), its vendored copy,
+// when it has one, checked against it.
+func loadDir(d *osfs.Dir) (*project.Project, []diag.Diagnostic, error) {
+	return project.LoadWith(d, extends.Source{}, d.Path())
 }
 
 // root finds the project root from the directory, which must exist, and
@@ -664,7 +677,7 @@ func fix(d *osfs.Dir, p *project.Project) (*project.Project, []diag.Diagnostic, 
 	if err := write(formatted); err != nil {
 		return nil, nil, nil, err
 	}
-	p, ds, err := project.Load(d)
+	p, ds, err := loadDir(d)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -679,7 +692,7 @@ func fix(d *osfs.Dir, p *project.Project) (*project.Project, []diag.Diagnostic, 
 			}
 			verbs[name] = "removed"
 		}
-		if p, ds, err = project.Load(d); err != nil {
+		if p, ds, err = loadDir(d); err != nil {
 			return nil, nil, nil, err
 		}
 	}
@@ -1065,7 +1078,9 @@ func runMCP(inv *invocation) int {
 		mode = " (read-only)"
 	}
 	_, _ = fmt.Fprintf(inv.stderr, "starboard mcp: serving %s%s\n", root, mode)
-	if err := mcp.Serve(inv.stdin, inv.stdout, inv.stderr, d, mcp.Options{ReadOnly: readOnly, Version: version.String()}); err != nil {
+	if err := mcp.Serve(inv.stdin, inv.stdout, inv.stderr, d, mcp.Options{
+		ReadOnly: readOnly, Version: version.String(), Base: extends.Source{}, Dir: d.Path(),
+	}); err != nil {
 		return inv.fail(err)
 	}
 	return ExitOK
@@ -1198,7 +1213,7 @@ func runHookClaudeCode(inv *invocation) int {
 	if err != nil {
 		return ExitOK
 	}
-	p, _, _ := project.Load(d)
+	p, _, _ := loadDir(d)
 	_ = d.Close()
 	if !isReference(rel, p) {
 		return ExitOK

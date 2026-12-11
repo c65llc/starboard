@@ -13,8 +13,9 @@
       "const": 1
     },
     "content": {
-      "description": "The content root, relative to the project root. Default docs/flows.",
-      "$ref": "#/$defs/string"
+      "description": "The content root, relative to the project root, outside .starboard/base/ (the vendored bases). Default docs/flows.",
+      "$ref": "#/$defs/string",
+      "not": { "pattern": "^(\\./)*\\.starboard(/base(/.*)?)?/?$" }
     },
     "platforms": {
       "description": "The platforms the app ships on, keyed by name.",
@@ -76,6 +77,47 @@
         "appearance": {
           "description": "The appearance the captures are taken in, recorded on each Gantry frame. Default: light.",
           "$ref": "#/$defs/string"
+        }
+      }
+    },
+    "extends": {
+      "description": "A base folder of shared widgets, pinned to one commit of a git repository: the widgets of its screens.yaml are the project's to use, read-only.",
+      "type": "object",
+      "required": ["name", "repo", "commit"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The base's name, which names its vendored copy, .starboard/base/<name>/.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "repo": {
+          "description": "The base's git repository: a URL, a path relative to the project root, or . for the repository the project is in.",
+          "$ref": "#/$defs/string"
+        },
+        "commit": {
+          "description": "The full 40-character commit SHA the base is pinned to.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "path": {
+          "description": "The folder holding the base's screens.yaml in its repository, a clean relative slash path; absent for the repository's root.",
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "(^/|^\\.{1,2}$|^\\.{1,2}/|/\\.{1,2}$|/\\.{1,2}/|//|/$|\\\\|^[A-Za-z]:)" }
+        },
+        "overrides": {
+          "description": "The base widgets the project redefines on purpose, with a widget of the same ID in its own screens.yaml, each with why.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["widget", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "widget": { "$ref": "#/$defs/string" },
+              "reason": { "type": "string", "pattern": "\\S" }
+            }
+          }
         }
       }
     },
@@ -151,6 +193,7 @@
         "design-token-missing",
         "duplicate-edge",
         "edge-parity",
+        "extends-local",
         "flow-ref-not-in-diagram",
         "label-too-long",
         "missing-purpose",
