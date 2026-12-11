@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path"
@@ -400,6 +401,34 @@ func TestWireframeTruncatesLabels(t *testing.T) {
 	assert.NotContains(t, got, "so it is cut")
 	// Region names are never truncated.
 	assert.Contains(t, got, ">notice<")
+}
+
+// In a box too narrow for both, the label wins: a name that would run past
+// the box, or leave no room for any of the label, is not drawn.
+func TestWireframeNarrowBoxKeepsTheLabel(t *testing.T) {
+	keys := make([]*registry.Region, 9)
+	for i := range keys {
+		keys[i] = &registry.Region{Name: fmt.Sprintf("key-%d", i+1), Kind: "action", Label: fmt.Sprint(i + 1)}
+	}
+	s := &registry.Screen{ID: "play.board", Layout: []*registry.Region{
+		{Name: "keypad", Kind: "row", Children: keys},
+		{Name: "tools", Kind: "row", Children: []*registry.Region{
+			{Name: "tools-undo", Kind: "action", Label: "Undo"},
+			{Name: "tools-erase", Kind: "action", Label: "Erase"},
+			{Name: "tools-notes", Kind: "action", Label: "Notes"},
+			{Name: "tools-hint", Kind: "action", Label: "Hint"},
+		}},
+	}}
+	got := string(Wireframe(s, "phone", formFactor(t, "phone"), NeutralStyle()))
+	for i := 1; i <= 9; i++ {
+		assert.Contains(t, got, fmt.Sprintf(">%d</text>", i), "every key's digit shows")
+		assert.NotContains(t, got, fmt.Sprintf(">key-%d</text>", i), "no key's name runs over its neighbours")
+	}
+	for _, l := range []string{"Undo", "Erase", "Notes", "Hint"} {
+		assert.Contains(t, got, ">"+l+"</text>", l)
+	}
+	assert.Contains(t, got, ">keypad</text>", "a wide box keeps its name")
+	assertWellFormed(t, []byte(got))
 }
 
 func TestWireframeLabelFallsBackToName(t *testing.T) {
