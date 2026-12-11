@@ -46,8 +46,8 @@ const card = () => document.querySelector(".cli-prompt");
 const button = (name: string) =>
   [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement | undefined;
 
-afterEach(() => {
-  render(null, document.body);
+afterEach(async () => {
+  await act(() => render(null, document.body));
   resetCliPrompt();
 });
 
@@ -94,7 +94,7 @@ describe("the start screen's offer of the command line tools", () => {
     await act(() => button("Not now")?.click());
     expect(card()).toBeNull();
     // Back on the start screen later, in the same run of the app.
-    render(null, document.body);
+    await act(() => render(null, document.body));
     await act(() => render(h(CliPrompt, { setup: fake.setup }), document.body));
     await settle();
     expect(card()).toBeNull();
