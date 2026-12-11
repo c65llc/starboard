@@ -32,7 +32,7 @@ const install = `go install github.com/c65llc/starboard/cmd/starboard@${goRef}`;
 const releaseLabel = released ? `Early release · ${version}` : 'Development build';
 const entry = await getEntry('site', 'landing');
 if (!entry) throw new Error('Add the homepage content at content/site/landing/index.md.');
-const { title, description, hero, features, workflow, platforms: platformCopy } = entry.data;
+const { title, description, hero, features, editor, workflow, platforms: platformCopy } = entry.data;
 // make site-hero draws these with starboard render, in website/hero/design's tokens.
 const wire = (form: string) => `/hero/trip.timeline.${form}.svg`;
 
@@ -250,6 +250,58 @@ const platforms = [
         </div>
       </section>
 
+      <section id="editor" class="section" aria-labelledby="editor-title">
+        <div class="container">
+          <p class="kicker">The editor</p>
+          <h2 id="editor-title">{editor.heading}</h2>
+          <p class="section-lede">{editor.lede}</p>
+          <figure class="editor-shot">
+            <img src="/editor/screen-editor.webp" width="1600" height="1000" loading="lazy" decoding="async" alt={editor.shotAlt} />
+            <figcaption>
+              The screen editor on the <a href="/examples/travel-app/">travel-app example</a>. The apps' own
+              chrome stays neutral grey, in light or dark to match your system, so the only colour on screen is your design's.
+            </figcaption>
+          </figure>
+          <div class="feature-grid feature-grid-two">
+            <article class="feature">
+              <h3>A component library</h3>
+              <p>
+                Search every region kind and your project's widgets, each with a drawing of its
+                regions. Drag one onto the canvas, where a line shows where it lands, or press Enter
+                to add it after the selection.
+              </p>
+              <a class="text-link" href="/guides/browser/#editing-on-the-canvas">Edit on the canvas <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="feature">
+              <h3>Every layout container</h3>
+              <p>
+                Grids, wraps, split views, sidebars, scroll areas, carousels, overlays, tab groups,
+                accordions, popovers, cards, spacers and dividers, with align, justify, padding and gap
+                as in a design tool. Fixed positions go in a <code>freeform</code>; lint flags one anywhere else.
+              </p>
+              <a class="text-link" href="/guides/layout/">Lay out a screen <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="feature">
+              <h3>Widgets from your design tokens</h3>
+              <p>
+                Build a price card or a search bar once and place it on any screen. Airframe can declare
+                its styled parts as design tokens, and <code>starboard widget link</code> ties them back,
+                so the wireframe draws in your design system.
+              </p>
+              <a class="text-link" href="/guides/widgets/">Reuse a widget <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="feature">
+              <h3>An agent beside the canvas</h3>
+              <p>
+                Chat with the model you choose, through an Anthropic, OpenAI or compatible API key. In the
+                desktop app it can run Claude Code, Codex or Gemini CLI from your computer instead, found for
+                you. You see every change before it is saved.
+              </p>
+              <a class="text-link" href="/guides/agent-panel/">The agent panel <span aria-hidden="true">→</span></a>
+            </article>
+          </div>
+        </div>
+      </section>
       <section id="workflow" class="section" aria-labelledby="workflow-title">
         <div class="container">
           <div class="workflow-panel">
@@ -353,8 +405,8 @@ const platforms = [
               <span class="app-card-title">Edit on the desktop <span aria-hidden="true">→</span></span>
               <span class="app-card-body">
                 The desktop app for macOS, Windows and Linux opens a project folder, edits it in place
-                and reloads when another editor changes a file, and updates itself when a release
-                comes out.
+                and reloads when another editor changes a file. It installs the <code>starboard</code>
+                command for you, and updates itself when a release comes out.
               </span>
             </a>
           </div>

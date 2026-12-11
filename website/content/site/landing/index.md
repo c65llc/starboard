@@ -11,6 +11,10 @@ hero:
 features:
   heading: Stop letting one platform's code be the spec.
   lede: A product starts from one design, then each release lets the platforms drift. Soon the answer to "what should this screen contain?" is whatever shipped first, and every other platform copies its accidents. Starboard keeps the answer in the repository instead.
+editor:
+  heading: Lay out screens by hand, or ask an agent.
+  lede: The web and desktop apps edit the same files the CLI checks. Drag what a screen needs from a searchable library, arrange it in the containers a design tool has, and let an AI agent make the routine changes while you review each one.
+  shotAlt: "Starboard's screen editor on the travel-app example: a searchable library of widgets and region kinds on the left, the Timeline screen's phone wireframe in the middle, and the Inspector on the right with the screen's layout tree, title, presentation and purpose."
 workflow:
   heading: One platform can lead. Every platform follows the reference.
 platforms:

@@ -7,6 +7,15 @@ Starboard is one command, `starboard`, a single binary with no runtime
 dependencies. Install it on your machine to write and check the reference
 locally; in CI, the [GitHub Action](../ci/) downloads it for you.
 
+## With the desktop app
+
+The desktop app for macOS, Windows and Linux carries the `starboard`
+command too. [Download it](https://starboard.uijig.com/#download), open it,
+and choose **Install Command Line Tools…** on its start screen or in the
+**File** menu: the command goes on your `PATH`, and each update of the app
+updates it. The [desktop guide](../../guides/desktop/#command-line-tools)
+says where it goes on each system.
+
 ## From a release
 
 Each release on the

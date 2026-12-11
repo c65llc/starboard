@@ -18,6 +18,7 @@ export const landingSchema = astroZod.object({
     phoneAlt: landingText,
   }),
   features: astroZod.object({ heading: landingText, lede: landingText }),
+  editor: astroZod.object({ heading: landingText, lede: landingText, shotAlt: landingText }),
   workflow: astroZod.object({ heading: landingText }),
   platforms: astroZod.object({ heading: landingText }),
 });
