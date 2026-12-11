@@ -333,6 +333,16 @@ func TestRule_duplicate_edge(t *testing.T) {
       - region: l
         kind: list
         item: {kind: card, to: a.one}
+      - region: g
+        kind: grid
+        children:
+          - {region: g1, kind: card, to: a.one}
+          - {region: g2, kind: card, to: a.one}
+      - region: w
+        kind: wrap
+        children:
+          - {region: w1, kind: action, to: a.one}
+          - {region: w2, kind: action, to: a.one}
     layouts:
       phone:
         - {region: x, kind: action, to: a.one}

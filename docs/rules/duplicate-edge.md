@@ -14,7 +14,9 @@ parent:
 
 The finding is on the second link. Links to the same screen from different
 parts of a layout, such as one in the app bar and one in a list, are not
-reported.
+reported. Neither are the cells of a `grid`, `wrap` or `carousel`: a run of
+like cells that each open the same screen, such as the months of a year or a
+gallery of photos, is the point of the container.
 
 ## Why it matters
 

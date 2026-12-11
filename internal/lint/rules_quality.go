@@ -165,13 +165,19 @@ func parentPath(p string) string {
 	return strings.TrimSuffix(p, ".children")
 }
 
+// collectionKinds hold a run of like cells, such as a grid of photos or
+// the months of a year, where every cell opening the same screen is the
+// point rather than a copy that was not updated.
+var collectionKinds = map[string]bool{"grid": true, "wrap": true, "carousel": true}
+
 func ruleDuplicateEdge(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
 		for _, t := range trees(s) {
 			seen := map[[2]string]bool{}
+			kinds := map[string]string{}
 			check := func(parent, to, where string, line int) {
-				if to == "" {
+				if to == "" || collectionKinds[kinds[parent]] {
 					return
 				}
 				key := [2]string{parent, to}
@@ -182,6 +188,7 @@ func ruleDuplicateEdge(p *project.Project, _ *Context) []diag.Diagnostic {
 				seen[key] = true
 			}
 			registry.WalkFrom(t.regions, screenPath(s)+"."+t.path, func(r *registry.Region, at string) {
+				kinds[at] = r.Kind
 				check(parentPath(at), r.To, at, r.Line)
 				for i, it := range r.Items {
 					check(at, it.To, fmt.Sprintf("%s.items[%d]", at, i), it.Line)
