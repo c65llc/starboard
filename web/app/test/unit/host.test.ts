@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { checkChanges, DeletionRefusedError, NoProjectError, selectFiles } from "../../src/host/host.ts";
+import { checkChanges, DeletionRefusedError, NoProjectError, selectFiles, VendorWriteRefusedError } from "../../src/host/host.ts";
 import type { ScopeFn, Tree } from "../../src/host/host.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
 
@@ -172,6 +172,15 @@ describe("checkChanges", () => {
   it("with any other content root, deletes only under <content>/generated/", () => {
     expect(() => checkChanges({ "design/generated/x.md": null }, "design")).not.toThrow();
     expect(() => checkChanges({ "generated/x.md": null }, "design")).toThrow(DeletionRefusedError);
+  });
+
+  it("never writes or deletes the vendored base or its lock", () => {
+    for (const path of [".starboard/base/shell/screens.yaml", "starboard.lock.json"]) {
+      expect(() => checkChanges({ [path]: "x\n" }, "docs/flows")).toThrow(VendorWriteRefusedError);
+      expect(() => checkChanges({ [path]: null }, "docs/flows")).toThrow(VendorWriteRefusedError);
+    }
+    expect(() => checkChanges({ ".starboard/base/shell/screens.yaml": "x\n" }, ".")).toThrow(/starboard extends update/);
+    expect(() => checkChanges({ ".starboard/captures/plan.json": "{}" }, "docs/flows")).not.toThrow();
   });
 });
 

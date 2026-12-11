@@ -70,8 +70,10 @@ export interface Model {
   presentations: string[];
   /** The linked design system; absent when starboard.yaml has no design key. */
   design?: DesignInfo;
-  /** The widgets screens.yaml defines, in file order. */
+  /** The widgets screens.yaml defines, in file order, then the extended base's (base set), in its order. */
   widgets: Widget[];
+  /** The base starboard.yaml extends; absent when it extends none or the base did not load. */
+  base?: BaseInfo;
   /** The roles a region's style may give a token, sorted (registry.StyleRoles). */
   styleRoles: string[];
   /** Every region kind, grouped, in the reference's order (registry.KindGroups). */
@@ -99,9 +101,28 @@ export interface Widget {
   purpose: string;
   /** The Airframe widget its tokens were declared as, or "". */
   tokens: string;
+  /**
+   * The name of the extended base the widget comes from (extends in
+   * starboard.yaml), or "" for the project's own. A base widget is
+   * read-only: edit refuses it, and its line is in the base's screens.yaml.
+   */
+  base: string;
   /** Exactly one root region; paths read "layout[0]...", as a screen's do. */
   layout: Region[];
   line: number;
+}
+
+/** core.BaseInfo: the base a project extends, read from its vendored copy. */
+export interface BaseInfo {
+  name: string;
+  repo: string;
+  commit: string;
+  /** The base's folder in its repository, "" for the root. */
+  path: string;
+  /** The vendored copy it was read from (.starboard/base/<name>), "" when read from git. */
+  vendored: string;
+  /** "sha256:" and the digest of the base's files. */
+  digest: string;
 }
 
 /** core.SetFields: what an instance changes on one of its widget's regions. */

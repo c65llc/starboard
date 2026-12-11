@@ -19,6 +19,8 @@ interface Props {
   kinds: string[];
   presentations: string[];
   screenIds: string[];
+  /** The extended base each base widget is from, by widget ID; absent or empty when the project extends none. */
+  bases?: ReadonlyMap<string, string>;
   /** set sets key on the region at path, or on the screen when path is "". */
   set(path: string, key: string, value: string | number | null): void;
 }
@@ -138,7 +140,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, region, kinds, presentations, screenIds, set }: Props) {
+export function Inspector({ screen, region, kinds, presentations, screenIds, bases, set }: Props) {
   const noSubmit = (e: Event) => e.preventDefault();
   return (
     <div class="inspector">
@@ -157,7 +159,7 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
       {region?.inWidget ? (
         <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${screen.id}:${region.path}`}>
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
-          <p class="inspector__hint">{widgetPartHint(region.inWidget)}</p>
+          <p class="inspector__hint">{widgetPartHint(region.inWidget, bases?.get(region.inWidget))}</p>
         </div>
       ) : region ? (
         <form
@@ -171,7 +173,7 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, set
             <TextField label="Name" value={region.name} required commit={(v) => set(region.path, "region", v)} />
           ) : null}
           {region.widget ? (
-            <p class="inspector__hint">{instanceHint(region.widget)}</p>
+            <p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>
           ) : (
             <>
               <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />

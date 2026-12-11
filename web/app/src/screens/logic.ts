@@ -228,12 +228,17 @@ function instanceValue(r: Region): Mapping {
   return out;
 }
 
-/** instanceHint says why an instance's kind, label and link are not edited in place. */
-export const instanceHint = (widget: string) =>
-  `An instance of widget ${widget}: its kind, labels and links come from the widget. Change them in the widget, or per instance with set.`;
+/** instanceHint says why an instance's kind, label and link are not edited in place; base names the extended base the widget is from, if any. */
+export const instanceHint = (widget: string, base = "") =>
+  base
+    ? `An instance of widget ${widget}, from base ${base}: its kind, labels and links come from the base, which is read-only here. Change them in the base, or per instance with set.`
+    : `An instance of widget ${widget}: its kind, labels and links come from the widget. Change them in the widget, or per instance with set.`;
 
-/** widgetPartHint says why a region inside an instance is read-only. */
-export const widgetPartHint = (widget: string) => `Part of an instance of widget ${widget}. Edit the widget to change it.`;
+/** widgetPartHint says why a region inside an instance is read-only; base names the extended base the widget is from, if any. */
+export const widgetPartHint = (widget: string, base = "") =>
+  base
+    ? `Part of an instance of widget ${widget}, from base ${base}. Change the widget in the base.`
+    : `Part of an instance of widget ${widget}. Edit the widget to change it.`;
 
 /** layoutValue is a layout as the value of a set of layouts.<form factor>. */
 export function layoutValue(layout: Region[]): Mapping[] {

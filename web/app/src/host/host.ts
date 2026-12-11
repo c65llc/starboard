@@ -108,6 +108,29 @@ export class DeletionRefusedError extends Error {
   }
 }
 
+/**
+ * A write would change the vendored copy of the base starboard.yaml extends
+ * (.starboard/base/) or the lock that records it: only `starboard extends
+ * vendor`, run with the CLI, writes those.
+ */
+export class VendorWriteRefusedError extends Error {
+  override name = "VendorWriteRefusedError";
+  readonly path: string;
+  constructor(path: string) {
+    super(
+      `${path} is the vendored copy of the base this project extends, which Starboard never edits; ` +
+        `change the base in its own repository, then run \`starboard extends update\` with the CLI.`,
+    );
+    this.path = path;
+  }
+}
+
+/** VENDOR_DIR is the folder of the vendored base copies (project.VendorDir), with a trailing slash. */
+export const VENDOR_DIR = ".starboard/base/";
+
+/** LOCK_FILE is the lock that records the vendored base (project.LockFile). */
+export const LOCK_FILE = "starboard.lock.json";
+
 /** A path from a host's caller is not a project-relative slash path. */
 export class InvalidPathError extends Error {
   override name = "InvalidPathError";
@@ -155,12 +178,14 @@ function generatedDir(content: string): string {
 
 /**
  * checkChanges validates a write before any of it happens: every path is
- * clean, and only files under <content>/generated/ are deleted.
+ * clean, none is the vendored base or its lock, and only files under
+ * <content>/generated/ are deleted.
  */
 export function checkChanges(changes: Record<string, string | null>, content: string): void {
   const generated = generatedDir(content);
   for (const [path, value] of Object.entries(changes)) {
     checkPath(path);
+    if (path === LOCK_FILE || path.startsWith(VENDOR_DIR)) throw new VendorWriteRefusedError(path);
     if (value === null && !path.startsWith(generated)) throw new DeletionRefusedError(path);
   }
 }

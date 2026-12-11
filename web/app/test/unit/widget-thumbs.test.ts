@@ -18,6 +18,7 @@ function widget(id: string, label = id, line = 1): Widget {
     title: id,
     purpose: "",
     tokens: "",
+    base: "",
     line,
     layout: [{ name: id, kind: "card", label } as Widget["layout"][number]],
   };

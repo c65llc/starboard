@@ -6,7 +6,8 @@
 // it. Widgets are the project's own region trees (screens.yaml widgets:),
 // those linked to the design system's tokens (the Airframe round trip:
 // airframe widget declare, airframe build, starboard widget link) apart
-// from the rest; regions are the registry's kinds, grouped here and
+// from the rest, and then the read-only widgets of the base starboard.yaml
+// extends, in a group of their own; regions are the registry's kinds, grouped here and
 // nowhere else. Nothing here draws or edits: it is pure, so it is tested
 // on its own.
 
@@ -30,8 +31,8 @@ export interface LibraryItem {
   title: string;
   /** One sentence on what it is: the kind's, or the widget's purpose. */
   description: string;
-  /** Where it comes from: Built-in, Project or Airframe. */
-  source: "Built-in" | "Project" | "Airframe";
+  /** Where it comes from: Built-in, Project, Airframe, or Base (the extended base's, read-only). */
+  source: "Built-in" | "Project" | "Airframe" | "Base";
   /** A short badge beside the name, or "". */
   badge: string;
   /** A widget's regions, counted with those of the widgets it holds; 1 for a kind. */
@@ -159,6 +160,19 @@ export function declaredWidgets(contract: string | undefined): Set<string> {
 /** widgetItem is a widget as the library shows it. */
 function widgetItem(w: Widget, declared: ReadonlySet<string>): LibraryItem {
   const root = w.layout[0] ?? stub("section");
+  if (w.base) {
+    return {
+      key: `widget:${w.id}`,
+      place: { kind: root.kind, widget: w.id },
+      name: w.id,
+      title: w.title,
+      description: `${w.purpose ? `${w.purpose} ` : ""}From base ${w.base}, which starboard.yaml extends: place it here, and change it in the base.`,
+      source: "Base",
+      badge: w.base,
+      regions: w.layout.reduce((n, r) => n + countRegions(r), 0),
+      preview: root,
+    };
+  }
   const linked = w.tokens !== "";
   const unlinked = !linked && declared.has(w.id);
   return {
@@ -178,14 +192,18 @@ function widgetItem(w: Widget, declared: ReadonlySet<string>): LibraryItem {
 
 /**
  * librarySections is everything the library offers: the project's widgets,
- * those linked to the design system's tokens first, and the region kinds
- * the registry has, grouped by KIND_GROUPS. contract is the linked design
+ * those linked to the design system's tokens first, then the extended
+ * base's, grouped under its name, and the region kinds the registry has,
+ * grouped by KIND_GROUPS. contract is the linked design
  * system's tokens.json, when the project links one and it was read.
  */
 export function librarySections(model: { kinds: string[]; widgets: Widget[] }, contract?: string): LibrarySection[] {
   const declared = declaredWidgets(contract);
-  const linked = model.widgets.filter((w) => w.tokens !== "").map((w) => widgetItem(w, declared));
-  const own = model.widgets.filter((w) => w.tokens === "").map((w) => widgetItem(w, declared));
+  const mine = model.widgets.filter((w) => !w.base);
+  const linked = mine.filter((w) => w.tokens !== "").map((w) => widgetItem(w, declared));
+  const own = mine.filter((w) => w.tokens === "").map((w) => widgetItem(w, declared));
+  const base = model.widgets.filter((w) => w.base).map((w) => widgetItem(w, declared));
+  const baseName = model.widgets.find((w) => w.base)?.base ?? "";
   const ids = new Set(model.widgets.map((w) => w.id));
   const elsewhere = [...declared].filter((id) => !ids.has(id)).sort();
   const widgets: LibrarySection = {
@@ -193,7 +211,10 @@ export function librarySections(model: { kinds: string[]; widgets: Widget[] }, c
     label: "Widgets",
     groups: [
       ...(linked.length > 0 ? [{ id: "airframe", label: "Airframe", items: linked }] : []),
-      ...(own.length > 0 ? [{ id: "project", label: linked.length > 0 ? "Project" : "Project widgets", items: own }] : []),
+      ...(own.length > 0
+        ? [{ id: "project", label: linked.length > 0 || base.length > 0 ? "Project" : "Project widgets", items: own }]
+        : []),
+      ...(base.length > 0 ? [{ id: "base", label: `Base · ${baseName}`, items: base }] : []),
     ],
     note:
       elsewhere.length > 0
@@ -232,7 +253,7 @@ export function librarySections(model: { kinds: string[]; widgets: Widget[] }, c
   return [widgets, regions];
 }
 
-/** haystack is the text a query is matched against: name, title, kind, description, source and badge. */
+/** haystack is the text a query is matched against: name, title, kind, description, source and badge (a base widget's base name). */
 const haystack = (item: LibraryItem) =>
   [item.name, item.title, item.place.kind, item.place.widget ? "widget" : "region kind", item.description, item.source, item.badge]
     .join(" \u0000 ")
@@ -241,7 +262,7 @@ const haystack = (item: LibraryItem) =>
 /**
  * itemMatches says whether item answers query: every word of it, in any
  * order, somewhere in the item's name, title, kind, description or source
- * ("airframe", "built-in", "widget").
+ * ("airframe", "built-in", "base", "widget").
  */
 export function itemMatches(item: LibraryItem, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

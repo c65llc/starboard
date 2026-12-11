@@ -64,7 +64,7 @@ function region(kind: string, more: Partial<Region> = {}): Region {
 }
 
 function widget(id: string, more: Partial<Widget> = {}, root: Region = region("section", { children: [region("header"), region("primary-action")] })): Widget {
-  return { id, title: id.replace(/-/g, " "), purpose: `The ${id}.`, tokens: "", layout: [root], line: 1, ...more };
+  return { id, title: id.replace(/-/g, " "), purpose: `The ${id}.`, tokens: "", base: "", layout: [root], line: 1, ...more };
 }
 
 const contract = (widgets: string[]) =>
@@ -124,6 +124,34 @@ describe("librarySections", () => {
     expect(names(widgets)).toEqual([["Project widgets", ["price-card"]]]);
   });
 
+  it("puts the extended base's widgets in a group of their own, after the project's, read-only and badged with the base", () => {
+    const ws = [
+      widget("price-card"),
+      widget("toolbar", { tokens: "toolbar" }),
+      widget("app-header", { base: "shell" }),
+      widget("tab-bar", { base: "shell", tokens: "tab-bar", purpose: "" }),
+    ];
+    const [widgets] = librarySections({ kinds: KINDS, widgets: ws }, contract(["app-header"]));
+    expect(names(widgets)).toEqual([
+      ["Airframe", ["toolbar"]],
+      ["Project", ["price-card"]],
+      ["Base · shell", ["app-header", "tab-bar"]],
+    ]);
+    const header = widgets?.groups[2]?.items[0];
+    expect(header).toMatchObject({ key: "widget:app-header", place: { kind: "section", widget: "app-header" }, source: "Base", badge: "shell", regions: 3 });
+    expect(header?.description).toBe("The app-header. From base shell, which starboard.yaml extends: place it here, and change it in the base.");
+    expect(widgets?.groups[2]?.items[1]?.description).toBe("From base shell, which starboard.yaml extends: place it here, and change it in the base.");
+    expect(widgets?.note).toBe("");
+  });
+
+  it("names the project's group Project beside a base's, and shows a base's widgets alone", () => {
+    const [both] = librarySections({ kinds: KINDS, widgets: [widget("price-card"), widget("app-header", { base: "shell" })] });
+    expect(names(both)?.map(([g]) => g)).toEqual(["Project", "Base · shell"]);
+    const [alone] = librarySections({ kinds: KINDS, widgets: [widget("app-header", { base: "shell" })] });
+    expect(names(alone)).toEqual([["Base · shell", ["app-header"]]]);
+    expect(alone?.note).toBe("");
+  });
+
   it("marks a widget the contract declared tokens for but that is not linked, and notes token sets with no widget to place", () => {
     const [widgets] = librarySections({ kinds: KINDS, widgets: [widget("price-card"), widget("toolbar", { tokens: "toolbar" })] }, contract(["price-card", "toolbar", "chip", "avatar"]));
     const price = widgets?.groups[1]?.items[0];
@@ -149,7 +177,14 @@ describe("declaredWidgets", () => {
 
 describe("search", () => {
   const sections = librarySections(
-    { kinds: KINDS, widgets: [widget("price-card", { title: "Price card", purpose: "A plan's price and the button to choose it." }), widget("toolbar", { tokens: "toolbar" })] },
+    {
+      kinds: KINDS,
+      widgets: [
+        widget("price-card", { title: "Price card", purpose: "A plan's price and the button to choose it." }),
+        widget("toolbar", { tokens: "toolbar" }),
+        widget("app-header", { base: "shell" }),
+      ],
+    },
   );
   const found = (q: string) => filterLibrary(sections, q).flatMap((s) => s.groups.flatMap((g) => g.items.map((i) => i.name)));
 
@@ -158,7 +193,9 @@ describe("search", () => {
     expect(found("button choose")).toEqual(["price-card"]);
     expect(found("airframe")).toEqual(["toolbar"]);
     expect(found("built-in action")).toEqual(["action", "primary-action"]);
-    expect(found("widget")).toEqual(["toolbar", "price-card"]);
+    expect(found("widget")).toEqual(["toolbar", "price-card", "app-header"]);
+    expect(found("shell")).toEqual(["app-header"]);
+    expect(found("base")).toEqual(["app-header"]);
     expect(found("sidebar")).toEqual(["sidebar", "nav"]);
   });
 
