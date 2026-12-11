@@ -241,7 +241,14 @@ export function Screens({ route }: { route: Route }) {
     <div class="screens" onKeyDown={undoKeys}>
       <InSidebar>
         {model && !broken ? (
-          <Library kinds={model.kinds} widgets={model.widgets} contract={contract} onViewKeys={undoKeys} />
+          <Library
+            kinds={model.kinds}
+            widgets={model.widgets}
+            contract={contract}
+            files={files}
+            contractHash={model.design?.hash}
+            onViewKeys={undoKeys}
+          />
         ) : (
           <p class="library__empty library__empty--alone">{broken ? "The library opens once screens.yaml parses." : "Reading the project…"}</p>
         )}

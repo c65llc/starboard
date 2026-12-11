@@ -259,6 +259,17 @@ describe("starboard.wasm", () => {
     expect(at(walk.steps, 0).svg).toContain('fill="#121212"');
     expect(at(walk.steps, 0).svg).toContain('class="badge"');
     expect(await core.walkthrough(themed, "add-activity", "phone")).toEqual(await core.walkthrough(files, "add-activity", "phone"));
+    // A widget is drawn on its own, in the theme too.
+    const withWidget: Files = {
+      ...themed,
+      "docs/flows/screens.yaml": `${themed["docs/flows/screens.yaml"]}widgets:\n  badge:\n    title: Badge\n    layout:\n      - {region: badge, kind: card, label: Pinned}\n`,
+    };
+    const widget = await core.renderWidget(withWidget, "badge");
+    expect(widget.startsWith("<svg")).toBe(true);
+    expect(widget).toContain(">Pinned</text>");
+    expect(widget).not.toContain('class="frame"');
+    expect(await core.renderWidget(withWidget, "badge", { modes: { appearance: "dark" } })).toContain('fill="#121212"');
+    await expect(core.renderWidget(withWidget, "nope")).rejects.toThrow("unknown widget: nope; use one of badge");
     // Anything but {modes} is refused by the bridge.
     await expect(
       core.renderLayout(themed, "trip.timeline", "phone", { modes: {}, extra: 1 } as unknown as { modes: Record<string, string> }),

@@ -5,7 +5,9 @@
 // search field (Mod+F from the editor; Escape clears it) over a tree of
 // collapsible sections: the project's widgets, those linked to the design
 // system's tokens (Airframe) apart, and the region kinds, grouped. Each
-// item is a treeitem with a glyph of its regions; the tree is one Tab stop,
+// item is a treeitem with a picture of its regions: a project widget's is
+// core's own drawing of it (renderWidget, in the wireframe theme), a kind's,
+// or a widget's core could not draw, a glyph. The tree is one Tab stop,
 // with Up, Down, Home and End between the rows, Right and Left to open and
 // close a section. Enter or a double-click adds the item where "+ Region"
 // adds a region; pressing and dragging it onto the canvas hands the drag to
@@ -15,12 +17,17 @@
 // added. What is offered is screens/library.ts's.
 
 import { signal } from "@preact/signals";
-import { useMemo, useState } from "preact/hooks";
-import type { Widget } from "@c65llc/starboard-core";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import type { Files, Widget } from "@c65llc/starboard-core";
 
+import { getCore } from "../core.ts";
+import { CONFIG_FILE } from "../host/host.ts";
 import { canvasPort } from "../screens/editor.ts";
 import { filterLibrary, librarySections, sectionCount } from "../screens/library.ts";
 import type { LibraryItem, LibrarySection } from "../screens/library.ts";
+import { createWidgetThumbs, thumbSrc, widgetThumbKeys } from "../screens/widget-thumbs.ts";
+import type { WidgetThumbs } from "../screens/widget-thumbs.ts";
+import { wireframeTheme } from "../state/theme.ts";
 import { Icon } from "./icons.tsx";
 import { RegionGlyph } from "./RegionGlyph.tsx";
 import { DRAG_PX } from "./useMove.ts";
@@ -30,6 +37,14 @@ export const LIBRARY_SEARCH = "library-search";
 
 /** The sections and groups closed, by id ("widgets", "regions/layout"); kept while the app is open. */
 const closed = signal<ReadonlySet<string>>(new Set());
+
+let thumbCache: WidgetThumbs | undefined;
+
+/** widgetThumbs is the app's one cache of widget thumbnails, kept while the app is open. */
+function widgetThumbs(): WidgetThumbs {
+  thumbCache ??= createWidgetThumbs(getCore());
+  return thumbCache;
+}
 
 /** focusLibrarySearch puts focus in the library's search field and selects its text: false when there is none. */
 export function focusLibrarySearch(): boolean {
@@ -95,11 +110,15 @@ interface Props {
   widgets: Widget[];
   /** The linked design system's token contract, as text, when one is linked and read. */
   contract?: string | undefined;
+  /** The project's files, for core to draw each widget's thumbnail from; without them every item shows its glyph. */
+  files?: Files | undefined;
+  /** The linked design contract's hash (DesignInfo.hash), when a design is linked: a new contract redraws the thumbnails. */
+  contractHash?: string | undefined;
   /** The view's own keys (undo and redo), which do not reach it through the sidebar. */
   onViewKeys?: ((e: KeyboardEvent) => void) | undefined;
 }
 
-export function Library({ kinds, widgets, contract, onViewKeys }: Props) {
+export function Library({ kinds, widgets, contract, files, contractHash, onViewKeys }: Props) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | undefined>(undefined);
   const [said, setSaid] = useState("");
@@ -112,6 +131,26 @@ export function Library({ kinds, widgets, contract, onViewKeys }: Props) {
   const matches = sections.reduce((n, s) => n + sectionCount(s), 0);
   const current = rows.find((r) => r.id === active) ?? rows.find((r) => r.type === "item") ?? rows[0];
   const port = canvasPort.value;
+
+  // Each widget's thumbnail key; themeKey stands for the theme: it changes when, and only when, the theme does.
+  const themeKey = wireframeTheme.key.value;
+  const configText = files?.[CONFIG_FILE] ?? "";
+  const thumbKeys = useMemo(
+    () => widgetThumbKeys(widgets, configText, wireframeTheme.theme.peek(), contractHash),
+    [widgets, configText, themeKey, contractHash],
+  );
+  useEffect(() => {
+    if (!files) return;
+    const thumbs = widgetThumbs();
+    thumbs.prune(new Set(thumbKeys.values()));
+    for (const [id, key] of thumbKeys) thumbs.want(key, id, files, wireframeTheme.theme.peek());
+  }, [files, thumbKeys]);
+  // Read so a thumbnail landing draws the rows again.
+  void widgetThumbs().version.value;
+  const thumbOf = (item: LibraryItem) => {
+    const key = item.place.widget !== undefined && files ? thumbKeys.get(item.place.widget) : undefined;
+    return key === undefined ? undefined : thumbSrc(widgetThumbs().get(key));
+  };
 
   const focusRow = (id: string) => {
     setActive(id);
@@ -223,6 +262,7 @@ export function Library({ kinds, widgets, contract, onViewKeys }: Props) {
     const { item } = row;
     const isActive = current?.id === row.id;
     const detail = item.place.widget !== undefined ? `${item.regions} region${item.regions === 1 ? "" : "s"}` : "";
+    const thumb = thumbOf(item);
     const desc = [item.title && item.title !== item.name ? item.title : "", detail, item.place.widget === undefined ? item.description : ""].filter(Boolean).join(" · ");
     return (
       <li
@@ -242,7 +282,7 @@ export function Library({ kinds, widgets, contract, onViewKeys }: Props) {
         onPointerDown={(e) => press(item, e)}
         onDblClick={() => add(item)}
       >
-        <RegionGlyph region={item.preview} />
+        {thumb ? <img class="library__thumb" src={thumb} alt="" aria-hidden="true" draggable={false} /> : <RegionGlyph region={item.preview} />}
         <span class="library__text">
           <span class="library__name">
             {item.name}

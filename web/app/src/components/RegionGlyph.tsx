@@ -3,8 +3,9 @@
 
 // A region tree drawn small, for the library: boxes where core's wireframe
 // draws boxes, stacked or side by side as it lays them out, in the label's
-// colour. It is a glyph, not the wireframe: core has no way to draw a widget
-// apart from a screen, and the library needs one per item, drawn at once.
+// colour. It is a glyph, not the wireframe: a region kind has no drawing of
+// its own, and a widget shows its glyph until core's drawing of it
+// (renderWidget) lands, or for good when core could not draw it.
 // It is decorative (aria-hidden): the item's name and description say what
 // it is.
 

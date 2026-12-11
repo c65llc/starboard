@@ -35,7 +35,7 @@ describe("proxyCore's theme", () => {
     expect(msgs[0]?.args).toEqual([{}, "a.b", "phone", "layout[0]", dark]);
   });
 
-  it("sends renderLayout, renderMany and walkthrough's theme last, and nothing extra without one", async () => {
+  it("sends renderLayout, renderMany, walkthrough and renderWidget's theme last, and nothing extra without one", async () => {
     const { core, msgs } = sent();
     const reqs = [{ screen: "a.b", formFactor: "" }];
     await core.renderLayout({}, "a.b", "phone", dark);
@@ -46,6 +46,8 @@ describe("proxyCore's theme", () => {
     await core.renderMany({}, reqs);
     await core.walkthrough({}, "f", "phone", dark);
     await core.walkthrough({}, "f", "phone");
+    await core.renderWidget({}, "w", dark);
+    await core.renderWidget({}, "w");
     expect(msgs.map((m) => m.args)).toEqual([
       [{}, "a.b", "phone", dark],
       [{}, reqs, dark],
@@ -55,6 +57,8 @@ describe("proxyCore's theme", () => {
       [{}, reqs],
       [{}, "f", "phone", dark],
       [{}, "f", "phone"],
+      [{}, "w", dark],
+      [{}, "w"],
     ]);
   });
 });

@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -224,8 +224,36 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 	}
 }
 
+// withWidget is f with a widget, badge, appended to its screens.yaml.
+func withWidget(f core.Files) core.Files {
+	f["docs/flows/screens.yaml"] += "widgets:\n  badge:\n    title: Badge\n    layout:\n      - {region: badge, kind: card, label: Pinned}\n"
+	return f
+}
+
+// renderWidget answers core.RenderWidget, in the theme when one is given.
+func TestRenderWidgetMatchesCore(t *testing.T) {
+	f := withWidget(themed(t))
+	dark := &core.Theme{Modes: map[string]string{"appearance": "dark"}}
+	plain, err := core.RenderWidget(f, "badge", nil)
+	require.NoError(t, err)
+	night, err := core.RenderWidget(f, "badge", dark)
+	require.NoError(t, err)
+	assert.NotEqual(t, plain, night)
+
+	ok, value, msg := call(t, "renderWidget", map[string]any{"files": f, "widget": "badge"})
+	require.True(t, ok, msg)
+	assert.JSONEq(t, want(t, plain, nil), string(value))
+	ok, value, msg = call(t, "renderWidget", map[string]any{"files": f, "widget": "badge", "theme": map[string]any{"modes": dark.Modes}})
+	require.True(t, ok, msg)
+	assert.JSONEq(t, want(t, night, nil), string(value))
+
+	ok, _, msg = call(t, "renderWidget", map[string]any{"files": f, "widget": "nope"})
+	assert.False(t, ok)
+	assert.Equal(t, "renderWidget: unknown widget: nope; use one of badge", msg)
+}
+
 func TestThemeRefusesUnknownFields(t *testing.T) {
-	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough"} {
+	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget"} {
 		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
 		var env map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &env))

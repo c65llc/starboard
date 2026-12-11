@@ -215,7 +215,7 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
-	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>", Commands[5].Synopsis())
+	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>", Commands[5].Synopsis())
 	assert.Equal(t, "capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]", Commands[6].Synopsis())
 	assert.Equal(t, "schema <config|screens>", Commands[8].Synopsis())
 	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[7].Subcommands[0].Synopsis())
@@ -668,7 +668,7 @@ func TestOrList(t *testing.T) {
 func TestHelpShowsShortFlag(t *testing.T) {
 	code, out, _ := run("render", "--help")
 	assert.Equal(t, 0, code)
-	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... <screen-id>\n")
+	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>\n")
 	assert.Contains(t, out, "  -o FILE ")
 }
 
@@ -888,4 +888,60 @@ func TestRenderThemeErrors(t *testing.T) {
 	assert.Contains(t, errOut, "no usable token contract")
 	code, _, _ = run("--dir", broken, "render", "home.main")
 	assert.Equal(t, 0, code, "plain render never reads the design")
+}
+
+// themedWidget is a widget for render --widget to draw.
+const themedWidget = "widgets:\n  plan-card:\n    title: Plan card\n    layout:\n      - region: card\n        kind: card\n" +
+	"        children:\n          - {region: name, kind: header, label: Plan name}\n          - {region: choose, kind: primary-action, label: Choose}\n"
+
+func TestRenderWidget(t *testing.T) {
+	dir := themedProject(t)
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": themedScreens + themedWidget})
+
+	code, plain, errOut := run("--dir", dir, "render", "--widget", "plan-card")
+	require.Equal(t, 0, code, errOut)
+	assert.Contains(t, plain, "<title>Plan card — widget</title>")
+	assert.Contains(t, plain, ">Plan name</text>")
+	assert.Contains(t, plain, `fill="#FFFFFF"`)
+	assert.NotContains(t, plain, `class="frame"`)
+
+	code, night, errOut := run("--dir", dir, "render", "plan-card", "--widget", "--mode", "appearance=dark")
+	require.Equal(t, 0, code, errOut)
+	assert.Contains(t, night, `fill="#121212"`)
+
+	out := filepath.Join(t.TempDir(), "w.svg")
+	code, said, errOut := run("--dir", dir, "render", "--widget", "plan-card", "-o", out)
+	require.Equal(t, 0, code, errOut)
+	assert.Equal(t, "wrote "+out+"\n", said)
+	b, err := os.ReadFile(out) //nolint:gosec // a test's own temp file
+	require.NoError(t, err)
+	assert.Equal(t, plain, string(b))
+}
+
+func TestRenderWidgetErrors(t *testing.T) {
+	dir := themedProject(t)
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": themedScreens + themedWidget})
+	bare := themedProject(t)
+	for name, c := range map[string]struct {
+		dir  string
+		args []string
+		want string
+	}{
+		"unknown widget": {dir, []string{"nope"}, "starboard render: unknown widget nope; use plan-card\n"},
+		"no widgets": {bare, []string{"nope"},
+			"starboard render: unknown widget nope; there are no widgets yet, so define one under widgets: in screens.yaml\n"},
+		"a screen ID": {dir, []string{"home.main"}, "starboard render: unknown widget home.main; use plan-card\n"},
+		"form factor": {dir, []string{"plan-card", "--form-factor", "phone"},
+			"starboard render: --form-factor draws a screen; a widget is drawn on its own, so leave it out\n"},
+		"bad mode": {dir, []string{"plan-card", "--mode", "appearance=sepia"},
+			"starboard render: unknown value sepia for mode axis appearance; use light or dark\n"},
+	} {
+		code, out, errOut := run(append([]string{"--dir", c.dir, "render", "--widget"}, c.args...)...)
+		assert.Equal(t, 2, code, name)
+		assert.Empty(t, out, name)
+		assert.Equal(t, c.want, errOut, name)
+	}
+	code, _, errOut := run("--dir", dir, "render", "--widget")
+	assert.Equal(t, 2, code)
+	assert.Contains(t, errOut, "starboard render: render --widget takes one widget ID\n")
 }
