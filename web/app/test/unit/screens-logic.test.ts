@@ -204,6 +204,20 @@ describe("the region tree", () => {
     ]);
   });
 
+  it("keeps link params when a layout is written back, as an override copies it", () => {
+    const chips = [
+      region("minis", "layout[0]", { kind: "action", label: "Minis", to: "catalog.browse", params: { category: "minis" } }),
+      region("menu", "layout[1]", {
+        kind: "menu",
+        items: [{ label: "Print", to: "store.home", params: { collection: "print" }, requires: "", status: "", path: "layout[1].items[0]", line: 0 }],
+      }),
+    ];
+    expect(layoutValue(chips)).toEqual([
+      { region: "minis", kind: "action", label: "Minis", to: "catalog.browse", params: { category: "minis" } },
+      { region: "menu", kind: "menu", items: [{ label: "Print", to: "store.home", params: { collection: "print" } }] },
+    ]);
+  });
+
   it("does not move a part of a widget instance, only the instance", () => {
     const pro = region("pro", "layout[0]", { widget: "price-card", children: [region("pro/name", "layout[0].children[0]", { inWidget: "price-card" })] });
     expect(treeRows([pro]).map((r) => [r.region.name, r.movable])).toEqual([

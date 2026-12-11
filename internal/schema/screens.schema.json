@@ -242,6 +242,7 @@
       "type": "object",
       "required": ["kind"],
       "additionalProperties": false,
+      "dependentRequired": { "params": ["to"] },
       "properties": {
         "region": { "$ref": "#/$defs/regionName" },
         "kind": { "$ref": "#/$defs/kind" },
@@ -324,6 +325,7 @@
       "type": "object",
       "required": ["label"],
       "additionalProperties": false,
+      "dependentRequired": { "params": ["to"] },
       "properties": {
         "label": { "$ref": "#/$defs/string" },
         "to": { "$ref": "#/$defs/string" },
