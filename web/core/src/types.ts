@@ -129,6 +129,8 @@ export interface BaseInfo {
 export interface SetFields {
   label?: string;
   to?: string;
+  /** Replaces the params of the widget region's link, such as { event: "standup" }. */
+  params?: Record<string, string>;
 }
 
 /** design.Axis: one mode axis of a design system's contract, e.g. appearance: light | dark. */

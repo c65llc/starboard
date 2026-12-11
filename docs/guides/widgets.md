@@ -64,7 +64,7 @@ widgets:
 - Each use is an **instance**: a region with its own name and
   `widget: price-card`, and no `kind`, `label` or `children` of its own, so
   every use keeps the widget's shape.
-- `set` changes a label or a `to` inside one instance, keyed by the
+- `set` changes a label, a `to` or its `params` inside one instance, keyed by the
   region's name in the widget. The `pro` card says **Pro** and **Choose
   Pro**; `basic` keeps the widget's own labels.
 - A region inside an instance is named `instance/inner`, so a flow can

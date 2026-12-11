@@ -37,7 +37,7 @@ var (
 	topKeys      = []string{"screens", "widgets", "unmapped"}
 	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
 	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
-	setKeys      = []string{"label", "to"}
+	setKeys      = []string{"label", "to", "params"}
 	positionKeys = []string{"x", "y", "width", "height"}
 	screenKeys   = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote", "formFactors",

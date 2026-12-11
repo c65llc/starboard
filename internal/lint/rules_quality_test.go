@@ -331,6 +331,22 @@ func TestRule_duplicate_edge(t *testing.T) {
 			want: []at{{screensYML, 17, "screens.a.two.layout[2]"}, {screensYML, 22, "screens.a.two.layout[3].items[1]"}},
 		},
 		{
+			name: "widget instances whose links set params parse and are not duplicates",
+			files: map[string]string{screensYML: `widgets:
+  chip:
+    title: Chip
+    layout:
+      - region: r
+        kind: section
+        children:
+          - {region: go, kind: action, label: Open, to: a.one}
+` + two + `    presentation: push
+    layout:
+      - {region: c1, widget: chip, set: {go: {params: {event: standup}}}}
+      - {region: c2, widget: chip, set: {go: {params: {event: review}}}}
+`},
+		},
+		{
 			name: "same parent and target, in one tree",
 			files: map[string]string{screensYML: two + `    presentation: push
     layout:

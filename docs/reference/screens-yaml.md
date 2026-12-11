@@ -227,8 +227,10 @@ An instance is drawn as a copy of its widget's root region:
   and `platformNote` when it has them.
 - It may not have `kind`, `label`, `to`, `style`, `children`, `item`,
   `empty` or `items`: its shape is the widget's, so every use stays the same.
-- `set` changes the `label` or `to` of the widget's regions, keyed by their
-  names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
+- `set` changes the `label`, `to` or `params` of the widget's regions, keyed
+  by their names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
+  `params` replace the region's own as a whole, and need a `to`, from the
+  widget or beside them in `set`.
 - Each region inside it is named `instance/inner`, such as `pro/choose`, so a
   flow can point at one part of one use: `@plans.home#pro/choose`. A list's
   `item` instance has no name, so its regions take the list's name instead,

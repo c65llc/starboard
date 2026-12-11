@@ -260,6 +260,8 @@ var agreement = []struct {
 	{"nav item params", "screens", "screens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layout:\n      - region: t\n        kind: tabs\n        items:\n          - {label: One, to: c.d, params: {tab: files}}\n", true},
 	{"nav item params without to", "screens", "screens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layout:\n      - region: t\n        kind: tabs\n        items:\n          - {label: One, params: {tab: files}}\n", false},
 	{"screen form factors", "screens", "screens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    formFactors: [phone]\n", true},
+	{"set params", "screens", "widgets:\n  w:\n    title: W\n    layout:\n      - {region: r, kind: section, children: [{region: go, kind: action, to: c.d}]}\nscreens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layout:\n      - {region: x, widget: w, set: {go: {params: {tab: files}}}}\n", true},
+	{"set params empty", "screens", "widgets:\n  w:\n    title: W\n    layout:\n      - {region: r, kind: section, children: [{region: go, kind: action, to: c.d}]}\nscreens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layout:\n      - {region: x, widget: w, set: {go: {params: {}}}}\n", false},
 	{"layouts", "screens", "screens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layouts:\n      web-wide:\n        - {region: x, kind: text}\n", true},
 	{"layouts not a mapping", "screens", "screens:\n  a.b:\n    title: A\n    area: a\n    presentation: root\n    layouts: [a]\n", false},
 	{"unmapped", "screens", "unmapped:\n  - {path: a/B.swift, reason: part of a.b}\n", true},

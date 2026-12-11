@@ -157,10 +157,13 @@ var Aligned = map[string]bool{
 }
 
 // WidgetSet is what an instance changes on one region of its widget: its
-// label and its to link, each only when written (HasLabel, HasTo).
+// label, its to link and the params the link opens with, each only when
+// written (HasLabel, HasTo, Params non-nil). Params replace the widget
+// region's params as a whole.
 type WidgetSet struct {
 	Label, To       string
 	HasLabel, HasTo bool
+	Params          map[string]string
 }
 
 // StyleRoles are the keys a region's style may set: the design roles that

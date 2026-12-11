@@ -227,6 +227,7 @@ function instanceValue(r: Region): Mapping {
       const m: Mapping = {};
       if (f?.label !== undefined) m["label"] = f.label;
       if (f?.to !== undefined) m["to"] = f.to;
+      if (f?.params !== undefined) m["params"] = { ...f.params };
       set[name] = m;
     }
     out["set"] = set;

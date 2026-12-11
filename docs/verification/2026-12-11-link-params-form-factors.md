@@ -14,6 +14,7 @@
 | `edge-parity` does not ask for a link to a screen at a form factor the screen leaves out | `internal/lint/rules_quality_test.go` | pass |
 | `unknown-form-factor` reports a screen form factor that is undefined or on none of its platforms, and a layout written for a form factor the screen leaves out | `internal/lint/rules_model_test.go`, rule doc examples | pass |
 | Generated docs and capture plans list only the form factors a screen has | `internal/generate/generate_test.go`, `internal/capture/capture_test.go` | pass |
+| An instance's `set` can give a widget region's link params; set params on a region that links nowhere are refused; the widget itself is unchanged | `TestWidgetSetParams`, `internal/registry/widget_test.go`, schema agreement, `TestRule_duplicate_edge` | pass |
 | `starboard fmt` writes `params` and `formFactors` in key order | `internal/format` tests | pass |
 | The editor's Override layout keeps region and nav item params when it copies the default layout | `web/app/test/unit/screens-logic.test.ts` | pass |
 | A real project: the UI Jig model-shop example (15 screens, category chips with params, a phone-only filters sheet) lints clean with `--strict` and captures 27 of 27 shots | `starboard lint --strict`, `starboard capture` | pass |

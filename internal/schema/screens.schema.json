@@ -218,7 +218,8 @@
             "additionalProperties": false,
             "properties": {
               "label": { "$ref": "#/$defs/string" },
-              "to": { "$ref": "#/$defs/string" }
+              "to": { "$ref": "#/$defs/string" },
+              "params": { "$ref": "#/$defs/params" }
             }
           }
         }

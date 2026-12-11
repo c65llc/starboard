@@ -502,13 +502,15 @@ func (p *parser) instance(fields []yamlx.Entry, set *yamlx.Entry, r *Region) {
 				ws.Label, ws.HasLabel = p.Str(f.V, f.Field)
 			case "to":
 				ws.To, ws.HasTo = p.Str(f.V, f.Field)
+			case "params":
+				ws.Params = p.params(f.V, f.Field)
 			}
 		}
 		r.Set[e.Key] = ws
 	}
 }
 
-var setKeys = map[string]bool{"label": true, "to": true}
+var setKeys = map[string]bool{"label": true, "to": true, "params": true}
 
 // style reads a mapping of style role to token name.
 func (p *parser) style(n *yaml.Node, path string) map[string]string {

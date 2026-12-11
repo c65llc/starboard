@@ -570,8 +570,9 @@ type Region struct {
 // SetFields is what an instance changes on one region of its widget. A
 // field the instance does not set is absent.
 type SetFields struct {
-	Label *string `json:"label,omitempty"`
-	To    *string `json:"to,omitempty"`
+	Label  *string           `json:"label,omitempty"`
+	To     *string           `json:"to,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
 }
 
 // EmptyState is a list's empty state.
@@ -834,6 +835,7 @@ func setOf(set map[string]registry.WidgetSet) map[string]SetFields {
 		if ws.HasTo {
 			f.To = &ws.To
 		}
+		f.Params = ws.Params
 		out[name] = f
 	}
 	return out
