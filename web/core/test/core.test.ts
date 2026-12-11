@@ -269,6 +269,15 @@ describe("starboard.wasm", () => {
     expect(widget.startsWith("<svg")).toBe(true);
     expect(widget).toContain(">Pinned</text>");
     expect(widget).not.toContain('class="frame"');
+    const widgetLayout = await core.renderWidgetLayout(withWidget, "badge");
+    expect(keysMatch(widgetLayout, RENDER_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    expect(widgetLayout.svg).toBe(widget);
+    expect(widgetLayout.regions.map(region => region.path)).toEqual(["layout[0]"]);
+    expect(keysMatch(at(widgetLayout.regions, 0), REGION_BOX)).toEqual({ unknown: [], missing: [] });
+    expect(at(widgetLayout.regions, 0).shown).toBe(true);
+    expect(widgetLayout.width).toBe(widgetLayout.root.w + 2 * widgetLayout.root.x);
+    expect((await core.renderWidgetLayout(withWidget, "badge", { modes: { appearance: "dark" } })).svg).toContain('fill="#121212"');
+    await expect(core.renderWidgetLayout(withWidget, "nope")).rejects.toThrow("unknown widget: nope; use one of badge");
     expect(await core.renderWidget(withWidget, "badge", { modes: { appearance: "dark" } })).toContain('fill="#121212"');
     await expect(core.renderWidget(withWidget, "nope")).rejects.toThrow("unknown widget: nope; use one of badge");
     // Anything but {modes} is refused by the bridge.

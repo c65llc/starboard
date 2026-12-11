@@ -46,6 +46,8 @@ export function proxyCore(channel: Channel): StarboardCore {
       call<RenderLayout>(channel, "renderLayout", theme === undefined ? [files, screen, formFactor] : [files, screen, formFactor, theme]),
     renderWidget: (files: Files, widget: string, theme?: Theme) =>
       call<string>(channel, "renderWidget", theme === undefined ? [files, widget] : [files, widget, theme]),
+    renderWidgetLayout: (files: Files, widget: string, theme?: Theme) =>
+      call<RenderLayout>(channel, "renderWidgetLayout", theme === undefined ? [files, widget] : [files, widget, theme]),
     format: () => unavailable("format"),
     generate: () => unavailable("generate"),
     agentTools: () => unavailable("agentTools"),

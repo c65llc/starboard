@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -253,7 +253,7 @@ func TestRenderWidgetMatchesCore(t *testing.T) {
 }
 
 func TestThemeRefusesUnknownFields(t *testing.T) {
-	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget"} {
+	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget", "renderWidgetLayout"} {
 		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
 		var env map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &env))
@@ -316,4 +316,22 @@ func TestLinkWidget(t *testing.T) {
 	assert.Contains(t, msg, "nope")
 	ok, _, _ = call(t, "linkWidget", map[string]any{"files": 3})
 	assert.False(t, ok)
+}
+
+func TestRenderWidgetLayoutMatchesCore(t *testing.T) {
+	f := withWidget(themed(t))
+	for _, theme := range []*core.Theme{nil, {Modes: map[string]string{"appearance": "dark"}}} {
+		layout, err := core.RenderWidgetLayout(f, "badge", theme)
+		require.NoError(t, err)
+		args := map[string]any{"files": f, "widget": "badge"}
+		if theme != nil {
+			args["theme"] = theme
+		}
+		ok, value, message := call(t, "renderWidgetLayout", args)
+		require.True(t, ok, message)
+		assert.JSONEq(t, want(t, layout, nil), string(value))
+	}
+	ok, _, message := call(t, "renderWidgetLayout", map[string]any{"files": f, "widget": "missing"})
+	assert.False(t, ok)
+	assert.Equal(t, "renderWidgetLayout: unknown widget: missing; use one of badge", message)
 }

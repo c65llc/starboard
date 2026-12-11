@@ -61,4 +61,14 @@ describe("proxyCore's theme", () => {
       [{}, "w"],
     ]);
   });
+  it("forwards widget geometry with the exact method and optional theme", async () => {
+    const { core, msgs } = sent();
+    await core.renderWidgetLayout({}, "toolbar");
+    await core.renderWidgetLayout({}, "toolbar", dark);
+    expect(msgs).toEqual([
+      { type: "core", fn: "renderWidgetLayout", args: [{}, "toolbar"] },
+      { type: "core", fn: "renderWidgetLayout", args: [{}, "toolbar", dark] },
+    ]);
+  });
+
 });

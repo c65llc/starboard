@@ -79,6 +79,8 @@ describe("createClient", () => {
     void core.walkthrough(files, "add-activity", "phone", { modes: { appearance: "dark" } });
     void core.edit(files, ops);
     void core.linkWidget(files, "price-card");
+    void core.renderWidgetLayout(files, "price-card");
+    void core.renderWidgetLayout(files, "price-card", { modes: { appearance: "dark" } });
     void core.scope(files);
     expect(calls(at(spawned, 0)).map(({ fn, arg }) => ({ fn, arg }))).toEqual([
       { fn: "lint", arg: { files, strict: false } },
@@ -92,6 +94,8 @@ describe("createClient", () => {
       { fn: "walkthrough", arg: { files, flow: "add-activity", formFactor: "phone", theme: { modes: { appearance: "dark" } } } },
       { fn: "edit", arg: { files, ops } },
       { fn: "linkWidget", arg: { files, widget: "price-card" } },
+      { fn: "renderWidgetLayout", arg: { files, widget: "price-card" } },
+      { fn: "renderWidgetLayout", arg: { files, widget: "price-card", theme: { modes: { appearance: "dark" } } } },
       { fn: "scope", arg: { files } },
     ]);
   });

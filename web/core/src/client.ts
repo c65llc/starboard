@@ -56,6 +56,8 @@ export interface StarboardCore {
    * as tall as it needs, in theme as render draws (none: the neutral wireframe).
    */
   renderWidget(files: Files, widget: string, theme?: Theme): Promise<string>;
+  /** Standalone widget SVG plus canonical region paths/bounds, with the same theme and errors as renderWidget. */
+  renderWidgetLayout(files: Files, widget: string, theme?: Theme): Promise<RenderLayout>;
   /** The screens and flows, as far as they loaded. */
   model(files: Files): Promise<Model>;
   /**
@@ -245,6 +247,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     renderLayout: (files, screen, formFactor, theme) =>
       call("renderLayout", theme ? { files, screen, formFactor, theme } : { files, screen, formFactor }),
     renderWidget: (files, widget, theme) => call("renderWidget", theme ? { files, widget, theme } : { files, widget }),
+    renderWidgetLayout: (files, widget, theme) => call("renderWidgetLayout", theme ? { files, widget, theme } : { files, widget }),
     render: (files, screen, formFactor, region, theme) =>
       call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}) }),
     model: (files) => call("model", { files }),

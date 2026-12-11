@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -211,9 +211,10 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         ? undefined
         : "renderLayout takes the files, a screen, a form factor and a theme";
     case "renderWidget":
+    case "renderWidgetLayout":
       return (rest.length === 1 && isString(rest[0])) || (rest.length === 2 && isString(rest[0]) && isTheme(rest[1]))
         ? undefined
-        : "renderWidget takes the files, a widget and a theme";
+        : `${fn} takes the files, a widget and a theme`;
     case "renderMany":
       return (rest.length === 1 || (rest.length === 2 && isTheme(rest[1]))) &&
         Array.isArray(rest[0]) &&

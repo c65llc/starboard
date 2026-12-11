@@ -26,6 +26,28 @@ const widgetMargin = 8
 // their paths start at layout[0], the widget's own YAML path below its ID.
 // A widget with no root draws the surface alone.
 func Widget(w *registry.Widget, width float64, st Style) []byte {
+	r, _ := drawWidget(w, width, st)
+	return []byte(r.b.String())
+}
+
+// WidgetBoxes returns Widget's identical SVG and the layout's editing geometry.
+// Root is the single-root area's bounds; regions follow canonical layout paths,
+// with one box per region (including expanded instances and list templates).
+// An empty widget has an empty, non-nil regions slice.
+func WidgetBoxes(w *registry.Widget, width float64, st Style) (svg []byte, root Box, regions []Box) {
+	r, root := drawWidget(w, width, st)
+	regions = []Box{}
+	registry.WalkFrom(w.Layout, "layout", func(rg *registry.Region, path string) {
+		b := Box{Path: path, Axis: axis(rg.Kind)}
+		if a, ok := r.rects[path]; ok {
+			b.X, b.Y, b.W, b.H, b.Shown = a.x, a.y, a.w, a.h, true
+		}
+		regions = append(regions, b)
+	})
+	return []byte(r.b.String()), root, regions
+}
+
+func drawWidget(w *registry.Widget, width float64, st Style) (*renderer, Box) {
 	r := &renderer{st: st, rects: map[string]rect{}}
 	root := w.Root()
 	h := st.minHeight()
@@ -49,5 +71,5 @@ func Widget(w *registry.Widget, width float64, st Style) []byte {
 		r.region(root, rect{widgetMargin, widgetMargin, width, h}, true, "layout[0]")
 	}
 	r.b.WriteString("</svg>\n")
-	return []byte(r.b.String())
+	return r, Box{Path: "layout", X: widgetMargin, Y: widgetMargin, W: width, H: h, Axis: "column", Shown: true}
 }
