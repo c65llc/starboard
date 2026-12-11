@@ -81,6 +81,7 @@ func (c Comp) Paths() [][2]string {
 // NavItem is one entry of a tabs, nav or menu region's items.
 type NavItem struct {
 	Label, To, Requires, Status string
+	Params                      map[string]string
 	Line                        int
 }
 
@@ -114,6 +115,7 @@ type Region struct {
 	Layout                                                Layout
 	Position                                              *Position
 	Style                                                 map[string]string
+	Params                                                map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
 	Children                                              []*Region
@@ -197,6 +199,7 @@ type Screen struct {
 	ID, Title, Area, Purpose, Presentation, PlatformNote string
 	Status                                               Status
 	Platforms                                            []string
+	FormFactors                                          []string
 	States                                               []string
 	Files                                                map[string][]string
 	Screenshots                                          map[string]string

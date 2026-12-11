@@ -114,7 +114,7 @@ var screenKeys = map[string]bool{
 	"title": true, "area": true, "purpose": true, "presentation": true,
 	"status": true, "platforms": true, "states": true, "files": true,
 	"screenshots": true, "layout": true, "layouts": true, "platformNote": true,
-	"comp": true, "fidelity": true, "fidelityNote": true,
+	"comp": true, "fidelity": true, "fidelityNote": true, "formFactors": true,
 }
 
 // requiredScreenKeys must be present on every screen. purpose is optional:
@@ -160,6 +160,8 @@ func (p *parser) screen(k, n *yaml.Node, path string, s *Screen) {
 			s.Status = p.screenStatus(f)
 		case "platforms":
 			s.Platforms = yamlx.Values(p.StrList(f.V, f.Field))
+		case "formFactors":
+			s.FormFactors = yamlx.Values(p.StrList(f.V, f.Field))
 		case "states":
 			s.States = yamlx.Values(p.StrList(f.V, f.Field))
 		case "files":
@@ -309,7 +311,7 @@ func (p *parser) regions(n *yaml.Node, path string, names map[string]bool) []*Re
 }
 
 var regionKeys = map[string]bool{
-	"region": true, "kind": true, "label": true, "to": true, "requires": true,
+	"region": true, "kind": true, "label": true, "to": true, "params": true, "requires": true,
 	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
 	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
@@ -355,6 +357,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.Label, _ = p.Str(f.V, f.Field)
 		case "to":
 			r.To, _ = p.Str(f.V, f.Field)
+		case "params":
+			r.Params = p.params(f.V, f.Field)
 		case "requires":
 			r.Requires, _ = p.Str(f.V, f.Field)
 		case "platformNote":
@@ -393,6 +397,9 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 	}
 	if named && !hasName {
 		p.Invalidf(n, path, "%s.region is required", path)
+	}
+	if r.Params != nil && !hasKey(fields, "to") {
+		p.Invalidf(n, path+".params", "%s.params says what a link opens its screen with, so it needs a to", path)
 	}
 	if hasKey(fields, "widget") {
 		p.instance(fields, set, r)
@@ -518,6 +525,34 @@ func (p *parser) style(n *yaml.Node, path string) map[string]string {
 		if v, ok := p.Str(e.V, e.Field); ok {
 			out[e.Key] = v
 		}
+	}
+	return out
+}
+
+// ParamPattern is the form of a link parameter's name.
+var ParamPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// params reads a link's params: a mapping of parameter name to a scalar,
+// kept as written (a number or true stays its text).
+func (p *parser) params(n *yaml.Node, path string) map[string]string {
+	entries, ok := p.Mapping(n, path, nil)
+	if !ok || len(entries) == 0 {
+		if ok {
+			p.Invalidf(n, path, "%s must name at least one parameter, or be left out", path)
+		}
+		return nil
+	}
+	out := map[string]string{}
+	for _, e := range entries {
+		if !ParamPattern.MatchString(e.Key) {
+			p.Invalidf(e.K, e.Field, "parameter name %s must match %s", e.Key, ParamPattern)
+			continue
+		}
+		if e.V.Kind != yaml.ScalarNode || yamlx.IsNull(e.V) {
+			p.Invalidf(e.V, e.Field, "%s must be a single value, such as terrain or 20", e.Field)
+			continue
+		}
+		out[e.Key] = e.V.Value
 	}
 	return out
 }
@@ -673,7 +708,7 @@ func (p *parser) empty(n *yaml.Node, path string) *Empty {
 	return e
 }
 
-var navItemKeys = map[string]bool{"label": true, "to": true, "requires": true, "status": true}
+var navItemKeys = map[string]bool{"label": true, "to": true, "params": true, "requires": true, "status": true}
 
 func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 	if yamlx.IsNull(n) {
@@ -699,6 +734,8 @@ func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 				it.Label, _ = p.Str(f.V, f.Field)
 			case "to":
 				it.To, _ = p.Str(f.V, f.Field)
+			case "params":
+				it.Params = p.params(f.V, f.Field)
 			case "requires":
 				it.Requires, _ = p.Str(f.V, f.Field)
 			case "status":
@@ -707,6 +744,9 @@ func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 		}
 		if !hasLabel {
 			p.Invalidf(c, ip, "%s.label is required", ip)
+		}
+		if it.Params != nil && it.To == "" {
+			p.Invalidf(c, ip+".params", "%s.params says what a link opens its screen with, so it needs a to", ip)
 		}
 		out = append(out, it)
 	}

@@ -544,6 +544,7 @@ type Region struct {
 	Kind         string               `json:"kind"`
 	Label        string               `json:"label"`
 	To           string               `json:"to"`
+	Params       map[string]string    `json:"params,omitempty"`
 	Requires     string               `json:"requires"`
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
@@ -580,12 +581,13 @@ type EmptyState struct {
 
 // NavItem is one entry of a tabs, nav or menu region.
 type NavItem struct {
-	Label    string `json:"label"`
-	To       string `json:"to"`
-	Requires string `json:"requires"`
-	Status   string `json:"status"`
-	Path     string `json:"path"`
-	Line     int    `json:"line"`
+	Label    string            `json:"label"`
+	To       string            `json:"to"`
+	Params   map[string]string `json:"params,omitempty"`
+	Requires string            `json:"requires"`
+	Status   string            `json:"status"`
+	Path     string            `json:"path"`
+	Line     int               `json:"line"`
 }
 
 // Edge is one navigation from a screen: a to on a region or nav item.
@@ -787,7 +789,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
-		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Requires: r.Requires, Status: r.Status,
+		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, Requires: r.Requires, Status: r.Status,
 		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
@@ -807,7 +809,7 @@ func regionOf(r *registry.Region, at string) Region {
 	}
 	for i, it := range r.Items {
 		out.Items = append(out.Items, NavItem{
-			Label: it.Label, To: it.To, Requires: it.Requires, Status: it.Status,
+			Label: it.Label, To: it.To, Params: it.Params, Requires: it.Requires, Status: it.Status,
 			Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
 	}
