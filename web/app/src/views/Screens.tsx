@@ -168,6 +168,7 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         kinds={model.kinds}
         presentations={model.presentations}
         screenIds={model.screens.map((s) => s.id)}
+        bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
         set={(path, key, value) => void edit([{ op: "set", screen: screen.id, path, key, value }])}
       />
     </aside>

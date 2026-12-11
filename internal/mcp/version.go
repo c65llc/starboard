@@ -55,8 +55,12 @@ func screenVersion(p *project.Project, id string) string {
 // screen's: a hash of its entry in the formatted registry, or "" when
 // there is no such widget.
 func widgetVersion(p *project.Project, id string) string {
-	if _, ok := p.Registry.Widgets[id]; !ok {
+	w, ok := p.Registry.Widgets[id]
+	if !ok {
 		return ""
+	}
+	if w.Base != "" && p.Base != nil {
+		return hash([]byte(p.Base.Digest)) // read-only: it changes only with the base
 	}
 	src := p.Sources[path.Join(path.Clean(p.Config.Content), registry.FileName)]
 	if formatted, err := format.Screens(src, p.Config.Areas); err == nil {

@@ -178,6 +178,11 @@ duplicate-screen           correctness  error    screens.yaml defines the same s
 edge-parity                quality      warn     A form factor's layout override drops a link that the default layout has.
 edge-platform-mismatch     correctness  error    A to link joins two screens that share no platform, and the linking node has no platformNote.
 edge-unresolved            correctness  error    A to link names a screen that is not registered.
+extends-invalid            correctness  error    The extends block in starboard.yaml is malformed, or the base it names cannot be used.
+extends-local              quality      warn     The base is read from a working tree in place of its pinned commit.
+extends-unavailable        correctness  error    The base starboard.yaml extends cannot be fetched or read at its pinned commit.
+extends-unsupported        correctness  error    A build of Starboard with no git, such as the web, desktop or VS Code app, finds no vendored copy of the base.
+extends-vendor-stale       correctness  error    The vendored copy of the base in .starboard/base/ is not the base at the pin starboard.yaml names.
 file-missing               correctness  error    A platform root, or a file a screen claims on a platform where it is not proposed, does not exist.
 flow-frontmatter-invalid   correctness  error    A flow's front matter is missing, never closed, or breaks the flow schema.
 flow-id-mismatch           correctness  error    A flow's id does not match its file name.
@@ -208,6 +213,7 @@ unreachable-screen         quality      warn     No other screen links to a scre
 unregistered-screen-file   correctness  error    A file matching a platform's screenFiles is claimed by no screen and not listed under unmapped.
 vocabulary-source-invalid  correctness  error    A vocabulary in starboard.yaml cannot be used, because its field is unsupported, its file cannot be read or its selector does not apply.
 vocabulary-unknown         correctness  error    A requires value is not in the project's requires vocabulary.
+widget-base-collision      correctness  error    A widget in screens.yaml has the ID of a widget of the extended base, and extends.overrides does not say it is redefined on purpose.
 widget-cycle               correctness  error    A widget contains an instance of itself, directly or through another widget.
 widget-set-unknown         correctness  error    An instance's set names a region its widget does not have.
 widget-tokens-missing      quality      warn     A widget's tokens names a set the design system's contract has no token of.
@@ -230,6 +236,11 @@ The pages, by rule:
 [edge-parity](../../rules/edge-parity/),
 [edge-platform-mismatch](../../rules/edge-platform-mismatch/),
 [edge-unresolved](../../rules/edge-unresolved/),
+[extends-invalid](../../rules/extends-invalid/),
+[extends-local](../../rules/extends-local/),
+[extends-unavailable](../../rules/extends-unavailable/),
+[extends-unsupported](../../rules/extends-unsupported/),
+[extends-vendor-stale](../../rules/extends-vendor-stale/),
 [file-missing](../../rules/file-missing/),
 [flow-frontmatter-invalid](../../rules/flow-frontmatter-invalid/),
 [flow-id-mismatch](../../rules/flow-id-mismatch/),
@@ -260,6 +271,7 @@ The pages, by rule:
 [unregistered-screen-file](../../rules/unregistered-screen-file/),
 [vocabulary-source-invalid](../../rules/vocabulary-source-invalid/),
 [vocabulary-unknown](../../rules/vocabulary-unknown/),
+[widget-base-collision](../../rules/widget-base-collision/),
 [widget-cycle](../../rules/widget-cycle/),
 [widget-set-unknown](../../rules/widget-set-unknown/),
 [widget-tokens-missing](../../rules/widget-tokens-missing/),

@@ -172,9 +172,12 @@ var StyleRoles = map[string]bool{
 // screens.yaml. Layout holds exactly one root region (Parse reports any
 // other count as schema-invalid and keeps the first). Line is the line of
 // its ID; Tokens names the Airframe widget its style tokens were declared
-// as, when it has been.
+// as, when it has been. Base is the name of the extended base the widget
+// comes from (ParseWith), "" for the project's own: a base widget is
+// read-only, and its Line is in the base's screens.yaml.
 type Widget struct {
 	ID, Title, Purpose, Tokens string
+	Base                       string
 	Layout                     []*Region
 	Line                       int
 }
@@ -243,10 +246,19 @@ type Registry struct {
 	Screens  map[string]*Screen
 	Order    []string
 	Unmapped []Unmapped
-	// Widgets are the reusable region trees, by ID; WidgetOrder is their IDs
-	// in file order.
-	Widgets     map[string]*Widget
-	WidgetOrder []string
+	// Widgets are the reusable region trees, by ID, the base's included;
+	// WidgetOrder is the IDs of the project's own, in file order, and
+	// BaseWidgetOrder those of the base's that the project uses as they
+	// are (not overridden), in the base's file order.
+	Widgets         map[string]*Widget
+	WidgetOrder     []string
+	BaseWidgetOrder []string
+}
+
+// AllWidgetIDs is every widget's ID: the project's own in file order, then
+// the base's.
+func (r *Registry) AllWidgetIDs() []string {
+	return append(slices.Clone(r.WidgetOrder), r.BaseWidgetOrder...)
 }
 
 // WidgetPattern is the form of a widget ID: one kebab-case word.

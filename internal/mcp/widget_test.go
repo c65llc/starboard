@@ -175,3 +175,69 @@ func TestWidgetLink(t *testing.T) {
 	delete(fsys, "starboard.yaml")
 	fails(t, fsys, "starboard_widget_link", map[string]any{"id": "price-card"})
 }
+
+const (
+	shellPin  = "0123456789abcdef0123456789abcdef01234567"
+	shellYAML = "widgets:\n  app-header:\n    title: App header\n    layout:\n      - {region: header, kind: header, label: Trip planner}\n"
+)
+
+// travelAppExtending is the travel app extending base shell through a
+// vendored copy, with overrides appended to its extends block.
+func travelAppExtending(t *testing.T, overrides string) project.MemFS {
+	t.Helper()
+	fsys := travelApp(t)
+	fsys["starboard.yaml"] = append(fsys["starboard.yaml"], []byte("extends:\n  name: shell\n  repo: ../shell\n  commit: "+shellPin+"\n"+overrides)...)
+	fsys[".starboard/base/shell/screens.yaml"] = []byte(shellYAML)
+	fsys[project.LockFile] = project.LockFor(project.BaseInfo{
+		Name: "shell", Repo: "../shell", Commit: shellPin,
+		Digest:  project.BaseDigest(map[string][]byte{"screens.yaml": []byte(shellYAML)}),
+		Widgets: []string{"app-header"},
+	})
+	return fsys
+}
+
+func TestBaseWidgetsAreReadOnly(t *testing.T) {
+	fsys := travelAppExtending(t, "")
+	var list struct {
+		Widgets []struct{ ID, Base string }
+	}
+	ok(t, fsys, "starboard_widget_get", map[string]any{}, &list)
+	require.Len(t, list.Widgets, 1)
+	assert.Equal(t, "app-header", list.Widgets[0].ID)
+	assert.Equal(t, "shell", list.Widgets[0].Base)
+
+	var got struct {
+		RecordVersion string
+		Widget        core.Widget
+	}
+	ok(t, fsys, "starboard_widget_get", map[string]any{"id": "app-header"}, &got)
+	assert.Equal(t, "shell", got.Widget.Base)
+	assert.NotEmpty(t, got.RecordVersion)
+
+	before := string(fsys[registryFile])
+	for _, args := range []map[string]any{
+		{"id": "app-header", "fields": map[string]any{"title": "Mine"}},
+		{"id": "app-header", "delete": true},
+	} {
+		assert.Contains(t, fails(t, fsys, "starboard_widget_set", args), "belongs to the base this project extends")
+	}
+	assert.Contains(t, fails(t, fsys, "starboard_widget_link", map[string]any{"id": "app-header"}), "belongs to the base")
+	assert.Equal(t, before, string(fsys[registryFile]), "nothing is written")
+	assert.NotContains(t, fsys, ".starboard/base/shell/x")
+}
+
+func TestBaseWidgetOverride(t *testing.T) {
+	fsys := travelAppExtending(t, "  overrides:\n    - widget: app-header\n      reason: The travel app's header has the trip switcher.\n")
+	ok(t, fsys, "starboard_widget_set", map[string]any{"id": "app-header", "fields": map[string]any{
+		"title":  "Trip header",
+		"layout": []any{map[string]any{"region": "header", "kind": "header", "label": "Trips"}},
+	}}, nil)
+	assert.Contains(t, string(fsys[registryFile]), "  app-header:\n    title: Trip header\n")
+	var list struct {
+		Widgets []struct{ ID, Base, Title string }
+	}
+	ok(t, fsys, "starboard_widget_get", map[string]any{}, &list)
+	require.Len(t, list.Widgets, 1)
+	assert.Empty(t, list.Widgets[0].Base)
+	assert.Equal(t, "Trip header", list.Widgets[0].Title)
+}

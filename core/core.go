@@ -408,8 +408,12 @@ type ModelResult struct {
 	FlowKeys      []string `json:"flowKeys"`
 	Kinds         []string `json:"kinds"`
 	Presentations []string `json:"presentations"`
-	// Widgets are the registry's widgets in file order.
+	// Widgets are the registry's widgets: the project's own in file order,
+	// then the extended base's, read-only, in the base's order.
 	Widgets []Widget `json:"widgets"`
+	// Base is the base the project extends, absent when it extends none or
+	// the base did not load.
+	Base *BaseInfo `json:"base,omitempty"`
 	// StyleRoles are the keys a region's style may set, sorted.
 	StyleRoles []string `json:"styleRoles"`
 	// KindInfo describes every region kind, grouped, in the reference's
@@ -493,14 +497,31 @@ type Screen struct {
 // Widget is one reusable region tree. Layout holds its root region, with
 // paths below the widget, such as "layout[0].children[1]", which Edit
 // takes with EditOp.Widget. Tokens names the Airframe widget its style was
-// declared as, or "". Line is the line of its ID in screens.yaml.
+// declared as, or "". Base is the name of the extended base the widget
+// comes from, "" for the project's own: a base widget is read-only (Edit
+// refuses it with ErrBaseWidget), and its Line is in the base's
+// screens.yaml. Line is the line of its ID in screens.yaml.
 type Widget struct {
 	ID      string   `json:"id"`
 	Title   string   `json:"title"`
 	Purpose string   `json:"purpose"`
 	Tokens  string   `json:"tokens"`
+	Base    string   `json:"base"`
 	Layout  []Region `json:"layout"`
 	Line    int      `json:"line"`
+}
+
+// BaseInfo is the base a project extends, as Model gives it: its name,
+// repository, pinned commit and folder in the repository ("" for the
+// root), the vendored copy it was read from (.starboard/base/<name>, ""
+// when read from git), and the digest of its files.
+type BaseInfo struct {
+	Name     string `json:"name"`
+	Repo     string `json:"repo"`
+	Commit   string `json:"commit"`
+	Path     string `json:"path"`
+	Vendored string `json:"vendored"`
+	Digest   string `json:"digest"`
 }
 
 // Region is one node of a layout tree. Width is as written: pixels such
@@ -633,12 +654,15 @@ func Model(f Files) (ModelResult, error) {
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
 		KindInfo:      kindInfo(),
 	}
-	for _, id := range p.Registry.WidgetOrder {
+	for _, id := range p.Registry.AllWidgetIDs() {
 		w := p.Registry.Widgets[id]
 		m.Widgets = append(m.Widgets, Widget{
-			ID: w.ID, Title: w.Title, Purpose: w.Purpose, Tokens: w.Tokens,
+			ID: w.ID, Title: w.Title, Purpose: w.Purpose, Tokens: w.Tokens, Base: w.Base,
 			Layout: regionsOf(w.Layout, "layout"), Line: w.Line,
 		})
+	}
+	if b := p.Base; b != nil {
+		m.Base = &BaseInfo{Name: b.Name, Repo: b.Repo, Commit: b.Commit, Path: b.Path, Vendored: b.Vendored, Digest: b.Digest}
 	}
 	m.Design = designInfo(p.Config.Design, fsys)
 	for _, id := range p.Registry.Order {

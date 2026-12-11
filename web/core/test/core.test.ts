@@ -6,6 +6,7 @@
 // `make build wasm` (web/core/dist/ and bin/starboard).
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
@@ -18,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -319,6 +320,38 @@ describe("starboard.wasm", () => {
     const withWidget = await core.model(widgets);
     expect(keysMatch(at(withWidget.widgets, 0), WIDGET)).toEqual(none);
     expect(keysMatch(at(at(withWidget.widgets, 0).layout, 0), REGION)).toEqual(none);
+  });
+
+  it("reads an extended base from its vendored copy, read-only", async () => {
+    const shell = "widgets:\n  app-header:\n    title: App header\n    layout:\n      - {region: header, kind: header, label: Trip planner}\n";
+    const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+    const digest = `sha256:${sha(`${sha(shell)}  screens.yaml\n`)}`;
+    const pin = "0123456789abcdef0123456789abcdef01234567";
+    const lock = { version: 1, extends: { name: "shell", repo: "../shell", commit: pin, digest }, widgets: ["app-header"] };
+    const based: Files = {
+      ...files,
+      "starboard.yaml": `${files["starboard.yaml"]}extends:\n  name: shell\n  repo: ../shell\n  commit: ${pin}\n`,
+      ".starboard/base/shell/screens.yaml": shell,
+      "starboard.lock.json": `${JSON.stringify(lock, null, 2)}\n`,
+    };
+    const model = await core.model(based);
+    expect(model.base?.digest).toBe(digest);
+    expect(keysMatch(model.base ?? {}, BASE_INFO)).toEqual({ unknown: [], missing: [] });
+    const header = model.widgets.find((w) => w.id === "app-header");
+    expect(header?.base).toBe("shell");
+    expect(await core.renderWidget(based, "app-header")).toContain("Trip planner");
+    const lint = await core.lint(based);
+    expect(lint.diagnostics.filter((d) => d.rule.startsWith("extends-") || d.rule === "widget-base-collision")).toEqual([]);
+    await expect(core.edit(based, [{ op: "removeWidget", widget: "app-header" }])).rejects.toThrow("extended base");
+    const scope = await core.scope(based);
+    expect(scope.walk).toContain(".starboard/base/shell");
+    expect(scope.read).toContain("starboard.lock.json");
+
+    const stale = await core.lint({ ...based, ".starboard/base/shell/screens.yaml": shell.replace("Trip planner", "Edited") });
+    expect(stale.diagnostics.map((d) => d.rule)).toContain("extends-vendor-stale");
+    const unvendored = Object.fromEntries(Object.entries(based).filter(([name]) => !name.startsWith(".starboard/")));
+    const missing = await core.lint(unvendored);
+    expect(missing.diagnostics.map((d) => d.rule)).toContain("extends-unsupported");
   });
 
   it("error surfaces as a rejected promise, and the worker carries on", async () => {

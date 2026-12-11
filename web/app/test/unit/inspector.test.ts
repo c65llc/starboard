@@ -131,6 +131,19 @@ describe("the inspector on a widget instance", () => {
     expect(part?.querySelectorAll("input, select, textarea")).toHaveLength(0); // the widget part stays read-only; screen properties remain editable
     expect(document.body.textContent).toContain("Part of an instance of widget price-card");
   });
+
+  it("says an instance of an extended base's widget, and its parts, come from the base", () => {
+    const bases = new Map([["app-header", "shell"]]);
+    const showIn = (region: Region) =>
+      render(h(Inspector, { screen, region, kinds: ["section"], presentations: ["push"], screenIds: [], bases, set: () => undefined }), document.body);
+    showIn({ ...base, widget: "app-header" });
+    expect(document.body.textContent).toContain("An instance of widget app-header, from base shell");
+    expect(fields()).not.toContain("Kind");
+    showIn({ ...base, name: "pro/title", inWidget: "app-header" });
+    expect(document.body.textContent).toContain("Part of an instance of widget app-header, from base shell. Change the widget in the base.");
+    showIn({ ...base, widget: "price-card" });
+    expect(document.body.textContent).toContain("An instance of widget price-card: its kind");
+  });
 });
 
 describe("the inspector's grid columns", () => {

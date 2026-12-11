@@ -81,11 +81,42 @@ func (p *parser) widget(k, n *yaml.Node, path string, w *Widget) {
 	}
 }
 
+// addBase adds base's widgets to reg, marked with the base's name, after
+// the project's own. A project widget with a base widget's ID keeps it,
+// and is widget-base-collision unless the base says it is overridden.
+func (p *parser) addBase(reg *Registry, base *Base) {
+	if base == nil || base.Unavailable {
+		return
+	}
+	if reg.Widgets == nil {
+		reg.Widgets = map[string]*Widget{}
+	}
+	for _, id := range base.Order {
+		bw := base.Widgets[id]
+		if own, ok := reg.Widgets[id]; ok {
+			if base.Overridden == nil || !base.Overridden(id) {
+				p.Diags = append(p.Diags, diag.Diagnostic{
+					Rule: "widget-base-collision", Severity: diag.Error, File: p.File,
+					Path: yamlx.Join("widgets", id), Line: own.Line,
+					Message: fmt.Sprintf("widget %s is also defined by base %q, which this project extends; rename this widget, use the base's, or redefine it on purpose under extends.overrides in starboard.yaml with the reason",
+						id, base.Name),
+				})
+			}
+			continue
+		}
+		w := *bw
+		w.Base = base.Name
+		reg.Widgets[id] = &w
+		reg.BaseWidgetOrder = append(reg.BaseWidgetOrder, id)
+	}
+}
+
 // expander expands every instance in a registry. done holds each widget
 // whose own instances are expanded; active is the widgets being expanded,
 // so a widget that contains itself is found.
 type expander struct {
 	p      *parser
+	quiet  bool // the base did not load: an unknown widget may be its
 	reg    *Registry
 	done   map[string]bool
 	active []string
@@ -95,8 +126,11 @@ type expander struct {
 // expand replaces each instance in the registry's widgets and screens with
 // a copy of its widget, reporting widget-unknown, widget-cycle and
 // widget-set-unknown.
-func (p *parser) expand(reg *Registry) {
-	x := &expander{p: p, reg: reg, done: map[string]bool{}, cycled: map[string]bool{}}
+func (p *parser) expand(reg *Registry, baseUnavailable bool) {
+	x := &expander{p: p, reg: reg, quiet: baseUnavailable, done: map[string]bool{}, cycled: map[string]bool{}}
+	for _, id := range reg.BaseWidgetOrder {
+		x.done[id] = true // expanded already, by the base's own parse
+	}
 	for _, id := range reg.WidgetOrder {
 		x.widget(id)
 	}
@@ -177,6 +211,9 @@ func itemPrefix(list *Region) string {
 // part of a cycle.
 func (x *expander) instance(inst *Region, path, prefix string) *Region {
 	w, ok := x.reg.Widgets[inst.Widget]
+	if !ok && x.quiet {
+		return inst
+	}
 	if !ok {
 		x.report("widget-unknown", inst, path, "%s is an instance of widget %s, which is not defined under widgets%s",
 			regionWord(inst), inst.Widget, suggestWidget(x.reg, inst.Widget))

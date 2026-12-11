@@ -225,6 +225,21 @@ func ruleStyleTokenMissing(p *project.Project, c *Context) []diag.Diagnostic {
 	for _, id := range p.Registry.WidgetOrder {
 		check(p.Registry.Widgets[id].Layout, "widgets."+id+".layout")
 	}
+	// A base widget's picks are the base's, but the tokens they name must be
+	// in this project's contract: reported on the extends line.
+	for _, id := range p.Registry.BaseWidgetOrder {
+		w := p.Registry.Widgets[id]
+		registry.WalkFrom(w.Layout, "layout", func(r *registry.Region, _ string) {
+			for _, role := range slices.Sorted(maps.Keys(r.Style)) {
+				name := r.Style[role]
+				if _, has := st.contract.Tokens[name]; r.InWidget == "" && r.Widget == "" && !has {
+					out = append(out, onExtends(p, "style-token-missing",
+						"base widget %s (base %q) has a style %s naming token %s, which this project's design system contract does not have; add the token to the design system, or change the base",
+						id, w.Base, role, name))
+				}
+			}
+		})
+	}
 	screens(p, func(s *registry.Screen) {
 		check(s.Layout, screenPath(s)+".layout")
 		for _, ff := range slices.Sorted(maps.Keys(s.Layouts)) {
@@ -258,5 +273,20 @@ func ruleWidgetTokensMissing(p *project.Project, c *Context) []diag.Diagnostic {
 			"widget %s reads the tokens declared for %s, but the design system's contract has none; run airframe widget declare %s and airframe build, or remove tokens",
 			id, w.Tokens, w.Tokens))
 	}
+	for _, id := range p.Registry.BaseWidgetOrder {
+		w := p.Registry.Widgets[id]
+		if w.Tokens == "" || declared[w.Tokens] {
+			continue
+		}
+		out = append(out, onExtends(p, "widget-tokens-missing",
+			"base widget %s (base %q) reads the tokens declared for %s, but this project's design system contract has none; run airframe widget declare %s and airframe build in the design system",
+			id, w.Base, w.Tokens, w.Tokens))
+	}
 	return out
+}
+
+// onExtends is a finding of rule on starboard.yaml's extends line: a
+// problem of the base's widgets as this project uses them.
+func onExtends(p *project.Project, rule, format string, args ...any) diag.Diagnostic {
+	return finding(rule, config.FileName, p.Config.Extends.Line, "extends", format, args...)
 }

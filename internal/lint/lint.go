@@ -82,6 +82,12 @@ var allRules = []Rule{
 	loaded("widget-cycle", "A widget contains an instance of itself, directly or through another widget."),
 	loaded("widget-set-unknown", "An instance's set names a region its widget does not have."),
 	loaded("position-outside-freeform", "A region has a fixed position but is not a child of a freeform."),
+	loaded("extends-invalid", "The extends block in starboard.yaml is malformed, or the base it names cannot be used."),
+	loaded("extends-unavailable", "The base starboard.yaml extends cannot be fetched or read at its pinned commit."),
+	loaded("extends-unsupported", "A build of Starboard with no git, such as the web, desktop or VS Code app, finds no vendored copy of the base."),
+	loaded("extends-vendor-stale", "The vendored copy of the base in .starboard/base/ is not the base at the pin starboard.yaml names."),
+	loaded("widget-base-collision", "A widget in screens.yaml has the ID of a widget of the extended base, and extends.overrides does not say it is redefined on purpose."),
+	loadedQuality("extends-local", "The base is read from a working tree in place of its pinned commit."),
 	loaded("flow-frontmatter-invalid", "A flow's front matter is missing, never closed, or breaks the flow schema."),
 	correctness("unknown-platform", "A screen names a platform that starboard.yaml does not configure.", ruleUnknownPlatform),
 	correctness("unknown-form-factor", "A platform, a layout override or a comp names a form factor that is not defined.", ruleUnknownFormFactor),
@@ -129,6 +135,12 @@ func loaded(id, summary string) Rule {
 	return Rule{ID: id, Default: diag.Error, Summary: summary}
 }
 
+// loadedQuality registers a quality rule the project loader reports: Run
+// gives its findings their configured severity.
+func loadedQuality(id, summary string) Rule {
+	return Rule{ID: id, Default: diag.QualityRules[id], Summary: summary}
+}
+
 // Rules returns every rule, sorted by ID, the ones the loader reports
 // included.
 func Rules() []Rule {
@@ -151,6 +163,11 @@ func Run(p *project.Project, loadDiags []diag.Diagnostic, opts Options) Result {
 func run(p *project.Project, loadDiags []diag.Diagnostic, rules []Rule, generated map[string][]byte) Result {
 	all := slices.Clone(loadDiags)
 	if p != nil {
+		for i, d := range all {
+			if _, quality := diag.QualityRules[d.Rule]; quality {
+				all[i].Severity = severity(p, Rule{ID: d.Rule, Default: diag.QualityRules[d.Rule]})
+			}
+		}
 		ctx := &Context{Limits: p.Config.Limits, Generated: generated}
 		for _, r := range rules {
 			if r.Run == nil {

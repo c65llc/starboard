@@ -29,6 +29,10 @@ Commands:
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>  Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]             Screenshot every shipped screen with capture.command; record them as Gantry frames.
   widget link [--dry-run] <widget-id>                                                  Point a widget's style picks at the tokens airframe widget declare made for it.
+  extends fetch                                                                        Fetch the base's repository at the pinned commit into the cache.
+  extends status                                                                       Print the pin, the cache and the state of the vendored copy.
+  extends vendor                                                                       Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
+  extends update [--to R] [--dry-run]                                                  Move the pin to another commit and report what changes in the base's widgets.
   schema <config|screens>                                                              Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
   mcp [--read-only]                                                                    Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                            Install the skills for each agent the project uses, or each --agent.
@@ -340,6 +344,80 @@ region it is for, or declare the widget again. The exit status stays 0.
 A project with load errors, no linked design system, a contract that
 cannot be read, an unknown widget or one the design system declared no
 tokens for is exit 1, with the reason on stderr.
+
+## `starboard extends fetch`
+
+```text
+starboard [--dir D] extends fetch
+```
+
+Fetches the repository of the base `starboard.yaml`
+[extends](../starboard-yaml/#extends) into the cache, at the pinned
+commit, so later commands can read it offline. It prints `fetched shell
+<commit> into <cache>`, or that the commit is already cached. A base in
+the project's own repository (`repo: .`) is read from its own objects and
+needs no fetch. A fetch that fails prints the
+[extends-unavailable](../../rules/extends-unavailable/) finding and is exit
+1. A project with no `extends` block is exit 2.
+
+The cache is `$STARBOARD_CACHE`, or `starboard/extends` in the user cache
+folder (`~/.cache` on Linux). With `STARBOARD_OFFLINE` set, no command
+fetches; a commit that is not cached is unavailable.
+
+## `starboard extends status`
+
+```text
+starboard [--dir D] extends status
+```
+
+Prints the base's `name`, `repo`, `commit` and `path`, then the cache
+folder and whether it holds the pin (`cached: yes`), the working tree
+`STARBOARD_EXTENDS_DIR` names when set (`local:`), and the state of the
+vendored copy (`vendored:`): `none`, `current`, or `stale`, as
+[extends-vendor-stale](../../rules/extends-vendor-stale/) would report it.
+It reads no network. A project with no `extends` block is exit 2.
+
+## `starboard extends vendor`
+
+```text
+starboard [--dir D] extends vendor
+```
+
+Writes the base, as `starboard lint` reads it at the pin, into
+`.starboard/base/<name>/`, removing any other file there, and writes
+`starboard.lock.json`, which records the pin and the digest of the base's
+files. Commit both: the web, desktop and VS Code apps read the base only
+from this copy
+([extends-unsupported](../../rules/extends-unsupported/)). It prints what
+it wrote, or that the copy already holds the pin.
+
+A base that does not load is exit 1, with its findings on stderr, and
+nothing is written. With `STARBOARD_EXTENDS_DIR` set the copy would not be
+the pin's, so vendor refuses it with exit 2.
+
+## `starboard extends update`
+
+```text
+starboard [--dir D] extends update [--to R] [--dry-run]
+```
+
+Moves the pin to another commit of the base's repository: `--to` names a
+commit, branch or tag, and is the repository's `HEAD` by default. Update
+loads the project over the base at the new commit and lists the base's
+widgets added, removed and changed, with, for each one removed that the
+project uses, how many instances will be
+[widget-unknown](../../rules/widget-unknown/). Then it rewrites
+`extends.commit` in `starboard.yaml`, keeping the rest of the file as it
+is, and, when the project has a vendored copy, vendors the new pin.
+
+| Flag | Meaning |
+| --- | --- |
+| `--to R` | The commit, branch or tag to pin. Default: the repository's `HEAD`. |
+| `--dry-run` | Print the report and the new pin, and write nothing. |
+
+A ref that does not resolve, or `STARBOARD_EXTENDS_DIR` set, is exit 2. A
+base that does not load at the new commit is exit 1, with its findings on
+stderr, and the pin is unchanged.
 
 ## `starboard schema`
 

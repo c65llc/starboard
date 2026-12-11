@@ -184,7 +184,9 @@ var exampleBase = map[string]string{
 // unverifiedExamples are the pages whose example cannot be built as a
 // tiny project, and why.
 var unverifiedExamples = map[string]string{
-	"generated-stale": "the failing input is a hand-edited generated page, which is long and only meaningful against the generator's exact output",
+	"extends-local":       "the rule fires only in the CLI, with STARBOARD_EXTENDS_DIR set or a clone that lacks the pinned commit",
+	"extends-unavailable": "the rule fires only in the CLI, when git cannot fetch the pinned commit",
+	"generated-stale":     "the failing input is a hand-edited generated page, which is long and only meaningful against the generator's exact output",
 }
 
 type example struct{ failing, fixed map[string]string }

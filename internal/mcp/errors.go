@@ -50,6 +50,8 @@ func public(err error) string {
 		return "the project has no usable design token contract: link a design system under design in starboard.yaml and build it, then retry"
 	case errors.Is(err, core.ErrNotDeclared):
 		return "the design system declares no tokens for the widget; run airframe widget declare <id>, then airframe build, then retry"
+	case errors.Is(err, core.ErrBaseWidget):
+		return "that widget belongs to the base this project extends (extends in starboard.yaml), which is read-only here; change it in the base's repository and move the pin with starboard extends update, or redefine it on purpose under extends.overrides"
 	case errors.Is(err, core.ErrNotLoaded):
 		return "a file the edit needs does not parse; starboard_lint reports why: fix it, then retry"
 	case errors.Is(err, core.ErrBadEdit), errors.Is(err, core.ErrBadPath):

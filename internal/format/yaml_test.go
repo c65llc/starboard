@@ -710,3 +710,15 @@ func TestFormatSettlesInOnePass(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatConfigExtendsOrder(t *testing.T) {
+	src := "extends:\n  overrides:\n    - reason: Ours.\n      widget: app-header\n  commit: 254d15f0123456789abcdef0123456789abcdef0\n  path: design/shell\n  name: shell\n  repo: ../base\nversion: 1\n"
+	got, err := Config([]byte(src))
+	require.NoError(t, err)
+	assert.Equal(t, "version: 1\nextends:\n  name: shell\n  repo: ../base\n  commit: 254d15f0123456789abcdef0123456789abcdef0\n  path: design/shell\n  overrides:\n    - widget: app-header\n      reason: Ours.\n", string(got))
+
+	// overrides that is not a list is left for the schema to report.
+	got, err = Config([]byte("extends:\n  overrides: app-header\n  name: shell\nversion: 1\n"))
+	require.NoError(t, err)
+	assert.Equal(t, "version: 1\nextends:\n  name: shell\n  overrides: app-header\n", string(got))
+}

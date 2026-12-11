@@ -28,6 +28,30 @@ type parser struct {
 // is reported and the rest of the file is still parsed. Every diagnostic's
 // File is screens.yaml, and they are sorted.
 func Parse(data []byte) (*Registry, []diag.Diagnostic) {
+	return ParseWith(data, nil)
+}
+
+// Base is the widget layer of an extended base, as its own screens.yaml
+// gave it: its widgets, already expanded, by ID, and their IDs in file
+// order. Name is the base's name (extends.name); Overridden reports
+// whether the project deliberately redefines one of them. Unavailable
+// marks a base that could not be read: an instance of a widget the project
+// does not define is then not widget-unknown, as the extends finding
+// already says why its widget is missing.
+type Base struct {
+	Name        string
+	Widgets     map[string]*Widget
+	Order       []string
+	Overridden  func(id string) bool
+	Unavailable bool
+}
+
+// ParseWith is Parse with the widgets of base available to the project's
+// instances as if defined under widgets, read-only. A widget of the
+// project's own with a base widget's ID is widget-base-collision unless
+// base.Overridden says the project redefines it on purpose; either way
+// the project's own is the one its instances take. base may be nil.
+func ParseWith(data []byte, base *Base) (*Registry, []diag.Diagnostic) {
 	root, ds := yamlx.Decode(data, FileName)
 	if root == nil {
 		return nil, ds
@@ -35,7 +59,8 @@ func Parse(data []byte) (*Registry, []diag.Diagnostic) {
 	p := parser{Parser: yamlx.Parser{File: FileName, Invalid: "schema-invalid"}}
 	reg := &Registry{Screens: map[string]*Screen{}}
 	p.root(root, reg)
-	p.expand(reg)
+	p.addBase(reg, base)
+	p.expand(reg, base != nil && base.Unavailable)
 	diag.Sort(p.Diags)
 	return reg, p.Diags
 }

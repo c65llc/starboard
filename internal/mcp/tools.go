@@ -245,9 +245,19 @@ func encodeJSON(v any) []byte {
 	return b.Bytes()
 }
 
+// loadFS reads the project in fsys, its base through the server's
+// BaseSource.
+func (s *server) loadFS(fsys fs.FS) (*project.Project, []diag.Diagnostic, error) {
+	var src project.BaseSource = project.Vendored{}
+	if s.opts.Base != nil {
+		src = s.opts.Base
+	}
+	return project.LoadWith(fsys, src, s.opts.Dir)
+}
+
 // load reads the project, refusing one whose starboard.yaml does not parse.
 func (s *server) load() (*project.Project, []diag.Diagnostic, error) {
-	p, ds, err := project.Load(s.fsys)
+	p, ds, err := s.loadFS(s.fsys)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -268,10 +278,11 @@ func (s *server) model() (*project.Project, core.ModelResult, error) {
 }
 
 // sources is what core reads of a project: starboard.yaml, the registry
-// and the flow files.
+// and the flow files, and the base it extends as a vendored copy
+// (project.HostFiles), so core sees the base the server read.
 func sources(p *project.Project) core.Files {
 	f := core.Files{}
-	for name, data := range p.Sources {
+	for name, data := range p.HostFiles() {
 		f[name] = string(data)
 	}
 	return f
@@ -360,11 +371,12 @@ func widgetGet(s *server, raw json.RawMessage) (toolResult, error) {
 		type row struct {
 			ID        string `json:"id"`
 			Title     string `json:"title"`
+			Base      string `json:"base,omitempty"` // the extended base's name, for its read-only widgets
 			Instances int    `json:"instances"`
 		}
 		rows := []row{}
 		for _, w := range m.Widgets {
-			rows = append(rows, row{w.ID, w.Title, len(instancesOf(m, w.ID))})
+			rows = append(rows, row{w.ID, w.Title, w.Base, len(instancesOf(m, w.ID))})
 		}
 		return fencedJSON(encodeJSON(struct {
 			Version int   `json:"version"`
@@ -575,8 +587,8 @@ func refs(s *server, raw json.RawMessage) (toolResult, error) {
 
 // lintReport lints the project in fsys as starboard lint --json does and
 // returns its report, narrowed to files when any are given.
-func lintReport(fsys fs.FS, files []string) ([]byte, error) {
-	p, ds, err := project.Load(fsys)
+func (s *server) lintReport(fsys fs.FS, files []string) ([]byte, error) {
+	p, ds, err := s.loadFS(fsys)
 	if err != nil {
 		return nil, err
 	}
@@ -608,7 +620,7 @@ func lintTool(s *server, raw json.RawMessage) (toolResult, error) {
 	if err := decodeArgs(raw, &a); err != nil {
 		return toolResult{}, err
 	}
-	report, err := lintReport(s.fsys, a.Files)
+	report, err := s.lintReport(s.fsys, a.Files)
 	if err != nil {
 		return toolResult{}, err
 	}
@@ -698,12 +710,12 @@ func (s *server) edit(p *project.Project, ops []core.EditOp, preview bool, forma
 	if !preview {
 		done.written = written
 	}
-	report, err := lintReport(after, nil)
+	report, err := s.lintReport(after, nil)
 	if err != nil {
 		return toolResult{audit: done}, err // the files are written: the audit line says so
 	}
 	version := ""
-	if next, _, _ := project.Load(after); next != nil { // lintReport just loaded it, but a nil one would panic
+	if next, _, _ := s.loadFS(after); next != nil { // lintReport just loaded it, but a nil one would panic
 		version = versionOf(next)
 	}
 	out := struct {
@@ -862,7 +874,10 @@ func widgetSet(s *server, raw json.RawMessage) (toolResult, error) {
 		return toolResult{}, err
 	}
 	var ops []core.EditOp
-	_, exists := p.Registry.Widgets[a.ID]
+	w, exists := p.Registry.Widgets[a.ID]
+	if exists && w.Base != "" && p.Config.Extends.Overridden(a.ID) {
+		exists = false // redefined on purpose: the project's own widget is added
+	}
 	switch {
 	case a.Delete:
 		ops = append(ops, core.EditOp{Op: "removeWidget", Widget: a.ID})

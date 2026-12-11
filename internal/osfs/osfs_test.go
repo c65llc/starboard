@@ -526,3 +526,10 @@ func TestRunMissingProgram(t *testing.T) {
 	var out strings.Builder
 	assert.Error(t, Run(t.TempDir(), nil, &out, &out, "starboard-no-such-program"))
 }
+
+func TestDirPath(t *testing.T) {
+	root, _ := sandbox(t)
+	abs, err := filepath.Abs(root)
+	require.NoError(t, err)
+	assert.Equal(t, abs, open(t, root).Path())
+}
