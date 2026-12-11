@@ -169,12 +169,15 @@ func ruleDuplicateEdge(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
 		for _, t := range trees(s) {
-			seen := map[[2]string]bool{}
-			check := func(parent, to, where string, line int) {
+			seen := map[[3]string]bool{}
+			check := func(parent, to string, params map[string]string, where string, line int) {
 				if to == "" {
 					return
 				}
-				key := [2]string{parent, to}
+				// Links to one screen with different params open it in
+				// different states (a catalog at two categories), so they
+				// are not duplicates.
+				key := [3]string{parent, to, paramKey(params)}
 				if seen[key] {
 					out = append(out, finding("duplicate-edge", registryFile(p), line, where,
 						"a second link to %s under %s", to, parent))
@@ -182,14 +185,23 @@ func ruleDuplicateEdge(p *project.Project, _ *Context) []diag.Diagnostic {
 				seen[key] = true
 			}
 			registry.WalkFrom(t.regions, screenPath(s)+"."+t.path, func(r *registry.Region, at string) {
-				check(parentPath(at), r.To, at, r.Line)
+				check(parentPath(at), r.To, r.Params, at, r.Line)
 				for i, it := range r.Items {
-					check(at, it.To, fmt.Sprintf("%s.items[%d]", at, i), it.Line)
+					check(at, it.To, it.Params, fmt.Sprintf("%s.items[%d]", at, i), it.Line)
 				}
 			})
 		}
 	})
 	return out
+}
+
+// paramKey is a link's params in one canonical string, by sorted name.
+func paramKey(params map[string]string) string {
+	var b strings.Builder
+	for _, k := range slices.Sorted(maps.Keys(params)) {
+		fmt.Fprintf(&b, "%s=%s\x00", k, params[k])
+	}
+	return b.String()
 }
 
 func ruleDeepNesting(p *project.Project, c *Context) []diag.Diagnostic {
@@ -231,6 +243,11 @@ func ruleEdgeParity(p *project.Project, _ *Context) []diag.Diagnostic {
 			have := targets(s.Layouts[ff])
 			at := platformsAt(p, s, ff)
 			for _, to := range def {
+				// A screen drawn only at other form factors, such as a
+				// filters sheet on phones alone, cannot be linked to here.
+				if t := p.Registry.Screens[to]; t != nil && len(t.FormFactors) > 0 && !slices.Contains(t.FormFactors, ff) {
+					continue
+				}
 				if !have[to] && reachableFrom(p, to, at) {
 					out = append(out, finding("edge-parity", registryFile(p), s.FieldLine("layouts"),
 						screenPath(s)+"."+s.LayoutPath(ff),

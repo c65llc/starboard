@@ -96,6 +96,24 @@ func TestWidgetParsesAndExpands(t *testing.T) {
 	assert.ElementsMatch(t, []string{"plans.pro", "plans.home"}, targets(edges))
 }
 
+func TestWidgetSetParams(t *testing.T) {
+	reg := parseOK(t, priceCard+`screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: pro, widget: price-card, set: {choose: {params: {plan: pro}}}}
+      - {region: team, widget: price-card, set: {choose: {params: {plan: team}}, name: {to: plans.home, params: {tab: about}}}}
+`)
+	layout := reg.Screens["plans.home"].Layout
+	assert.Equal(t, map[string]string{"plan": "pro"}, layout[0].Children[2].Params)
+	assert.Equal(t, "plans.home", layout[0].Children[2].To, "set params keep the widget's to")
+	assert.Equal(t, map[string]string{"plan": "team"}, layout[1].Children[2].Params)
+	assert.Equal(t, map[string]string{"tab": "about"}, layout[1].Children[0].Params)
+	assert.Nil(t, reg.Widgets["price-card"].Root().Children[2].Params, "the widget itself is unchanged")
+}
+
 func TestWidgetNestsAndExpandsInListItemsAndOverrides(t *testing.T) {
 	reg := parseOK(t, priceCard+`  plan-row:
     title: Plan row
@@ -187,6 +205,14 @@ func TestWidgetProblems(t *testing.T) {
     layout:
       - {region: x, widget: price-card, set: {nope: {label: N}}}
 `, []string{"widget-set-unknown"}, "set names a region of the widget: card, choose, name, price"},
+		{"set params on a region that links nowhere", priceCard + `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    layout:
+      - {region: x, widget: price-card, set: {name: {params: {plan: pro}}}}
+`, []string{"schema-invalid"}, "set a to beside them"},
 		{"cycle", `widgets:
   b-one:
     title: One

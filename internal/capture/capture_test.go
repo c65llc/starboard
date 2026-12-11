@@ -87,6 +87,15 @@ func TestBuildSomeScreensWithAPass(t *testing.T) {
 	assert.EqualError(t, err, "unknown screen trip.gone")
 }
 
+func TestBuildOnlyTheScreensFormFactors(t *testing.T) {
+	p := load(t)
+	p.Registry.Screens["trip.timeline"].FormFactors = []string{"phone"}
+	plan, err := Build(p, Options{Dir: "c", Screens: []string{"trip.timeline"}})
+	require.NoError(t, err)
+	require.Len(t, plan.Shots, 1)
+	assert.Equal(t, "c/web/trip.timeline.phone.png", plan.Shots[0].File)
+}
+
 func TestBuildNothingShipped(t *testing.T) {
 	plan, err := Build(load(t), Options{Screens: []string{"trip.new"}})
 	require.NoError(t, err)

@@ -48,6 +48,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `status` | no | `shipped` (the default) or `proposed`, or a mapping of platform to either. See [Status](../../concepts/status/). |
 | `platforms` | no | The platforms the screen is on. Default: every configured platform ([unknown-platform](../../rules/unknown-platform/)). |
 | `platformNote` | with a `platforms` subset | Why the screen is not on every platform ([platform-note-missing](../../rules/platform-note-missing/)). |
+| `formFactors` | no | The form factors the screen is drawn at, when it is not at every one of its platforms': a filters sheet that only phones have is `[web-narrow]`. Wireframes, captures and the editor draw it only there, a `layouts` override at any other is reported, and [edge-parity](../../rules/edge-parity/) does not expect links to it elsewhere ([unknown-form-factor](../../rules/unknown-form-factor/)). Default: every form factor of its platforms. |
 | `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
@@ -72,6 +73,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `widget` | Makes the region an instance of that widget. See [Widgets](#widgets). |
 | `label` | What the content is, not its final copy. Without one, the wireframe shows the name. [label-too-long](../../rules/label-too-long/) warns past 40 characters, except on a `text` region, whose label may be its copy. |
 | `to` | The ID of the screen it links to (a screen, never `screen#region`). It must be registered ([edge-unresolved](../../rules/edge-unresolved/)) and share a platform with this screen, unless this region has a `platformNote` ([edge-platform-mismatch](../../rules/edge-platform-mismatch/)). |
+| `params` | With `to`: what the link opens its screen with, such as `{category: terrain}` for a catalog filtered to terrain. A mapping of parameter name (lowercase letters, digits and hyphens) to one value. Links to the same screen with different `params` are different links to [duplicate-edge](../../rules/duplicate-edge/); the app map still shows one link per screen. |
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
 | `platformNote` | Why this region links to a screen on other platforms. |
@@ -90,7 +92,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `items` | `tabs`, `nav` and `menu` only: the entries. |
 
 Each entry of `items` has a `label` (required), and may have `to`,
-`requires` and `status`, which mean what they mean on a region.
+`params`, `requires` and `status`, which mean what they mean on a region.
 
 Every `to`, including those in `item` and `items`, is a link in the
 [app map](../../concepts/map-vs-flows/).
@@ -225,8 +227,10 @@ An instance is drawn as a copy of its widget's root region:
   and `platformNote` when it has them.
 - It may not have `kind`, `label`, `to`, `style`, `children`, `item`,
   `empty` or `items`: its shape is the widget's, so every use stays the same.
-- `set` changes the `label` or `to` of the widget's regions, keyed by their
-  names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
+- `set` changes the `label`, `to` or `params` of the widget's regions, keyed
+  by their names in the widget ([widget-set-unknown](../../rules/widget-set-unknown/)).
+  `params` replace the region's own as a whole, and need a `to`, from the
+  widget or beside them in `set`.
 - Each region inside it is named `instance/inner`, such as `pro/choose`, so a
   flow can point at one part of one use: `@plans.home#pro/choose`. A list's
   `item` instance has no name, so its regions take the list's name instead,
