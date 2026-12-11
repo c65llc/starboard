@@ -11,6 +11,10 @@ Links an override adds are not reported: a wider layout often shows more.
 Nor is a link to a screen whose `formFactors` leaves out the override's form
 factor: a filters sheet drawn only at `web-narrow` cannot be linked to from
 the `web-wide` layout, where the filters sit beside the results instead.
+Nor is a link to a screen that is on none of the platforms drawing this
+screen at the override's form factor: when only macOS and Windows use
+`desktop` and the destination is on iOS and Android alone (`platforms`), the
+desktop layout could never link to it.
 
 ## Why it matters
 

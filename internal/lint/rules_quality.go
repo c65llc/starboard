@@ -231,19 +231,24 @@ func ruleDeepNesting(p *project.Project, c *Context) []diag.Diagnostic {
 	return out
 }
 
+// ruleEdgeParity reports a form factor's layout that drops a link the
+// default layout has. A link to a screen that none of the platforms drawing
+// this screen at that form factor has is not dropped: it could never be
+// there (a desktop layout cannot link to a phone-only screen).
 func ruleEdgeParity(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
 		def := slices.Sorted(maps.Keys(targets(s.Layout)))
 		for _, ff := range slices.Sorted(maps.Keys(s.Layouts)) {
 			have := targets(s.Layouts[ff])
+			at := platformsAt(p, s, ff)
 			for _, to := range def {
 				// A screen drawn only at other form factors, such as a
 				// filters sheet on phones alone, cannot be linked to here.
 				if t := p.Registry.Screens[to]; t != nil && len(t.FormFactors) > 0 && !slices.Contains(t.FormFactors, ff) {
 					continue
 				}
-				if !have[to] {
+				if !have[to] && reachableFrom(p, to, at) {
 					out = append(out, finding("edge-parity", registryFile(p), s.FieldLine("layouts"),
 						screenPath(s)+"."+s.LayoutPath(ff),
 						"the %s layout drops the link to %s that the default layout has", ff, to))
@@ -252,6 +257,34 @@ func ruleEdgeParity(p *project.Project, _ *Context) []diag.Diagnostic {
 		}
 	})
 	return out
+}
+
+// platformsAt is the platforms that draw s at form factor ff: those s is on
+// whose formFactors list ff. With no platforms configured it is nil.
+func platformsAt(p *project.Project, s *registry.Screen, ff string) []string {
+	var out []string
+	for _, pl := range platformsOf(p, s) {
+		if slices.Contains(p.Config.Platforms[pl].FormFactors, ff) {
+			out = append(out, pl)
+		}
+	}
+	return out
+}
+
+// reachableFrom reports whether the screen to is on any of platforms, so a
+// layout drawn only on them could link to it. An unknown screen, or no
+// platforms to judge by, counts as reachable: other rules report those.
+func reachableFrom(p *project.Project, to string, platforms []string) bool {
+	target, ok := p.Registry.Screens[to]
+	if !ok || len(platforms) == 0 {
+		return true
+	}
+	for _, pl := range platformsOf(p, target) {
+		if slices.Contains(platforms, pl) {
+			return true
+		}
+	}
+	return false
 }
 
 func ruleStepWithoutRef(p *project.Project, _ *Context) []diag.Diagnostic {
