@@ -42,4 +42,9 @@ Codex's next pass found that outside-Screens history feedback overwrote the
 state's precise save-failure notice. Four new regressions first reproduced both
 write failures and post-write stat failures for undo and redo. The handler now
 preserves those recovery notices. All 78 focused history/native-menu tests pass;
-the updated full Go/workspace gate is queued before the next push.
+the full `make ci web-test` gate passed at `b997fe3` (full builds, Go
+race/coverage/lint/WASM/design checks and all workspace tests). The author
+concurrently added a write-failure regression in `98e1c6e`; it is retained
+alongside all four undo/redo write/confirmation regressions. The merged head
+will run the focused history suite again; current-head CI and review remain
+required.
