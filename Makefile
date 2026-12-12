@@ -94,8 +94,8 @@ build: ## Build the CLI to bin/starboard
 
 # The repository consumes pinned Airframe and Gantry releases and the Starboard
 # CLI built from the current checkout.
-AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.21.0
-GANTRY := go run github.com/c65llc/gantry/cmd/gantry@v0.15.0
+AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.22.0
+GANTRY := go run github.com/c65llc/gantry/cmd/gantry@v0.16.0
 # The app's chrome (web/app/airframe.yaml) extends Airframe's app-design base
 # by path (extends.path), pinned at the same release's commit.
 AIRFRAME_APP := $(AIRFRAME)
