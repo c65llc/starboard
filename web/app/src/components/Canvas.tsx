@@ -14,16 +14,18 @@
 // canvasPort (screens/editor.ts), as it is drawn in another part of the window.
 
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
+import type { Files, Region, RegionBox } from "@c65llc/starboard-core";
 
 import { dryEdit, getCore } from "../core.ts";
-import { canvasFocus, canvasPort } from "../screens/editor.ts";
+import { canvasFocus, canvasPort, saveStatus } from "../screens/editor.ts";
 import { inkVars } from "../screens/inks.ts";
 import { cssHex, isDark } from "../screens/surface.ts";
 import { edit, stepped } from "../screens/history.ts";
 import { insertValue, placeName } from "../screens/library.ts";
 import type { Placeable } from "../screens/library.ts";
-import { insertAt, instanceHint, regionName, treeRows, widgetPartHint } from "../screens/logic.ts";
+import { instanceHint, regionName, treeRows, widgetPartHint } from "../screens/logic.ts";
+import { insertionTarget, sameTarget, targetedEdit, targetKey, targetSelection } from "../screens/target.ts";
+import type { LayoutDocument, LayoutTarget } from "../screens/target.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import { newRegionName, useMove } from "./useMove.ts";
@@ -32,7 +34,8 @@ import { dataUrl } from "./Wireframe.tsx";
 
 interface Props {
   files: Files;
-  screen: Screen;
+  document: LayoutDocument;
+  target: LayoutTarget;
   formFactor: string;
   /** The path of the layout's root: "" or `layouts.<formFactor>`. */
   root: string;
@@ -74,10 +77,10 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, screen, formFactor, root, layout, selected, onSelect }: Props) {
-  const key = `${screen.id}\u0000${formFactor}`;
-  const title = screen.title || screen.id;
-  const alt = `Wireframe of ${screen.id} on ${formFactor}`;
+export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect }: Props) {
+  const key = `${targetKey(target)}\u0000${formFactor}`;
+  const title = document.title || document.id;
+  const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}` : `Wireframe of widget ${document.id}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const chrome = useChrome();
   // The wireframe theme this is drawn in; themeKey changes when, and only when, it does. A new theme
@@ -100,14 +103,15 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
 
   useEffect(() => {
     let live = true;
-    getCore()
-      .renderLayout(files, screen.id, formFactor, wireframeTheme.theme.peek() ?? undefined)
-      .then((r) => live && setDrawn({ key, files, theme: themeKey, surface: r.surface, src: dataUrl(r.svg), alt, width: r.width, height: r.height, root: r.root, boxes: r.regions }))
+    const core = getCore();
+    const theme = wireframeTheme.theme.peek() ?? undefined;
+    const drawing = target.widget === undefined ? core.renderLayout(files, target.screen, formFactor, theme) : core.renderWidgetLayout(files, target.widget, theme);
+    drawing.then((r) => live && setDrawn({ key, files, theme: themeKey, surface: r.surface, src: dataUrl(r.svg), alt, width: r.width, height: r.height, root: r.root, boxes: r.regions }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [files, screen.id, formFactor, key, alt, themeKey]);
+  }, [files, target.screen, target.widget, formFactor, key, alt, themeKey]);
 
   const byPath = useMemo(() => new Map(treeRows(layout).map((r) => [r.region.path, r.region])), [layout]);
   // The regions core drew, in tree order, that the layout still has: until a
@@ -128,10 +132,11 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     });
   }, [drawn, other, byPath]);
 
-  const movable = useMemo(() => new Set(treeRows(layout).filter((r) => r.movable).map((r) => r.region.path)), [layout]);
+  const movable = useMemo(() => new Set(treeRows(layout).filter((r) => r.movable && (target.widget === undefined || r.region.path !== "layout[0]")).map((r) => r.region.path)), [layout, target.widget]);
   // What the handlers below see, which outlive a render.
-  const ctx = useRef({ files, screen, root, layout, stale, byPath, movable, editing, selected });
-  ctx.current = { files, screen, root, layout, stale, byPath, movable, editing, selected };
+  const context = { files, document, target, root, layout, stale, byPath, movable, editing, selected, drawing: drawn && "boxes" in drawn ? drawn : null };
+  const ctx = useRef(context);
+  ctx.current = context;
 
   const has = (p: string | undefined) => p !== undefined && options.some((o) => o.box.path === p);
   const active = has(focused) ? focused : has(selected) ? selected : options[0]?.box.path;
@@ -159,18 +164,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   }, [key]);
 
   const { move, moving, turn, suppressClick, verdict, enterMove, onMoveKey, beginDrag, endMove } = useMove({
-    context: {
-      files,
-      screen,
-      root,
-      layout,
-      drawing: drawn && "boxes" in drawn ? drawn : null,
-      stale,
-      byPath,
-      movable,
-      editing,
-      selected,
-    },
+    context: ctx.current,
     scope: `${key}\u0000${themeKey}`,
     layer,
     dryRun: (op) => dryEdit(ctx.current.files, [op]),
@@ -206,7 +200,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   // restores, once this screen's drawing of the files it wrote is here.
   const wantFocus = canvasFocus.value;
   useEffect(() => {
-    if (!wantFocus || wantFocus.screen !== screen.id || stale) return;
+    if (!wantFocus || !sameTarget(wantFocus, target) || stale) return;
     canvasFocus.value = null;
     const path = has(wantFocus.path) ? wantFocus.path : options[0]?.box.path;
     if (path === undefined) return;
@@ -224,13 +218,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
   const insert = async (place: Placeable, into: string, index: number, path: string, project = app.reads.value) => {
     const c = ctx.current;
     const own = ++turn.current;
-    const name = newRegionName(c.screen, placeName(place));
-    const before = { screen: c.screen.id, ...(c.selected !== undefined ? { region: c.selected } : {}) };
+    const name = newRegionName(c.document, placeName(place));
+    const before = targetSelection(c.target, c.selected);
     setNote(null);
     onSelect(path);
-    const outcome = await edit([{ op: "insertRegion", screen: c.screen.id, path: into, index, value: insertValue(place, name) }], {
+    const outcome = await edit([targetedEdit(c.target, { op: "insertRegion", path: into, index, value: insertValue(place, name) })], {
       before,
-      after: { screen: c.screen.id, region: path },
+      after: targetSelection(c.target, path),
     });
     // Left, or begun a move, or another project opened meanwhile: nothing here is about what is shown now.
     if (turn.current !== own || project !== app.reads.value) return;
@@ -254,8 +248,13 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
       queued.current.push(place);
       return true;
     }
-    const rows = treeRows(c.layout);
-    const at = insertAt(rows, rows.find((r) => r.region.path === c.selected), c.root, c.layout.length);
+    const at = insertionTarget(c.target, c.layout, c.root, c.selected, c.drawing?.boxes ?? []);
+    if (!at) {
+      const text = "Not added: this widget has one root. Change its root to a container or edit the referenced widget, then add the region.";
+      saveStatus.value = text;
+      setNote({ text, at: c.selected });
+      return false;
+    }
     adding.current = true;
     void insert(place, at.into, at.index, at.path).finally(() => {
       adding.current = false;
@@ -354,7 +353,7 @@ export function Canvas({ files, screen, formFactor, root, layout, selected, onSe
     }
     const label = text.trim();
     if (label === (region.label || "")) return;
-    void edit([{ op: "set", screen: c.screen.id, path, key: "label", value: label || null }]);
+    void edit([targetedEdit(c.target, { op: "set", path, key: "label", value: label || null })]);
   };
 
   const selectedRegion = selected ? byPath.get(selected) : undefined;
