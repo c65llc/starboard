@@ -23,14 +23,14 @@ interface Location { path: string; key: string }
 /** Region names survive reordering; nameless template parts retain their semantic role. */
 function locations(model: Model): Location[] {
   const result: Location[] = [];
-  const walk = (regions: Region[], prefix: string, scope: string) => {
+  const walk = (regions: Region[], prefix: string, scope: string, owner = scope, slot = "layout") => {
     for (const region of regions) {
-      const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", region.kind, region.widget, region.to, region.requires]);
+      const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", owner, slot, region.kind, region.widget, region.to, region.requires]);
       const path = `${prefix}${region.path}`;
       result.push({ path, key });
       region.items.forEach((item, index) => result.push({ path: `${path}.items[${index}]`, key: JSON.stringify([key, "item", item.label, item.to]) }));
-      walk(region.children, prefix, scope);
-      if (region.item) walk([region.item], prefix, scope);
+      walk(region.children, prefix, scope, key, "children");
+      if (region.item) walk([region.item], prefix, scope, key, "item");
     }
   };
   for (const widget of model.widgets) walk(widget.layout, `widgets.${widget.id}.`, `widget:${widget.id}`);

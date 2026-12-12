@@ -235,3 +235,25 @@ it.each([
     expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
   } finally { core.close(); }
 });
+
+
+it("does not transfer an anonymous template error to a newly introduced owning list", async () => {
+  const core = createNodeCore();
+  try {
+    const initial = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [
+      { region: "old-list", kind: "list", item: { widget: "not-defined" } },
+    ] }]);
+    const source = { ...structuralSource, ...initial.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "template owners" }));
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [
+      { region: "old-list", kind: "list", item: { kind: "text", label: "Fixed" } },
+      { region: "new-list", kind: "list", item: { widget: "not-defined" } },
+    ] }];
+    const after = await core.edit(source, ops);
+    expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+    expect(after.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+    await expect(state.applyEdit(ops)).rejects.toThrow("widget-unknown");
+    expect(state.files.value).toEqual(source);
+  } finally { core.close(); }
+});
