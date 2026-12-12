@@ -36,7 +36,6 @@ mod fsops;
 mod menu;
 mod navigation;
 mod recents;
-mod relocate;
 mod roots;
 mod update;
 mod watch;
