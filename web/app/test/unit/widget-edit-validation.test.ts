@@ -7,6 +7,7 @@ import { createNodeCore } from "@c65llc/starboard-core/node";
 
 import { createMemoryHost } from "../../src/host/memory.ts";
 import { createState } from "../../src/state.ts";
+import { InvalidWidgetEdit } from "../../src/edits/validate.ts";
 import type { StateCore } from "../../src/state.ts";
 
 const registry = "docs/flows/screens.yaml";
@@ -380,5 +381,34 @@ it.each([
       await expect(result).rejects.toThrow("schema-invalid");
       expect(state.files.value).toEqual(source);
     }
+  } finally { core.close(); }
+});
+
+it.each([{ malformed: "invalid" }, { malformed: null }, { malformed: ["invalid"] }])("removes a malformed array entry through validated authoring: $malformed", async ({ malformed }) => {
+  const core = createNodeCore();
+  try {
+    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [malformed, { region: "keep", kind: "text", label: "Keep" }] }]);
+    const source = { ...structuralSource, ...prepared.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "malformed entry repair" }));
+    expect(state.lint.value?.errors).toBeGreaterThan(0);
+    expect(await state.applyEdit([{ op: "removeRegion", widget: "toolbar", path: "layout[0].children[0]" }])).toBe("saved");
+    expect(state.lint.value?.errors).toBe(0);
+    expect(state.files.value[registry]).toContain("label: Keep");
+    expect(state.model.value?.widgets[0]?.layout[0]?.children).toHaveLength(1);
+    expect(state.model.value?.widgets[0]?.layout[0]?.children[0]?.name).toBe("keep");
+  } finally { core.close(); }
+});
+
+it("still refuses deleting a widget's only valid root through authoring", async () => {
+  const core = createNodeCore();
+  try {
+    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [] }]);
+    const source = { ...structuralSource, ...prepared.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "protected widget root" }));
+    expect(state.lint.value?.errors).toBe(0);
+    await expect(state.applyEdit([{ op: "removeRegion", widget: "toolbar", path: "layout[0]" }])).rejects.toBeInstanceOf(InvalidWidgetEdit);
+    expect(state.files.value).toEqual(source);
   } finally { core.close(); }
 });

@@ -67,6 +67,11 @@ func parsePath(p string) ([]step, bool) {
 
 // resolve finds the node at p, a region path, in screen, whose ID is id.
 func resolve(screen *yaml.Node, id, p string) (target, error) {
+	return resolvePath(screen, id, p, false)
+}
+
+// resolvePath permits a malformed final array element only for a removal.
+func resolvePath(screen *yaml.Node, id, p string, allowMalformedFinal bool) (target, error) {
 	steps, ok := parsePath(p)
 	bad := func(why string) (target, error) {
 		return target{}, fmt.Errorf("%w: %s: %s", ErrBadPath, p, why)
@@ -114,7 +119,8 @@ func resolve(screen *yaml.Node, id, p string) (target, error) {
 		if w := lookup(t.node, "widget"); next == nil && t.kind == regionKind && w != nil && w.Kind == yaml.ScalarNode {
 			return bad(fmt.Sprintf("the region is inside an instance of widget %s, which has no regions of its own in %s; edit widget %s instead", w.Value, id, w.Value))
 		}
-		if next == nil || next.Kind != want {
+		isRemovableEntry := allowMalformedFinal && i == len(steps)-1 && st.key == ""
+		if next == nil || (next.Kind != want && !isRemovableEntry) {
 			return bad(fmt.Sprintf("%s has no %s", id, p))
 		}
 		t.node, t.kind = next, kind
