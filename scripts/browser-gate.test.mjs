@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
+// Shared shell: byte-identical in Starboard, Gantry and Airframe
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -114,7 +115,9 @@ test("interrupting a waiter leaves the running gate alone", { timeout: 10000 }, 
   t.after(() => waiter.child.kill());
   await waiter.wait("Waiting for UIJig browser resources");
   waiter.child.kill("SIGTERM");
-  assert.equal((await waiter.result).code, 143);
+  const stopped = await waiter.result;
+  if (process.platform === "win32") assert.ok(stopped.code !== 0 || stopped.signal);
+  else assert.equal(stopped.code, 143);
   assert.equal(owner.child.exitCode, null);
   owner.child.stdin.write("release\n");
   assert.equal((await owner.result).code, 0);

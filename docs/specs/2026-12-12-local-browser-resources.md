@@ -12,8 +12,9 @@ and never stop another gate. Tests, budgets, timeouts and coverage remain intact
 Use Node's standard library and a loopback TCP listener as the lease: the OS
 releases it when its owner exits, with no stale file to delete or PID to steal.
 All cooperating UIJig commands use port 43897; an explicit shared port override
-supports isolated coordinator tests. Different repositories can invoke the same
-wrapper with an absolute path. Nested gates inherit ownership; unrelated shells
+supports isolated coordinator tests. The coordinator and its tests are vendored byte-identically in Starboard,
+Gantry and Airframe under the existing shared-shell hash manifest. Their public
+Make and package test commands enter the same lease by default. Nested gates inherit ownership; unrelated shells
 do not. This is cooperation, not protection against unwrapped commands or SIGKILL
 or machine failure leaving orphaned browser processes.
 

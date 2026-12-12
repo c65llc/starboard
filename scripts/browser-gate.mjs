@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
+// Shared shell: byte-identical in Starboard, Gantry and Airframe
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
