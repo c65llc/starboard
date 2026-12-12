@@ -257,3 +257,28 @@ it("does not transfer an anonymous template error to a newly introduced owning l
     expect(state.files.value).toEqual(source);
   } finally { core.close(); }
 });
+
+
+it("saves a valid shared edit and keeps derived wireframe staleness visible for regeneration", async () => {
+  const core = createNodeCore();
+  try {
+    const project: Files = {
+      "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+      [registry]: "screens:\n  home.main:\n    title: Home\n    area: home\n    presentation: root\n    layout:\n      - {region: bar, widget: toolbar}\nwidgets:\n  toolbar:\n    title: Toolbar\n    layout:\n      - {region: title, kind: text, label: Before}\n",
+    };
+    const generated = await core.fix(project);
+    const source = { ...project, ...generated.write };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "clean generated references" }));
+    expect(state.lint.value?.errors).toBe(0);
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path: "layout[0]", key: "label", value: "After" }];
+    const preview = await core.edit(source, ops);
+    const stale = preview.diagnostics.filter(d => d.severity === "error");
+    expect(stale.length).toBeGreaterThan(0);
+    expect(stale.every(d => d.rule === "generated-stale")).toBe(true);
+    expect(await state.applyEdit(ops)).toBe("saved");
+    expect(state.files.value[registry]).toContain("label: After");
+    expect(state.lint.value?.diagnostics.some(d => d.rule === "generated-stale")).toBe(true);
+    for (const d of stale) expect(state.files.value[d.file]).toBe(source[d.file]);
+  } finally { core.close(); }
+});

@@ -46,6 +46,11 @@ function identity(d: Diagnostic, source: Location[]): string {
   return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path]);
 }
 
+/** Generated references are repaired separately and must not prevent primary source edits. */
+function blocksAuthoring(diagnostic: Diagnostic): boolean {
+  return diagnostic.severity === "error" && diagnostic.rule !== "generated-stale";
+}
+
 function changesStructure(ops: EditOp[]): boolean {
   return ops.some(op => ["insertRegion", "removeRegion", "moveRegion", "moveRegionTo"].includes(op.op) ||
     (op.op === "set" && ["layout", "layouts", "children", "item", "items"].some(key => op.key === key || op.key?.startsWith(`${key}.`))));
@@ -71,19 +76,19 @@ export async function editWithoutNewWidgetErrors(
   const before = await core.lint(files);
   let original: Location[] = [];
   let updated: Location[] = [];
-  if (changesStructure(ops) && before.diagnostics.some(d => d.severity === "error" && /\[\d+\]/.test(d.path))) {
+  if (changesStructure(ops) && before.diagnostics.some(d => blocksAuthoring(d) && /\[\d+\]/.test(d.path))) {
     const [previousModel, nextModel] = await Promise.all([core.model(files), core.model({ ...files, ...result.files })]);
     original = locations(previousModel);
     updated = locations(nextModel);
   }
   const remaining = new Map<string, number>();
   for (const d of before.diagnostics) {
-    if (d.severity !== "error") continue;
+    if (!blocksAuthoring(d)) continue;
     const key = identity(d, original);
     remaining.set(key, (remaining.get(key) ?? 0) + 1);
   }
   const introduced = result.diagnostics.filter(d => {
-    if (d.severity !== "error") return false;
+    if (!blocksAuthoring(d)) return false;
     const key = identity(d, updated);
     const count = remaining.get(key) ?? 0;
     if (count === 0) return true;

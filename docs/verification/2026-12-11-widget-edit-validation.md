@@ -3,17 +3,19 @@
 - **Related:** #96
 - **Scope:** Authoring save and dry-run transactions; definition navigation/forms follow separately.
 
-Widget authoring now compares the canonical edit diagnostics with a fresh lint of the same queued source snapshot. Newly introduced errors refuse the whole transaction before app files, dirty state, history or extension write grants change. Existing errors remain editable and new warnings remain visible. Diagnostic identity includes rule and source identity; counts distinguish additional identical errors. For structural edits, real before/after models keep region identities stable across positional path changes. Formatter-only line moves and changed contextual suggestions do not block a save.
+Widget authoring now compares the canonical edit diagnostics with a fresh lint of the same queued source snapshot. Newly introduced errors refuse the whole transaction before app files, dirty state, history or extension write grants change. Existing errors remain editable and new warnings remain visible. Stale generated references remain visible for regeneration without preventing a valid primary source edit. Diagnostic identity includes rule and source identity; counts distinguish additional identical errors. For structural edits, real before/after models keep region identities stable across positional path changes. Formatter-only line moves and changed contextual suggestions do not block a save.
 
 The shared application helper is used by browser/desktop saves and canvas dry runs. The VS Code extension also applies it against its own authoritative read before registering an edit as writable. The app adapter delegates validated edits to that authoritative host, avoiding a second candidate-model request from an untrusted page. The low-level core transformation API and source-repair paths retain their existing semantics.
 
 ## Observed verification
 
-- Regression tests first reproduced six invalid-write paths. The validation, state and proxy suites pass (61 tests), including unchanged bytes, existing-error repair, warning promotion, duplicate errors and a late response after another project opened.
+- Regression tests first reproduced six invalid-write paths. The validation, state and proxy suites pass (62 tests), including unchanged bytes, existing-error repair, warning promotion, duplicate errors and a late response after another project opened.
 - Real WASM regression coverage reproduced a false refusal when adding a valid widget changed the suggestions of an unrelated `widget-unknown` error. Matching source identity instead of message text fixes it.
 - Workspace lint/typecheck passes. Strict TypeScript caught an erasable-syntax restriction and an inferred test operation type before integration; both were corrected.
 - Real WASM regressions cover sibling insertion/removal/movement, cross-container moves, nameless list templates and structured subtree reordering. Anonymous templates retain their owning region identity, so an error cannot transfer to a new list; a genuinely new invalid region at the same index is still refused.
 - Real VS Code 1.105.0 panel suite: 18 passed. A structural repair exercises the complete extension-page state path and preserves an already dirty buffer until the native Save command. Cyclic and multi-root definitions are refused for edit/dry-run requests, and their raw canonical files have no write grant. Existing geometry, screen write/history and conflict tests still pass.
+
+Dogfooding Corten’s real, initially clean project exposed a valid shared label edit being refused only because three generated wireframes became stale. A real-WASM regression reproduces this case, permits the source edit and retains those diagnostics without changing the generated artifacts.
 
 ## Not verified
 

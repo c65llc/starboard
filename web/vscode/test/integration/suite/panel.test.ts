@@ -217,9 +217,13 @@ describe("panel", () => {
         assert.equal(await vscode.workspace.applyEdit(change), true);
       };
       try {
-        const from = reports.length;
         await setBuffer(next);
-        await seen("the page reloaded the authored fixture", r => r.heading === "Structural repair fixture", from);
+        // Earlier forged writes queue re-reads. Start this transaction from
+        // an independent page/read rather than racing their old messages.
+        starboard.panels.find("screen", SCREEN)?.dispose();
+        const from = reports.length;
+        await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+        await seen("the new page read the authored fixture", r => r.heading === "Structural repair fixture", from);
         assert.equal(await starboard.panels.testApply("screen", SCREEN, [{ op: "removeRegion", widget: "structural-fixture", path: "layout[0].children[0]" }]), "saved");
         assert.ok(doc.getText().includes("region: missing"));
         assert.ok(!doc.getText().includes("region: first"));
