@@ -9,7 +9,8 @@ import { App } from "./App.tsx";
 import { startPwa } from "./pwa.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
-import { app } from "./store.ts";
+import { demoName } from "./demo.ts";
+import { app, openDemo } from "./store.ts";
 
 startRouter();
 startPwa();
@@ -27,6 +28,10 @@ addEventListener("focus", () => {
 // Under browser automation only (Playwright sets navigator.webdriver), a
 // hook lets the e2e tests open fixtures and read the memory host.
 if (navigator.webdriver) void import("./e2e-hook.ts").then((m) => m.install());
+
+// /app/?demo=<name>: open that example from uijig.com (the walkthroughs embed the app this way).
+const demo = demoName(location.search);
+if (demo) void openDemo(demo);
 
 const root = document.getElementById("app");
 if (root) render(<App />, root);

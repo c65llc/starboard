@@ -315,6 +315,38 @@ func TestRule_flow_ref_not_in_diagram(t *testing.T) {
 func TestRule_duplicate_edge(t *testing.T) {
 	runQuality(t, "duplicate-edge", []ruleCase{
 		{
+			name: "links to one screen with different params are not duplicates",
+			files: map[string]string{screensYML: two + `    presentation: push
+    layout:
+      - {region: x, kind: action, to: a.one, params: {category: minis}}
+      - {region: y, kind: action, to: a.one, params: {category: terrain}}
+      - {region: z, kind: action, to: a.one, params: {category: terrain}}
+      - region: t
+        kind: menu
+        items:
+          - {label: A, to: a.one, params: {sort: new, page: 1}}
+          - {label: B, to: a.one, params: {page: 1, sort: new}}
+          - {label: C, to: a.one}
+`},
+			want: []at{{screensYML, 17, "screens.a.two.layout[2]"}, {screensYML, 22, "screens.a.two.layout[3].items[1]"}},
+		},
+		{
+			name: "widget instances whose links set params parse and are not duplicates",
+			files: map[string]string{screensYML: `widgets:
+  chip:
+    title: Chip
+    layout:
+      - region: r
+        kind: section
+        children:
+          - {region: go, kind: action, label: Open, to: a.one}
+` + two + `    presentation: push
+    layout:
+      - {region: c1, widget: chip, set: {go: {params: {event: standup}}}}
+      - {region: c2, widget: chip, set: {go: {params: {event: review}}}}
+`},
+		},
+		{
 			name: "same parent and target, in one tree",
 			files: map[string]string{screensYML: two + `    presentation: push
     layout:
@@ -404,6 +436,24 @@ func TestRule_deep_nesting(t *testing.T) {
 func TestRule_edge_parity(t *testing.T) {
 	runQuality(t, "edge-parity", []ruleCase{
 		{
+			name: "a target drawn only at other form factors is not missed",
+			files: map[string]string{screensYML: two + `    presentation: sheet
+    formFactors: [phone]
+  a.three:
+    title: C
+    area: trip
+    purpose: p
+    presentation: push
+    layout:
+      - {region: x, kind: action, to: a.two}
+      - {region: y, kind: action, to: a.one}
+    layouts:
+      web-wide:
+        - {region: x, kind: text}
+`},
+			want: []at{{screensYML, 23, "screens.a.three.layouts.web-wide"}},
+		},
+		{
 			name: "each missing target, per override",
 			files: map[string]string{screensYML: two + `    presentation: push
     layout:
@@ -420,6 +470,21 @@ func TestRule_edge_parity(t *testing.T) {
 `},
 			want: []at{{screensYML, 20, "screens.a.two.layouts.phone"}, {screensYML, 20, "screens.a.two.layouts.phone"},
 				{screensYML, 20, "screens.a.two.layouts.web-wide"}},
+		},
+		{
+			// a.one is on iOS alone, and only the web draws web-wide, so the
+			// web-wide layout could never link to it; the phone layout could.
+			name: "not a target no platform at that form factor is on",
+			files: map[string]string{screensYML: strings.Replace(two, "    presentation: root\n", "    presentation: root\n    platforms: [ios]\n    platformNote: Only on the phone.\n", 1) + `    presentation: push
+    layout:
+      - {region: x, kind: action, to: a.one}
+    layouts:
+      phone:
+        - {region: x, kind: text}
+      web-wide:
+        - {region: x, kind: text}
+`},
+			want: []at{{screensYML, 18, "screens.a.two.layouts.phone"}},
 		},
 	})
 }

@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 )
@@ -50,11 +51,24 @@ type Plan struct {
 	Shots      []Shot `json:"shots"`
 }
 
-// Options choose what to plan. Screens limits the plan to those IDs (all
-// screens when empty); Pass, when set, gives every shot a Gantry label.
+// Options choose what to plan. Screens limits the plan to those IDs and
+// Platforms to those platforms (all when empty), so a project can capture
+// each platform with its own tooling; Pass, when set, gives every shot a
+// Gantry label.
 type Options struct {
 	Dir, Appearance, Pass string
-	Screens               []string
+	Screens, Platforms    []string
+}
+
+// UnknownPlatformError names a requested platform starboard.yaml does not
+// configure, and lists the ones it does.
+type UnknownPlatformError struct {
+	Name       string
+	Configured []string
+}
+
+func (e *UnknownPlatformError) Error() string {
+	return fmt.Sprintf("unknown platform %s; %s configures %s", e.Name, config.FileName, strings.Join(e.Configured, ", "))
 }
 
 // UnknownScreenError names a requested screen the registry does not have.
@@ -73,6 +87,11 @@ func Build(p *project.Project, o Options) (Plan, error) {
 			return Plan{}, &UnknownScreenError{ID: id}
 		}
 	}
+	for _, name := range o.Platforms {
+		if _, ok := p.Config.Platforms[name]; !ok {
+			return Plan{}, &UnknownPlatformError{Name: name, Configured: p.Config.PlatformOrder}
+		}
+	}
 	plan := Plan{Version: 1, Dir: o.Dir, Appearance: o.Appearance, Pass: o.Pass, Shots: []Shot{}}
 	for _, id := range p.Registry.Order {
 		if len(o.Screens) > 0 && !slices.Contains(o.Screens, id) {
@@ -80,6 +99,9 @@ func Build(p *project.Project, o Options) (Plan, error) {
 		}
 		s := p.Registry.Screens[id]
 		for _, pl := range platforms(p, s) {
+			if len(o.Platforms) > 0 && !slices.Contains(o.Platforms, pl) {
+				continue
+			}
 			if s.Status.For(pl) != registry.Shipped {
 				continue
 			}
@@ -87,6 +109,9 @@ func Build(p *project.Project, o Options) (Plan, error) {
 				size, ok := p.Config.FormFactors[ff]
 				if !ok {
 					continue // unknown-form-factor reports it
+				}
+				if len(s.FormFactors) > 0 && !slices.Contains(s.FormFactors, ff) {
+					continue // the screen is not drawn at this form factor
 				}
 				shot := Shot{
 					Screen: id, Title: s.Title, Presentation: s.Presentation,

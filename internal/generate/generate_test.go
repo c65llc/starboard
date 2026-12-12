@@ -305,6 +305,11 @@ func TestFormFactors(t *testing.T) {
 	assert.Equal(t, []string{"phone", "tablet", "web-wide"}, FormFactors(p, p.Registry.Screens["trip.timeline"]))
 	assert.Equal(t, []string{"phone", "tablet", "web-wide"}, FormFactors(p, p.Registry.Screens["activity.editor"]))
 	assert.Empty(t, FormFactors(p, p.Registry.Screens["odd.one"]))
+
+	// A screen's own formFactors narrows them, in platform order.
+	s := p.Registry.Screens["trip.timeline"]
+	s.FormFactors = []string{"web-wide", "phone"}
+	assert.Equal(t, []string{"phone", "web-wide"}, FormFactors(p, s))
 }
 
 func TestAppMap(t *testing.T) {

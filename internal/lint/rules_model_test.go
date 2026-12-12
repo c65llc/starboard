@@ -221,6 +221,19 @@ func TestRule_unknown_form_factor(t *testing.T) {
 			name:  "a comp for every form factor has no key",
 			files: map[string]string{screensYML: screen + "    comp: a.png\n"},
 		},
+		{
+			name:  "a screen's formFactors: undefined, and on none of its platforms",
+			files: map[string]string{screensYML: screen + "    formFactors: [phone, watchface, desktop]\n"},
+			want:  []at{{screensYML, 6, "screens.a.one.formFactors[1]"}, {screensYML, 6, "screens.a.one.formFactors[2]"}},
+		},
+		{
+			name: "a layout at a form factor the screen is not drawn at",
+			files: map[string]string{screensYML: screen + `    formFactors: [phone]
+    layouts:
+      web-wide: [{ region: a, kind: text }]
+`},
+			want: []at{{screensYML, 7, "screens.a.one.layouts.web-wide"}},
+		},
 	})
 }
 

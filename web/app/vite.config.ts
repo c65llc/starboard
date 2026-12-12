@@ -27,8 +27,9 @@ export const CSP = [
   "img-src 'self' data:",
   "font-src 'self'",
   // The agent panel's providers (src/agent/transport.ts), and model
-  // servers on this machine; the page sends a key nowhere else.
-  "connect-src 'self' https://api.anthropic.com https://api.openai.com https://openrouter.ai http://localhost:* http://127.0.0.1:*",
+  // servers on this machine; the page sends a key nowhere else. And
+  // uijig.com, whose example projects ?demo=<name> opens (src/demo.ts).
+  "connect-src 'self' https://uijig.com https://api.anthropic.com https://api.openai.com https://openrouter.ai http://localhost:* http://127.0.0.1:*",
   "worker-src 'self'",
 ].join("; ");
 

@@ -225,17 +225,24 @@ func (x *expander) instance(inst *Region, path, prefix string) *Region {
 		return inst
 	}
 	out := instantiate(inst, root, w.ID, prefix)
-	names := map[string]bool{}
+	names := map[string]*Region{}
 	Walk([]*Region{root}, func(r *Region, _ string) {
 		if r.Name != "" {
-			names[r.Name] = true
+			names[r.Name] = r
 		}
 	})
 	for _, name := range slices.Sorted(maps.Keys(inst.Set)) {
-		if !names[name] {
+		target, ok := names[name]
+		if !ok {
 			x.report("widget-set-unknown", inst, path+".set."+name,
 				"%s sets %s, but widget %s has no region %s; set names a region of the widget: %s",
 				regionWord(inst), name, w.ID, name, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
+			continue
+		}
+		if s := inst.Set[name]; s.Params != nil && !s.HasTo && target.To == "" {
+			x.report(x.p.Invalid, inst, path+".set."+name+".params",
+				"%s sets params on %s, which links nowhere in widget %s; params say what a link opens its screen with, so set a to beside them",
+				regionWord(inst), name, w.ID)
 		}
 	}
 	return out
@@ -304,6 +311,9 @@ func copyRegion(r *Region, prefix, id string, line int, set map[string]WidgetSet
 		}
 		if s.HasTo {
 			c.To = s.To
+		}
+		if s.Params != nil {
+			c.Params = maps.Clone(s.Params)
 		}
 	}
 	c.Style = maps.Clone(r.Style)

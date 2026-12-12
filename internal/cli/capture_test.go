@@ -28,6 +28,17 @@ capture:
   command: capture-it
 `
 
+const captureTwoPlatforms = `version: 1
+platforms:
+  ios:
+    formFactors: [phone]
+  web:
+    formFactors: [web-wide]
+areas: [trip]
+capture:
+  command: capture-it
+`
+
 const captureScreens = `screens:
   trip.timeline:
     title: Timeline
@@ -105,6 +116,28 @@ func TestCaptureRunsTheCommand(t *testing.T) {
 	var plan capture.Plan
 	require.NoError(t, json.Unmarshal([]byte(read(t, dir, ".starboard/captures/plan.json")), &plan))
 	assert.Len(t, plan.Shots, 2)
+}
+
+func TestCaptureOnePlatform(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	dir := captureProject(t, captureTwoPlatforms)
+	code, out, errOut := run("--dir", dir, "capture", "--platform", "web")
+	assert.Equal(t, ExitOK, code, errOut)
+	assert.Equal(t, "captured 1 of 1 screenshots in .starboard/captures\npass --pass N to record them as Gantry evidence frames\n", out)
+	var plan capture.Plan
+	require.NoError(t, json.Unmarshal([]byte(read(t, dir, ".starboard/captures/plan.json")), &plan))
+	require.Len(t, plan.Shots, 1)
+	assert.Equal(t, "web", plan.Shots[0].Platform)
+}
+
+func TestCaptureUnknownPlatform(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	code, _, errOut := run("--dir", captureProject(t, captureTwoPlatforms), "capture", "--platform", "windows")
+	assert.Equal(t, ExitUsage, code)
+	assert.Contains(t, errOut, "unknown platform windows; starboard.yaml configures ios, web")
+	assert.Empty(t, ran, "nothing runs for a platform the project does not have")
 }
 
 func TestCaptureRecordsFramesWithAPass(t *testing.T) {

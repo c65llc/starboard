@@ -81,6 +81,7 @@ func (c Comp) Paths() [][2]string {
 // NavItem is one entry of a tabs, nav or menu region's items.
 type NavItem struct {
 	Label, To, Requires, Status string
+	Params                      map[string]string
 	Line                        int
 }
 
@@ -114,6 +115,7 @@ type Region struct {
 	Layout                                                Layout
 	Position                                              *Position
 	Style                                                 map[string]string
+	Params                                                map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
 	Children                                              []*Region
@@ -155,10 +157,13 @@ var Aligned = map[string]bool{
 }
 
 // WidgetSet is what an instance changes on one region of its widget: its
-// label and its to link, each only when written (HasLabel, HasTo).
+// label, its to link and the params the link opens with, each only when
+// written (HasLabel, HasTo, Params non-nil). Params replace the widget
+// region's params as a whole.
 type WidgetSet struct {
 	Label, To       string
 	HasLabel, HasTo bool
+	Params          map[string]string
 }
 
 // StyleRoles are the keys a region's style may set: the design roles that
@@ -197,6 +202,7 @@ type Screen struct {
 	ID, Title, Area, Purpose, Presentation, PlatformNote string
 	Status                                               Status
 	Platforms                                            []string
+	FormFactors                                          []string
 	States                                               []string
 	Files                                                map[string][]string
 	Screenshots                                          map[string]string

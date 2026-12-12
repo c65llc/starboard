@@ -173,6 +173,7 @@ var Commands = []Command{
 		Args:    "[<screen-id>...]",
 		Summary: "Screenshot every shipped screen with capture.command; record them as Gantry frames.",
 		Flags: []Flag{
+			{Name: "platform", Arg: "P", Repeat: true, Summary: "capture only platform P; repeat for more (default: every platform)"},
 			{Name: "pass", Arg: "N", Summary: "record each capture as a Gantry evidence frame of pass N, through gantry evidence add"},
 			{Name: "no-run", Summary: "do not run capture.command; check and record the captures already written"},
 			{Name: "gantry", Arg: "PATH", Summary: "the gantry program to record frames with (default: gantry on PATH)"},

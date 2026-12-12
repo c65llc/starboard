@@ -78,16 +78,34 @@ func MermaidID(id string) string {
 }
 
 // FormFactors are the configured form factors s is drawn on: those of each
-// of its platforms, in config platform order, each once. A form factor the
-// config does not define is left out.
+// of its platforms, in config platform order, each once, narrowed to the
+// screen's own formFactors when it names some. A form factor the config
+// does not define is left out.
 func FormFactors(p *project.Project, s *registry.Screen) []string {
 	var out []string
 	for _, pl := range Platforms(p, s) {
-		for _, ff := range p.Config.Platforms[pl].FormFactors {
-			if _, ok := p.Config.FormFactors[ff]; ok && !slices.Contains(out, ff) {
+		for _, ff := range PlatformFormFactors(p, s, pl) {
+			if !slices.Contains(out, ff) {
 				out = append(out, ff)
 			}
 		}
+	}
+	return out
+}
+
+// PlatformFormFactors are the configured form factors s is drawn on for
+// platform pl: the platform's, narrowed to the screen's own formFactors
+// when it names some.
+func PlatformFormFactors(p *project.Project, s *registry.Screen, pl string) []string {
+	var out []string
+	for _, ff := range p.Config.Platforms[pl].FormFactors {
+		if _, ok := p.Config.FormFactors[ff]; !ok {
+			continue
+		}
+		if len(s.FormFactors) > 0 && !slices.Contains(s.FormFactors, ff) {
+			continue
+		}
+		out = append(out, ff)
 	}
 	return out
 }

@@ -37,18 +37,18 @@ var (
 	topKeys      = []string{"screens", "widgets", "unmapped"}
 	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
 	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
-	setKeys      = []string{"label", "to"}
+	setKeys      = []string{"label", "to", "params"}
 	positionKeys = []string{"x", "y", "width", "height"}
 	screenKeys   = []string{
-		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote",
+		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote", "formFactors",
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "requires", "status", "platformNote", "width", "columns",
+		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
-	navItemKeys  = []string{"label", "to", "requires", "status"}
+	navItemKeys  = []string{"label", "to", "params", "requires", "status"}
 	unmappedKeys = []string{"path", "reason"}
 	flowKeys     = []string{"id", "title", "status", "actors", "entry", "platforms"}
 )

@@ -64,7 +64,7 @@ func runCapture(inv *invocation) int {
 		return inv.captureError("capture.dir %q must be a folder inside the project, written with /", c.Dir)
 	}
 	pass := inv.value("pass")
-	plan, err := capture.Build(p, capture.Options{Dir: c.Dir, Appearance: c.Appearance, Pass: pass, Screens: inv.args})
+	plan, err := capture.Build(p, capture.Options{Dir: c.Dir, Appearance: c.Appearance, Pass: pass, Screens: inv.args, Platforms: *inv.lists["platform"]})
 	if err != nil {
 		return inv.captureError("%v", err)
 	}

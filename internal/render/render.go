@@ -1405,6 +1405,7 @@ func (st Style) inks() inks { return inks{label: st.LabelFill, name: st.NameFill
 // labels draws a box's label at baseline, in ink, truncated to the room the
 // region name and capability leave; those sit right-aligned along its top.
 func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name, requires string) {
+	name = r.nameShown(a, label, name, requires)
 	right := a.right() - 6
 	capRight := right // the capability's right edge, left of the name
 	if name != "" {
@@ -1438,6 +1439,28 @@ func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name
 		r.text(requires, "class", "cap", "x", num(capRight), "y", num(a.y+r.st.NameSize+1), "text-anchor", "end",
 			"font-size", fnum(r.st.NameSize), "font-family", r.st.NameFont, "fill", ink.name)
 	}
+}
+
+// nameShown is name, or "" when a's box is too narrow for it: a name wider
+// than the box would run over its neighbours, and a name that leaves no room
+// for any of the label would hide what the region is. A name is drawn whole
+// or not at all, never truncated, so what shows can be searched for.
+func (r *renderer) nameShown(a rect, label, name, requires string) string {
+	if name == "" {
+		return ""
+	}
+	nameW := textWidth(name, r.st.NameSize) + 6
+	if nameW > a.w-12 {
+		return ""
+	}
+	room := a.w - 14
+	if requires != "" {
+		room -= textWidth(requires, r.st.NameSize) + 18
+	}
+	if truncate(label, room-nameW, r.st.LabelSize) == "" && truncate(label, room, r.st.LabelSize) != "" {
+		return ""
+	}
+	return name
 }
 
 // lock draws a 10 px padlock with its top left at x, y, in ink.
