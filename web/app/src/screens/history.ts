@@ -140,7 +140,8 @@ async function record(
     }
     flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
     if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
-    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome };
+    // Another project opened meanwhile: whatever the change did is no news about the one now open.
+    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome: "discarded" };
   })();
   running.set(work, flag);
   const done = () => running.delete(work);
@@ -168,6 +169,25 @@ export async function projectCommand(
     app.notice.value = `Not ${done}: ${reason.replace(/^Not saved:\s*/, "")}`;
   }
   return outcome;
+}
+
+/**
+ * undoKeysElsewhere runs Mod+Z and its redo keys in the views other than
+ * Screens (which runs its own, Screens.tsx undoKeys), so a Project menu
+ * command run from the gallery, flows or app map can be undone there, and
+ * says in the notice what it did. It hears the window's keys, the desktop
+ * menu's Undo and Redo among them (host/desktop-edit.ts presses them); a
+ * text field or dialog keeps its own (undoKey).
+ */
+export function undoKeysElsewhere(e: KeyboardEvent): void {
+  if (route.value.name === "screens" || app.host.value === null) return;
+  const what = undoKey(e);
+  if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
+  e.preventDefault();
+  void (what === "undo" ? undo() : redo()).then((outcome) => {
+    if (outcome === "saved" || outcome === "pending") app.notice.value = what === "undo" ? "Undone." : "Redone.";
+    else if (outcome === null && saveStatus.value) app.notice.value = saveStatus.value;
+  });
 }
 
 /**

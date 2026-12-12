@@ -52,7 +52,7 @@ vi.mock("../../src/store.ts", async () => {
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, projectCommand, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, projectCommand, redo, stepped, undo, undoKey, undoKeysElsewhere } from "../../src/screens/history.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -735,6 +735,24 @@ describe("the Project menu's commands", () => {
     expect(app.notice.value).toBe("Nothing to change: already formatted.");
     await undo();
     expect(canUndo.value).toBe(false);
+  });
+
+  it("undoes from another view with Mod+Z, but leaves Screens and text fields their own", async () => {
+    navigate({ name: "gallery" });
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    const press = (target: EventTarget) => {
+      const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+      Object.defineProperty(e, "target", { value: target });
+      undoKeysElsewhere(e);
+      return e.defaultPrevented;
+    };
+    expect(press(document.createElement("input"))).toBe(false);
+    navigate({ name: "screens" });
+    expect(press(document.body)).toBe(false);
+    navigate({ name: "gallery" });
+    expect(press(document.body)).toBe(true);
+    await vi.waitFor(() => expect(app.files.value["a.md"]).toBe("one\n"));
+    await vi.waitFor(() => expect(app.notice.value).toBe("Undone."));
   });
 
   it("puts core's refusal in the notice, which every view shows", async () => {
