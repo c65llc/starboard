@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Diagnostic, EditOp, EditResult, Files, StarboardCore } from "@c65llc/starboard-core";
+import type { Diagnostic, EditOp, EditResult, Files, Model, Region, StarboardCore } from "@c65llc/starboard-core";
 
 /** A definition edit introduced errors; no authoring files may be committed. */
 export class InvalidWidgetEdit extends Error {
@@ -15,9 +15,40 @@ export class InvalidWidgetEdit extends Error {
   }
 }
 
-/** Source identity survives formatting and changes to contextual suggestions. */
-function identity(d: Diagnostic): string {
-  return JSON.stringify([d.rule, d.file, d.path]);
+/** The app adapter can validate in its authoritative host rather than on page-supplied models. */
+export type AuthoringCore = StarboardCore & { editValidated: StarboardCore["edit"] };
+
+interface Location { path: string; key: string }
+
+/** Region names survive reordering; nameless template parts retain their semantic role. */
+function locations(model: Model): Location[] {
+  const result: Location[] = [];
+  const walk = (regions: Region[], prefix: string, scope: string) => {
+    for (const region of regions) {
+      const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", region.kind, region.widget, region.to, region.requires]);
+      const path = `${prefix}${region.path}`;
+      result.push({ path, key });
+      region.items.forEach((item, index) => result.push({ path: `${path}.items[${index}]`, key: JSON.stringify([key, "item", item.label, item.to]) }));
+      walk(region.children, prefix, scope);
+      if (region.item) walk([region.item], prefix, scope);
+    }
+  };
+  for (const widget of model.widgets) walk(widget.layout, `widgets.${widget.id}.`, `widget:${widget.id}`);
+  for (const screen of model.screens) {
+    walk(screen.layout, `screens.${screen.id}.`, `screen:${screen.id}:layout`);
+    for (const [formFactor, layout] of Object.entries(screen.layouts)) walk(layout, `screens.${screen.id}.`, `screen:${screen.id}:${formFactor}`);
+  }
+  return result.sort((a, b) => b.path.length - a.path.length);
+}
+
+function identity(d: Diagnostic, source: Location[]): string {
+  const region = source.find(location => d.path === location.path || d.path.startsWith(`${location.path}.`));
+  return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path]);
+}
+
+function changesStructure(ops: EditOp[]): boolean {
+  return ops.some(op => ["insertRegion", "removeRegion", "moveRegion", "moveRegionTo"].includes(op.op) ||
+    (op.op === "set" && ["layout", "layouts", "children", "item", "items"].some(key => op.key === key || op.key?.startsWith(`${key}.`))));
 }
 
 /**
@@ -31,22 +62,29 @@ function identity(d: Diagnostic): string {
  * error and an actionable message. Dry runs use this same check without writing.
  */
 export async function editWithoutNewWidgetErrors(
-  core: Pick<StarboardCore, "edit" | "lint">,
+  core: Pick<StarboardCore, "edit" | "lint" | "model">,
   files: Files,
   ops: EditOp[],
 ): Promise<EditResult> {
   const result = await core.edit(files, ops);
   if (!ops.some(op => (op.widget !== undefined && op.widget !== "") || op.op === "addWidget")) return result;
   const before = await core.lint(files);
+  let original: Location[] = [];
+  let updated: Location[] = [];
+  if (changesStructure(ops) && before.diagnostics.some(d => d.severity === "error" && /\[\d+\]/.test(d.path))) {
+    const [previousModel, nextModel] = await Promise.all([core.model(files), core.model({ ...files, ...result.files })]);
+    original = locations(previousModel);
+    updated = locations(nextModel);
+  }
   const remaining = new Map<string, number>();
   for (const d of before.diagnostics) {
     if (d.severity !== "error") continue;
-    const key = identity(d);
+    const key = identity(d, original);
     remaining.set(key, (remaining.get(key) ?? 0) + 1);
   }
   const introduced = result.diagnostics.filter(d => {
     if (d.severity !== "error") return false;
-    const key = identity(d);
+    const key = identity(d, updated);
     const count = remaining.get(key) ?? 0;
     if (count === 0) return true;
     remaining.set(key, count - 1);

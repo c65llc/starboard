@@ -72,3 +72,13 @@ describe("proxyCore's theme", () => {
   });
 
 });
+
+
+describe("authoritative authoring validation", () => {
+  it("delegates a validated edit to the extension without modelling a page-supplied candidate", async () => {
+    const { core, msgs } = sent();
+    const ops = [{ op: "removeRegion" as const, widget: "toolbar", path: "layout[0].children[0]" }];
+    await core.editValidated({ "screens.yaml": "page-supplied" }, ops);
+    expect(msgs).toEqual([{ type: "core", fn: "edit", args: [{ "screens.yaml": "page-supplied" }, ops] }]);
+  });
+});

@@ -195,6 +195,45 @@ describe("panel", () => {
       assert.ok(existsSync(screens.fsPath));
     });
 
+    it("applies a structural widget repair through the page state while an existing error changes index", async () => {
+      await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+      const project = starboard.projects.all()[0];
+      assert.ok(project);
+      const doc = await vscode.workspace.openTextDocument(screens);
+      const original = doc.getText();
+      const disk = readFileSync(screens.fsPath, "utf8");
+      await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+      const made = await project.core.edit(await files(), [
+        { op: "set", screen: SCREEN, path: "", key: "title", value: "Structural repair fixture" },
+        { op: "addWidget", value: { id: "structural-fixture", title: "Structural fixture", layout: [{ region: "root", kind: "column", children: [
+          { region: "first", kind: "text", label: "First" }, { region: "missing", widget: "not-defined" },
+        ] }] } },
+      ]);
+      const next = made.files[SCREENS];
+      assert.ok(next);
+      const setBuffer = async (text: string) => {
+        const change = new vscode.WorkspaceEdit();
+        change.replace(screens, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text);
+        assert.equal(await vscode.workspace.applyEdit(change), true);
+      };
+      try {
+        const from = reports.length;
+        await setBuffer(next);
+        await seen("the page reloaded the authored fixture", r => r.heading === "Structural repair fixture", from);
+        assert.equal(await starboard.panels.testApply("screen", SCREEN, [{ op: "removeRegion", widget: "structural-fixture", path: "layout[0].children[0]" }]), "saved");
+        assert.ok(doc.getText().includes("region: missing"));
+        assert.ok(!doc.getText().includes("region: first"));
+        // Existing unsaved edits remain under the editor's Save command.
+        assert.equal(doc.isDirty, true);
+        assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
+        assert.equal(await doc.save(), true);
+        assert.equal(readFileSync(screens.fsPath, "utf8"), doc.getText());
+      } finally {
+        await setBuffer(original);
+        assert.equal(await doc.save(), true);
+      }
+    });
+
     it("invalid widget edits and dry runs are refused before any writable result is registered", async () => {
       const project = starboard.projects.all()[0];
       assert.ok(project);

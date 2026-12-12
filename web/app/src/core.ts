@@ -9,14 +9,18 @@
 // of this module.
 
 import { createCore } from "@c65llc/starboard-core";
-import type { EditOp, EditResult, Files, StarboardCore } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, Files } from "@c65llc/starboard-core";
 
 import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
+import type { AuthoringCore } from "./edits/validate.ts";
 
-let core: StarboardCore | undefined;
+let core: AuthoringCore | undefined;
 
-export function getCore(): StarboardCore {
-  core ??= createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
+export function getCore(): AuthoringCore {
+  if (!core) {
+    const client = createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
+    core = { ...client, editValidated: (files, ops) => editWithoutNewWidgetErrors(client, files, ops) };
+  }
   return core;
 }
 

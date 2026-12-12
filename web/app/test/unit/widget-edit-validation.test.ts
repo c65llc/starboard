@@ -164,3 +164,74 @@ describe("widget edit validation before a save", () => {
     expect(state.files.value).toEqual(files);
   });
 });
+
+
+const structuralSource: Files = {
+  "starboard.yaml": "version: 1\ncontent: docs/flows\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [home]\n",
+  [registry]: "widgets:\n  toolbar:\n    title: Toolbar\n    layout:\n      - region: root\n        kind: column\n        children:\n          - {region: first, kind: text, label: First}\n          - {region: missing, widget: not-defined}\n          - {region: last, kind: text, label: Last}\n",
+};
+
+describe("existing diagnostics across structural widget edits", () => {
+  it.each<{ name: string; ops: EditOp[] }>([
+    { name: "remove an earlier sibling", ops: [{ op: "removeRegion", widget: "toolbar", path: "layout[0].children[0]" }] },
+    { name: "insert an earlier sibling", ops: [{ op: "insertRegion", widget: "toolbar", path: "layout[0]", index: 0, value: { region: "new-first", kind: "text" } }] },
+    { name: "move an earlier sibling", ops: [{ op: "moveRegion", widget: "toolbar", path: "layout[0].children[0]", index: 2 }] },
+    { name: "move the region with the existing error", ops: [{ op: "moveRegion", widget: "toolbar", path: "layout[0].children[1]", index: 0 }] },
+    { name: "reorder through a structured subtree edit", ops: [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [{ region: "missing", widget: "not-defined" }, { region: "first", kind: "text" }] }] },
+  ])("allows $name without treating a shifted error path as new", async ({ ops }) => {
+    const core = createNodeCore();
+    try {
+      const source = { ...structuralSource, ...await core.format(structuralSource) };
+      const state = createState(core);
+      await state.open(createMemoryHost(source, { name: "structural repair" }));
+      const before = state.lint.value?.diagnostics.find(d => d.rule === "widget-unknown");
+      const raw = await core.edit(source, ops);
+      const after = raw.diagnostics.find(d => d.rule === "widget-unknown");
+      expect(before).toBeDefined();
+      expect(after).toBeDefined();
+      expect(after?.path).not.toBe(before?.path);
+      expect(await state.applyEdit(ops)).toBe("saved");
+      expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+    } finally { core.close(); }
+  });
+
+  it("refuses a new invalid region replacing a removed invalid region at the same index", async () => {
+    const core = createNodeCore();
+    try {
+      const source = { ...structuralSource, ...await core.format(structuralSource) };
+      const state = createState(core);
+      await state.open(createMemoryHost(source, { name: "new error" }));
+      const ops: EditOp[] = [
+        { op: "removeRegion", widget: "toolbar", path: "layout[0].children[1]" },
+        { op: "insertRegion", widget: "toolbar", path: "layout[0]", index: 1, value: { region: "new-invalid", widget: "still-not-defined" } },
+      ];
+      const before = state.lint.value?.diagnostics.find(d => d.rule === "widget-unknown");
+      const raw = await core.edit(source, ops);
+      expect(raw.diagnostics.find(d => d.rule === "widget-unknown")?.path).toBe(before?.path);
+      await expect(state.applyEdit(ops)).rejects.toThrow("widget-unknown");
+      expect(state.files.value).toEqual(source);
+    } finally { core.close(); }
+  });
+});
+
+
+it.each([
+  { name: "move an invalid named region to another container", children: [
+    { region: "left", kind: "section", children: [{ region: "missing", widget: "not-defined" }] },
+    { region: "right", kind: "section", children: [] },
+  ], operation: { op: "moveRegionTo", widget: "toolbar", path: "layout[0].children[0].children[0]", to: "layout[0].children[1]", index: 0 } as EditOp },
+  { name: "shift a list with a nameless invalid item template", children: [
+    { region: "first", kind: "text" }, { region: "rows", kind: "list", item: { widget: "not-defined" } },
+  ], operation: { op: "removeRegion", widget: "toolbar", path: "layout[0].children[0]" } as EditOp },
+])("allows $name without creating a new diagnostic", async ({ children, operation }) => {
+  const core = createNodeCore();
+  try {
+    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: children }]);
+    const source = { ...structuralSource, ...prepared.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "nested repair" }));
+    expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+    expect(await state.applyEdit([operation])).toBe("saved");
+    expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+  } finally { core.close(); }
+});
