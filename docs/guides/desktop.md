@@ -40,7 +40,8 @@ there is nothing to do with them by hand.
 ## Updates
 
 Once installed, the app keeps itself up to date. At launch, and from
-**File → Check for Updates…**, it looks at the newest release on GitHub.
+**Check for Updates…** (in the **Starboard** menu on macOS, the **Help**
+menu elsewhere), it looks at the newest release on GitHub.
 When there is a newer one, it asks whether to download it; once the
 download is verified, it asks again before it closes to install it, so
 save any unsaved work first. On Windows the release's own installer runs;
@@ -68,7 +69,8 @@ download by hand.
 The app carries the `starboard` command, so installing the app is all it
 takes to get the command line too. Until it is installed, the start
 screen offers it: choose **Install Command Line Tools…** there, or
-**File → Install Command Line Tools…** at any time. Confirm, then open
+**Install Command Line Tools…** in the **Starboard** menu (macOS) or the
+**Help** menu (Windows and Linux) at any time. Confirm, then open
 a new terminal window and run:
 
 ```bash
@@ -131,20 +133,35 @@ The folder is listed under **Recent**, newest first, so the next launch
 is one click. If a recent project has moved or been deleted, choosing it
 says so and removes it from the list; it never opens a different folder.
 
-The menu does the same from anywhere in the app: **File → Open Folder…**
-(Cmd+O on macOS, Ctrl+O elsewhere) and **File → Open Recent**, which
-lists the same recent projects. The **Edit** menu has Undo and Redo on
-every platform: in a text field they undo your typing, and anywhere else
-they undo your last change to the screens, as the shortcuts below do.
-Cut, Copy, Paste and Select All are the standard ones, so copy and paste
-work as in any app. The **Window** menu has Minimize, Maximize and Close
-Window on macOS and Windows, and nothing on Linux, where the window's own
-title bar does those; macOS also has **View → Enter Full Screen**.
+## Menus
 
-**File → Close Project** (Shift+Cmd+W on macOS, Shift+Ctrl+W elsewhere),
-or **Close Project** in the project menu at the left of the toolbar, goes
-back to the start screen. The app's version is in **Starboard → About
-Starboard** on macOS and **Help → About Starboard** elsewhere.
+The menu bar is laid out the same way in Starboard, Airframe and Gantry,
+as each platform expects:
+
+- **Starboard** (macOS only): About Starboard (the version), Check for
+  Updates…, Settings… (Cmd+,; the agent's settings), Install Command Line
+  Tools…, Hide and Quit.
+- **File**: Open Folder… (Cmd/Ctrl+O), Open Recent (the same recent
+  projects as the start screen), New Screen… (Cmd/Ctrl+N), Close Window
+  and Close Project (Shift+Cmd/Ctrl+W), which goes back to the start
+  screen, as **Close Project** in the toolbar's project menu does. On
+  Windows and Linux, Settings… and Quit are here too.
+- **Edit**: Undo and Redo on every platform: in a text field they undo
+  your typing, and anywhere else your last change to the screens. Cut,
+  Copy, Paste and Select All are the standard ones.
+- **View**: Gallery, Screens, Flows and App map (Cmd/Ctrl+1 to 4), then
+  the sidebar (Ctrl+Cmd+S on macOS, Ctrl+B elsewhere), the inspector
+  (Alt+Cmd/Ctrl+I), the agent (Alt+Cmd/Ctrl+A) and the problems
+  (Shift+Cmd/Ctrl+M); macOS adds Enter Full Screen.
+- **Project**: what the command line does to a project. **Fix Problems**
+  is `starboard lint --fix`, **Format Files** is `starboard fmt` and
+  **Generate Pages** is `starboard generate`. The toolbar's project menu
+  has them too, in the browser as well.
+- **Window**: Minimize and Zoom (macOS and Windows).
+- **Help**: Starboard Help, Release Notes, Report an Issue and Source
+  Code, which open in your browser. On Windows and Linux it
+  also has Check for Updates…, Install Command Line Tools… and About
+  Starboard (the version).
 
 **Open Example Project** opens `examples/travel-app`, bundled with
 the app, without touching your disk.

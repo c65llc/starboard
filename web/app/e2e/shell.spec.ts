@@ -124,6 +124,17 @@ test("About, from the project menu, shows the version, the license and the docs 
   await expect(about).toBeHidden();
 });
 
+test("the project menu has the CLI's project commands: Fix Problems, Format Files and Generate Pages", async ({ page }) => {
+  await openExampleGallery(page);
+  const menu = await projectMenu(page);
+  const items = await menu.getByRole("menuitem").allInnerTexts();
+  const names = items.map((t) => t.replace(/\s+/g, " ").trim());
+  expect(names.slice(0, 2)).toEqual(["New Screen…", "Open Folder…"]);
+  for (const name of ["Fix Problems", "Format Files", "Generate Pages"]) expect(names).toContain(name);
+  expect(names.at(-1)).toMatch(/^Close Project/);
+  await expectNoAxeViolations(page);
+});
+
 test("Close Project, in the project menu, goes back to the start screen", async ({ page }) => {
   await openExampleGallery(page);
   const menu = await projectMenu(page);

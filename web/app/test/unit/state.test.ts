@@ -48,6 +48,16 @@ function fakeCore(log: string[] = []): StateCore {
         remove: Object.keys(files).filter((p) => p.startsWith("docs/flows/generated/")),
       });
     },
+    format(files: Files) {
+      log.push("format");
+      // Formats screens.yaml (appends "# formatted"); flows/a.md is already canonical.
+      const reg = "docs/flows/screens.yaml";
+      return Promise.resolve({ [reg]: `${files[reg] ?? ""}# formatted\n`, "docs/flows/flows/a.md": files["docs/flows/flows/a.md"] ?? "" });
+    },
+    generate() {
+      log.push("generate");
+      return Promise.resolve({ "docs/flows/generated/app-map.md": "# Map\n", "docs/flows/flows/a.md": "# A\n" });
+    },
   };
 }
 
@@ -416,6 +426,30 @@ describe("applyChanges", () => {
     host.put("docs/flows/screens.yaml", "screens: {outside: 1}\n");
     expect(await state.applyChanges({ "docs/flows/screens.yaml": "mine\n" })).toBe("reloaded");
     expect((await host.readAll())["docs/flows/screens.yaml"]).toBe("screens: {outside: 1}\n");
+  });
+});
+
+describe("applyFormat and applyGenerate", () => {
+  it("writes only the files fmt changes, as one change", async () => {
+    const log: string[] = [];
+    const host = createMemoryHost(project, { name: "p" });
+    const state = createState(fakeCore(log));
+    await state.open(spy(host, log));
+    log.length = 0;
+    expect(await state.applyFormat()).toBe("saved");
+    expect(log.filter((l) => l.startsWith("write"))).toEqual(["write docs/flows/screens.yaml"]);
+    expect((await host.readAll())["docs/flows/screens.yaml"]).toBe("screens: {}\n# formatted\n");
+  });
+
+  it("writes only the generated pages that differ", async () => {
+    const log: string[] = [];
+    const host = createMemoryHost(project, { name: "p" });
+    const state = createState(fakeCore(log));
+    await state.open(spy(host, log));
+    log.length = 0;
+    expect(await state.applyGenerate()).toBe("saved");
+    expect(log.filter((l) => l.startsWith("write"))).toEqual(["write docs/flows/generated/app-map.md"]);
+    expect((await host.readAll())["docs/flows/generated/app-map.md"]).toBe("# Map\n");
   });
 });
 

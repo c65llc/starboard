@@ -53,9 +53,9 @@ describe("Starboard's shell host", () => {
     expect(shellHost.subtitle({ name: "notFound" }, true)).toBe("View only");
   });
 
-  it("offers New Screen… only with a model, and nothing after Recent", () => {
-    expect(shellHost.menuFirst()).toEqual([]);
-    expect(shellHost.menuAfterRecent()).toEqual([]);
+  it("offers New Screen… and the project commands only with a project open", () => {
+    expect(shellHost.commands()).toEqual([]);
+    expect(shellHost.nativeMenu).toBeNull();
   });
 
   it("counts a recent project's screens and flows", () => {

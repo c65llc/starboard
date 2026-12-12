@@ -12,8 +12,10 @@ import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
 import { newScreenOpen } from "./screens/editor.ts";
-import type { ShellHost, ShellMenuEntry } from "./shell-host.ts";
-import { app, cliSetup, nativeOpener, nativeRecentsChanged, openNativeFolder, openNativeRecent } from "./store.ts";
+import { projectCommand } from "./screens/history.ts";
+import type { MenuCommand } from "./menu-commands.ts";
+import type { ShellHost } from "./shell-host.ts";
+import { app, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, openNativeFolder, openNativeRecent } from "./store.ts";
 
 /** subtitleFor is what the toolbar says under the project's name: the selection, or the view. */
 export function subtitleFor(r: Route, readonly: boolean): string {
@@ -27,6 +29,36 @@ export function subtitleFor(r: Route, readonly: boolean): string {
     if (f) what = f.title || f.id;
   }
   return readonly ? (what ? `View only · ${what}` : "View only") : what;
+}
+
+/**
+ * starboardCommands is Starboard's own commands for both menus: New
+ * Screen… in File, and in Project the CLI's project commands (`starboard
+ * lint --fix`, `fmt`, `generate`) on the open project. The editor's panel
+ * in VS Code leaves the project commands to the extension's own core.
+ */
+export function starboardCommands(): MenuCommand[] {
+  const host = app.host.value;
+  if (!host || app.model.value === null) return [];
+  const commands: MenuCommand[] = [
+    {
+      id: "new-screen",
+      label: "New Screen…",
+      menu: "file",
+      key: "CmdOrCtrl+N",
+      run: () => {
+        if (route.value.name !== "screens") navigate({ name: "screens" });
+        newScreenOpen.value = true;
+      },
+    },
+  ];
+  if (host.kind === "vscode") return commands;
+  return [
+    ...commands,
+    { id: "fix", label: "Fix Problems", menu: "project", run: () => void projectCommand((c) => app.applyFix(c), "fixed") },
+    { id: "format", label: "Format Files", menu: "project", run: () => void projectCommand((c) => app.applyFormat(c), "formatted") },
+    { id: "generate", label: "Generate Pages", menu: "project", run: () => void projectCommand((c) => app.applyGenerate(c), "generated") },
+  ];
 }
 
 export const shellHost: ShellHost = {
@@ -46,21 +78,10 @@ export const shellHost: ShellHost = {
   subtitle: subtitleFor,
   // The lint panel is under Screens, which is not the problems indicator's own view.
   problems: { to: { name: "screens" }, isView: false },
-  menuFirst: (): ShellMenuEntry[] =>
-    // New Screen… opens the screen editor's dialog; not while screens.yaml cannot be read into a model.
-    app.model.value !== null
-      ? [
-          {
-            label: "New Screen…",
-            run: () => {
-              if (route.value.name !== "screens") navigate({ name: "screens" });
-              newScreenOpen.value = true;
-            },
-          },
-          "separator",
-        ]
-      : [],
-  menuAfterRecent: () => [],
+  commands: starboardCommands,
+  get nativeMenu() {
+    return nativeMenu.value;
+  },
 
   // In the desktop app (externalLinks false) a link is its label and URL as text.
   ExternalLink: ({ href, external, children }) => (external ? h("a", { href }, children) : h("span", null, children, ": ", href)),

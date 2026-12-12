@@ -98,18 +98,37 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection },
 ): Promise<EditOutcome> {
-  // The ops were asked of this project. Waiting out an undo or redo is a wait
-  // in which another may be opened, and an edit then must not land in it.
+  return (await record((onChange) => app.applyEdit(ops, onChange), sel)).outcome;
+}
+
+/** What record did: the change's outcome, the step it recorded (none when nothing changed), and why it failed. */
+interface Recorded {
+  outcome: EditOutcome;
+  step?: Step | undefined;
+  reason?: string | undefined;
+}
+
+/**
+ * record runs a change start makes (handing it the listener that hears
+ * what changed), reports the outcome in the status line, and records a step
+ * for what it changed in memory, as edit says.
+ */
+async function record(
+  start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
+  sel?: { before?: Selection; after?: Selection },
+): Promise<Recorded> {
+  // The change was asked of this project. Waiting out an undo or redo is a wait
+  // in which another may be opened, and a change then must not land in it.
   const reads = app.reads.value;
   while (stepping) await stepping.catch(() => undefined);
-  if (reads !== app.reads.value) return "discarded";
+  if (reads !== app.reads.value) return { outcome: "discarded" };
   const flag: { failed: boolean; reason?: string } = { failed: false };
-  const work = (async () => {
+  const work = (async (): Promise<Recorded> => {
     const selectBefore = sel?.before ?? app.selection.value;
     const view = viewOf(selectBefore);
     let recorded: Step | undefined;
     const outcome = await run(
-      app.applyEdit(ops, (change) => {
+      start((change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
         if (differs) recorded = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value, view };
       }),
@@ -121,12 +140,34 @@ export async function edit(
     }
     flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
     if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
-    return outcome;
+    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome };
   })();
   running.set(work, flag);
   const done = () => running.delete(work);
   work.then(done, done);
   return work;
+}
+
+/**
+ * projectCommand runs one of the Project menu's commands (Fix Problems,
+ * Format Files, Generate Pages) as an undoable step, as edit runs an edit,
+ * and says how it went in the notice, which every view shows (the status
+ * line is the screen editor's alone): how many files it changed, that none
+ * needed it, or why core refused it. A failed save says so itself, with
+ * Save again.
+ */
+export async function projectCommand(
+  start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
+  done: string,
+): Promise<EditOutcome> {
+  const { outcome, step, reason } = await record(start);
+  if (outcome === "saved" || outcome === "pending") {
+    const count = step ? Object.keys(step.change.after).filter((p) => step.change.after[p] !== step.change.before[p]).length : 0;
+    app.notice.value = count === 0 ? `Nothing to change: already ${done}.` : `${done.charAt(0).toUpperCase()}${done.slice(1)} ${count} ${count === 1 ? "file" : "files"}.`;
+  } else if (outcome === "failed" && !step && reason) {
+    app.notice.value = `Not ${done}: ${reason.replace(/^Not saved:\s*/, "")}`;
+  }
+  return outcome;
 }
 
 /**

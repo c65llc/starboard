@@ -11,8 +11,8 @@ locally; in CI, the [GitHub Action](../ci/) downloads it for you.
 
 The desktop app for macOS, Windows and Linux carries the `starboard`
 command too. [Download it](https://starboard.uijig.com/#download), open it,
-and choose **Install Command Line Tools…** on its start screen or in the
-**File** menu: the command goes on your `PATH`, and each update of the app
+and choose **Install Command Line Tools…** on its start screen, in the
+**Starboard** menu on macOS or in the **Help** menu on Windows and Linux: the command goes on your `PATH`, and each update of the app
 updates it. The [desktop guide](../../guides/desktop/#command-line-tools)
 says where it goes on each system.
 

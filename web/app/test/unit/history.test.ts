@@ -43,13 +43,16 @@ vi.mock("../../src/store.ts", async () => {
     model: (): Promise<Model> =>
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
+    // format upper-cases a.md; generate refuses, as core does a project with load errors.
+    format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),
+    generate: () => Promise.reject(new Error("the project has load errors.")),
   };
   return { app: createState(core) };
 });
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, projectCommand, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -713,5 +716,31 @@ describe("a host still writing, and stale checks with created files (#38)", () =
     expect(Object.hasOwn(app.files.value, B)).toBe(false);
     expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
     expect(canRedo.value).toBe(false);
+  });
+});
+
+describe("the Project menu's commands", () => {
+  it("records a command's change as a step, says in the notice how many files it changed, and undoes", async () => {
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("saved");
+    expect(app.files.value["a.md"]).toBe("ONE\n");
+    expect(app.notice.value).toBe("Formatted 1 file.");
+    expect(canUndo.value).toBe(true);
+    expect(await undo()).toBe("saved");
+    expect(app.files.value["a.md"]).toBe("one\n");
+  });
+
+  it("says when there was nothing to change, and records no step", async () => {
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    expect(app.notice.value).toBe("Nothing to change: already formatted.");
+    await undo();
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("puts core's refusal in the notice, which every view shows", async () => {
+    app.notice.value = null;
+    expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
+    expect(app.notice.value).toBe("Not generated: the project has load errors.");
+    expect(canUndo.value).toBe(false);
   });
 });
