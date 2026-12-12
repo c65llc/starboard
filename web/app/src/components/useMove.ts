@@ -13,7 +13,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { RefObject } from "preact";
-import type { EditOp, Files, Region, RegionBox, Screen } from "@c65llc/starboard-core";
+import type { EditOp, Files, Region, RegionBox } from "@c65llc/starboard-core";
 
 import { pathAfterMove, slotAt, slots } from "../screens/canvas.ts";
 import type { Slot } from "../screens/canvas.ts";
@@ -22,6 +22,8 @@ import type { Verdict } from "../screens/dryrun.ts";
 import { insertValue, placeName } from "../screens/library.ts";
 import type { Placeable } from "../screens/library.ts";
 import { regionName, uniqueName } from "../screens/logic.ts";
+import { targetedEdit, targetKey, targetSelection } from "../screens/target.ts";
+import type { LayoutDocument, LayoutTarget } from "../screens/target.ts";
 import type { EditOutcome, Selection } from "../state.ts";
 
 /** How far a pointer travels before a press on a region (or a library item) is a drag. */
@@ -67,7 +69,8 @@ export interface MoveDrawing {
 /** What the canvas shows now. Read when an event comes, as the window's handlers outlive a render. */
 export interface MoveContext {
   files: Files;
-  screen: Screen;
+  document: LayoutDocument;
+  target: LayoutTarget;
   /** The path of the layout's root: "" or `layouts.<formFactor>`. */
   root: string;
   layout: Region[];
@@ -136,7 +139,7 @@ export interface MoveApi {
 export const slotKey = (m: { kind?: string | undefined }, s: Slot) => `${m.kind !== undefined ? "insert" : "move"}|${s.into}|${s.index}`;
 
 /** newRegionName is a name for a new region of kind that no region of the screen's layouts has. */
-export const newRegionName = (screen: Screen, kind: string) => uniqueName([screen.layout, ...Object.values(screen.layouts)], kind);
+export const newRegionName = (document: LayoutDocument, kind: string) => uniqueName([document.layout, ...Object.values(document.layouts ?? {})], kind);
 
 interface Press {
   path: string;
@@ -187,14 +190,14 @@ export function useMove(options: MoveOptions): MoveApi {
   useEffect(() => {
     runs.reset();
     if (moving.current) endMove("Not moved");
-  }, [options.context.files, options.scope]);
+  }, [options.context.files, options.scope, targetKey(options.context.target)]);
 
   /** The edit a move asks of core, and a drop makes: the region moved, or a new one of the library item's added. */
   const opFor = (m: { path: string; kind?: string | undefined; widget?: string | undefined }, slot: Slot): EditOp => {
     const c = o.current.context;
-    if (m.kind === undefined) return { op: "moveRegionTo", screen: c.screen.id, path: m.path, to: slot.into, index: slot.index };
+    if (m.kind === undefined) return targetedEdit(c.target, { op: "moveRegionTo", path: m.path, to: slot.into, index: slot.index });
     const place = { kind: m.kind, widget: m.widget };
-    return { op: "insertRegion", screen: c.screen.id, path: slot.into, index: slot.index, value: insertValue(place, newRegionName(c.screen, placeName(place))) };
+    return targetedEdit(c.target, { op: "insertRegion", path: slot.into, index: slot.index, value: insertValue(place, newRegionName(c.document, placeName(place))) });
   };
 
   /** check asks core, without saving, whether m may go to slot; each place is asked once a move. */
@@ -232,9 +235,9 @@ export function useMove(options: MoveOptions): MoveApi {
     endMove(`Moved ${region ? regionName(region) : "the region"}`, after);
     const own = turn.current;
     // As the tree's moves do: select the new path first, and take it back if nothing was saved.
-    const before = { screen: c.screen.id, region: path };
+    const before = targetSelection(c.target, path);
     o.current.select(after);
-    const outcome = await o.current.save([opFor(m, slot)], { before, after: { screen: c.screen.id, region: after } });
+    const outcome = await o.current.save([opFor(m, slot)], { before, after: targetSelection(c.target, after) });
     // Left, or begun another move, or another project opened meanwhile: the selection is not ours to restore.
     if (turn.current !== own || project !== o.current.project()) return;
     if (outcome === "saved" || outcome === "pending") o.current.moved(after);
@@ -245,7 +248,7 @@ export function useMove(options: MoveOptions): MoveApi {
     const c = o.current.context;
     if (path === undefined || c.stale || c.editing !== undefined || !c.movable.has(path) || !c.drawing) return;
     o.current.select(path);
-    begin({ mode: "key", path, slots: slots({ root: c.drawing.root, regions: c.drawing.boxes }, c.layout, c.root, path).filter((s) => !s.inside), hover: -1 });
+    begin({ mode: "key", path, slots: slots({ root: c.drawing.root, regions: c.drawing.boxes }, c.layout, c.root, path).filter((s) => !s.inside && (c.target.widget === undefined || s.into !== c.root)), hover: -1 });
     o.current.focus(path);
   };
 
@@ -296,7 +299,7 @@ export function useMove(options: MoveOptions): MoveApi {
         path,
         ...(kind !== undefined ? { kind } : {}),
         ...(kind !== undefined && widget !== undefined ? { widget } : {}),
-        slots: kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path),
+        slots: (kind !== undefined ? slots(geometry, now.layout, now.root) : slots(geometry, now.layout, now.root, path)).filter(slot => now.target.widget === undefined || slot.into !== now.root),
         hover: -1,
       });
       return true;

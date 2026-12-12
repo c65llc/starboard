@@ -305,7 +305,8 @@ export function Screens({ route }: { route: Route }) {
               {formFactor ? (
                 <Canvas
                   files={files}
-                  screen={screen}
+                  document={screen}
+                target={{ screen: screen.id }}
                   formFactor={formFactor}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
