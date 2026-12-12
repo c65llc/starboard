@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+package scene_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/c65llc/starboard/internal/registry"
+	"github.com/c65llc/starboard/internal/render"
+	"github.com/c65llc/starboard/internal/scene"
+)
+
+func TestLayoutIntentCoversEveryRegionKind(t *testing.T) {
+	modes := map[string]string{
+		"column": "vertical", "section": "vertical", "card": "vertical", "sidebar": "vertical",
+		"disclosure": "vertical", "popover": "vertical", "scroll": "vertical", "accordion": "vertical",
+		"row": "horizontal", "bar": "horizontal", "footer": "horizontal", "split": "horizontal",
+		"carousel": "horizontal", "tab-group": "horizontal", "wrap": "horizontal", "grid": "grid",
+		"overlay": "none", "freeform": "none", "spacer": "none", "divider": "none",
+		"tabs": "none", "nav": "none", "menu": "none", "header": "none", "text": "none",
+		"list": "none", "media": "none", "map": "none", "banner": "none", "form": "none",
+		"field": "none", "action": "none", "primary-action": "none",
+	}
+	require.Len(t, modes, len(registry.Kinds), "a new kind needs an explicit scene mapping")
+	for kind := range registry.Kinds {
+		t.Run(kind, func(t *testing.T) {
+			expected, ok := modes[kind]
+			require.True(t, ok)
+			got := scene.LayoutFor(registry.Region{Kind: kind}, render.NeutralStyle())
+			assert.Equal(t, expected, got.Mode)
+			assert.Equal(t, kind == "wrap", got.Wrap)
+			assert.Equal(t, kind == "scroll" || kind == "carousel", got.Clip)
+		})
+	}
+}
+
+func TestPreviewKindsExplainTheirDesignToolFallback(t *testing.T) {
+	for _, kind := range []string{"scroll", "carousel", "overlay", "popover", "tab-group", "accordion", "disclosure", "split", "list", "form", "tabs", "nav", "menu"} {
+		got := scene.LayoutFor(registry.Region{Kind: kind}, render.NeutralStyle())
+		assert.NotEmpty(t, got.Note, kind)
+	}
+	got := scene.LayoutFor(registry.Region{Kind: "future-kind"}, render.NeutralStyle())
+	assert.Equal(t, "none", got.Mode)
+	assert.Contains(t, got.Note, "future-kind")
+}
+
+func TestLayoutIntentResolvesSpacingAndPreservesZeroOverrides(t *testing.T) {
+	st := render.NeutralStyle()
+	st.Gap = 18
+	st.Pad = 9
+	defaults := scene.LayoutFor(registry.Region{Kind: "grid"}, st)
+	assert.Equal(t, 18.0, defaults.Gap)
+	assert.Equal(t, 9.0, defaults.Padding)
+	assert.Equal(t, registry.DefaultColumns, defaults.Columns)
+	assert.Equal(t, "stretch", defaults.Align)
+	assert.Equal(t, "start", defaults.Justify)
+	zero := 0
+	got := scene.LayoutFor(registry.Region{Kind: "grid", Columns: 3, Layout: registry.Layout{Padding: &zero, Gap: &zero, Align: "center", Justify: "space-between"}}, st)
+	assert.Equal(t, 0.0, got.Padding)
+	assert.Equal(t, 0.0, got.Gap)
+	assert.Equal(t, 3, got.Columns)
+	assert.Equal(t, "center", got.Align)
+	assert.Equal(t, "space-between", got.Justify)
+	assert.Equal(t, 9.0, st.Pad, "export does not mutate the renderer style")
+	assert.Zero(t, scene.LayoutFor(registry.Region{Kind: "row"}, st).Columns)
+}
+
+func TestWidthIntentKeepsExplicitPixelsAndFractionWeights(t *testing.T) {
+	tests := []struct {
+		width registry.Width
+		mode  string
+		value float64
+	}{
+		{registry.Width{}, "auto", 0}, {registry.Width{Px: 240}, "fixed", 240},
+		{registry.Width{Num: 1, Den: 3}, "grow", 1.0 / 3}, {registry.Width{Num: 2, Den: 3}, "grow", 2.0 / 3},
+	}
+	for _, tt := range tests {
+		got := scene.LayoutFor(registry.Region{Kind: "card", Width: tt.width}, render.NeutralStyle())
+		assert.Equal(t, tt.mode, got.Width.Mode)
+		assert.Equal(t, tt.value, got.Width.Value)
+	}
+}

@@ -35,7 +35,10 @@ can be exported separately. Hidden regions remain identifiable with `shown: fals
   spacer and divider: explicit leaf/navigation mapping or stated annotation.
 
 Padding, gap, alignment, justification, columns and width intent (fixed, fraction
-grow or hug) are explicit. All current kinds must be covered by a shared tested
+grow or parent-controlled auto) are explicit. An omitted width is not falsely
+labelled hug: the renderer may stretch it according to its parent and kind.
+Resolved geometry stays authoritative, including caption strips and static
+previews that design-tool auto layout cannot reproduce by itself. All current kinds must be covered by a shared tested
 mapping table; adding a kind without a mapping fails tests.
 
 ## Paint and tokens
