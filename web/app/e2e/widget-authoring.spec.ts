@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
+import { createHash } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./test.ts";
 import { widgetsProject } from "./fixtures/widgets.ts";
@@ -142,4 +143,75 @@ test("a widget lint finding opens its definition and an existing broken referenc
   await expect(rowForm(page, "missing").getByLabel("Widget property overrides", { exact: true })).toBeVisible();
   await expect(rowForm(page, "missing").getByLabel("Child regions", { exact: true })).toHaveCount(0);
   await expect(rowForm(page, "missing").getByLabel("Style tokens", { exact: true })).toHaveCount(0);
+});
+
+
+test("widget theme previews switch environments without changing shared definitions", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, widgetsProject());
+  await definition(page, "toolbar");
+  const before = await hostFiles(page);
+  const original = await image(page, "toolbar").getAttribute("src");
+  const theme = page.getByRole("group", { name: "Wireframe theme" });
+  await theme.getByLabel("appearance", { exact: true }).selectOption("dark");
+  await expect.poll(() => image(page, "toolbar").getAttribute("src")).not.toBe(original);
+  const dark = await image(page, "toolbar").getAttribute("src");
+  expect(decodeURIComponent(dark ?? "")).toContain('fill="#121212"');
+  await theme.getByLabel("density", { exact: true }).selectOption("compact");
+  await theme.getByRole("checkbox", { name: "Neutral" }).check();
+  await expect.poll(() => image(page, "toolbar").getAttribute("src")).not.toBe(dark);
+  await theme.getByRole("checkbox", { name: "Neutral" }).uncheck();
+  await theme.getByLabel("appearance", { exact: true }).selectOption("light");
+  await theme.getByLabel("density", { exact: true }).selectOption("standard");
+  await expect.poll(() => image(page, "toolbar").getAttribute("src")).toBe(original);
+  expect(await hostFiles(page)).toEqual(before);
+});
+
+test("inherited widget definitions are inspectable with a themed preview and disabled native fields", async ({ page }) => {
+  const files = widgetsProject();
+  const source = "widgets:\n  inherited-bar:\n    title: Inherited bar\n    tokens: toolbar\n    layout:\n      - {region: root, kind: bar, style: {surface: toolbar-bar-surface}}\n";
+  const sha = (value: string) => createHash("sha256").update(value).digest("hex");
+  const commit = "0123456789abcdef0123456789abcdef01234567";
+  files["starboard.yaml"] += `extends:\n  name: shell\n  repo: ../shell\n  commit: ${commit}\n`;
+  files[".starboard/base/shell/screens.yaml"] = source;
+  files["starboard.lock.json"] = JSON.stringify({ version: 1, extends: { name: "shell", repo: "../shell", commit, digest: `sha256:${sha(`${sha(source)}  screens.yaml\n`)}` }, widgets: ["inherited-bar"] });
+  await page.goto("./");
+  await openFiles(page, files);
+  await library(page).getByRole("treeitem", { name: /^inherited-bar widget/ }).click();
+  await library(page).getByRole("button", { name: "Inspect inherited-bar definition", exact: true }).click();
+  const preview = page.getByRole("img", { name: "Wireframe of inherited widget inherited-bar", exact: true });
+  await expect(preview).toBeVisible();
+  await expect(widgetForm(page).getByLabel("Title", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add region", exact: true })).toBeDisabled();
+  await tree(page).getByRole("treeitem", { name: /^root bar/ }).click();
+  await expect(rowForm(page, "root").getByLabel("Name", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Remove root", exact: true })).toBeDisabled();
+  const before = await hostFiles(page);
+  const original = await preview.getAttribute("src");
+  await page.getByRole("group", { name: "Wireframe theme" }).getByLabel("appearance", { exact: true }).selectOption("dark");
+  await expect.poll(() => preview.getAttribute("src")).not.toBe(original);
+  expect(await hostFiles(page)).toEqual(before);
+  await expectNoAxeViolations(page);
+});
+
+
+test("a shared definition edit preserves a phone layout's explicit instance overrides", async ({ page }) => {
+  const files = widgetsProject();
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("  demo.empty:", "    layouts:\n      phone:\n        - {region: base, widget: toolbar}\n        - {region: phone, widget: toolbar, set: {title: {label: Phone}}}\n  demo.empty:");
+  await page.goto("./");
+  await openFiles(page, { ...files, ...await coreFormat(page, files) });
+  await pickScreen(page, MOVES);
+  const before = (await hostFiles(page))[REGISTRY]?.split("widgets:\n")[0];
+  await definition(page, "toolbar");
+  await tree(page).getByRole("treeitem", { name: /^title header/ }).click();
+  const label = rowForm(page, "title").getByLabel("Label", { exact: true });
+  await label.fill("Shared");
+  await label.press("Enter");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Shared");
+  await page.getByRole("button", { name: "Back to screens", exact: true }).click();
+  await page.getByRole("tab", { name: /^phone/ }).click();
+  const svg = page.locator("img.canvas__image");
+  await expect.poll(async () => decodeURIComponent((await svg.getAttribute("src")) ?? "")).toContain(">Shared<");
+  await expect.poll(async () => decodeURIComponent((await svg.getAttribute("src")) ?? "")).toContain(">Phone<");
+  expect((await hostFiles(page))[REGISTRY]?.split("widgets:\n")[0]).toBe(before);
 });
