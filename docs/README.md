@@ -47,3 +47,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Design](specs/2026-12-11-widget-authoring-design.md) | Live |
 | [Plan](plans/2026-12-11-widget-authoring.md) | Live |
 | [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |
+
+## Active design-scene delivery
+
+| Material | Status |
+|---|---|
+| [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
