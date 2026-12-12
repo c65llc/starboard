@@ -359,3 +359,26 @@ it("does not transfer an existing navigation error to a different owning menu", 
     expect(state.files.value).toEqual(source);
   } finally { core.close(); }
 });
+
+it.each([
+  { name: "remove an earlier root", value: [{ region: "broken", kind: "text", status: "invalid" }], allowed: true },
+  { name: "reorder existing roots", value: [{ region: "broken", kind: "text", status: "invalid" }, { region: "valid", kind: "text" }], allowed: true },
+  { name: "replace the erroneous root with a different invalid root", value: [{ region: "valid", kind: "text" }, { region: "new-broken", kind: "text", status: "invalid" }], allowed: false },
+])("partial root identities: $name", async ({ value, allowed }) => {
+  const core = createNodeCore();
+  try {
+    const source = {
+      "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+      [registry]: "widgets:\n  toolbar:\n    title: Toolbar\n    layout:\n      - {region: valid, kind: text}\n      - {region: broken, kind: text, status: invalid}\n",
+    };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "partial root repair" }));
+    expect(state.lint.value?.errors).toBe(2);
+    const result = state.applyEdit([{ op: "set", widget: "toolbar", path: "", key: "layout", value }]);
+    if (allowed) expect(await result).toBe("saved");
+    else {
+      await expect(result).rejects.toThrow("schema-invalid");
+      expect(state.files.value).toEqual(source);
+    }
+  } finally { core.close(); }
+});

@@ -9,12 +9,14 @@ The shared application helper is used by browser/desktop saves and canvas dry ru
 
 ## Observed verification
 
-- Regression tests first reproduced six invalid-write paths. The validation, state and proxy suites pass (71 tests), including unchanged bytes, existing-error repair, warning promotion, duplicate errors and a late response after another project opened.
+- Regression tests first reproduced six invalid-write paths. The validation, state and proxy suites pass (74 tests), including unchanged bytes, existing-error repair, warning promotion, duplicate errors and a late response after another project opened.
 - Real WASM regression coverage reproduced a false refusal when adding a valid widget changed the suggestions of an unrelated `widget-unknown` error. Matching source identity instead of message text fixes it.
-- The complete gate exposed a pre-existing SourceEditor test teardown leak (#135): passive destruction ran after jsdom removed animation APIs. A deterministic destruction assertion failed first; awaiting Preact act during unmount now flushes cleanup. The source-editor and transaction suites pass together (73 tests).
+- The complete gate exposed a pre-existing SourceEditor test teardown leak (#135): passive destruction ran after jsdom removed animation APIs. A deterministic destruction assertion failed first; awaiting Preact act during unmount now flushes cleanup. The source-editor and transaction suites pass together (76 tests).
 - Workspace lint/typecheck passes. Strict TypeScript caught an erasable-syntax restriction and an inferred test operation type before integration; both were corrected.
 - Real WASM regressions cover sibling insertion/removal/movement, cross-container moves, nameless list templates and structured subtree reordering. Anonymous templates retain their owning region and slot identity across unrelated property edits, so an error cannot transfer to a new list; a genuinely new invalid region at the same index is still refused.
 - Real VS Code 1.105.0 panel suite: 18 passed. A structural repair exercises the complete extension-page state path and preserves an already dirty buffer until the native Save command. Cyclic and multi-root definitions are refused for edit/dry-run requests, and their raw canonical files have no write grant. Existing geometry, screen write/history and conflict tests still pass.
+
+Malformed multi-root definitions also retain every source root in the partial model. Real-WASM regressions first reproduced both a valid root-count repair being refused and a different invalid root borrowing an omitted root's error. Preserving those roots fixes both directions without accepting newly invalid definitions.
 
 Public Go regressions exposed a more serious source-index problem with malformed scalar array entries: compacted model paths could change a neighboring region or navigation item. Partial parsing now retains placeholder entries with their original line and diagnostics. Model paths, widget geometry and source edits stay aligned. Real-WASM cases cover both scalar and null repairs before existing errors. No private primitive kind is introduced.
 

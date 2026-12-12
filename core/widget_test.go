@@ -344,3 +344,20 @@ func TestPartialWidgetNavigationKeepsSourceIndices(t *testing.T) {
 	assert.Contains(t, result.Files[screensFile], "label: Changed second")
 	assert.NotContains(t, result.Files[screensFile], "label: Second}")
 }
+
+func TestPartialWidgetModelRetainsAllSourceRoots(t *testing.T) {
+	files := widgetProject()
+	files[screensFile] = `widgets:
+  price-card:
+    title: Price card
+    layout:
+      - {region: valid, kind: text, label: Valid}
+      - {region: broken, kind: text, label: Broken, status: invalid}
+`
+	model, err := Model(files)
+	require.NoError(t, err)
+	require.Len(t, model.Widgets, 1)
+	require.Len(t, model.Widgets[0].Layout, 2)
+	assert.Equal(t, "broken", model.Widgets[0].Layout[1].Name)
+	assert.Equal(t, "layout[1]", model.Widgets[0].Layout[1].Path)
+}

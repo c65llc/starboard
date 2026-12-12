@@ -518,7 +518,8 @@ type Screen struct {
 
 // Widget is one reusable region tree. Layout holds its root region, with
 // paths below the widget, such as "layout[0].children[1]", which Edit
-// takes with EditOp.Widget. Tokens names the Airframe widget its style was
+// takes with EditOp.Widget. Partial models retain every source root when a
+// malformed definition has more than one. Tokens names the Airframe widget its style was
 // declared as, or "". Base is the name of the extended base the widget
 // comes from, "" for the project's own: a base widget is read-only (Edit
 // refuses it with ErrBaseWidget), and its Line is in the base's
