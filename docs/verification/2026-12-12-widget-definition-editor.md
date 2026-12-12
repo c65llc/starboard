@@ -44,5 +44,21 @@ validated transaction. All eleven authoring scenarios pass in Chromium and WebKi
 (22 cases), including axe/CSP checks on the repaired-root surface.
 
 Link-parameter controls and scalar-type fidelity in structured subtree values are
-not established by this slice. They remain part of #96's complete-property audit;
+not established by this slice. They remain tracked in #143 and #96's complete-property audit;
 existing normalized model strings are insufficient evidence of source-type fidelity.
+
+## Test resources
+
+The full Go gate passed at `8936cf8`. The initial full web gate hit the existing
+ELK deterministic-layout unit's five-second timeout. One diagnostic unit run started
+before the intended worker edit applied and passed unchanged; it is not evidence
+that a resource fix was validated. With two unit workers actually configured, all
+829 app unit tests passed in 12.7 seconds, retaining the original five-second limit.
+
+That browser run passed 503 correctness cases but timed out in two existing Firefox
+cases during heavy unrelated CPU load; it is a failed full gate. CI correctness
+workers are now bounded at two on every host rather than scaling with local core
+count. The performance lane retains one worker. No tests, assertions, timeouts,
+retries, capability guards or coverage floors were changed. #139 continues tracking
+cross-project resource coordination. The PR evidence table records the final gate
+results on the published head; these earlier attempts are not counted as green.

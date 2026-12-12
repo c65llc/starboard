@@ -18,6 +18,8 @@ const port = 4173;
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env["CI"],
+  // Match the CI resource budget on larger local Macs too (#139).
+  ...(process.env["CI"] ? { workers: 2 } : {}),
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${port}/app/`,
