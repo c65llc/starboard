@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="438" height="892" viewBox="0 0 438 892" role="img" aria-label="Porto escape — phone">
+<title>Porto escape — phone</title>
+<rect class="card" x="0" y="0" width="438" height="892" fill="#fff9f0"/>
+<rect class="region" x="38" y="38" width="362" height="58" rx="14" fill="#e4e8df" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="46" y="59" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">phone-bar</text>
+<text class="name" x="394" y="54" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-bar</text>
+<rect class="region" x="44" y="62" width="169" height="28" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="52" y="82.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">WAY…</text>
+<text class="name" x="207" y="78" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-title</text>
+<rect class="region" x="225" y="62" width="169" height="28" rx="14" fill="#fff9f0" stroke="#076d67" stroke-width="1"/>
+<text class="label" x="233" y="82.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#076d67">More</text>
+<text class="name" x="388" y="78" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-more</text>
+<defs><clipPath id="sb-clip"><rect x="38" y="108" width="362" height="746"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="38" y="108" width="362" height="106" rx="14" fill="#223e50" stroke="#102f42" stroke-width="1"/>
+<text class="label" x="46" y="129" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">intro</text>
+<text class="name" x="394" y="124" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">intro</text>
+<rect class="region" x="44" y="132" width="350" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="52" y="158.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff" font-weight="600">Porto, at your pace</text>
+<text class="name" x="388" y="148" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">trip</text>
+<rect class="region" x="44" y="184" width="350" height="24" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="52" y="202.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">Coastal walks, good …</text>
+<text class="name" x="388" y="200" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">subtitle</text>
+<rect class="region" x="38" y="226" width="362" height="102" rx="14" fill="#eae7e0" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="46" y="247" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">at-a-glance</text>
+<text class="name" x="394" y="242" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">at-a-glance</text>
+<rect class="region" x="44" y="250" width="108.5" height="72" rx="14" fill="#ffbe92" stroke="#ffbe92" stroke-width="1"/>
+<text class="label" x="52" y="292.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">04 …</text>
+<text class="name" x="146.5" y="266" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">days</text>
+<rect class="region" x="164.5" y="250" width="108.5" height="72" rx="14" fill="#a4e2c3" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="172.5" y="292.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">1…</text>
+<text class="name" x="267.5" y="266" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">places</text>
+<rect class="region" x="285.5" y="250" width="108.5" height="72" rx="14" fill="#d6c4ee" stroke="#d6c4ee" stroke-width="1"/>
+<text class="label" x="293.5" y="292.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">2…</text>
+<text class="name" x="388" y="266" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">people</text>
+<rect class="region" x="38" y="340" width="362" height="490" rx="14" fill="#b2cfdf" stroke="#c2dfef" stroke-width="1"/>
+<text class="label" x="46" y="361" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">phone-day</text>
+<text class="name" x="394" y="356" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-day</text>
+<rect class="region" x="44" y="364" width="350" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="52" y="390.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">Thu 18 · Old to…</text>
+<text class="name" x="388" y="380" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-day-title</text>
+<rect class="region" x="44" y="416" width="350" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="52" y="458.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">09:00 · Coffee at …</text>
+<text class="name" x="388" y="432" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-day-0</text>
+<rect class="region" x="44" y="500" width="350" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="52" y="542.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">11:30 · Ribeira ri…</text>
+<text class="name" x="388" y="516" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-day-1</text>
+<rect class="region" x="44" y="584" width="350" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="52" y="626.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">18:00 · Sunset by …</text>
+<text class="name" x="388" y="600" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">phone-day-2</text>
+<rect class="region" x="44" y="668" width="350" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="52" y="710.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">15:00 · Pastel de…</text>
+<text class="name" x="388" y="684" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">coffee-break</text>
+<rect class="region" x="44" y="752" width="350" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="52" y="794.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">19:30 · Dinner at Can…</text>
+<text class="name" x="388" y="768" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">evening</text>
+<rect class="region" x="38" y="842" width="362" height="48" rx="14" fill="#076d67" stroke="#076d67" stroke-width="1"/>
+<text class="label" x="219" y="872.5" text-anchor="middle" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#fff9f0">Add a place</text>
+<text class="name" x="394" y="858" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#fff9f0cc">phone-add</text>
+</g>
+<rect class="frame" x="24" y="24" width="390" height="844" rx="28" fill="none" stroke="#cad6d3" stroke-width="2"/>
+<rect class="overflow" x="205" y="861" width="28" height="14" rx="7" fill="#fff9f0" stroke="#cad6d3" stroke-width="1"/>
+<text class="overflow" x="219" y="874.5" text-anchor="middle" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">…</text>
+</svg>
