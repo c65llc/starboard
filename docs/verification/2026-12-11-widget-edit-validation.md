@@ -22,6 +22,8 @@ Public Go regressions exposed a more serious source-index problem with malformed
 
 Dogfooding Corten’s real, initially clean project exposed a valid shared label edit being refused only because three generated wireframes became stale. A real-WASM regression reproduces this case, permits the source edit and retains those diagnostics without changing the generated artifacts.
 
+The full gate also exposed two drag budget scenarios missing the existing `@performance` tag. They now run in the single-worker performance lane with the original 100 ms assertion. No test is omitted; correctness and performance remain part of the complete gate. Native suites and timing-sensitive browser runs are executed sequentially on the local Mac.
+
 ## Not verified
 
 This layer does not yet expose the widget definition form or demonstrate an end-user definition save/reopen flow. Cross-route history, inherited-widget presentation, Corten dogfood and native macOS/Android runtime propagation remain open. It does not add widget environment axes or change existing screen edit policy.
