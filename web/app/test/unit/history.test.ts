@@ -780,6 +780,39 @@ describe("project undo keys outside Screens", () => {
   beforeEach(() => { app.selection.value = {}; chosen.value = null; });
   afterEach(() => { stop(); document.body.replaceChildren(); });
 
+  it.each([
+    { failure: "write", isRedo: false }, { failure: "write", isRedo: true },
+    { failure: "stat", isRedo: false }, { failure: "stat", isRedo: true },
+  ])("preserves the $failure recovery notice after undo/redo (redo=$isRedo)", async ({ failure, isRedo }) => {
+    const memory = createMemoryHost(project(), { name: "failure" });
+    let hasFailure = false;
+    let hasWritten = false;
+    await app.open({
+      kind: "memory", name: "failure", canWrite: true,
+      readAll: () => memory.readAll(),
+      stat: async (path) => {
+        if (hasFailure && hasWritten && failure === "stat") throw new Error("confirmation unavailable");
+        return memory.stat(path);
+      },
+      write: async (changes) => {
+        if (hasFailure && failure === "write") throw new Error("disk full");
+        await memory.write(changes);
+        hasWritten = true;
+      },
+    });
+    navigate({ name: "gallery" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    if (isRedo) await undo();
+    hasWritten = false;
+    hasFailure = true;
+    stop = listenProjectUndo(document);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey: isRedo, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(isRedo ? canUndo.value : canRedo.value).toBe(true));
+    await Promise.resolve();
+    expect(app.notice.value).toContain(failure === "write" ? "disk full" : "confirmation unavailable");
+    expect(app.notice.value).toMatch(failure === "write" ? /^Not saved/ : /^Saved, not confirmed/);
+  });
+
   it.each(["gallery", "flows", "map"] as const)("undoes and redoes project commands from %s", async (name) => {
     navigate({ name });
     await projectCommand((change) => app.applyFormat(change), "formatted");

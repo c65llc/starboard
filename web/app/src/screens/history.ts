@@ -187,8 +187,9 @@ export function undoKeysElsewhere(e: KeyboardEvent): void {
   if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
   e.preventDefault();
   const reads = app.reads.value;
-  void (what === "undo" ? undo() : redo()).then(() => {
-    if (reads === app.reads.value) app.notice.value = saveStatus.value;
+  void (what === "undo" ? undo() : redo()).then((outcome) => {
+    // Failed writes and confirmations already explain their cause and recovery.
+    if (reads === app.reads.value && (outcome === "saved" || outcome === "pending" || outcome === null)) app.notice.value = saveStatus.value;
   });
 }
 

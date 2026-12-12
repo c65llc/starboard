@@ -37,3 +37,9 @@ desktop frontend/CLI builds, 156 Rust tests and 63 Tauri-host/menu tests. The UI
 source is unchanged from the full Go/web gate above; only the identical Git
 source's revision and verification text changed afterward. Age gate: zero added
 or upgraded third-party package versions; the internal Git source is unchanged.
+
+Codex's next pass found that outside-Screens history feedback overwrote the
+state's precise save-failure notice. Four new regressions first reproduced both
+write failures and post-write stat failures for undo and redo. The handler now
+preserves those recovery notices. All 78 focused history/native-menu tests pass;
+the updated full Go/workspace gate is queued before the next push.
