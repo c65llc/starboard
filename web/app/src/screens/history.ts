@@ -19,14 +19,15 @@ import { navigate, route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
-import { chosen, formFactorOf, run, saveStatus, sayOn, tab, words } from "./editor.ts";
+import { sameTarget, targetSelection } from "./target.ts";
+import { chosen, formFactorOf, run, saveStatus, sayOn, sayOnTarget, tab, words } from "./editor.ts";
 
 interface Step {
   change: FileChange;
   selectBefore: Selection;
   selectAfter: Selection;
   /** The screen and form factor showing when the edit was made. */
-  view: { screen?: string; formFactor?: string };
+  view: { screen?: string; widget?: string; formFactor?: string };
 }
 
 /** The most steps kept; the oldest is dropped past it. */
@@ -77,14 +78,23 @@ function dropped(dir: "undo" | "redo", reason: string | undefined): string {
 let stepping: Promise<unknown> | null = null;
 
 /** viewOf is the screen and form factor showing for selection sel. */
-function viewOf(sel: Selection): Step["view"] {
+function viewOf(sel: Selection, ops: EditOp[]): Step["view"] {
   const r = route.value;
-  const screen = sel.screen ?? (r.name === "screens" ? r.screen : undefined);
+  const explicit = ops.find(op => op.widget || op.screen);
+  const widget = explicit?.widget || (explicit?.screen ? undefined : r.name === "widgets" ? r.widget : sel.widget);
+  if (widget !== undefined) return { widget };
+  const screen = explicit?.screen || sel.screen || (r.name === "screens" ? r.screen : undefined);
   if (screen === undefined) return {};
   const s = app.model.value?.screens.find((x) => x.id === screen);
   const c = chosen.value;
   const formFactor = s ? formFactorOf(s) : c?.screen === screen ? c.formFactor : undefined;
   return formFactor ? { screen, formFactor } : { screen };
+}
+
+/** selectionFor drops stale selections from another document after route navigation. */
+function selectionFor(view: Step["view"], selection: Selection): Selection {
+  const target = view.widget !== undefined ? { widget: view.widget } : view.screen !== undefined ? { screen: view.screen } : undefined;
+  return target && !sameTarget(selection, target) ? targetSelection(target) : selection;
 }
 
 /**
@@ -105,13 +115,14 @@ export async function edit(
   if (reads !== app.reads.value) return "discarded";
   const flag: { failed: boolean; reason?: string } = { failed: false };
   const work = (async () => {
-    const selectBefore = sel?.before ?? app.selection.value;
-    const view = viewOf(selectBefore);
+    const requestedSelection = sel?.before ?? app.selection.value;
+    const view = viewOf(requestedSelection, ops);
+    const selectBefore = selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
       app.applyEdit(ops, (change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
-        if (differs) recorded = { change, selectBefore, selectAfter: sel?.after ?? app.selection.value, view };
+        if (differs) recorded = { change, selectBefore, selectAfter: selectionFor(view, sel?.after ?? app.selection.value), view };
       }),
       () => reads === app.reads.value,
     );
@@ -139,6 +150,18 @@ function goBack(top: Step, sel: Selection, said: string, also?: string): void {
   const screen = sel.screen ?? top.view.screen;
   const tail = also ? `. ${also}` : "";
   app.selection.value = sel;
+  const widget = top.view.screen === undefined ? top.view.widget ?? sel.widget : undefined;
+  if (widget !== undefined) {
+    const current = route.value;
+    const here = current.name === "widgets" && current.widget === widget;
+    const text = `${said}${here ? "" : ` on widget ${widget}`}${tail}`;
+    if (here) saveStatus.value = text;
+    else {
+      sayOnTarget({ widget }, text);
+      navigate({ name: "widgets", widget });
+    }
+    return;
+  }
   if (screen === undefined) {
     saveStatus.value = `${said}${tail}`;
     return;

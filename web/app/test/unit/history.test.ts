@@ -715,3 +715,45 @@ describe("a host still writing, and stale checks with created files (#38)", () =
     expect(canRedo.value).toBe(false);
   });
 });
+
+
+describe("widget document history", () => {
+  it("undoes a widget edit from a same-ID screen into its own route and selection", async () => {
+    route.value = { name: "widgets", widget: "shared" };
+    app.selection.value = { widget: "shared", region: "layout[0]" };
+    await edit([{ ...setOp(A, "widget edit\n"), widget: "shared" }], { after: { widget: "shared", region: "layout[0].children[0]" } });
+    navigate({ name: "screens", screen: "shared" });
+    app.selection.value = { screen: "shared" };
+    expect(await undo()).toBe("saved");
+    expect(route.value).toEqual({ name: "widgets", widget: "shared" });
+    expect(app.selection.value).toEqual({ widget: "shared", region: "layout[0]" });
+    expect(saveStatus.value).toBe("Undone on widget shared");
+    // A screen mount cannot keep a status intended for a same-ID widget.
+    screenShown("shared");
+    expect(saveStatus.value).toBeNull();
+    expect(await redo()).toBe("saved");
+    expect(route.value).toEqual({ name: "widgets", widget: "shared" });
+    expect(app.selection.value).toEqual({ widget: "shared", region: "layout[0].children[0]" });
+  });
+
+  it("uses an explicit screen edit target even when browser Back left a widget selection", async () => {
+    navigate({ name: "screens", screen: "shared" });
+    app.selection.value = { widget: "shared", region: "layout[0]" };
+    await edit([{ ...setOp(A, "screen metadata\n"), screen: "shared" }]);
+    route.value = { name: "widgets", widget: "other" };
+    expect(await undo()).toBe("saved");
+    expect(route.value).toEqual({ name: "screens", screen: "shared" });
+    expect(app.selection.value).toEqual({ screen: "shared" });
+  });
+
+  it("undoes a screen edit from the same-ID widget back into screen editing", async () => {
+    navigate({ name: "screens", screen: "shared" });
+    app.selection.value = { screen: "shared", region: "layout[0]" };
+    await edit([{ ...setOp(A, "screen edit\n"), screen: "shared" }]);
+    route.value = { name: "widgets", widget: "shared" };
+    app.selection.value = { widget: "shared" };
+    expect(await undo()).toBe("saved");
+    expect(route.value).toEqual({ name: "screens", screen: "shared" });
+    expect(app.selection.value).toEqual({ screen: "shared", region: "layout[0]" });
+  });
+});

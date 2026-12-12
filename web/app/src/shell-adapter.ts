@@ -22,6 +22,9 @@ export function subtitleFor(r: Route, readonly: boolean): string {
   if (r.name === "screens") {
     const s = r.screen ? model?.screens.find((x) => x.id === r.screen) : model?.screens[0];
     if (s) what = s.title && s.title !== s.id ? `${s.title} · ${s.id}` : s.id;
+  } else if (r.name === "widgets") {
+    const widget = model?.widgets.find(w => w.id === r.widget);
+    what = `Widget · ${widget?.title || r.widget}`;
   } else if (r.name === "flowEdit" || r.name === "flowWalk") {
     const f = model?.flows.find((x) => x.id === r.flow);
     if (f) what = f.title || f.id;
@@ -39,7 +42,7 @@ export const shellHost: ShellHost = {
 
   views: [
     { label: "Gallery", to: { name: "gallery" }, match: ["gallery"] },
-    { label: "Screens", to: { name: "screens" }, match: ["screens"] },
+    { label: "Screens", to: { name: "screens" }, match: ["screens", "widgets"] },
     { label: "Flows", to: { name: "flows" }, match: ["flows", "flowEdit", "flowWalk"] },
     { label: "App map", to: { name: "map" }, match: ["map"] },
   ],

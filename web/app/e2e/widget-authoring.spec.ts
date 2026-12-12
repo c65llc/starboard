@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test.ts";
+import { widgetsProject } from "./fixtures/widgets.ts";
+import { MOVES } from "./fixtures/canvas.ts";
+import { coreFormat, cspViolations, expectNoAxeViolations, hostFiles, openFiles, pickScreen, putFile, REGISTRY } from "./helpers.ts";
+
+const library = (page: Page) => page.getByRole("complementary", { name: "Navigator" });
+const tree = (page: Page) => page.getByRole("tree", { name: "Widget layout" });
+const widgetForm = (page: Page) => page.getByRole("form", { name: "Widget", exact: true });
+const rowForm = (page: Page, name: string) => page.getByRole("form", { name: `Region · ${name}`, exact: true });
+const image = (page: Page, id: string) => page.getByRole("img", { name: `Wireframe of widget ${id}`, exact: true });
+
+async function definition(page: Page, id: string): Promise<void> {
+  await library(page).getByRole("treeitem", { name: new RegExp(`^${id} widget`) }).click();
+  await library(page).getByRole("button", { name: `Edit ${id} definition`, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/widgets/${id}$`));
+  await expect(image(page, id)).toBeVisible();
+}
+
+async function field(page: Page, label: string, value: string): Promise<void> {
+  const input = widgetForm(page).getByLabel(label, { exact: true });
+  await input.fill(value);
+  await input.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Saved · formatted" })).toBeVisible();
+}
+
+test("widget definition metadata and structured regions save and reopen without changing unrelated source", async ({ page }) => {
+  const csp = cspViolations(page);
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("./");
+  const files = widgetsProject();
+  const before = { ...files, ...await coreFormat(page, files) };
+  await openFiles(page, before);
+  await definition(page, "price-card");
+  await expect(page.getByRole("tablist", { name: "View" }).getByRole("tab")).toHaveText(["Definition"]);
+  await field(page, "Title", "Plan card");
+  await field(page, "Purpose", "Choose a plan · 日本語");
+  await field(page, "Token widget", "price-card");
+  await tree(page).getByRole("treeitem", { name: /^card section/ }).click();
+  const root = rowForm(page, "card");
+  for (const label of ["Padding", "Gap"]) {
+    await root.getByLabel(label, { exact: true }).fill("0");
+    await root.getByLabel(label, { exact: true }).press("Enter");
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain(`${label.toLowerCase()}: 0`);
+  }
+  await expect(page.getByRole("button", { name: "Remove card", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Add region", exact: true }).click();
+  await rowForm(page, "text").getByLabel("Name", { exact: true }).fill("notes");
+  await rowForm(page, "text").getByLabel("Name", { exact: true }).press("Enter");
+  await rowForm(page, "notes").getByLabel("Label", { exact: true }).fill("Plan details");
+  await rowForm(page, "notes").getByLabel("Label", { exact: true }).press("Enter");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Plan details");
+  const saved = await hostFiles(page);
+  expect(saved[REGISTRY]?.split("widgets:\n")[0]).toBe(before[REGISTRY]?.split("widgets:\n")[0]);
+  expect(saved[REGISTRY]?.slice(saved[REGISTRY].indexOf("  search-bar:"))).toBe(before[REGISTRY]?.slice(before[REGISTRY].indexOf("  search-bar:")));
+  for (const path of Object.keys(before).filter(p => p !== REGISTRY)) expect(saved[path]).toBe(before[path]);
+  await openFiles(page, saved);
+  await definition(page, "price-card");
+  await expect(widgetForm(page).getByLabel("Title", { exact: true })).toHaveValue("Plan card");
+  await expect(widgetForm(page).getByLabel("Purpose", { exact: true })).toHaveValue("Choose a plan · 日本語");
+  await expect(widgetForm(page).getByLabel("Token widget", { exact: true })).toHaveValue("price-card");
+  await expect(tree(page).getByRole("treeitem", { name: /^notes text/ })).toBeVisible();
+  await expectNoAxeViolations(page);
+  expect(errors).toEqual([]);
+  expect(csp).toEqual([]);
+});
+
+test("shared widget labels reach screen instances while explicit instance overrides survive, with cross-route undo and redo", async ({ page }) => {
+  const files = widgetsProject();
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("      - {region: intro, kind: text, label: Intro}", "      - {region: shared, widget: toolbar}\n      - {region: pinned, widget: toolbar, set: {title: {label: Pinned}}}");
+  await page.goto("./");
+  await openFiles(page, files);
+  await pickScreen(page, MOVES);
+  await definition(page, "toolbar");
+  await tree(page).getByRole("treeitem", { name: /^title header/ }).click();
+  await rowForm(page, "title").getByLabel("Label", { exact: true }).fill("Shared");
+  await rowForm(page, "title").getByLabel("Label", { exact: true }).press("Enter");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Shared");
+  const edited = await hostFiles(page);
+  await page.getByRole("button", { name: "Back to screens", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/screens/${MOVES}$`));
+  const svg = page.locator("img.canvas__image");
+  await expect.poll(async () => decodeURIComponent((await svg.getAttribute("src")) ?? "")).toContain(">Shared<");
+  await expect.poll(async () => decodeURIComponent((await svg.getAttribute("src")) ?? "")).toContain(">Pinned<");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page).toHaveURL(/#\/widgets\/toolbar$/);
+  await expect(rowForm(page, "title").getByLabel("Label", { exact: true })).toHaveValue("Title");
+  await page.getByRole("button", { name: "Back to screens", exact: true }).click();
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(page).toHaveURL(/#\/widgets\/toolbar$/);
+  await expect(rowForm(page, "title").getByLabel("Label", { exact: true })).toHaveValue("Shared");
+  expect((await hostFiles(page))[REGISTRY]).toBe(edited[REGISTRY]);
+});
+
+test("the definition library refuses a cyclic insertion without saving", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, widgetsProject());
+  await definition(page, "toolbar");
+  await tree(page).getByRole("treeitem", { name: /^bar bar/ }).click();
+  const before = await hostFiles(page);
+  await library(page).getByRole("treeitem", { name: /^toolbar widget/ }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: /Not saved:.*widget-cycle/ })).toBeVisible();
+  expect(await hostFiles(page)).toEqual(before);
+  await expect(image(page, "toolbar")).toBeVisible();
+});
+
+test("a definition edit reloads an external change rather than overwriting it", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, widgetsProject());
+  await definition(page, "price-card");
+  const before = await hostFiles(page);
+  const external = `${before[REGISTRY]}\n# Kept from another editor.\n`;
+  await putFile(page, REGISTRY, external);
+  const purpose = widgetForm(page).getByLabel("Purpose", { exact: true });
+  await purpose.fill("My stale change");
+  await purpose.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: /Reloaded: changed on disk/ })).toBeVisible();
+  expect((await hostFiles(page))[REGISTRY]).toBe(external);
+});
+
+
+test("a widget lint finding opens its definition and an existing broken reference can be repaired after reordering", async ({ page }) => {
+  const files = widgetsProject();
+  files[REGISTRY] += "  broken-toolbar:\n    title: Broken toolbar\n    layout:\n      - region: root\n        kind: column\n        children:\n          - {region: first, kind: text, label: First}\n          - {region: missing, widget: not-defined}\n";
+  await page.goto("./");
+  await openFiles(page, files);
+  await page.getByRole("region", { name: "Lint findings" }).getByRole("button", { name: /^error widget-unknown/ }).click();
+  await expect(page).toHaveURL(/#\/widgets\/broken-toolbar$/);
+  await expect(image(page, "broken-toolbar")).toBeVisible();
+  await tree(page).getByRole("treeitem", { name: /^first text/ }).click();
+  await page.getByRole("button", { name: "Remove first", exact: true }).click();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toContain("region: first");
+  await tree(page).getByRole("treeitem", { name: /^missing(?: |$)/ }).click();
+  await rowForm(page, "missing").getByRole("combobox", { name: "Widget", exact: true }).selectOption("search-bar");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("widget: search-bar");
+  await expect(page.getByRole("button", { name: /^error widget-unknown/ })).toHaveCount(0);
+  await rowForm(page, "missing").getByText("More region properties", { exact: true }).click();
+  await expect(rowForm(page, "missing").getByLabel("Widget property overrides", { exact: true })).toBeVisible();
+  await expect(rowForm(page, "missing").getByLabel("Child regions", { exact: true })).toHaveCount(0);
+  await expect(rowForm(page, "missing").getByLabel("Style tokens", { exact: true })).toHaveCount(0);
+});
