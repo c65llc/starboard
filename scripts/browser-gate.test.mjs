@@ -77,6 +77,19 @@ test("nested gates share ownership rather than deadlocking", { timeout: 10000 },
   assert.match(gate.output(), /nested/);
 });
 
+test("a mismatched inherited owner fails rather than waiting on its parent", { timeout: 10000 }, async (t) => {
+  const port = await freePort();
+  const owner = start(port, held);
+  t.after(() => owner.child.kill());
+  await owner.wait("entered");
+  const nested = start(port, held, undefined, { UIJIG_BROWSER_RESOURCE_OWNER: "stale-owner" });
+  t.after(() => nested.child.kill());
+  assert.equal((await nested.result).code, 1);
+  assert.match(nested.output(), /inherited browser resource/i);
+  owner.child.stdin.write("release\n");
+  await owner.result;
+});
+
 test("pnpm's native executable is executed directly rather than parsed as JavaScript", { timeout: 10000 }, async () => {
   const gate = start(await freePort(), ["pnpm", "-e", 'console.log("native entry point")'], undefined, { npm_execpath: process.execPath });
   assert.equal((await gate.result).code, 0);

@@ -34,14 +34,15 @@ for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => {
 async function inheritedOwnership() {
   const owner = process.env.UIJIG_BROWSER_RESOURCE_OWNER;
   if (!owner) return false;
-  return new Promise((resolve) => {
-    const socket = connect({ host: "127.0.0.1", port });
-    const finish = (matches) => { socket.destroy(); resolve(matches); };
-    socket.setTimeout(1000, () => finish(false));
+  return new Promise((resolve, reject) => {
+    const socket = connect({ host: "127.0.0.1", port, signal: cancellation.signal });
+    const finish = (error) => { socket.destroy(); error ? reject(error) : resolve(true); };
     let message = "";
     socket.on("data", (chunk) => { message += chunk; });
-    socket.once("end", () => finish(message === `uijig-browser:${owner}\n`));
-    socket.once("error", () => finish(false));
+    // A timeout falling back to acquisition could wait forever on our own
+    // parent. Wait for its reply; reject a mismatched live owner explicitly.
+    socket.once("end", () => finish(message === `uijig-browser:${owner}\n` ? null : new Error("The inherited browser resource does not match; unset UIJIG_BROWSER_RESOURCE_OWNER and retry")));
+    socket.once("error", (error) => { socket.destroy(); error.code === "ECONNREFUSED" ? resolve(false) : reject(error); });
   });
 }
 
