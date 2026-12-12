@@ -22,7 +22,7 @@ import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/st
 import type { Host, Stamp } from "./host/host.ts";
 
 /** The part of core the state calls. */
-export type StateCore = Pick<StarboardCore, "edit" | "fix" | "lint" | "model">;
+export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model">;
 
 export const RELOADED_NOTICE = "Reloaded: changed on disk";
 
@@ -383,6 +383,21 @@ export function createState(core: StateCore) {
     });
   }
 
+  /** changedOnly is the texts of written that differ from what f holds. */
+  function changedOnly(f: Files, written: Record<string, string>): Record<string, string | null> {
+    return Object.fromEntries(Object.entries(written).filter(([p, text]) => f[p] !== text));
+  }
+
+  /** applyFormat rewrites the sources in canonical form (core.format, `starboard fmt`), as one change. */
+  function applyFormat(): Promise<EditOutcome> {
+    return change(async (f) => changedOnly(f, await core.format(f)));
+  }
+
+  /** applyGenerate writes the generated pages that differ from the sources (core.generate, `starboard generate`), as one change. */
+  function applyGenerate(): Promise<EditOutcome> {
+    return change(async (f) => changedOnly(f, await core.generate(f)));
+  }
+
   /** retrySave writes the changes a failed save kept. */
   function retrySave(): Promise<EditOutcome> {
     const h = host.value;
@@ -453,6 +468,8 @@ export function createState(core: StateCore) {
     applyEdit,
     applyChanges,
     applyFix,
+    applyFormat,
+    applyGenerate,
     retrySave,
     checkDisk,
     markDownloaded,

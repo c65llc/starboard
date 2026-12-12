@@ -7,20 +7,21 @@
 //! signature, tries a broken download again, offers to move a translocated
 //! or disk-image app to Applications (tarmac_desktop::relocate) and asks
 //! again before it restarts to install. This file says only what is
-//! Starboard's own: its name, where the user checks again (File → Check for
+//! Starboard's own: its name, where the user checks again (Starboard → Check for
 //! Updates…), its releases page and the environment variable that turns the
 //! launch check off.
 
 use tarmac_desktop::update::App;
 use tauri::{AppHandle, Runtime};
 
-/// The id of the Check for Updates… menu entry.
-pub use tarmac_desktop::update::ID_CHECK;
-
 /// Starboard, as the update dialogs say it.
 static APP: App = App {
     name: "Starboard",
-    check_again: "from File → Check for Updates…",
+    check_again: if cfg!(target_os = "macos") {
+        "from Starboard → Check for Updates…"
+    } else {
+        "from Help → Check for Updates…"
+    },
     releases: "https://github.com/c65llc/starboard/releases",
     opt_out: "STARBOARD_NO_UPDATE_CHECK",
 };

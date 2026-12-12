@@ -379,6 +379,8 @@ const stateCore: StateCore = {
   model: (): Promise<Model> =>
     Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
   fix: () => Promise.resolve({ write: {}, remove: [] }),
+    format: () => Promise.resolve({}),
+    generate: () => Promise.resolve({}),
 };
 
 /**

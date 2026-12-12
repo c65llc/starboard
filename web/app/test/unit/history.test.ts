@@ -43,6 +43,8 @@ vi.mock("../../src/store.ts", async () => {
     model: (): Promise<Model> =>
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
+    format: () => Promise.resolve({}),
+    generate: () => Promise.resolve({}),
   };
   return { app: createState(core) };
 });
