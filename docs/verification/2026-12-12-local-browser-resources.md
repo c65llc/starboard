@@ -18,8 +18,14 @@ Related: #139.
   `web/app/test`. Its JSON also includes an unescaped tab from an existing Go
   ignored-error warning. Neither represents a new test failure.
 
-Pending: the isolated complete web gate and cloud CI. Another unwrapped local
-browser gate was confirmed live, so this run waits rather than competing with it.
+The coordinated complete web gate passed against source commit `9ea62c9` after
+the previously observed unwrapped local browser gate exited. It ran the exact
+`browser-web-e2e` recipe behind `browser-gate.mjs` (with a shell waiter for that
+observed PID): workspace lint, full build, seven coordinator regressions,
+39 core + 768 app + 51 extension unit tests, then 485 browser correctness cases
+and six performance cases. The 24 existing capability skips are unchanged.
+No failing browser run was retried. Cloud review and CI remain pending.
+
 Other UIJig repositories must opt into the same wrapper/port. Windows process-tree
 cleanup and real native desktop hosts are not verified here; ordinary Unix signal
 cleanup is covered, while SIGKILL/orphan supervision is outside this protocol.
