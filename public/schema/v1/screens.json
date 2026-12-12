@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starboard.uijig.com/schema/v1/screens.json",
+  "title": "screens.yaml",
+  "description": "A Starboard screen registry: every screen, its layout as a tree of regions, and the screen files deliberately left unregistered.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "properties": {
+    "screens": {
+      "description": "The screens, keyed by screen ID.",
+      "type": ["object", "null"],
+      "propertyNames": { "$ref": "#/$defs/screenID" },
+      "additionalProperties": { "$ref": "#/$defs/screen" }
+    },
+    "widgets": {
+      "description": "Reusable region trees, keyed by widget ID. A region with widget is an instance of one.",
+      "type": ["object", "null"],
+      "propertyNames": { "$ref": "#/$defs/widgetID" },
+      "additionalProperties": { "$ref": "#/$defs/widget" }
+    },
+    "unmapped": {
+      "description": "Screen-pattern files deliberately not registered, each with a reason.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "required": ["path", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "$ref": "#/$defs/string" },
+          "reason": { "$ref": "#/$defs/string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "string": { "type": "string", "minLength": 1 },
+    "stringList": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/string" }
+    },
+    "screenID": {
+      "description": "Two or more dot-separated segments of lowercase letters, digits and hyphens, each starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+    },
+    "regionName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "status": { "enum": ["shipped", "proposed"] },
+    "fidelity": { "enum": ["matched", "drifted", "waived"] },
+    "presentation": { "enum": ["root", "push", "tab", "sheet", "dialog", "window", "route"] },
+    "container": {
+      "enum": [
+        "column", "row", "section", "bar", "footer", "card", "grid", "wrap", "split", "sidebar",
+        "scroll", "carousel", "overlay", "tab-group", "accordion", "disclosure", "popover", "freeform"
+      ]
+    },
+    "aligned": {
+      "enum": ["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]
+    },
+    "pixels": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "position": {
+      "description": "Where a child of a freeform sits, in pixels from the freeform's top left inside its caption.",
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "$ref": "#/$defs/pixels" },
+        "y": { "$ref": "#/$defs/pixels" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 10000 }
+      }
+    },
+    "navKind": { "enum": ["tabs", "nav", "menu"] },
+    "kind": {
+      "enum": [
+        "column", "row", "section", "bar", "footer",
+        "grid", "wrap", "split", "sidebar", "scroll", "carousel", "overlay",
+        "tab-group", "accordion", "disclosure", "popover", "freeform", "spacer", "divider",
+        "tabs", "nav", "menu",
+        "header", "text", "list", "card", "media", "map", "banner", "form", "field",
+        "action", "primary-action"
+      ]
+    },
+    "screen": {
+      "type": "object",
+      "required": ["title", "area", "presentation"],
+      "additionalProperties": false,
+      "dependentRequired": { "fidelity": ["comp"] },
+      "if": { "required": ["fidelity"], "properties": { "fidelity": { "const": "waived" } } },
+      "then": { "required": ["fidelityNote"] },
+      "properties": {
+        "title": { "$ref": "#/$defs/string" },
+        "area": { "$ref": "#/$defs/string" },
+        "purpose": { "$ref": "#/$defs/string" },
+        "presentation": { "$ref": "#/$defs/presentation" },
+        "status": {
+          "description": "shipped or proposed, or a mapping of platform to either.",
+          "oneOf": [
+            { "$ref": "#/$defs/status" },
+            { "type": "object", "additionalProperties": { "$ref": "#/$defs/status" } }
+          ]
+        },
+        "platforms": {
+          "description": "Default: every configured platform. A subset needs platformNote.",
+          "$ref": "#/$defs/stringList"
+        },
+        "formFactors": {
+          "description": "Default: every form factor of the screen's platforms. A subset draws the screen, and checks links to it, only at those.",
+          "$ref": "#/$defs/stringList"
+        },
+        "states": { "$ref": "#/$defs/stringList" },
+        "files": {
+          "description": "Source files per platform: exact repo-relative paths, not globs.",
+          "type": ["object", "null"],
+          "additionalProperties": { "$ref": "#/$defs/stringList" }
+        },
+        "screenshots": {
+          "description": "A screenshot per platform: an exact repo-relative path.",
+          "type": ["object", "null"],
+          "additionalProperties": { "$ref": "#/$defs/string" }
+        },
+        "platformNote": { "$ref": "#/$defs/string" },
+        "comp": {
+          "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one; pending while it is still to be made.",
+          "oneOf": [
+            { "$ref": "#/$defs/string" },
+            { "type": "object", "additionalProperties": { "$ref": "#/$defs/string" } }
+          ]
+        },
+        "fidelity": {
+          "description": "How the build compares with the comp, as last judged. Needs comp; waived needs fidelityNote.",
+          "$ref": "#/$defs/fidelity"
+        },
+        "fidelityNote": {
+          "description": "Why the build may differ from the comp.",
+          "$ref": "#/$defs/string"
+        },
+        "layout": {
+          "description": "The default layout, used by every form factor without an override.",
+          "$ref": "#/$defs/tree"
+        },
+        "layouts": {
+          "description": "Whole-tree layout overrides, keyed by form factor.",
+          "type": ["object", "null"],
+          "additionalProperties": { "$ref": "#/$defs/tree" }
+        }
+      }
+    },
+    "tree": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/namedRegion" }
+    },
+    "namedRegion": {
+      "$ref": "#/$defs/region",
+      "required": ["region"]
+    },
+    "widgetID": {
+      "description": "Lowercase letters, digits and hyphens, starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "widget": {
+      "type": "object",
+      "required": ["title", "layout"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/string" },
+        "purpose": { "$ref": "#/$defs/string" },
+        "tokens": {
+          "description": "The Airframe widget its style tokens were declared as.",
+          "$ref": "#/$defs/string"
+        },
+        "layout": {
+          "description": "Exactly one region, the widget's root.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "$ref": "#/$defs/region" }
+        }
+      }
+    },
+    "style": {
+      "description": "The design token that paints the region and its children, by role, in place of the project's role token.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "surface": { "$ref": "#/$defs/string" },
+        "text": { "$ref": "#/$defs/string" },
+        "border": { "$ref": "#/$defs/string" },
+        "accent": { "$ref": "#/$defs/string" },
+        "radius": { "$ref": "#/$defs/string" },
+        "font": { "$ref": "#/$defs/string" }
+      }
+    },
+    "region": {
+      "oneOf": [{ "$ref": "#/$defs/kindRegion" }, { "$ref": "#/$defs/instance" }]
+    },
+    "instance": {
+      "description": "An instance of a widget: it takes the widget's shape, and changes labels and links with set.",
+      "type": "object",
+      "required": ["widget"],
+      "additionalProperties": false,
+      "properties": {
+        "region": { "$ref": "#/$defs/regionName" },
+        "widget": { "$ref": "#/$defs/widgetID" },
+        "requires": { "$ref": "#/$defs/string" },
+        "status": { "$ref": "#/$defs/status" },
+        "platformNote": { "$ref": "#/$defs/string" },
+        "width": { "$ref": "#/$defs/width" },
+        "position": { "$ref": "#/$defs/position" },
+        "set": {
+          "description": "Labels and links changed on the widget's regions, keyed by their names in the widget.",
+          "type": ["object", "null"],
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": { "$ref": "#/$defs/string" },
+              "to": { "$ref": "#/$defs/string" },
+              "params": { "$ref": "#/$defs/params" }
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "description": "What a link opens its screen with, such as a filter or a tab: parameter name to a single value. Needs to.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "width": {
+      "description": "Pixels, or a fraction such as \"1/3\"; meaningful on children of a row, bar, footer, split, wrap or carousel.",
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "string", "pattern": "^[1-9][0-9]*/[1-9][0-9]*$" }
+      ]
+    },
+    "kindRegion": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "dependentRequired": { "params": ["to"] },
+      "properties": {
+        "region": { "$ref": "#/$defs/regionName" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "label": {
+          "description": "What the content is, not final copy.",
+          "$ref": "#/$defs/string"
+        },
+        "to": {
+          "description": "A target screen ID.",
+          "$ref": "#/$defs/string"
+        },
+        "params": { "$ref": "#/$defs/params" },
+        "requires": { "$ref": "#/$defs/string" },
+        "status": { "$ref": "#/$defs/status" },
+        "platformNote": { "$ref": "#/$defs/string" },
+        "width": { "$ref": "#/$defs/width" },
+        "columns": {
+          "description": "Allowed only on grid: how many columns its children fill, row by row. Default 2.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "position": { "$ref": "#/$defs/position" },
+        "align": {
+          "description": "How a container's children sit across its axis. Default: stretch.",
+          "enum": ["start", "center", "end", "stretch"]
+        },
+        "justify": {
+          "description": "How a container's children are spread along its axis. Default: start.",
+          "enum": ["start", "center", "end", "space-between"]
+        },
+        "padding": { "description": "Pixels inside the container, around its children.", "$ref": "#/$defs/pixels" },
+        "gap": { "description": "Pixels between the container's children.", "$ref": "#/$defs/pixels" },
+        "style": { "$ref": "#/$defs/style" },
+        "children": {
+          "description": "Allowed only on containers: column, row, section, bar, footer, card, grid, wrap, split, sidebar, scroll, carousel, overlay, tab-group, accordion, disclosure, popover and freeform.",
+          "$ref": "#/$defs/tree"
+        },
+        "item": {
+          "description": "Allowed only on list: the region each row is drawn as.",
+          "$ref": "#/$defs/region"
+        },
+        "empty": {
+          "description": "Allowed only on list: its empty state.",
+          "type": "object",
+          "required": ["label"],
+          "additionalProperties": false,
+          "properties": { "label": { "$ref": "#/$defs/string" } }
+        },
+        "items": {
+          "description": "Allowed only on tabs, nav and menu.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/navItem" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "$ref": "#/$defs/container" } } } },
+          "then": { "properties": { "children": false, "padding": false, "gap": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "$ref": "#/$defs/aligned" } } } },
+          "then": { "properties": { "align": false, "justify": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "const": "grid" } } } },
+          "then": { "properties": { "columns": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "const": "list" } } } },
+          "then": { "properties": { "item": false, "empty": false } }
+        },
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "not": { "$ref": "#/$defs/navKind" } } } },
+          "then": { "properties": { "items": false } }
+        }
+      ]
+    },
+    "navItem": {
+      "type": "object",
+      "required": ["label"],
+      "additionalProperties": false,
+      "dependentRequired": { "params": ["to"] },
+      "properties": {
+        "label": { "$ref": "#/$defs/string" },
+        "to": { "$ref": "#/$defs/string" },
+        "params": { "$ref": "#/$defs/params" },
+        "requires": { "$ref": "#/$defs/string" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+import{f as e,p as t,v as n,y as r}from"./index-B-tHMv4K.js";function i(){globalThis.__starboardE2E={open:(e,n)=>t(e,n),files:async()=>{let t=e.host.value;return t instanceof n?t.readAll():null},format:e=>r().format(e),put:(t,r)=>{let i=e.host.value;return i instanceof n?(i.put(t,r),Promise.resolve()):Promise.reject(Error(`put changes only a memory host's files`))}}}export{i as install};
+//# sourceMappingURL=e2e-hook-CCwJkb_K.js.map
