@@ -17,6 +17,8 @@ loopback port. Cooperating repositories use the same port and wrapper protocol.
 Nested gates verify inherited ownership against the listener. The coordinator
 waits rather than terminating another process, and holds its lease through child
 cleanup after ordinary interruption. No dependency or test budget changes.
+The correctness pool has two workers; the existing performance lane has one.
+Serializing gates alone does not bound contention between their own browsers.
 
 ## Consequences
 

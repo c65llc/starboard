@@ -26,10 +26,17 @@ observed PID): workspace lint, full build, seven coordinator regressions,
 and six performance cases. The 24 existing capability skips are unchanged.
 No failing browser run was retried. Cloud review and CI remain pending.
 
-Follow-up validation is queued after the live PR #133 gate: direct package
-unit/e2e/integration scripts now also enter the coordinator, so the README's
-direct commands cannot accidentally bypass the Make wrappers. The full web gate
-will exercise the real nested entry points before this follow-up is pushed.
+The follow-up at `53bd313` also coordinated direct package entry points. Its
+unit/build checks passed, but the seven-worker browser run failed: four Firefox
+cases exceeded their unchanged 30-second deadline (481 passed, 20 existing
+capability skips; performance did not run). Traces include slow browser startup
+and axe evaluation. A separate unwrapped browser workload and substantial OS
+background CPU use were observed after the failures; that observation does not
+prove causation. This run remains failed, with traces retained outside the repo.
+
+Resource-policy correction: bound the correctness pool to two workers, keeping
+the single-worker performance lane, every test, assertion and timeout. Compare
+the complete planned test catalog before/after and run the full gate again.
 
 Other UIJig repositories must opt into the same wrapper/port. Windows process-tree
 cleanup and real native desktop hosts are not verified here; ordinary Unix signal
