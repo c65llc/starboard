@@ -25,4 +25,15 @@ The browser flow exercises Format Files -> undo -> redo in Gallery, Flows and
 App map against a writable memory project, with axe verification. Browser plugin
 is not available; the repository's regular Playwright suite is used. Native
 desktop interaction and additional mobile viewport checks are not verified here.
-No dependencies, lockfiles, snapshots or test timeouts changed.
+No third-party dependency versions, snapshots or test timeouts changed.
+
+Dependency integration: Tarmac #3 was reviewed clean at its head and passed all
+three Rust platform lanes. The repository permits squash merges only, so it
+merged as `710a3fd`. GitHub's Git API confirms both that commit and the previous
+pin have tree `56cc60a1d6478df0372344ac9950f52a118cd72a`. Cargo's pin and lock source
+now name the reachable main commit; no third-party package version changed.
+Locked Cargo metadata and the full `make desktop-test` gate passed with this pin:
+desktop frontend/CLI builds, 156 Rust tests and 63 Tauri-host/menu tests. The UI
+source is unchanged from the full Go/web gate above; only the identical Git
+source's revision and verification text changed afterward. Age gate: zero added
+or upgraded third-party package versions; the internal Git source is unchanged.

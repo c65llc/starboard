@@ -4277,7 +4277,7 @@ checksum = "61c41af27dd6d1e27b1b16b489db798443478cef1f06a660c96db617ba5de3b1"
 [[package]]
 name = "tarmac-desktop"
 version = "0.0.0"
-source = "git+https://github.com/c65llc/tarmac?rev=1c17decf25a0e220f86fca93a1564d9f07252765#1c17decf25a0e220f86fca93a1564d9f07252765"
+source = "git+https://github.com/c65llc/tarmac?rev=710a3fdaaa008611c85a9bae4b09c18803820710#710a3fdaaa008611c85a9bae4b09c18803820710"
 dependencies = [
  "dirs",
  "serde",
