@@ -187,8 +187,9 @@ export function undoKeysElsewhere(e: KeyboardEvent): void {
   if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
   e.preventDefault();
   const reads = app.reads.value;
-  void (what === "undo" ? undo() : redo()).then(() => {
-    if (reads === app.reads.value) app.notice.value = saveStatus.value;
+  void (what === "undo" ? undo() : redo()).then((outcome) => {
+    // A failed save already put its own notice up (state.ts: its cause, and Save again).
+    if (reads === app.reads.value && outcome !== "failed") app.notice.value = saveStatus.value;
   });
 }
 

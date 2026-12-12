@@ -767,6 +767,21 @@ describe("the Project menu's commands", () => {
     await vi.waitFor(() => expect(app.notice.value).toMatch(/^Undone/));
   });
 
+  it("keeps a failed save's own notice when an undo from another view cannot write", async () => {
+    const mem = createMemoryHost(project(), { name: "p" });
+    let failing = false;
+    await app.open({ ...mem, kind: mem.kind, name: mem.name, canWrite: true, readAll: () => mem.readAll(), stat: (p) => mem.stat(p), write: (c) => (failing ? Promise.reject(new Error("disk full")) : mem.write(c)) });
+    navigate({ name: "gallery" });
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    failing = true;
+    const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(e, "target", { value: document.body });
+    undoKeysElsewhere(e);
+    await vi.waitFor(() => expect(app.notice.value).toMatch(/^Not saved: disk full/));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+  });
+
   it("puts core's refusal in the notice, which every view shows", async () => {
     app.notice.value = null;
     expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
