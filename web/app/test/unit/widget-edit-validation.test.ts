@@ -115,6 +115,11 @@ describe("widget edit validation before a save", () => {
     expect(await state.applyChanges({ [registry]: "# source repair\n" })).toBe("saved");
   });
 
+  it("treats an empty widget scope as a screen edit, as core does", async () => {
+    const { state } = await opened(coreWith([], [finding]));
+    expect(await state.applyEdit([{ ...widgetOp, widget: "", screen: "home" }])).toBe("saved");
+  });
+
   it("preserves core's original refusal", async () => {
     const core = coreWith();
     const refusal = new Error("The base widget is read-only; edit its base.");

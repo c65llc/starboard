@@ -36,7 +36,7 @@ export async function editWithoutNewWidgetErrors(
   ops: EditOp[],
 ): Promise<EditResult> {
   const result = await core.edit(files, ops);
-  if (!ops.some(op => op.widget !== undefined || op.op === "addWidget")) return result;
+  if (!ops.some(op => (op.widget !== undefined && op.widget !== "") || op.op === "addWidget")) return result;
   const before = await core.lint(files);
   const remaining = new Map<string, number>();
   for (const d of before.diagnostics) {
