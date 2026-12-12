@@ -302,3 +302,60 @@ it("keeps an existing anonymous item error on its owner when unrelated propertie
     expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
   } finally { core.close(); }
 });
+
+
+it.each([
+  { name: "remove a scalar child before an unknown widget", children: ["invalid", { region: "missing", widget: "not-defined" }], path: "layout[0]", key: "children", value: [{ region: "missing", widget: "not-defined" }], beforeErrors: 2 },
+  { name: "remove a scalar child before an invalid status", children: ["invalid", { region: "invalid", kind: "text", status: "invalid" }], path: "layout[0]", key: "children", value: [{ region: "invalid", kind: "text", status: "invalid" }], beforeErrors: 2 },
+  { name: "remove a malformed child before an unknown widget", children: [null, { region: "missing", widget: "not-defined" }], path: "layout[0]", key: "children", value: [{ region: "missing", widget: "not-defined" }], beforeErrors: 3 },
+  { name: "remove a malformed child before an invalid status", children: [null, { region: "invalid", kind: "text", status: "invalid" }], path: "layout[0]", key: "children", value: [{ region: "invalid", kind: "text", status: "invalid" }], beforeErrors: 3 },
+  { name: "rename a navigation item with an existing invalid status", children: [{ region: "navigation", kind: "menu", items: [{ label: "Old", status: "invalid" }] }], path: "layout[0].children[0]", key: "items", value: [{ label: "New", status: "invalid" }], beforeErrors: 1 },
+])("allows source repair to $name without classifying an existing error as new", async ({ children, path, key, value, beforeErrors }) => {
+  const core = createNodeCore();
+  try {
+    const initial = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: children }]);
+    const source = { ...structuralSource, ...initial.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "source identity repair" }));
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path, key, value }];
+    const after = await core.edit(source, ops);
+    expect(state.lint.value?.diagnostics.filter(d => d.severity === "error")).toHaveLength(beforeErrors);
+    expect(after.diagnostics.filter(d => d.severity === "error")).toHaveLength(1);
+    expect(await state.applyEdit(ops)).toBe("saved");
+  } finally { core.close(); }
+});
+
+
+it.each([
+  { name: "moves an existing navigation error within its owner", initial: [{ label: "Valid" }, { label: "Broken", status: "invalid" }], updated: [{ label: "Broken", status: "invalid" }, { label: "Valid" }], allowed: true },
+  { name: "rejects an additional invalid navigation item", initial: [{ label: "Broken", status: "invalid" }], updated: [{ label: "Broken", status: "invalid" }, { label: "New", status: "invalid" }], allowed: false },
+])("$name", async ({ initial, updated, allowed }) => {
+  const core = createNodeCore();
+  try {
+    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [{ region: "navigation", kind: "menu", items: initial }] }]);
+    const source = { ...structuralSource, ...prepared.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "navigation repair" }));
+    const edit = state.applyEdit([{ op: "set", widget: "toolbar", path: "layout[0].children[0]", key: "items", value: updated }]);
+    if (allowed) expect(await edit).toBe("saved");
+    else {
+      await expect(edit).rejects.toThrow("schema-invalid");
+      expect(state.files.value).toEqual(source);
+    }
+  } finally { core.close(); }
+});
+
+it("does not transfer an existing navigation error to a different owning menu", async () => {
+  const core = createNodeCore();
+  try {
+    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [{ region: "old-menu", kind: "menu", items: [{ label: "Broken", status: "invalid" }] }] }]);
+    const source = { ...structuralSource, ...prepared.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "navigation repair" }));
+    await expect(state.applyEdit([{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [
+      { region: "old-menu", kind: "menu", items: [{ label: "Fixed" }] },
+      { region: "new-menu", kind: "menu", items: [{ label: "Broken", status: "invalid" }] },
+    ] }])).rejects.toThrow("schema-invalid");
+    expect(state.files.value).toEqual(source);
+  } finally { core.close(); }
+});

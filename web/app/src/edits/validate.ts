@@ -28,7 +28,8 @@ function locations(model: Model): Location[] {
       const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", owner, slot]);
       const path = `${prefix}${region.path}`;
       result.push({ path, key });
-      region.items.forEach((item, index) => result.push({ path: `${path}.items[${index}]`, key: JSON.stringify([key, "item", item.label, item.to]) }));
+      // Entries have no IDs; compare error counts within their owning region.
+      region.items.forEach((_item, index) => result.push({ path: `${path}.items[${index}]`, key: JSON.stringify([key, "navigation-item"]) }));
       walk(region.children, prefix, scope, key, "children");
       if (region.item) walk([region.item], prefix, scope, key, "item");
     }
