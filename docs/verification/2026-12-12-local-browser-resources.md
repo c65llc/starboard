@@ -38,6 +38,14 @@ Resource-policy correction: bound the correctness pool to two workers, keeping
 the single-worker performance lane, every test, assertion and timeout. Compare
 the complete planned test catalog before/after and run the full gate again.
 
+The two-worker run preserved all 515 planned cases and removed the Firefox
+timeouts, but still failed one WebKit wheel case (484 passed, 20 existing skips;
+performance did not run). Its trace sends Ctrl zoom, Meta zoom and a plain wheel
+within roughly 55 ms, before the app announces that the zoom burst has settled.
+The plain wheel is lost with scroll unchanged. The test now waits for that
+existing settled-status state before beginning its distinct plain-wheel gesture;
+all original pan, zoom, worker-count, page-scroll, axe and CSP assertions remain.
+
 Other UIJig repositories must opt into the same wrapper/port. Windows process-tree
 cleanup and real native desktop hosts are not verified here; ordinary Unix signal
 cleanup is covered, while SIGKILL/orphan supervision is outside this protocol.
