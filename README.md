@@ -116,7 +116,8 @@ job's steps); `make web-e2e` adds the Playwright run.
 
 ## Local browser gates
 
-`make web-test`, `make web-e2e`, `make site` and `make vscode-test` share
+`make web-test`, `make web-e2e`, `make site` and `make vscode-test`, plus
+the packages' direct unit/e2e/integration scripts, share
 one local browser resource across checkouts. A second gate prints its wait
 and starts when the first finishes; it never stops another agent's process.
 The wrapper preserves the command's exit status and leaves tests, timeouts,
@@ -136,6 +137,8 @@ state; do not set it manually. The OS releases the lease when its owner
 exits. Use ordinary interruption rather than killing the wrapper with
 SIGKILL, which can leave orphaned children. Unwrapped commands do not
 participate: check already-running suites before the first coordinated run.
+Use the public scripts; `e2e:lanes`, `test:integration:run` and the Make targets
+prefixed `browser-` are internal commands called with ownership already held.
 
 ## Agent skills
 

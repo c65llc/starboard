@@ -26,6 +26,11 @@ observed PID): workspace lint, full build, seven coordinator regressions,
 and six performance cases. The 24 existing capability skips are unchanged.
 No failing browser run was retried. Cloud review and CI remain pending.
 
+Follow-up validation is queued after the live PR #133 gate: direct package
+unit/e2e/integration scripts now also enter the coordinator, so the README's
+direct commands cannot accidentally bypass the Make wrappers. The full web gate
+will exercise the real nested entry points before this follow-up is pushed.
+
 Other UIJig repositories must opt into the same wrapper/port. Windows process-tree
 cleanup and real native desktop hosts are not verified here; ordinary Unix signal
 cleanup is covered, while SIGKILL/orphan supervision is outside this protocol.
