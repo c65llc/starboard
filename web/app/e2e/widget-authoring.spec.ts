@@ -215,3 +215,29 @@ test("a shared definition edit preserves a phone layout's explicit instance over
   await expect.poll(async () => decodeURIComponent((await svg.getAttribute("src")) ?? "")).toContain(">Phone<");
   expect((await hostFiles(page))[REGISTRY]?.split("widgets:\n")[0]).toBe(before);
 });
+
+
+test("list template names can be authored and reset without clearing required region names", async ({ page }) => {
+  const files = widgetsProject();
+  files[REGISTRY] += "  list-template:\n    title: List template\n    layout:\n      - region: rows\n        kind: list\n        item: {kind: text, label: Row}\n";
+  await page.goto("./");
+  await openFiles(page, files);
+  await definition(page, "list-template");
+  await tree(page).getByRole("treeitem", { name: /^rows list/ }).click();
+  await expect(rowForm(page, "rows").getByLabel("Name", { exact: true })).toHaveAttribute("required", "");
+  await tree(page).getByRole("treeitem", { name: /^item text/ }).click();
+  let name = rowForm(page, "item").getByLabel("Name", { exact: true });
+  await expect(name).not.toHaveAttribute("required", "");
+  await name.fill("template");
+  await name.press("Enter");
+  name = rowForm(page, "template").getByLabel("Name", { exact: true });
+  await expect(name).toHaveValue("template");
+  await name.fill("");
+  await name.press("Enter");
+  await expect(rowForm(page, "item").getByLabel("Name", { exact: true })).toHaveValue("");
+  const saved = await hostFiles(page);
+  await openFiles(page, saved);
+  await definition(page, "list-template");
+  await tree(page).getByRole("treeitem", { name: /^item text/ }).click();
+  await expect(rowForm(page, "item").getByLabel("Name", { exact: true })).toHaveValue("");
+});

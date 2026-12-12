@@ -11,7 +11,7 @@ native fields and an inspectable preview. Undo/redo restores the document and re
 ## Evidence
 
 - Regression tests first reproduced missing definition routes, same-ID history
-  confusion, widget lint navigation and hidden optional region names.
+  confusion, widget lint navigation and hidden optional list-template names.
 - Chromium and WebKit cover metadata and Unicode labels, source preservation,
   save/reopen, shared instance updates, explicit instance and phone layout overrides,
   cyclic insertion refusal, external-change reload, existing-error repair, inherited

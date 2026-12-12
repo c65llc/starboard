@@ -209,7 +209,7 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
           key={`region:${scope}:${region.path}:${region.line}`}
         >
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
-          <TextField label="Name" value={region.name} commit={(v) => set(region.path, "region", orNull(v))} />
+          <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} commit={(v) => set(region.path, "region", orNull(v))} />
           {region.widget ? (
             <div><Select label="Widget" value={region.widget} options={widgetIds ?? []} commit={value => set(region.path, "widget", value)} /><p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>{definitionButton(region.widget)}</div>
           ) : (
