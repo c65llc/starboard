@@ -21,6 +21,7 @@ import * as assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import * as vscode from "vscode";
+import type { EditOp } from "@c65llc/starboard-core";
 
 import { splitFlow } from "@c65llc/starboard-app/src/flows/body.ts";
 
@@ -192,6 +193,82 @@ describe("panel", () => {
       await refused({ [SCREENS]: null }, /not a change core worked out|deletes only generated pages/);
       assert.equal(existsSync(fileIn(root, ".vscode/tasks.json").fsPath), false);
       assert.ok(existsSync(screens.fsPath));
+    });
+
+    it("applies a structural widget repair through the page state while an existing error changes index", async () => {
+      await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+      const project = starboard.projects.all()[0];
+      assert.ok(project);
+      const doc = await vscode.workspace.openTextDocument(screens);
+      const original = doc.getText();
+      const disk = readFileSync(screens.fsPath, "utf8");
+      await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+      const made = await project.core.edit(await files(), [
+        { op: "set", screen: SCREEN, path: "", key: "title", value: "Structural repair fixture" },
+        { op: "addWidget", value: { id: "structural-fixture", title: "Structural fixture", layout: [{ region: "root", kind: "column", children: [
+          { region: "first", kind: "text", label: "First" }, { region: "missing", widget: "not-defined" },
+        ] }] } },
+      ]);
+      const next = made.files[SCREENS];
+      assert.ok(next);
+      const setBuffer = async (text: string) => {
+        const change = new vscode.WorkspaceEdit();
+        change.replace(screens, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text);
+        assert.equal(await vscode.workspace.applyEdit(change), true);
+      };
+      try {
+        await setBuffer(next);
+        // Earlier forged writes queue re-reads. Start this transaction from
+        // an independent page/read rather than racing their old messages.
+        starboard.panels.find("screen", SCREEN)?.dispose();
+        const from = reports.length;
+        await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+        await seen("the new page read the authored fixture", r => r.heading === "Structural repair fixture", from);
+        assert.equal(await starboard.panels.testApply("screen", SCREEN, [{ op: "removeRegion", widget: "structural-fixture", path: "layout[0].children[0]" }]), "saved");
+        assert.ok(doc.getText().includes("region: missing"));
+        assert.ok(!doc.getText().includes("region: first"));
+        // Existing unsaved edits remain under the editor's Save command.
+        assert.equal(doc.isDirty, true);
+        assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
+        assert.equal(await doc.save(), true);
+        assert.equal(readFileSync(screens.fsPath, "utf8"), doc.getText());
+      } finally {
+        await setBuffer(original);
+        assert.equal(await doc.save(), true);
+      }
+    });
+
+    it("invalid widget edits and dry runs are refused before any writable result is registered", async () => {
+      const project = starboard.projects.all()[0];
+      assert.ok(project);
+      const doc = await vscode.workspace.openTextDocument(screens);
+      const original = doc.getText();
+      const disk = readFileSync(screens.fsPath, "utf8");
+      const source = await files();
+      const invalid = [
+        { id: "invalid-cycle", title: "Cycle", layout: [{ region: "root", widget: "invalid-cycle" }] },
+        { id: "invalid-roots", title: "Roots", layout: [{ region: "one", kind: "text" }, { region: "two", kind: "text" }] },
+      ];
+      for (const value of invalid) {
+        const ops: EditOp[] = [{ op: "addWidget", value }];
+        // The low-level edit remains a source-transform API. The authoring
+        // boundary must refuse these canonical files before granting a write.
+        const raw = await project.core.edit(source, ops);
+        const expected = value.id === "invalid-cycle" ? "widget-cycle" : "schema-invalid";
+        assert.ok(raw.diagnostics.some(d => d.severity === "error" && d.rule === expected));
+        for (const fn of ["edit", "dryEdit"]) {
+          const reply = await ask({ type: "core", fn, args: [{}, ops] });
+          assert.equal(reply.ok, false, JSON.stringify(reply));
+          assert.match(reply.ok ? "" : reply.error, new RegExp(expected));
+          assert.match(reply.ok ? "" : reply.error, /Fix.*try again/);
+        }
+        const write = await ask({ type: "write", changes: raw.files });
+        assert.equal(write.ok, false, JSON.stringify(write));
+        assert.match(write.ok ? "" : write.error, /not a change core worked out/);
+      }
+      assert.equal(doc.getText(), original);
+      assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
+      assert.equal(doc.isDirty, false);
     });
 
     it("widget geometry reads the unsaved editor project and ignores forged page files", async () => {

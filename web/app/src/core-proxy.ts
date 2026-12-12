@@ -9,7 +9,9 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, StarboardCore, Theme, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, Theme, Walk } from "@c65llc/starboard-core";
+
+import type { AuthoringCore } from "./edits/validate.ts";
 
 import { getChannel, PanelError } from "./host/vscode.ts";
 import type { Channel } from "./host/vscode.ts";
@@ -24,11 +26,13 @@ function unavailable(fn: string): Promise<never> {
 }
 
 /** proxyCore is a StarboardCore over channel: the calls web/app makes go to the extension, the rest refuse. */
-export function proxyCore(channel: Channel): StarboardCore {
+export function proxyCore(channel: Channel): AuthoringCore {
   return {
     model: (files: Files) => call<Model>(channel, "model", [files]),
     lint: (files: Files, strict?: boolean) => call<LintResult>(channel, "lint", strict === undefined ? [files] : [files, strict]),
     edit: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
+    // The host validates its candidate before granting a write; the page must not re-model it using an untrusted snapshot.
+    editValidated: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
     fix: (files: Files) => call<FixResult>(channel, "fix", [files]),
     // The theme is last, so a render with one and no region sends "" for the region (core reads "" as none).
     render: (files: Files, screen: string, formFactor: string, region?: string, theme?: Theme) =>
@@ -62,10 +66,10 @@ export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
   return call<EditResult>(getChannel(), "dryEdit", [files, ops]);
 }
 
-let core: StarboardCore | undefined;
+let core: AuthoringCore | undefined;
 
 /** getCore is the panel's one core, over the page's channel to the extension. */
-export function getCore(): StarboardCore {
+export function getCore(): AuthoringCore {
   core ??= proxyCore(getChannel());
   return core;
 }

@@ -20,9 +20,13 @@ import { batch, signal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
 import type { Host, Stamp } from "./host/host.ts";
+import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
 
 /** The part of core the state calls. */
-export type StateCore = Pick<StarboardCore, "edit" | "fix" | "lint" | "model">;
+export type StateCore = Pick<StarboardCore, "edit" | "fix" | "lint" | "model"> & {
+  /** Host-owned validation; remote ports validate against their authoritative read. */
+  editValidated?: StarboardCore["edit"];
+};
 
 export const RELOADED_NOTICE = "Reloaded: changed on disk";
 
@@ -349,7 +353,7 @@ export function createState(core: StateCore) {
    * project opened, a file changed on disk and was reloaded).
    */
   function applyEdit(ops: EditOp[], onChange?: (c: FileChange) => void): Promise<EditOutcome> {
-    return change(async (f) => (await core.edit(f, ops)).files, onChange);
+    return change(async (f) => (await (core.editValidated ? core.editValidated(f, ops) : editWithoutNewWidgetErrors(core, f, ops))).files, onChange);
   }
 
   /**

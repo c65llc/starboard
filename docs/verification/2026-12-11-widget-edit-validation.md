@@ -1,0 +1,25 @@
+# Widget edit validation
+
+- **Related:** #96
+- **Scope:** Authoring save and dry-run transactions; definition navigation/forms follow separately.
+
+Widget authoring now compares the canonical edit diagnostics with a fresh lint of the same queued source snapshot. Newly introduced errors refuse the whole transaction before app files, dirty state, history or extension write grants change. Existing errors remain editable and new warnings remain visible. Stale generated references remain visible for regeneration without preventing a valid primary source edit. Diagnostic identity includes rule and source identity; counts distinguish additional identical errors. For structural edits, real before/after models keep region identities stable across positional path changes. Navigation entries have no IDs, so their errors are counted within the owning region across label edits and reordering; additional errors and transfers to a different owner remain refused. Formatter-only line moves and changed contextual suggestions do not block a save.
+
+The shared application helper is used by browser/desktop saves and canvas dry runs. The VS Code extension also applies it against its own authoritative read before registering an edit as writable. The app adapter delegates validated edits to that authoritative host, avoiding a second candidate-model request from an untrusted page. The low-level core transformation API and source-repair paths retain their existing semantics.
+
+## Observed verification
+
+- Regression tests first reproduced six invalid-write paths. The validation, state and proxy suites pass (71 tests), including unchanged bytes, existing-error repair, warning promotion, duplicate errors and a late response after another project opened.
+- Real WASM regression coverage reproduced a false refusal when adding a valid widget changed the suggestions of an unrelated `widget-unknown` error. Matching source identity instead of message text fixes it.
+- The complete gate exposed a pre-existing SourceEditor test teardown leak (#135): passive destruction ran after jsdom removed animation APIs. A deterministic destruction assertion failed first; awaiting Preact act during unmount now flushes cleanup. The source-editor and transaction suites pass together (73 tests).
+- Workspace lint/typecheck passes. Strict TypeScript caught an erasable-syntax restriction and an inferred test operation type before integration; both were corrected.
+- Real WASM regressions cover sibling insertion/removal/movement, cross-container moves, nameless list templates and structured subtree reordering. Anonymous templates retain their owning region and slot identity across unrelated property edits, so an error cannot transfer to a new list; a genuinely new invalid region at the same index is still refused.
+- Real VS Code 1.105.0 panel suite: 18 passed. A structural repair exercises the complete extension-page state path and preserves an already dirty buffer until the native Save command. Cyclic and multi-root definitions are refused for edit/dry-run requests, and their raw canonical files have no write grant. Existing geometry, screen write/history and conflict tests still pass.
+
+Public Go regressions exposed a more serious source-index problem with malformed scalar array entries: compacted model paths could change a neighboring region or navigation item. Partial parsing now retains placeholder entries with their original line and diagnostics. Model paths, widget geometry and source edits stay aligned. Real-WASM cases cover both scalar and null repairs before existing errors. No private primitive kind is introduced.
+
+Dogfooding Corten’s real, initially clean project exposed a valid shared label edit being refused only because three generated wireframes became stale. A real-WASM regression reproduces this case, permits the source edit and retains those diagnostics without changing the generated artifacts.
+
+## Not verified
+
+This layer does not yet expose the widget definition form or demonstrate an end-user definition save/reopen flow. Cross-route history, inherited-widget presentation, Corten dogfood and native macOS/Android runtime propagation remain open. It does not add widget environment axes or change existing screen edit policy.

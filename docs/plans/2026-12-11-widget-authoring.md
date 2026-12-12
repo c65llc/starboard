@@ -8,9 +8,12 @@
    widget bounds through core and the worker, and run full Go/WASM/web gates.
 2. Shared editor support: generalize canvas edit targets and selection/history
    context for widgets while retaining screen behavior. Test both target kinds.
-3. Structured UI: add definition routing, Library/Inspector entry points, metadata
+3. Validated writes: reject newly introduced widget errors before changing app files
+   or registering an extension write result; share validation with canvas dry runs.
+   Keep pre-existing unrelated errors editable and preserve source repair.
+4. Structured UI: add definition routing, Library/Inspector entry points, metadata
    and region authoring, inherited read-only presentation, and browser round trips.
-4. Dogfood from Corten; verify shared properties and supported overrides against
+5. Dogfood from Corten; verify shared properties and supported overrides against
    generated/native consumers, recording unverified runtime scenarios honestly.
 
 Use one deliberately sequenced stack with focused commits/PRs. Each layer stands
