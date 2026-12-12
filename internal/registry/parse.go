@@ -303,9 +303,12 @@ func (p *parser) regions(n *yaml.Node, path string, names map[string]bool) []*Re
 	}
 	var out []*Region
 	for i, c := range n.Content {
-		if r := p.region(c, fmt.Sprintf("%s[%d]", path, i), names, true); r != nil {
-			out = append(out, r)
+		r := p.region(c, fmt.Sprintf("%s[%d]", path, i), names, true)
+		if r == nil {
+			// Partial models must retain source indices for safe property edits.
+			r = &Region{Line: c.Line}
 		}
+		out = append(out, r)
 	}
 	return out
 }
@@ -725,6 +728,8 @@ func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 		ip := fmt.Sprintf("%s[%d]", path, i)
 		fields, ok := p.Mapping(c, ip, navItemKeys)
 		if !ok {
+			// Keep later item paths aligned with the original source array.
+			out = append(out, NavItem{Line: c.Line})
 			continue
 		}
 		it := NavItem{Line: c.Line}

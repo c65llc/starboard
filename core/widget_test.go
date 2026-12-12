@@ -276,3 +276,71 @@ func TestRenderWidgetErrors(t *testing.T) {
 	_, err = RenderWidget(Files{"starboard.yaml": "{"}, "price-card", nil)
 	require.ErrorIs(t, err, ErrNotLoaded)
 }
+
+func TestPartialWidgetModelKeepsSourceIndices(t *testing.T) {
+	files := widgetProject()
+	files[screensFile] = `widgets:
+  price-card:
+    title: Price card
+    layout:
+      - region: root
+        kind: column
+        children:
+          - invalid
+          - {region: first, kind: text, label: First}
+          - {region: second, kind: text, label: Second}
+`
+	model, err := Model(files)
+	require.NoError(t, err)
+	require.Len(t, model.Widgets, 1)
+	var selected Region
+	for _, child := range model.Widgets[0].Layout[0].Children {
+		if child.Name == "second" {
+			selected = child
+		}
+	}
+	require.NotEmpty(t, selected.Name)
+	assert.Equal(t, "layout[0].children[2]", selected.Path)
+	result, err := Edit(files, []EditOp{{Op: "set", Widget: "price-card", Path: selected.Path, Key: "label", Value: "Changed second"}})
+	require.NoError(t, err)
+	assert.Contains(t, result.Files[screensFile], "label: First")
+	assert.Contains(t, result.Files[screensFile], "label: Changed second")
+	assert.NotContains(t, result.Files[screensFile], "label: Second}")
+	layout, err := RenderWidgetLayout(files, "price-card", nil)
+	require.NoError(t, err)
+	paths := make([]string, 0, len(layout.Regions))
+	for _, region := range layout.Regions {
+		paths = append(paths, region.Path)
+	}
+	assert.Contains(t, paths, "layout[0].children[2]")
+}
+
+func TestPartialWidgetNavigationKeepsSourceIndices(t *testing.T) {
+	files := widgetProject()
+	files[screensFile] = `widgets:
+  price-card:
+    title: Price card
+    layout:
+      - region: navigation
+        kind: menu
+        items:
+          - invalid
+          - {label: First}
+          - {label: Second}
+`
+	model, err := Model(files)
+	require.NoError(t, err)
+	var selected NavItem
+	for _, item := range model.Widgets[0].Layout[0].Items {
+		if item.Label == "Second" {
+			selected = item
+		}
+	}
+	require.NotEmpty(t, selected.Label)
+	assert.Equal(t, "layout[0].items[2]", selected.Path)
+	result, err := Edit(files, []EditOp{{Op: "set", Widget: "price-card", Path: selected.Path, Key: "label", Value: "Changed second"}})
+	require.NoError(t, err)
+	assert.Contains(t, result.Files[screensFile], "label: First")
+	assert.Contains(t, result.Files[screensFile], "label: Changed second")
+	assert.NotContains(t, result.Files[screensFile], "label: Second}")
+}

@@ -657,7 +657,8 @@ type FlowStep struct {
 
 // Model returns f's screens and flows as far as they loaded: a registry
 // that does not parse gives no screens. It returns ErrNotLoaded only when
-// starboard.yaml does not parse.
+// starboard.yaml does not parse. Malformed array entries keep placeholders so
+// region and navigation paths still address their original source positions.
 func Model(f Files) (ModelResult, error) {
 	fsys, p, _, err := load(f)
 	if err != nil {
