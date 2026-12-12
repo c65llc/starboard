@@ -20,12 +20,12 @@ export type AuthoringCore = StarboardCore & { editValidated: StarboardCore["edit
 
 interface Location { path: string; key: string }
 
-/** Region names survive reordering; nameless template parts retain their semantic role. */
+/** Region names survive reordering; nameless template parts retain their owner and slot. */
 function locations(model: Model): Location[] {
   const result: Location[] = [];
   const walk = (regions: Region[], prefix: string, scope: string, owner = scope, slot = "layout") => {
     for (const region of regions) {
-      const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", owner, slot, region.kind, region.widget, region.to, region.requires]);
+      const key = JSON.stringify(region.name ? [scope, "region", region.name] : [scope, "anonymous", owner, slot]);
       const path = `${prefix}${region.path}`;
       result.push({ path, key });
       region.items.forEach((item, index) => result.push({ path: `${path}.items[${index}]`, key: JSON.stringify([key, "item", item.label, item.to]) }));

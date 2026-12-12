@@ -282,3 +282,23 @@ it("saves a valid shared edit and keeps derived wireframe staleness visible for 
     for (const d of stale) expect(state.files.value[d.file]).toBe(source[d.file]);
   } finally { core.close(); }
 });
+
+
+it("keeps an existing anonymous item error on its owner when unrelated properties change", async () => {
+  const core = createNodeCore();
+  try {
+    const initial = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [
+      { region: "rows", kind: "list", item: { widget: "not-defined", requires: "old" } },
+    ] }]);
+    const source = { ...structuralSource, ...initial.files };
+    const state = createState(core);
+    await state.open(createMemoryHost(source, { name: "template property repair" }));
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path: "layout[0].children[0]", key: "item", value: { widget: "not-defined", requires: "new" } }];
+    const after = await core.edit(source, ops);
+    expect(state.lint.value?.diagnostics.filter(d => d.severity === "error").map(d => d.rule)).toEqual(["widget-unknown"]);
+    expect(after.diagnostics.filter(d => d.severity === "error").map(d => d.rule)).toEqual(["widget-unknown"]);
+    expect(await state.applyEdit(ops)).toBe("saved");
+    expect(state.files.value[registry]).toContain("requires: new");
+    expect(state.lint.value?.diagnostics.filter(d => d.rule === "widget-unknown")).toHaveLength(1);
+  } finally { core.close(); }
+});
