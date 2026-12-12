@@ -436,6 +436,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     steps:
       - name: Fail unless every job succeeded
         env:
@@ -471,3 +475,11 @@ jobs:
           routed vscode "$VSCODE_RESULT" "$VSCODE_WANTED"
           routed desktop "$DESKTOP_RESULT" "$DESKTOP_WANTED"
           routed desktop-bundle "$DESKTOP_BUNDLE_RESULT" "$DESKTOP_BUNDLE_WANTED"
+
+      - name: Require current-head automated review
+        if: github.event_name == 'pull_request'
+        uses: c65llc/coding-standards/.github/actions/review-gate@11d4703010da55a5d4bf6d9279d10fbbcb359d32
+        with:
+          token: ${{ github.token }}
+          pull-request: ${{ github.event.pull_request.number }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
