@@ -373,14 +373,14 @@ export function createState(core: StateCore) {
     }, onChange);
   }
 
-  /** applyFix formats the sources and regenerates the generated pages (core.fix), as one change. */
-  function applyFix(): Promise<EditOutcome> {
+  /** applyFix formats the sources and regenerates the generated pages (core.fix), as one change; onChange hears it as applyEdit's does. */
+  function applyFix(onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     return change(async (f) => {
       const fixed = await core.fix(f);
       const changes: Record<string, string | null> = { ...fixed.write };
       for (const path of fixed.remove) changes[path] = null;
       return changes;
-    });
+    }, onChange);
   }
 
   /** changedOnly is the texts of written that differ from what f holds. */
@@ -389,13 +389,13 @@ export function createState(core: StateCore) {
   }
 
   /** applyFormat rewrites the sources in canonical form (core.format, `starboard fmt`), as one change. */
-  function applyFormat(): Promise<EditOutcome> {
-    return change(async (f) => changedOnly(f, await core.format(f)));
+  function applyFormat(onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    return change(async (f) => changedOnly(f, await core.format(f)), onChange);
   }
 
   /** applyGenerate writes the generated pages that differ from the sources (core.generate, `starboard generate`), as one change. */
-  function applyGenerate(): Promise<EditOutcome> {
-    return change(async (f) => changedOnly(f, await core.generate(f)));
+  function applyGenerate(onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    return change(async (f) => changedOnly(f, await core.generate(f)), onChange);
   }
 
   /** retrySave writes the changes a failed save kept. */

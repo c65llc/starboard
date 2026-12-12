@@ -11,7 +11,8 @@ import { h } from "preact";
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
-import { newScreenOpen, run } from "./screens/editor.ts";
+import { newScreenOpen } from "./screens/editor.ts";
+import { projectCommand } from "./screens/history.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost } from "./shell-host.ts";
 import { app, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, openNativeFolder, openNativeRecent } from "./store.ts";
@@ -54,9 +55,9 @@ export function starboardCommands(): MenuCommand[] {
   if (host.kind === "vscode") return commands;
   return [
     ...commands,
-    { id: "fix", label: "Fix Problems", menu: "project", run: () => void run(app.applyFix()) },
-    { id: "format", label: "Format Files", menu: "project", run: () => void run(app.applyFormat()) },
-    { id: "generate", label: "Generate Pages", menu: "project", run: () => void run(app.applyGenerate()) },
+    { id: "fix", label: "Fix Problems", menu: "project", run: () => void projectCommand((c) => app.applyFix(c), "fixed") },
+    { id: "format", label: "Format Files", menu: "project", run: () => void projectCommand((c) => app.applyFormat(c), "formatted") },
+    { id: "generate", label: "Generate Pages", menu: "project", run: () => void projectCommand((c) => app.applyGenerate(c), "generated") },
   ];
 }
 
