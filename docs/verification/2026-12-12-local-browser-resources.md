@@ -37,3 +37,10 @@ misses Go's colocated tests and `web/app/test`; its JSON also contains a raw tab
 Cloud review/CI remain required. Companion Airframe/Gantry entry-point PRs adopt the same
 wrapper/port; both scripts are hash-checked through the shared-shell manifest. Windows process-tree cleanup and real native hosts are unverified;
 Unix signal cleanup is covered. SIGKILL/orphan supervision is outside this protocol.
+
+Codex found an interrupted Make/pnpm child could exit before its descendants.
+A regression reproduced the next gate entering during a grandchild's delayed
+SIGTERM cleanup. The coordinator now retains the lease until the interrupted
+Unix process group exits. All nine subprocess tests and 19 shared-shell hash
+checks pass after this fix; the same files and hashes are applied in all apps.
+The application builds/browser evidence above precedes this signal-only fix.
