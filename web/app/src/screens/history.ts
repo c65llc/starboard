@@ -140,7 +140,7 @@ async function record(
     }
     flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
     if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
-    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome };
+    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome: "discarded" };
   })();
   running.set(work, flag);
   const done = () => running.delete(work);
@@ -160,7 +160,9 @@ export async function projectCommand(
   start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
   done: string,
 ): Promise<EditOutcome> {
+  const reads = app.reads.value;
   const { outcome, step, reason } = await record(start);
+  if (reads !== app.reads.value) return "discarded";
   if (outcome === "saved" || outcome === "pending") {
     const count = step ? Object.keys(step.change.after).filter((p) => step.change.after[p] !== step.change.before[p]).length : 0;
     app.notice.value = count === 0 ? `Nothing to change: already ${done}.` : `${done.charAt(0).toUpperCase()}${done.slice(1)} ${count} ${count === 1 ? "file" : "files"}.`;
@@ -286,6 +288,26 @@ export function redo(): Promise<EditOutcome | null> {
 }
 
 /**
+ * listenProjectUndo hears project undo/redo outside Screens, which owns its
+ * canvas focus restoration. Text fields keep their own history. Returns the
+ * listener cleanup for the app's project lifetime.
+ */
+export function listenProjectUndo(doc: Document): () => void {
+  const keys = (event: KeyboardEvent) => {
+    if (route.value.name === "screens" || app.host.value === null) return;
+    const direction = undoKey(event);
+    if (!direction || !(editsRunning() || (direction === "undo" ? canUndo.value : canRedo.value))) return;
+    event.preventDefault();
+    const reads = app.reads.value;
+    void (direction === "undo" ? undo() : redo()).then(() => {
+      if (reads === app.reads.value) app.notice.value = saveStatus.value;
+    });
+  };
+  doc.addEventListener("keydown", keys);
+  return () => doc.removeEventListener("keydown", keys);
+}
+
+/**
  * undoKey says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y
  * redo. Text fields, selects and contenteditable keep their own undo, and a
  * key held down or a press something handled already asks for nothing; a
@@ -293,7 +315,7 @@ export function redo(): Promise<EditOutcome | null> {
  */
 export function undoKey(e: KeyboardEvent): "undo" | "redo" | null {
   if (e.repeat || e.defaultPrevented) return null;
-  const t = e.target;
+  const t = e.composedPath()[0] ?? e.target;
   if (t instanceof Element && t.closest("input, textarea, select, [contenteditable], dialog")) return null;
   const mod = e.metaKey || e.ctrlKey;
   if (!mod || e.altKey) return null;

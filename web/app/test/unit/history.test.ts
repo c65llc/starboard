@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 
 import type { EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryHost } from "../../src/host/memory.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -52,7 +52,8 @@ vi.mock("../../src/store.ts", async () => {
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, projectCommand, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, listenProjectUndo, projectCommand, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { DesktopEdits } from "../../src/host/desktop-edit.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -720,6 +721,17 @@ describe("a host still writing, and stale checks with created files (#38)", () =
 });
 
 describe("the Project menu's commands", () => {
+  it("discards a late successful command after another project was read", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const command = projectCommand(async () => { await gate; return "saved"; }, "formatted");
+    app.reads.value++;
+    app.notice.value = "The new project's notice";
+    release();
+    expect(await command).toBe("discarded");
+    expect(app.notice.value).toBe("The new project's notice");
+    expect(canUndo.value).toBe(false);
+  });
   it("records a command's change as a step, says in the notice how many files it changed, and undoes", async () => {
     expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("saved");
     expect(app.files.value["a.md"]).toBe("ONE\n");
@@ -742,5 +754,56 @@ describe("the Project menu's commands", () => {
     expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
     expect(app.notice.value).toBe("Not generated: the project has load errors.");
     expect(canUndo.value).toBe(false);
+  });
+});
+
+describe("project undo keys outside Screens", () => {
+  let stop: () => void = () => undefined;
+  beforeEach(() => { app.selection.value = {}; chosen.value = null; });
+  afterEach(() => { stop(); document.body.replaceChildren(); });
+
+  it.each(["gallery", "flows", "map"] as const)("undoes and redoes project commands from %s", async (name) => {
+    navigate({ name });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    const press = (shiftKey = false) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey, bubbles: true, cancelable: true }));
+    expect(press()).toBe(false);
+    await vi.waitFor(() => expect(app.notice.value).toBe("Undone"));
+    expect(app.files.value[A]).toBe("one\n");
+    expect(press(true)).toBe(false);
+    await vi.waitFor(() => expect(app.notice.value).toBe("Redone"));
+    expect(app.files.value[A]).toBe("ONE\n");
+  });
+
+  it("native Edit menu commands reach the same history from Gallery", async () => {
+    navigate({ name: "gallery" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    new DesktopEdits({ mac: true, now: () => 0, execCommand: () => { throw new Error("not a text field"); } }).menu("undo", document);
+    await vi.waitFor(() => expect(app.files.value[A]).toBe("one\n"));
+    expect(canRedo.value).toBe(true);
+  });
+
+  it("leaves text fields and already-handled keys alone and removes its listener", async () => {
+    navigate({ name: "flows" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    const input = document.createElement("textarea");
+    document.body.append(input);
+    const key = () => new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    expect(input.dispatchEvent(key())).toBe(true);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    host.attachShadow({ mode: "open" }).append(editor);
+    expect(editor.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true, composed: true }))).toBe(true);
+    const handled = key();
+    handled.preventDefault();
+    document.body.dispatchEvent(handled);
+    expect(app.files.value[A]).toBe("ONE\n");
+    stop();
+    expect(document.body.dispatchEvent(key())).toBe(true);
+    expect(app.files.value[A]).toBe("ONE\n");
   });
 });
