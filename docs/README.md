@@ -39,3 +39,11 @@ the same name in the same section, or use the site.
 
 The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 `specs/` and `releasing.md` use ordinary repository paths.
+
+## Active widget-authoring delivery
+
+| Material | Status |
+|---|---|
+| [Design](specs/2026-12-11-widget-authoring-design.md) | Live |
+| [Plan](plans/2026-12-11-widget-authoring.md) | Live |
+| [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |

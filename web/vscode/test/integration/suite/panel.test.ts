@@ -194,6 +194,39 @@ describe("panel", () => {
       assert.ok(existsSync(screens.fsPath));
     });
 
+    it("widget geometry reads the unsaved editor project and ignores forged page files", async () => {
+      const doc = await vscode.workspace.openTextDocument(screens);
+      const original = doc.getText();
+      assert.equal(doc.isDirty, false);
+      const real = await files();
+      const made = await ask({ type: "core", fn: "edit", args: [real, [{ op: "addWidget", value: {
+        id: "geometry-badge", title: "Geometry badge", layout: [{ region: "badge", kind: "text", label: "Workspace badge" }],
+      } }]] });
+      assert.equal(made.ok, true, JSON.stringify(made));
+      const next = (made as { value: { files: Record<string, string> } }).value.files[SCREENS];
+      assert.ok(next);
+      const setBuffer = async (text: string) => {
+        const change = new vscode.WorkspaceEdit();
+        change.replace(screens, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), text);
+        assert.equal(await vscode.workspace.applyEdit(change), true);
+      };
+      try {
+        await setBuffer(next);
+        const forged = { ...real, [SCREENS]: next.replace("Workspace badge", "Forged badge") };
+        const reply = await ask({ type: "core", fn: "renderWidgetLayout", args: [forged, "geometry-badge", { modes: {} }] });
+        assert.equal(reply.ok, true, JSON.stringify(reply));
+        const layout = (reply as { value: { svg: string; regions: { path: string }[] } }).value;
+        assert.match(layout.svg, /Workspace badge/);
+        assert.doesNotMatch(layout.svg, /Forged badge/);
+        assert.deepEqual(layout.regions.map(region => region.path), ["layout[0]"]);
+        assert.equal(doc.getText(), next, "geometry changed the editor buffer");
+        assert.equal(readFileSync(screens.fsPath, "utf8"), original, "geometry saved the buffer");
+      } finally {
+        await setBuffer(original);
+        assert.equal(await doc.save(), true);
+      }
+    });
+
     it("cannot have core speak of files it forged: core reads the project itself", async () => {
       const real = await files();
       const forged = { ...real, [SCREENS]: (real[SCREENS] ?? "").replace("title: Sign in", "title: Forged by the page") };

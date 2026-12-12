@@ -366,18 +366,40 @@ func RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error)
 // Render draws a screen in for theme (nil is the neutral wireframe). An
 // instance inside the widget is drawn expanded, as it is on a screen.
 func RenderWidget(f Files, widgetID string, theme *Theme) (string, error) {
-	p, err := loadAny(f)
+	p, w, err := loadWidget(f, widgetID)
 	if err != nil {
 		return "", err
 	}
+	return string(render.Widget(w, render.WidgetWidth, style(p, theme))), nil
+}
+
+// RenderWidgetLayout returns RenderWidget's identical SVG and canonical region
+// bounds for editing its standalone layout. Width and Height include its margin;
+// Root is the single-root layout area. A nil theme selects neutral wireframes.
+// Errors match RenderWidget: malformed projects and unknown widget IDs are refused.
+func RenderWidgetLayout(f Files, widgetID string, theme *Theme) (Layout, error) {
+	p, w, err := loadWidget(f, widgetID)
+	if err != nil {
+		return Layout{}, err
+	}
+	st := style(p, theme)
+	svg, root, regions := render.WidgetBoxes(w, render.WidgetWidth, st)
+	return Layout{SVG: string(svg), Width: root.W + 2*root.X, Height: root.H + 2*root.Y, Root: root, Regions: regions, Surface: strings.ToLower(st.Surface)}, nil
+}
+
+func loadWidget(f Files, widgetID string) (*project.Project, *registry.Widget, error) {
+	p, err := loadAny(f)
+	if err != nil {
+		return nil, nil, err
+	}
 	w, ok := p.Registry.Widgets[widgetID]
 	if !ok && len(p.Registry.Widgets) == 0 {
-		return "", fmt.Errorf("%w: %s; there are no widgets yet, so define one under widgets: in screens.yaml", ErrUnknownWidget, widgetID)
+		return nil, nil, fmt.Errorf("%w: %s; there are no widgets yet, so define one under widgets: in screens.yaml", ErrUnknownWidget, widgetID)
 	}
 	if !ok {
-		return "", unknown(ErrUnknownWidget, widgetID, slices.Sorted(maps.Keys(p.Registry.Widgets)))
+		return nil, nil, unknown(ErrUnknownWidget, widgetID, slices.Sorted(maps.Keys(p.Registry.Widgets)))
 	}
-	return string(render.Widget(w, render.WidgetWidth, style(p, theme))), nil
+	return p, w, nil
 }
 
 // formFactorSize is the configured size of the form factor name.

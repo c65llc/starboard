@@ -85,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "scope", "walkthrough"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scope", "walkthrough"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -395,5 +395,17 @@ describe("withFlowDrafts", () => {
 
   it("does not drop a file the page left out", () => {
     expect(withFlowDrafts(read, {}, [flow])).toEqual(read);
+  });
+});
+
+
+describe("widget geometry messages", () => {
+  it("accepts an ID and optional theme while rejecting malformed geometry requests", () => {
+    for (const args of [[{}, "toolbar"], [{}, "toolbar", { modes: { appearance: "dark" } }]]) {
+      expect(checkToExtension({ type: "core", id: 1, fn: "renderWidgetLayout", args }).ok).toBe(true);
+    }
+    for (const args of [[{}], [{}, 2], [{}, "toolbar", { modes: {}, extra: 1 }], [{}, "toolbar", { modes: {} }, "extra"]]) {
+      expect(checkToExtension({ type: "core", id: 1, fn: "renderWidgetLayout", args }).ok).toBe(false);
+    }
   });
 });
