@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import type { Diagnostic, EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
+import { describe, expect, it, vi } from "vitest";
+import { createNodeCore } from "@c65llc/starboard-core/node";
+
+import { createMemoryHost } from "../../src/host/memory.ts";
+import { createState } from "../../src/state.ts";
+import type { StateCore } from "../../src/state.ts";
+
+const registry = "docs/flows/screens.yaml";
+const files: Files = { "starboard.yaml": "version: 1\n", [registry]: "screens: {}\n" };
+const widgetOp: EditOp = { op: "set", widget: "toolbar", path: "layout[0]", key: "label", value: "New title" };
+const finding: Diagnostic = { rule: "widget-cycle", severity: "error", file: registry, path: "widgets.toolbar.layout[0]", line: 3, message: "Widget toolbar refers to itself." };
+const lint = (diagnostics: Diagnostic[]): LintResult => ({ diagnostics, errors: diagnostics.filter(d => d.severity === "error").length, warnings: diagnostics.filter(d => d.severity === "warn").length, passed: !diagnostics.some(d => d.severity === "error") });
+
+function coreWith(before: Diagnostic[] = [], after: Diagnostic[] = []): StateCore {
+  return {
+    edit: vi.fn(async (source: Files) => ({ files: { [registry]: `${source[registry]}# edited\n` }, diagnostics: after })),
+    lint: vi.fn(async () => lint(before)),
+    model: vi.fn(async (): Promise<Model> => ({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] })),
+    fix: vi.fn(async () => ({ write: {}, remove: [] })),
+  };
+}
+
+async function opened(core: StateCore) {
+  const host = createMemoryHost(files, { name: "widgets" });
+  const write = vi.spyOn(host, "write");
+  const state = createState(core);
+  await state.open(host);
+  return { host, state, write };
+}
+
+describe("widget edit validation before a save", () => {
+  it.each(["widget-cycle", "schema-invalid"])("refuses a newly introduced %s without changing files, dirty state or history", async rule => {
+    const { host, state, write } = await opened(coreWith([], [{ ...finding, rule }]));
+    const changed = vi.fn();
+    await expect(state.applyEdit([widgetOp], changed)).rejects.toThrow(/Fix.*try again/);
+    expect(state.files.value).toEqual(files);
+    expect(await host.readAll()).toEqual(files);
+    expect(state.dirty.value.size).toBe(0);
+    expect(write).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("allows existing unrelated errors, even when formatting moves their line", async () => {
+    const existing = { ...finding, path: "screens.other", message: "An unrelated existing error." };
+    const { state, write } = await opened(coreWith([existing], [{ ...existing, line: 40 }]));
+    // Validation must read the queued files, rather than this possibly stale derived signal.
+    state.lint.value = lint([]);
+    expect(await state.applyEdit([widgetOp])).toBe("saved");
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it("allows a valid widget addition when real core updates an unrelated unknown-widget suggestion", async () => {
+    const core = createNodeCore();
+    const source = {
+      "starboard.yaml": "version: 1\ncontent: docs/flows\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [home]\n",
+      [registry]: "screens:\n  home.main:\n    title: Home\n    area: home\n    presentation: root\n    layout:\n      - {region: missing, widget: not-defined}\n",
+    };
+    try {
+      const state = createState(core);
+      await state.open(createMemoryHost(source, { name: "unrelated error" }));
+      const before = state.lint.value?.diagnostics.filter(d => d.severity === "error") ?? [];
+      expect(before.map(d => d.rule)).toEqual(["widget-unknown"]);
+      const ops: EditOp[] = [{ op: "addWidget", value: { id: "toolbar", title: "Toolbar", layout: [{ region: "root", kind: "text", label: "Hello" }] } }];
+      const raw = await core.edit(source, ops);
+      const after = raw.diagnostics.filter(d => d.severity === "error");
+      expect(after.map(d => [d.rule, d.file, d.path])).toEqual(before.map(d => [d.rule, d.file, d.path]));
+      expect(after[0]?.message).not.toBe(before[0]?.message);
+      expect(await state.applyEdit(ops)).toBe("saved");
+      expect(state.model.value?.widgets.map(w => w.id)).toContain("toolbar");
+      expect(state.lint.value?.errors).toBe(1);
+    } finally {
+      core.close();
+    }
+  });
+
+  it("allows new warnings while preserving the canonical edit result", async () => {
+    const { state } = await opened(coreWith([], [{ ...finding, severity: "warn" }]));
+    expect(await state.applyEdit([widgetOp])).toBe("saved");
+    expect(state.files.value[registry]).toBe(`${files[registry]}# edited\n`);
+  });
+
+  it("does not hide an additional error with the same diagnostic identity", async () => {
+    const { state, write } = await opened(coreWith([finding], [finding, { ...finding, line: 6 }]));
+    await expect(state.applyEdit([widgetOp])).rejects.toThrow("widget-cycle");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("treats a former warning promoted to an error as a newly introduced error", async () => {
+    const { state, write } = await opened(coreWith([{ ...finding, severity: "warn" }], [finding]));
+    await expect(state.applyEdit([widgetOp])).rejects.toThrow("widget-cycle");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("rejects a new error even when another existing error was fixed", async () => {
+    const old = { ...finding, rule: "unknown-region-kind", message: "An old kind error." };
+    const { state, write } = await opened(coreWith([old], [finding]));
+    await expect(state.applyEdit([widgetOp])).rejects.toThrow("Widget toolbar refers to itself");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("checks addWidget as well as edits of an existing definition", async () => {
+    const { state, write } = await opened(coreWith([], [finding]));
+    await expect(state.applyEdit([{ op: "addWidget", value: { id: "toolbar", layout: [] } }])).rejects.toThrow("widget-cycle");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("preserves source repair and screen edit semantics", async () => {
+    const core = coreWith([], [finding]);
+    const { state } = await opened(core);
+    expect(await state.applyEdit([{ op: "set", screen: "home", path: "layout[0]", key: "label", value: "New title" }])).toBe("saved");
+    expect(await state.applyChanges({ [registry]: "# source repair\n" })).toBe("saved");
+  });
+
+  it("preserves core's original refusal", async () => {
+    const core = coreWith();
+    const refusal = new Error("The base widget is read-only; edit its base.");
+    vi.mocked(core.edit).mockRejectedValueOnce(refusal);
+    const { state, write } = await opened(core);
+    await expect(state.applyEdit([widgetOp])).rejects.toBe(refusal);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("discards a late validation response after another project opened", async () => {
+    const core = coreWith();
+    const { state, write } = await opened(core);
+    const first = state.files.value;
+    let release!: (value: LintResult) => void;
+    let entered!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const gate = new Promise<LintResult>(resolve => { release = resolve; });
+    vi.mocked(core.lint).mockImplementation(async source => {
+      if (source !== first) return lint([]);
+      entered();
+      return gate;
+    });
+    const changed = vi.fn();
+    const pending = state.applyEdit([widgetOp], changed);
+    await started;
+    const otherFiles = { ...files, [registry]: "# another project\n" };
+    await state.open(createMemoryHost(otherFiles, { name: "other" }));
+    release(lint([]));
+    expect(await pending).toBe("discarded");
+    expect(state.files.value).toEqual(otherFiles);
+    expect(write).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("does not write when baseline validation fails", async () => {
+    const core = coreWith();
+    const { state, write } = await opened(core);
+    const refusal = new Error("The project could not be read; reopen it.");
+    vi.mocked(core.lint).mockRejectedValueOnce(refusal);
+    await expect(state.applyEdit([widgetOp])).rejects.toBe(refusal);
+    expect(write).not.toHaveBeenCalled();
+    expect(state.files.value).toEqual(files);
+  });
+});

@@ -11,6 +11,8 @@
 import { createCore } from "@c65llc/starboard-core";
 import type { EditOp, EditResult, Files, StarboardCore } from "@c65llc/starboard-core";
 
+import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
+
 let core: StarboardCore | undefined;
 
 export function getCore(): StarboardCore {
@@ -24,5 +26,5 @@ export function getCore(): StarboardCore {
  * asks the extension, which keeps no such result as a change to write.
  */
 export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
-  return getCore().edit(files, ops);
+  return editWithoutNewWidgetErrors(getCore(), files, ops);
 }
