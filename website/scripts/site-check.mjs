@@ -24,6 +24,9 @@
 //      PWA needs ('wasm-unsafe-eval', worker-src 'self'), and *.wasm is
 //      served as application/wasm.
 //
+// /llms.txt, last, is held to the binary by scripts/llms-check.mjs: its
+// install command, every command and flag, every MCP tool and its links.
+//
 // Usage, from the repository root after `make build` and the site build:
 //   node website/scripts/site-check.mjs [--dist <dir>] [--bin <starboard>]
 
@@ -32,6 +35,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkLlms } from './llms-check.mjs';
 import { siteVersion } from './version.mjs';
 
 const SITE = 'https://starboard.uijig.com';
@@ -245,6 +249,7 @@ function main() {
   checkVersion(dist);
   checkCommunity(dist);
   checkHeaders(dist);
+  checkLlms({ dist, bin, tool: 'starboard', title: 'Starboard', rootFlag: '--dir', repoRoot, version: siteVersion().version, fail });
   if (failures.length > 0) {
     console.error(`site-check: ${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
     process.exit(1);
