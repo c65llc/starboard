@@ -13,7 +13,7 @@ import (
 	"github.com/c65llc/starboard/internal/render"
 )
 
-// WidthIntent retains explicit sizing: fixed pixels, a grow fraction, or auto
+// WidthIntent retains explicit sizing: fixed pixels, a parent-relative fraction, or auto
 // when the parent and renderer choose the width. Auto must not be interpreted
 // as hug: some containers stretch, and resolved bounds remain authoritative.
 type WidthIntent struct {
@@ -39,8 +39,8 @@ type LayoutIntent struct {
 }
 
 // LayoutFor translates validated region r in renderer style st. Explicit zero
-// padding/gap override theme defaults. Width fractions remain proportional grow
-// weights, not pixel widths. Unknown kinds keep absolute bounds with a note so
+// padding/gap override theme defaults. Width fractions retain parent-relative
+// intent, not normalized grow weights or pixel widths. Unknown kinds keep absolute bounds with a note so
 // a later adapter can preserve a document it does not yet understand.
 func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 	out := LayoutIntent{Mode: "none", Padding: st.Pad, Gap: st.Gap, Align: r.Layout.Align, Justify: r.Layout.Justify, Width: WidthIntent{Mode: "auto"}}
@@ -59,7 +59,7 @@ func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 	if r.Width.Px > 0 {
 		out.Width = WidthIntent{Mode: "fixed", Value: float64(r.Width.Px)}
 	} else if r.Width.Den > 0 {
-		out.Width = WidthIntent{Mode: "grow", Value: float64(r.Width.Num) / float64(r.Width.Den)}
+		out.Width = WidthIntent{Mode: "fraction", Value: float64(r.Width.Num) / float64(r.Width.Den)}
 	}
 	switch r.Kind {
 	case "column", "section", "card", "sidebar":

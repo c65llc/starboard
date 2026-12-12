@@ -34,10 +34,12 @@ can be exported separately. Hidden regions remain identifiable with `shown: fals
 - Header/text/media/map/banner/form/field/action/primary-action/menu/tabs/nav,
   spacer and divider: explicit leaf/navigation mapping or stated annotation.
 
-Padding, gap, alignment, justification, columns and width intent (fixed, fraction
-grow or parent-controlled auto) are explicit. An omitted width is not falsely
+Padding, gap, alignment, justification, columns and width intent (fixed,
+parent-relative fraction or parent-controlled auto) are explicit. An omitted width is not falsely
 labelled hug: the renderer may stretch it according to its parent and kind.
-Resolved geometry stays authoritative, including caption strips and static
+Fractions multiply the parent
+available width before auto children divide the remainder; they are not
+normalized grow weights. Resolved geometry stays authoritative, including caption strips and static
 previews that design-tool auto layout cannot reproduce by itself. All current kinds must be covered by a shared tested
 mapping table; adding a kind without a mapping fails tests.
 

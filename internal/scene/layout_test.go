@@ -69,18 +69,35 @@ func TestLayoutIntentResolvesSpacingAndPreservesZeroOverrides(t *testing.T) {
 	assert.Zero(t, scene.LayoutFor(registry.Region{Kind: "row"}, st).Columns)
 }
 
-func TestWidthIntentKeepsExplicitPixelsAndFractionWeights(t *testing.T) {
+func TestWidthIntentKeepsExplicitPixelsAndParentFractions(t *testing.T) {
 	tests := []struct {
 		width registry.Width
 		mode  string
 		value float64
 	}{
 		{registry.Width{}, "auto", 0}, {registry.Width{Px: 240}, "fixed", 240},
-		{registry.Width{Num: 1, Den: 3}, "grow", 1.0 / 3}, {registry.Width{Num: 2, Den: 3}, "grow", 2.0 / 3},
+		{registry.Width{Num: 1, Den: 3}, "fraction", 1.0 / 3}, {registry.Width{Num: 2, Den: 3}, "fraction", 2.0 / 3},
 	}
 	for _, tt := range tests {
 		got := scene.LayoutFor(registry.Region{Kind: "card", Width: tt.width}, render.NeutralStyle())
 		assert.Equal(t, tt.mode, got.Width.Mode)
 		assert.Equal(t, tt.value, got.Width.Value)
+	}
+}
+
+func TestFractionIntentMatchesMixedRowGeometryRatherThanGrowWeights(t *testing.T) {
+	st := render.NeutralStyle()
+	for _, middle := range []registry.Width{{Num: 1, Den: 3}, {Px: 60}} {
+		row := registry.Region{Kind: "row", Children: []*registry.Region{
+			{Kind: "card", Width: registry.Width{Num: 1, Den: 3}},
+			{Kind: "card", Width: middle}, {Kind: "card"},
+		}}
+		_, _, boxes := render.WidgetBoxes(&registry.Widget{ID: "mixed", Layout: []*registry.Region{&row}}, render.WidgetWidth, st)
+		require.Len(t, boxes, 4)
+		available := boxes[0].W - 2*st.Pad - 2*st.Gap
+		first := scene.LayoutFor(*row.Children[0], st).Width
+		require.Equal(t, "fraction", first.Mode, "fractional widths are parent-relative, not normalized grow weights")
+		assert.InDelta(t, available*first.Value, boxes[1].W, 0.001)
+		assert.InDelta(t, available-boxes[1].W-boxes[2].W, boxes[3].W, 0.001, "auto children share the remainder after fractions and fixed widths")
 	}
 }
