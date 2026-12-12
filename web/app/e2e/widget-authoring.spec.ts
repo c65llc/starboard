@@ -241,3 +241,53 @@ test("list template names can be authored and reset without clearing required re
   await tree(page).getByRole("treeitem", { name: /^item text/ }).click();
   await expect(rowForm(page, "item").getByLabel("Name", { exact: true })).toHaveValue("");
 });
+
+test("a malformed definition entry cannot redirect a selected region edit to its neighbor", async ({ page }) => {
+  const files = widgetsProject();
+  files[REGISTRY] += "  partial-layout:\n    title: Partial layout\n    layout:\n      - region: root\n        kind: column\n        children:\n          - invalid\n          - {region: first, kind: text, label: First}\n          - {region: second, kind: text, label: Second}\n";
+  await page.goto("./");
+  await openFiles(page, { ...files, ...await coreFormat(page, files) });
+  await definition(page, "partial-layout");
+  await tree(page).getByRole("treeitem", { name: /^second text/ }).click();
+  await rowForm(page, "second").getByLabel("Label", { exact: true }).fill("Updated");
+  await rowForm(page, "second").getByLabel("Label", { exact: true }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Saved · formatted" })).toBeVisible();
+  const saved = await hostFiles(page);
+  expect(saved[REGISTRY]).toContain("- invalid");
+  expect(saved[REGISTRY]).toContain("region: first, kind: text, label: First");
+  expect(saved[REGISTRY]).toContain("region: second, kind: text, label: Updated");
+  await openFiles(page, saved);
+  await definition(page, "partial-layout");
+  await tree(page).getByRole("treeitem", { name: /^first text/ }).click();
+  await expect(rowForm(page, "first").getByLabel("Label", { exact: true })).toHaveValue("First");
+  await tree(page).getByRole("treeitem", { name: /^second text/ }).click();
+  await expect(rowForm(page, "second").getByLabel("Label", { exact: true })).toHaveValue("Updated");
+  await tree(page).getByRole("treeitem", { name: /^item(?: |$)/ }).click();
+  await page.getByRole("button", { name: "Remove item", exact: true }).click();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toContain("- invalid");
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(3);
+});
+
+test("a multi-root definition can remove its first root while protecting the remaining root", async ({ page }) => {
+  const csp = cspViolations(page);
+  const files = widgetsProject();
+  files[REGISTRY] += "  two-roots:\n    title: Two roots\n    layout:\n      - {region: first, kind: text, label: First}\n      - {region: remaining, kind: text, label: Remaining, status: invalid}\n";
+  await page.goto("./");
+  await openFiles(page, { ...files, ...await coreFormat(page, files) });
+  await definition(page, "two-roots");
+  await tree(page).getByRole("treeitem", { name: /^first text/ }).click();
+  await expect(page.getByRole("button", { name: "Remove first", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Remove first", exact: true }).click();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toContain("region: first");
+  await expect(tree(page).getByRole("treeitem")).toHaveCount(1);
+  await tree(page).getByRole("treeitem", { name: /^remaining text/ }).click();
+  await expect(page.getByRole("button", { name: "Remove remaining", exact: true })).toBeDisabled();
+  const saved = await hostFiles(page);
+  expect(saved[REGISTRY]).toContain("status: invalid");
+  await openFiles(page, saved);
+  await definition(page, "two-roots");
+  await tree(page).getByRole("treeitem", { name: /^remaining text/ }).click();
+  await expect(page.getByRole("button", { name: "Remove remaining", exact: true })).toBeDisabled();
+  await expectNoAxeViolations(page);
+  expect(csp).toEqual([]);
+});

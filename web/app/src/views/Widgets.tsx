@@ -56,7 +56,7 @@ export function Widgets({ route }: { route: Route }) {
   const target = { widget: wanted };
   const selected = sameTarget(selection, target) ? selection.region : undefined;
   const inherited = !!widget?.base;
-  const rows = useMemo(() => treeRows(widget?.layout ?? []).map(row => ({ ...row, movable: row.movable && !inherited && row.region.path !== "layout[0]" })), [widget?.layout, inherited]);
+  const rows = useMemo(() => treeRows(widget?.layout ?? []).map(row => ({ ...row, movable: row.movable && !inherited && (row.region.path !== "layout[0]" || (widget?.layout.length ?? 0) > 1) })), [widget?.layout, inherited]);
   const row = rows.find(r => r.region.path === selected);
   const region = widget && selected ? findRegion(widget.layout, selected) : null;
   const port = canvasPort.value;

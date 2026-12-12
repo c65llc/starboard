@@ -25,6 +25,8 @@ native fields and an inspectable preview. Undo/redo restores the document and re
 - Dogfooding exposed stale generated SVGs blocking valid primary source edits.
   The preceding validation layer fixes this while keeping regeneration diagnostics.
 
+The preceding core fix also retains malformed scalar array positions. Browser coverage selects the second named region after a malformed entry, edits and reopens its label, verifies the first region is untouched, then removes the malformed entry without losing either valid row.
+
 ## Not verified
 
 Creation/deletion of definitions is a separate delivery step. No new environment
@@ -33,3 +35,14 @@ Android runtime propagation; generated component bindings, native accessibility,
 IME and runtime environment coverage still require Corten verification. Full native
 VS Code interaction with the new forms remains open; its existing transaction and
 geometry integration suites cover the preceding layers.
+
+The multi-root repair regression first failed because Remove was disabled for the
+first root even when another root existed. The control now permits that repair,
+then protects the sole remaining root after save/reopen. The malformed-scalar case
+also verifies editing the correct neighbor, save/reopen and removal through the
+validated transaction. All eleven authoring scenarios pass in Chromium and WebKit
+(22 cases), including axe/CSP checks on the repaired-root surface.
+
+Link-parameter controls and scalar-type fidelity in structured subtree values are
+not established by this slice. They remain part of #96's complete-property audit;
+existing normalized model strings are insufficient evidence of source-type fidelity.
