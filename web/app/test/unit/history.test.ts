@@ -721,6 +721,15 @@ describe("a host still writing, and stale checks with created files (#38)", () =
 });
 
 describe("the Project menu's commands", () => {
+  it("keeps the save's recovery notice when a command changes nothing but its retried save fails", async () => {
+    const mem = createMemoryHost(project(), { name: "p" });
+    await app.open({ kind: "memory", name: "p", canWrite: true, readAll: () => mem.readAll(), stat: (p) => mem.stat(p), write: () => Promise.reject(new Error("disk full")) });
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("failed");
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("failed");
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+  });
+
   it("discards a late successful command after another project was read", async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });

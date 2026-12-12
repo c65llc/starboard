@@ -162,12 +162,21 @@ export async function projectCommand(
   done: string,
 ): Promise<EditOutcome> {
   const reads = app.reads.value;
-  const { outcome, step, reason } = await record(start);
+  // Only a refusal (core's, or no project) is this command's own news; a
+  // save that failed, this one's or an earlier one's it retried, already put
+  // up its recovery notice (state.ts), with Save again.
+  let refused = false;
+  const { outcome, step, reason } = await record((onChange) =>
+    start(onChange).catch((err: unknown) => {
+      refused = true;
+      throw err;
+    }),
+  );
   if (reads !== app.reads.value) return "discarded";
   if (outcome === "saved" || outcome === "pending") {
     const count = step ? Object.keys(step.change.after).filter((p) => step.change.after[p] !== step.change.before[p]).length : 0;
     app.notice.value = count === 0 ? `Nothing to change: already ${done}.` : `${done.charAt(0).toUpperCase()}${done.slice(1)} ${count} ${count === 1 ? "file" : "files"}.`;
-  } else if (outcome === "failed" && !step && reason) {
+  } else if (outcome === "failed" && refused && reason) {
     app.notice.value = `Not ${done}: ${reason.replace(/^Not saved:\s*/, "")}`;
   }
   return outcome;
