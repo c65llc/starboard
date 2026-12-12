@@ -32,3 +32,10 @@ The PR evidence table records the full gate on the final published head. This
 fixture preparation does not give this machine exclusive resources or solve #139's
 cross-project scheduling issue. The cancellation checks were run on macOS; a real
 Windows cancellation run remains unverified.
+
+After fixture preparation passed the complete core/app/extension unit suites, a
+full gate stopped because another preview occupied port 4173. #139 also tracks
+preview isolation. A validated STARBOARD_E2E_PORT override now lets local runs use
+an unused port while retaining strict server ownership in CI. Boundary tests
+first failed without the helper, then cover the default, selected port and invalid
+range/format (including shell text). No existing server is reused by CI.
