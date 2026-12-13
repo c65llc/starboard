@@ -20,3 +20,11 @@ The native save dialog itself was not opened in these headless tests. Windows
 and Linux runtime/dialog behavior, VS Code/browser save ports, menu wiring, stale
 request protection and rendered export acceptance remain unverified here. This
 boundary does not complete #134 or its complete SVG command.
+
+Codex review identified a missing application manifest/capability grant. A new
+regression test resolves the actual generated ACL/capabilities with Tauri's IPC
+RuntimeAuthority. It failed before the fix because export_svg was denied to the
+local main window. The source manifest now generates allow-export-svg and the
+default capability grants it only to that window; generated artifacts remain
+ignored build output. The regression also requires denial to other windows and
+remote origins. Interactive native dialog behavior still needs manual validation.

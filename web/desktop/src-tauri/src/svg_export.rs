@@ -138,4 +138,35 @@ mod tests {
         assert_eq!(fs::read_dir(path).unwrap().count(), 0);
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 1);
     }
+    #[test]
+    fn should_allow_svg_export_only_for_the_local_main_window_in_the_compiled_acl() {
+        use std::collections::BTreeMap;
+        use tauri::ipc::Origin;
+        use tauri::utils::acl::{capability::Capability, manifest::Manifest, resolved::Resolved};
+        use tauri::utils::platform::Target;
+
+        // Resolve the generated build artifacts with Tauri's actual IPC authority;
+        // mocked bridges and direct helper calls cannot establish ACL reachability.
+        let manifests: BTreeMap<String, Manifest> =
+            serde_json::from_str(include_str!("../gen/schemas/acl-manifests.json")).unwrap();
+        let capabilities: BTreeMap<String, Capability> =
+            serde_json::from_str(include_str!("../gen/schemas/capabilities.json")).unwrap();
+        let resolved = Resolved::resolve(&manifests, capabilities, Target::current()).unwrap();
+        let authority = tauri::runtime_authority!(manifests, resolved);
+        assert!(
+            authority
+                .resolve_access("export_svg", "main", "main", &Origin::Local)
+                .is_some(),
+            "the compiled main-window ACL must authorize the SVG save command"
+        );
+        assert!(authority
+            .resolve_access("export_svg", "other", "other", &Origin::Local)
+            .is_none());
+        let remote = Origin::Remote {
+            url: "https://example.invalid".parse().unwrap(),
+        };
+        assert!(authority
+            .resolve_access("export_svg", "main", "main", &remote)
+            .is_none());
+    }
 }
