@@ -284,6 +284,9 @@ test("Ctrl+wheel zooms around the pointer", async ({ page }) => {
 
   // A plain wheel scrolls the box, which pans; it does not zoom.
   const was = await percent(page);
+  // This is a new wheel gesture: wait for the app to finish the zoom burst.
+  // WebKit can latch an immediately following wheel to the cancelled zoom.
+  await expect(announcer(page)).toHaveText(`${was}%`);
   const before = await boxScroll(page);
   await page.mouse.wheel(200, 200);
   await expect.poll(async () => {
