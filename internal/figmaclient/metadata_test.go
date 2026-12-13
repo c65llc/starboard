@@ -84,6 +84,7 @@ func TestFileMetadataShouldReportHTTPFailuresWithoutLeakingTokens(t *testing.T) 
 			assert.Equal(t, 1, calls)
 			if status == 429 {
 				assert.Equal(t, 17*time.Second, failure.RetryAfter)
+				assert.Contains(t, failure.Error(), "17s", "the human error must expose the supplied retry wait")
 			}
 		})
 	}

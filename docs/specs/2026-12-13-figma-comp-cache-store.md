@@ -14,3 +14,9 @@ Missing cache/output is a miss. Malformed, unsupported or unreadable cache state
 and failed cache writes retain typed causes for best-effort caller warnings.
 No URL, token, signed reference or image bytes belong in cache JSON. Use existing
 filesystem ports and atomic project writer; no dependencies or CI changes.
+
+Recording also requires an ExpectedImageDigest from the immutable staged PNG bytes.
+Validate the digest before any read, then require the current committed image to
+match it. An edit after primary Apply must never be recorded as fresh provider
+output. Mismatch preserves the human PNG and previous cache and returns a derived
+warning; it does not invalidate or roll back the completed primary writes.

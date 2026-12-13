@@ -27,10 +27,13 @@ const imageLimit = 32 << 20
 // Writer atomically replaces a project-relative file with the supplied bytes.
 type Writer interface{ WriteFile(string, []byte) error }
 
-// Entry identifies a successfully committed comp PNG and its remote version.
+// Entry identifies a successfully committed comp PNG, its remote version and
+// the expected hexadecimal SHA-256 digest computed from immutable staged bytes.
+// Never derive ExpectedImageDigest by rereading the destination after Apply.
 type Entry struct {
-	Comp    compplan.Comp
-	Version string
+	Comp                compplan.Comp
+	Version             string
+	ExpectedImageDigest string
 }
 
 // Store reads committed PNGs and the derived cache through a confined project FS.
@@ -100,10 +103,16 @@ func (s Store) Record(ctx context.Context, writer Writer, entries []Entry) error
 	if writer == nil {
 		return failure("configuration", nil)
 	}
-	for _, entry := range entries {
+	expected := make([]string, len(entries))
+	for index, entry := range entries {
 		if err := s.validate(ctx, entry.Comp, entry.Version); err != nil {
 			return err
 		}
+		fingerprint, err := compplan.CacheFingerprint(entry.Comp, entry.Version, entry.ExpectedImageDigest)
+		if err != nil {
+			return failure("staged PNG digest", err)
+		}
+		expected[index] = fingerprint
 	}
 	if len(entries) == 0 {
 		return nil
@@ -112,10 +121,13 @@ func (s Store) Record(ctx context.Context, writer Writer, entries []Entry) error
 	if err != nil {
 		return err
 	}
-	for _, entry := range entries {
+	for index, entry := range entries {
 		fingerprint, err := s.fingerprint(entry.Comp, entry.Version)
 		if err != nil {
 			return failure("PNG verification", err)
+		}
+		if fingerprint != expected[index] {
+			return failure("PNG differs from the staged image", nil)
 		}
 		cache.Entries[key(entry.Comp)] = fingerprint
 	}
