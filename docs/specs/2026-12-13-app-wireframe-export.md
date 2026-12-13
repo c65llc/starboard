@@ -32,3 +32,26 @@ layers. Add browser menu-to-download tests for screen/form-factor and widget SVG
 keyboard access, no project writes, errors and stale responses. Record the native
 dialog checks that were not run. Do not close #134 until all six named CLI command
 groups in that issue are delivered and their acceptance is verified.
+
+## VS Code export authorization
+
+The panel is untrusted. A save request carries a safe filename hint and SVG text,
+never a destination URI. The extension admits only exact SVG bytes produced by
+its own core renderer from its authoritative project read. It keeps at most eight
+SHA-256 render/source fingerprints per panel, without retaining SVG or source
+text. Source fingerprints include sorted own file paths and exact text, so object
+insertion order is irrelevant and path/text boundaries remain unambiguous.
+
+Before an asynchronous render, `SvgExportLog.begin(files)` captures the current
+source fingerprint and invalidation epoch. Its single-use `record(svg)` receipt
+admits the result only while that epoch is current. `claim(svg, files)` consumes
+one matching render and returns an `isCurrent(files)` grant. Clear the log on
+project invalidation, reread and disposal: this invalidates pending render receipts
+and already claimed grants, including a change away and back to identical text.
+Different panels have separate logs. Recheck the grant after the save dialog and
+before writing; refuse stale output and preserve dirty editor buffers. Cancellation
+writes nothing. No panel-controlled URI or arbitrary SVG receives authorization.
+
+The fingerprint guard is a focused prerequisite; its unit tests do not prove
+message validation, dialog behavior, exact filesystem bytes or rendered VS Code UI.
+Those adapters and real extension acceptance remain required in following layers.
