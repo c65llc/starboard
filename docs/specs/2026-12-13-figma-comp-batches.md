@@ -15,3 +15,9 @@ of cosmetic URL titles and sharing options. Return deterministic file, node and
 comp order without mutating caller input. Invalid input returns the existing
 typed PlanningError, retaining a source-parser cause where applicable. The plan
 contains no network, filesystem, token or cache side effects.
+
+The pure cache fingerprint also validates a selected comp, a nonempty remote
+version and a 64-digit SHA-256 image digest. Hash canonical identity, destination,
+screen/form factor, target dimensions, version and digest with a key-format
+version. Cosmetic URL differences and digest hex casing retain identity; changing
+any semantic input invalidates reuse. Never store a raw URL in a cache key.
