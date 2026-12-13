@@ -247,3 +247,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Pull contract](specs/2026-12-13-figma-comp-cli-pull.md) | Proposed; #108 remains open |
 | [Pull plan](plans/2026-12-13-figma-comp-cli-pull.md) | Live; controller and CLI are separate review layers |
 | [Pull verification](verification/2026-12-13-figma-comp-cli-pull.md) | Live; controller race tests pass, full gate pending |
+
+## Reusable widget lifecycle
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-widget-lifecycle.md) | Live; proposed |
+| [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
+| [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
+| [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
