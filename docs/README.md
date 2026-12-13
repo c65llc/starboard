@@ -191,3 +191,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Resolution contract](specs/2026-12-13-figma-comp-resolution.md) | Proposed; check actual decoded pixels |
 | [Resolution plan](plans/2026-12-13-figma-comp-resolution.md) | Live |
 | [Resolution verification](verification/2026-12-13-figma-comp-resolution.md) | Live; real PNG consumer regressions pass |
+
+| Figma provider documents | Status |
+|---|---|
+| [Provider contract](specs/2026-12-13-figma-comp-provider.md) | Proposed; environment boundary only |
+| [Provider plan](plans/2026-12-13-figma-comp-provider.md) | Live |
+| [Provider verification](verification/2026-12-13-figma-comp-provider.md) | Live; recorded HTTP tests pass, full gate pending |
