@@ -13,7 +13,8 @@ module.
 
 Requests use the fixed HTTPS API origin, refuse redirects, have a 30-second
 ceiling and accept at most 1 MiB of JSON. `RequestError` exposes HTTP status and
-Retry-After delay without retrying automatically. Displayed errors redact the
+Retry-After delay without retrying automatically. A positive delay appears in
+the human error as the actual wait, such as `17s`. Displayed errors redact the
 credential; errors.Is/errors.As retain transport/decoder causes. Response bodies
 and redirect locations are excluded from diagnostics.
 
