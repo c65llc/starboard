@@ -10,7 +10,7 @@
 import type { TargetedEvent } from "preact";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
-import { layoutValue } from "../screens/logic.ts";
+import { layoutValue, regionPropertySource } from "../screens/logic.ts";
 import { useRef } from "preact/hooks";
 import type { Region, Screen, Widget } from "@c65llc/starboard-core";
 
@@ -28,6 +28,8 @@ interface SharedProps {
   bases?: ReadonlyMap<string, string>;
   /** set sets key on the region at path, or on the screen when path is "". */
   set(path: string, key: string, value: unknown): void;
+  /** setSource preserves scalar values in structured property replacements. */
+  setSource?(path: string, key: string, source: string): void;
 }
 
 type Props = SharedProps & ({ screen: Screen; widget?: never } | { widget: Widget; screen?: never });
@@ -151,7 +153,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set }: Props) {
+export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
@@ -291,7 +293,10 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
           </fieldset>
           <details>
             <summary>More region properties</summary>
-            {regionFields.map(([key, label, kind]) => <PropertyField key={`${region.path}:${key}:${JSON.stringify(regionValues[key])}`} label={label} kind={kind} value={regionValues[key]} commit={(value) => set(region.path, key, value)} />)}
+            {regionFields.map(([key, label, kind]) => {
+              const source = setSource && (kind === "object" || kind === "array") ? regionPropertySource(region, key) : undefined;
+              return <PropertyField key={`${region.path}:${key}:${source ?? JSON.stringify(regionValues[key])}`} label={label} kind={kind} value={regionValues[key]} source={source} commitSource={setSource ? value => setSource(region.path, key, value) : undefined} commit={(value) => set(region.path, key, value)} />;
+            })}
           </details>
         </form>
       ) : (

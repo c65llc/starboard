@@ -121,6 +121,7 @@ export function Widgets({ route }: { route: Route }) {
           <legend class="visually-hidden">Widget properties</legend>
           <Inspector widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
             bases={new Map(model.widgets.filter(w => w.base).map(w => [w.id, w.base]))}
+            setSource={(path, key, valueSource) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
             set={(path, key, value) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, value }]); }} />
         </fieldset>
       </aside>

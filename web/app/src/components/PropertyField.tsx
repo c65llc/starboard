@@ -35,13 +35,15 @@ export function parseProperty(text: string, kind: PropertyKind): { value: unknow
 }
 
 /** One explicit property edit; unrelated fields and variants never enter its set. */
-export function PropertyField({ label, kind, value, commit }: { label: string; kind: PropertyKind; value: unknown; commit(value: unknown): void }) {
-  const initial = value === undefined || value === null ? "" : kind === "text" || kind === "width" || kind === "fidelity" ? String(value) : JSON.stringify(value, null, 2);
+export function PropertyField({ label, kind, value, commit, source, commitSource }: { label: string; kind: PropertyKind; value: unknown; commit(value: unknown): void; source?: string | undefined; commitSource?: ((source: string) => void) | undefined }) {
+  const usesSource = source !== undefined && commitSource !== undefined;
+  const initial = usesSource ? source : value === undefined || value === null ? "" : kind === "text" || kind === "width" || kind === "fidelity" ? String(value) : JSON.stringify(value, null, 2);
   const [text, setText] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const simple = kind === "text" || kind === "width" || kind === "fidelity";
   const id = `property-${label.replace(/[^a-zA-Z0-9]/g, "-")}`;
   const apply = () => {
+    if (usesSource) { setProblem(null); commitSource(text.trim() || "null"); return; }
     const parsed = parseProperty(text, kind);
     if ("problem" in parsed) { setProblem(parsed.problem); return; }
     setProblem(null);
@@ -52,8 +54,10 @@ export function PropertyField({ label, kind, value, commit }: { label: string; k
       <label for={id}>{label}</label>
       {simple ? <input id={id} value={text} onInput={(event) => setText(event.currentTarget.value)} />
         : <textarea id={id} rows={4} value={text} spellcheck={false} onInput={(event) => setText(event.currentTarget.value)} />}
+      {usesSource ? <small class="field__hint">YAML values preserve parameter types. Changes are validated before saving.</small> : null}
       {problem ? <p role="alert">{problem}</p> : null}
       <button type="button" class="button button--small" disabled={text === initial} onClick={apply}>Apply {label}</button>
+      {usesSource ? <button type="button" class="button button--small" disabled={text === initial} onClick={() => { setText(initial); setProblem(null); }}>Reset {label}</button> : null}
     </div>
   );
 }
