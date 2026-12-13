@@ -83,3 +83,6 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Source-value contract](specs/2026-12-13-parameter-source-values.md) | Proposed; #143 remains open |
 | [Delivery plan](plans/2026-12-13-parameter-source-values.md) | Live; API before editor controls |
+| [Source-edit decision](adr/2026-12-13-parameter-source-edits.md) | Proposed; safe source transport |
+| [Facade verification](verification/2026-12-13-parameter-source-facade.md) | Live; full gates pending |
+| [Source-edit verification](verification/2026-12-13-parameter-source-edits.md) | Live; editor acceptance pending |

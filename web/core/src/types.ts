@@ -340,6 +340,8 @@ export type EditOpName =
 
 /** core.EditOp. Fields an op does not use may be left out. */
 export interface EditOp {
+  /** One safe YAML value for set/insertRegion; mutually exclusive with non-null value. */
+  valueSource?: string;
   op: EditOpName;
   screen?: string;
   /** A region path as Model gives it, such as "layout[2].children[0]". */
