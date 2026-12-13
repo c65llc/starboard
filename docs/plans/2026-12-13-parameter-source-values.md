@@ -18,8 +18,10 @@
 5. Publish the facade and source-edit transport as two focused layers, obtain exact-head Codex review and all CI.
 6. In a third dependent branch, preserve source literals in subtree serialization
    and source-valued structured properties, including authoritative no-write validation.
-7. Add the dedicated region link-parameter controls in a fourth focused layer
-   with failing-first tests; the combined UI work exceeds one reviewable change.
+7. Establish exact scalar draft handling in a fourth focused layer, with pure
+   regression tests for names, links, source tags and large values.
+8. Add dedicated region controls and browser acceptance in a fifth focused layer.
+   This keeps the complete UI change within focused review sizes.
    Exercise preview/save/reopen/reset, invalid input without writes, override
    semantics and accessibility/CSP. Merge reviewed layers in dependency order.
 
