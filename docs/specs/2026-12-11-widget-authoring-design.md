@@ -49,3 +49,10 @@ keyboard access, axe and CSP. Dogfood the finished flow from Corten and update i
 coverage matrix. Geometry support alone does not complete widget authoring or native
 macOS/Android runtime acceptance. This work gives up new widget variation vocabulary;
 unsupported environments remain a separate upstream design question.
+
+A schema diagnostic identity must retain the violated requirement, not only its
+rule/path: fixing a missing layout and deleting its title in one transaction is
+a new failure even when both report at widgets.<id>. Normalize source-path/line
+context and repair hints so moving an existing failure or changing contextual
+suggestions still permits unrelated edits. Refusal must leave bytes, dirty state
+and history callbacks unchanged.

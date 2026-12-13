@@ -12,13 +12,14 @@ import type { Screen } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
 import { DEFAULT_CONTENT } from "../host/host.ts";
-import { navigate } from "../router.ts";
+import { navigate, route } from "../router.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
 import type { Placeable } from "./library.ts";
 import { placeTarget } from "./logic.ts";
 import type { Target } from "./logic.ts";
 import type { LayoutTarget } from "./target.ts";
+import { sameTarget, targetSelection } from "./target.ts";
 
 /** The form factor chosen for a screen; another screen starts on its first. */
 export const chosen = signal<{ screen: string; formFactor: string } | null>(null);
@@ -39,21 +40,44 @@ export const canvasFocus = signal<(LayoutTarget & { path?: string }) | null>(nul
 /** The last change's outcome, as the status line says it. */
 export const saveStatus = signal<string | null>(null);
 
-// The screen a status was said for on the way there (an undo of an edit
-// made on another screen): showing that screen keeps it, once.
-let statusFor: string | undefined;
+// A status intended for a document survives its next mount only.
+let statusFor: LayoutTarget | undefined;
+const widgetOrigin = signal<string | undefined>(undefined);
 
-/** sayOn says text in the status line about screen, which is about to be shown. */
-export function sayOn(screen: string, text: string): void {
-  statusFor = screen;
+/** sayOnTarget preserves a status while navigating to its document. */
+export function sayOnTarget(target: LayoutTarget, text: string): void {
+  statusFor = target;
   saveStatus.value = text;
 }
 
-/** screenShown clears the status line for a newly shown screen, unless the status was said for it (sayOn). */
-export function screenShown(screen: string | undefined): void {
-  const kept = screen !== undefined && screen === statusFor;
+/** sayOn preserves the existing screen status contract. */
+export function sayOn(screen: string, text: string): void {
+  sayOnTarget({ screen }, text);
+}
+
+/** documentShown keeps only a status addressed to this document namespace. */
+export function documentShown(target: LayoutTarget | undefined): void {
+  const kept = target !== undefined && statusFor !== undefined && sameTarget(statusFor, target);
   statusFor = undefined;
   if (!kept) saveStatus.value = null;
+}
+
+/** screenShown clears stale status when a screen mounts. */
+export function screenShown(screen: string | undefined): void {
+  documentShown(screen === undefined ? undefined : { screen });
+}
+
+/** openWidgetDefinition remembers the originating screen for the explicit Back action. */
+export function openWidgetDefinition(widget: string): void {
+  const current = route.peek();
+  if (current.name === "screens") widgetOrigin.value = current.screen ?? app.model.peek()?.screens[0]?.id;
+  navigate({ name: "widgets", widget });
+}
+
+/** returnToScreens goes to the originating screen when it still exists. */
+export function returnToScreens(): void {
+  const screen = app.model.peek()?.screens.find(s => s.id === widgetOrigin.peek());
+  navigate(screen ? { name: "screens", screen: screen.id } : { name: "screens" });
 }
 
 /** The project-relative path of screens.yaml, as core.scope finds the content root. */
@@ -133,8 +157,13 @@ export function goTo(target: Target): void {
     navigate({ name: "flowEdit", flow: target.flow });
     return;
   }
+  if (target.kind === "widget") {
+    openWidgetDefinition(target.widget);
+    app.selection.value = targetSelection({ widget: target.widget }, target.region);
+    return;
+  }
   if (target.kind === "source") {
-    // The lint panel sits in the screen editor, so only the tab changes.
+    if (route.value.name !== "screens") navigate({ name: "screens" });
     tab.value = "source";
     sourceLine.value = target.line ?? null;
     return;

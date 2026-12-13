@@ -196,3 +196,11 @@
   flex: none;
   accent-color: var(--accent);
 }
+
+/* Inherited properties use the native disabled fieldset without extra chrome. */
+.widget-inspector {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}

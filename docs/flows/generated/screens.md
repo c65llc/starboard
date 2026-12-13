@@ -400,6 +400,7 @@ Navigates to:
 - `app.map`
 - `app.open`
 - `app.screens`
+- `app.widgets`
 
 Reached from:
 
@@ -407,9 +408,43 @@ Reached from:
 - `app.not-found`
 - `app.project-window`
 - `app.screens`
+- `app.widgets`
 
 Used in flows:
 
+- [Edit a shared widget definition](../flows/edit-widget-definition.md)
 - [Explore the example project](../flows/explore-example.md)
 - [Place a widget from the library](../flows/place-from-library.md)
 - [Recover from an invalid app address](../flows/recover-invalid-route.md)
+
+### Widget definition (`app.widgets`)
+
+- Purpose: Edit a shared widget's metadata and region tree, preview environments and inspect inherited base definitions read-only.
+- Presentation: route
+- Status: shipped
+- Platforms: web
+
+![app.widgets on web-narrow](wireframes/app.widgets.web-narrow.svg)
+![app.widgets on web-wide](wireframes/app.widgets.web-wide.svg)
+
+Files:
+
+- web: [web/app/src/views/Widgets.tsx](../../../web/app/src/views/Widgets.tsx)
+
+Screenshots: none.
+
+Comp: pending.
+
+Navigates to:
+
+- `app.screens`
+- `app.widgets`
+
+Reached from:
+
+- `app.screens`
+- `app.widgets`
+
+Used in flows:
+
+- [Edit a shared widget definition](../flows/edit-widget-definition.md)
