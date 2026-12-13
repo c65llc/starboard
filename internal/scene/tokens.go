@@ -22,9 +22,10 @@ type TokenBinding struct {
 }
 
 // RoleTokens returns usable role-to-token names for the contract and modes.
-// Regional picks follow render.Scoper: missing tokens keep the project pick,
+// Regional paint picks follow render.Scoper: missing tokens keep the project pick,
 // existing but invalid values leave the role neutral. Omitted roles use the
-// canonical defaults. Nil contracts yield no token names.
+// canonical defaults. Spacing and text sizes keep project sources, matching
+// render.Restyle's preserved dimensions. Nil contracts yield no token names.
 func RoleTokens(contract *design.Contract, project, regional, modes map[string]string) map[string]string {
 	out := map[string]string{}
 	if contract == nil {
@@ -35,6 +36,9 @@ func RoleTokens(contract *design.Contract, project, regional, modes map[string]s
 		effective = map[string]string{}
 	}
 	for role, name := range regional {
+		if role == "spacing" || role == "text-size" {
+			continue
+		}
 		if _, exists := contract.Tokens[name]; exists {
 			effective[role] = name
 		}
