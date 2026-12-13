@@ -41,3 +41,5 @@ Dependency age: the website exempts `@sagegrouse/*` and `@uijig/*` from the
 the site. AGENTS.md now names the exemption. pnpm 12 enforces the age rule
 even on a frozen-lockfile install, so without the exemption the site could
 not install for 72 hours after each release.
+
+Re-pinned 2026-12-13 to ui-jig d2b9c69 (the squash merge of ui-jig#29) for the site-design base, the vendored Gantry base and the site kit; `airframe build`, `airframe lint` and a frozen install pass with no other changes.
