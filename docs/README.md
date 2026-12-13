@@ -52,6 +52,14 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Malformed-entry verification](verification/2026-12-12-malformed-region-removal.md) | Live; local gates passed, native consumption remains open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
 
+
+## Active design-scene delivery
+
+| Material | Status |
+|---|---|
+| [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
+
 ## Penpot compatibility investigation
 
 | Material | Status |
