@@ -30,3 +30,10 @@ The head includes merged paint #147, shared drivers #158 and widget foundation
 #126 from main c0f63da. This evidence update is documentation only; fresh
 current-head Codex review, resolved threads and every CI check remain required.
 No new local browser/native/design-tool acceptance is inferred from unit gates.
+
+Codex freeform-clipping follow-up: a failing-first regression confirmed an
+off-interior positioned child is hidden by the renderer while the exported
+layout intent incorrectly said clip=false. Freeform now keeps mode=none and
+marks its interior clipped, with an absolute-placement fallback note. All-kind
+and renderer-composition tests cover the correction. A fresh full gate and
+current-head Codex review are required before resolving the finding.
