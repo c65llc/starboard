@@ -113,3 +113,25 @@ actual queue line coverage remains 99.42% against the unchanged 95% floor.
 Final commits only record this evidence. Current-head CI and fresh automated
 review are required after publishing the merged heads. Windows/Linux queue
 execution and mixed-version rollout remain unverified locally.
+
+## Figma metadata and parameter-control main integration
+
+Main advanced with Figma comp metadata, native destination validation and typed
+parameter controls. Append-only integration preserves those changes and both
+conflicting documentation-index sections. Foundation f8c70e5bb476be6ce0ca09a46eff74eccc593e71
+passes full `make ci` and `make web-test`, including production builds/lint and
+1,015 units (43 core, 918 app, 54 extension). Queue coverage remains 99.42% lines
+against the unchanged 95% floor.
+
+Integration 76a753aa73417f81fd38354286fd54dee192e195 passes full `make ci`,
+1,015 units, 515 functional browser tests, eight isolated performance tests and
+all 45 native macOS tests across eight suites. Existing 18 functional/six
+performance capability skips remain unchanged. The original browser driver was
+interrupted, but its identified make child continued and finished with the full
+passing functional/performance summaries; it was not restarted. The full local
+gate wrapper stopped during that interruption and was resumed to a recorded zero
+exit. Native verification ran separately afterwards and exited zero. No test
+assertion, deadline, capability or production behavior was relaxed.
+
+The final documentation commits preserve the tested source. Fresh exact-head
+review and all remote CI remain required before protected merging.
