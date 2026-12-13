@@ -9,11 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/c65llc/starboard/internal/compsync"
-	"github.com/c65llc/starboard/internal/figmaclient"
-	"github.com/c65llc/starboard/internal/osfs/figmacomps"
-	"github.com/c65llc/starboard/internal/project"
-	"github.com/c65llc/starboard/internal/registry"
 	"image"
 	"image/color"
 	imagepng "image/png"
@@ -24,6 +19,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/c65llc/starboard/internal/compsync"
+	"github.com/c65llc/starboard/internal/figmaclient"
+	"github.com/c65llc/starboard/internal/osfs/figmacomps"
+	"github.com/c65llc/starboard/internal/project"
+	"github.com/c65llc/starboard/internal/registry"
 )
 
 type pullCallCounts struct{ metadata, geometry, images, downloads atomic.Int32 }

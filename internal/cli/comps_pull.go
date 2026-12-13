@@ -9,11 +9,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
+
 	"github.com/c65llc/starboard/internal/compapply"
 	"github.com/c65llc/starboard/internal/compcache"
 	"github.com/c65llc/starboard/internal/compplan"
 	"github.com/c65llc/starboard/internal/project"
-	"io/fs"
 )
 
 type compPullFilesystem interface {
