@@ -19,3 +19,10 @@ builds, race/coverage/lint/WASM/design/examples/goldens and 39 core + 768 app +
 100% coverage. A focused PR and current-head review/CI remain pending. Core integration,
 JSON Schema, host facades and external design-tool interactions follow in later
 layers; this internal helper does not close #106. No dependencies change.
+
+Current-head Codex review found that regional spacing/text-size sources disagreed
+with render.Restyle, which preserves project dimensions. A composition regression
+failed first for valid, invalid and missing regional picks. RoleTokens now retains
+project sources for those two roles while regional paint sources still apply;
+an invalid project dimension remains unbound. The regression compares actual
+Restyle dimensions and the reported gap/padding/label/name-size sources.

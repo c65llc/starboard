@@ -139,3 +139,41 @@ func TestEveryDirectPaintBindingMatchesItsResolvedTokenValue(t *testing.T) {
 		}
 	}
 }
+
+func TestRegionalBindingsFollowRestylePreservedProjectDimensions(t *testing.T) {
+	contract := tokenContract(t)
+	spacing := contract.Tokens["gap-sm"]
+	spacing.Value, spacing.Modes = json.RawMessage(`{"value":24,"unit":"px"}`), nil
+	contract.Tokens["regional-gap"] = spacing
+	text := contract.Tokens["text-sm"]
+	text.Value, text.Modes = json.RawMessage(`{"value":30,"unit":"px"}`), nil
+	contract.Tokens["regional-size"] = text
+	ink := contract.Tokens["ink"]
+	ink.Value, ink.Modes = json.RawMessage(`{"colorSpace":"srgb","components":[0.5,0.25,0.1],"alpha":1}`), nil
+	contract.Tokens["regional-ink"] = ink
+	baseTheme, problems := design.Resolve(contract, nil, nil)
+	require.Empty(t, problems)
+	base := render.FromTheme(baseTheme)
+	for _, picks := range []map[string]string{
+		{"spacing": "regional-gap", "text-size": "regional-size", "text": "regional-ink"},
+		{"spacing": "accent", "text-size": "accent", "text": "regional-ink"},
+		{"spacing": "missing", "text-size": "missing", "text": "regional-ink"},
+	} {
+		regionalTheme, _ := design.Resolve(contract, picks, nil)
+		scoped := render.Restyle(base, render.FromTheme(regionalTheme))
+		require.Equal(t, base.Gap, scoped.Gap)
+		require.Equal(t, base.Pad, scoped.Pad)
+		require.Equal(t, base.LabelSize, scoped.LabelSize)
+		require.Equal(t, base.NameSize, scoped.NameSize)
+		bindings := scene.PaintTokenBindings(registry.Region{Kind: "card"}, false, scoped, scene.RoleTokens(contract, nil, picks, nil))
+		assert.Equal(t, []string{"gap-sm"}, bindings["layout.gap"].Sources)
+		assert.Equal(t, []string{"gap-sm"}, bindings["layout.padding"].Sources)
+		assert.Equal(t, []string{"text-sm"}, bindings["paint.textSize"].Sources)
+		assert.Equal(t, []string{"text-sm"}, bindings["paint.nameSize"].Sources)
+		assert.Equal(t, []string{"regional-ink"}, bindings["paint.label"].Sources)
+	}
+	invalidProject := map[string]string{"spacing": "accent", "text-size": "accent"}
+	roles := scene.RoleTokens(contract, invalidProject, map[string]string{"spacing": "regional-gap", "text-size": "regional-size"}, nil)
+	assert.NotContains(t, roles, "spacing", "regional layout tokens do not repair an unusable project dimension")
+	assert.NotContains(t, roles, "text-size")
+}
