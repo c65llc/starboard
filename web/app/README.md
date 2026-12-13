@@ -133,3 +133,10 @@ suggested basename, asks the native save dialog for the destination, and returns
 true after an atomic save or false on cancellation. Project writes/history are
 separate. The menu/controller and other host save ports are tracked in #134; this
 boundary alone does not yet offer an Export menu command.
+
+`saveWireframeSvg` uses this optional host port when available. Browser folder,
+view-only and example hosts instead start an SVG Blob download without writing
+project files or changing undo history. Object URLs survive the click and are
+released later; cancellation and errors remain distinct. A shell with no save
+port reports an actionable error. Menu/controller and rendered acceptance still
+follow under #134; this helper alone introduces no visible Export command.
