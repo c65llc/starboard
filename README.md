@@ -114,6 +114,32 @@ pnpm dev                                        # http://localhost:5173/app/
 `make web-test` runs the install, lint, build and tests (the CI `web`
 job's steps); `make web-e2e` adds the Playwright run.
 
+## Local browser gates
+
+`make web-test`, `make web-e2e`, `make site` and `make vscode-test`, plus
+the packages' direct unit/e2e/integration scripts, share
+one local browser resource across checkouts. A second gate prints its wait
+and starts when the first finishes; it never stops another agent's process.
+The wrapper preserves the command's exit status and leaves tests, timeouts,
+budgets and coverage unchanged. Nested gates share their parent's ownership.
+
+For another UIJig repository, opt into the same coordinator from that
+repository's working directory:
+
+```sh
+node /absolute/path/to/starboard/scripts/browser-gate.mjs -- make web-e2e
+```
+
+All participants use loopback port 43897. Set `UIJIG_BROWSER_RESOURCE_PORT`
+to the same alternate port for every participant if that port is occupied
+by another service. `UIJIG_BROWSER_RESOURCE_OWNER` is internal inherited
+state; do not set it manually. The OS releases the lease when its owner
+exits. Use ordinary interruption rather than killing the wrapper with
+SIGKILL, which can leave orphaned children. Unwrapped commands do not
+participate: check already-running suites before the first coordinated run.
+Use the public scripts; `e2e:lanes`, `test:integration:run` and the Make targets
+prefixed `browser-` are internal commands called with ownership already held.
+
 ## Agent skills
 
 Starboard carries skills that teach coding agents (Claude Code, Cursor,
