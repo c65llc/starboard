@@ -26,3 +26,11 @@ That waiter was proved childless and not the active lease owner before stopping
 it for parent integration. No full-gate pass is claimed. The current source
 inherits the accepted widget base, current contract evidence and encoded-title
 parser regression. Fresh complete local gates remain required.
+
+Before publication, an expanded token-output regression showed ordinary/debug
+formatting could expand Client's private credential and a value-type retained
+error cause. Client now has safe String/GoString representations; RequestError's
+GoString uses its sanitized message while Unwrap retains the original cause.
+Pointer and value formatting cases pass alongside every metadata regression,
+with race detection, 100% package coverage and complete lint. These methods and
+the inherited capture repairs still require a fresh full gate before publication.
