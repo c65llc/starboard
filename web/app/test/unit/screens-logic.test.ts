@@ -419,6 +419,12 @@ it("preserves every authored layout field when replacing a structured subtree", 
 
 
 describe("source-valued layout copies", () => {
+  it("uses string fallback for a constructor parameter missing from scalar metadata", () => {
+    const source = layoutSourceValue([region("choose", "layout[0]", { kind: "action", params: { constructor: "plain" }, paramsSource: {} })]);
+    expect(source).toContain("params: {constructor: plain}");
+    expect(source).not.toContain("[native code]");
+  });
+
   it("keeps ordinary layout names plain and ambiguous string values quoted", () => {
     const source = layoutSourceValue([region("app-bar", "layout[0]", { kind: "bar", label: "true", to: "null" })]);
     expect(source).toBe('[{region: app-bar, kind: bar, label: "true", to: "null"}]');
