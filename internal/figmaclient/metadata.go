@@ -55,7 +55,6 @@ func (e RequestError) Error() string {
 		operation = "metadata"
 	}
 	return "Figma " + operation + ": " + detail
-
 }
 
 // GoString returns the sanitized message instead of expanding retained causes.

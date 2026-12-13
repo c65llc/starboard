@@ -16,7 +16,7 @@ help: ## Show this help message
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-ci: fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
+ci: merge-queue-check fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
 
 test: ## Run every test with the race detector and write coverage.out
 	go test -race -coverprofile=$(COVERPROFILE) ./...
@@ -304,3 +304,7 @@ worktree-gc: ## Remove merged, gone and idle agent worktrees; report the rest (A
 		echo "❌ .standards directory not found. Run install script first."; \
 		exit 1; \
 	fi
+
+.PHONY: merge-queue-check
+merge-queue-check: ## Verify merge-group events and routing
+	node --test scripts/merge-queue.test.mjs
