@@ -27,3 +27,12 @@ warning names pre-existing path scoping in ci.yml/release-drafter.yml; neither i
 modified. Changed-source security scan: zero P0 critical, zero P1 high and zero
 P2 warnings across the queue module and its regression source. No dependency
 manifest or lockfile changed, so no dependency-age exception was needed.
+
+The first foundation CI run passed all 16 queue/process cases and Go jobs on all
+three OSes, but the web unit suite rejected a stale shared-shell hash for the
+changed coordinator test. The queued local web gate had no child and was stopped
+before any test began so the known manifest failure could be corrected. Queue
+module, regression source and coordinator test are now copied byte-for-byte into
+isolated Starboard/Airframe/Gantry branches, with their three checksum entries
+updated. Unrelated pre-existing shell/manifest differences were preserved. Fresh
+full validation is required; the failed run is not reported as passing.
