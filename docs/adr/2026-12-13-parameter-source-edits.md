@@ -15,7 +15,7 @@ numbers at all. An editor must retain these untouched values during subtree edit
 ## Decision
 
 Keep normalized `params` and add optional YAML scalar literal maps `paramsSource`.
-Literals carry explicit, escaped YAML tags and quoted lexical values, so JSON
+Literals carry explicit YAML tags and quoted, escaped lexical values, so JSON
 transports only strings. Add optional `EditOp.valueSource` for `set` and
 `insertRegion`; it uses the existing safe single-document YAML decoder and then
 existing edit targeting, formatting and lint. A non-null JSON `value` and
