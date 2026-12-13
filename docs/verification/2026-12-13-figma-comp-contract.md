@@ -39,3 +39,14 @@ capture. Capture now checks all normalized managed paths before writing or
 declaring a destination. All capture tests and the complete linter pass.
 The repaired source includes merged parameter API main 11478b4 and requires
 a fresh full gate before publication; the older pass does not validate this fix.
+
+The complete gate passed for the first alias repair at 26b01a9 (43 worker,
+877 app, 54 extension, 509 browser correctness, eight performance, 45 native and
+90 site tests). Fresh Codex then found planned screenshot destinations were
+cleared before managed-file protection. Four failing-first mode regressions
+reproduced screenshot/plan overwrite and command execution. Plan destinations
+are now checked against every managed file before any plan write, cleanup,
+Gantry call or capture command. Ordinary/comps/no-run combinations preserve all
+original files and never invoke the command on conflict. All capture tests and
+complete lint pass. This appended repair requires another complete gate and
+fresh current-head review; the 26b01a9 pass does not validate it.
