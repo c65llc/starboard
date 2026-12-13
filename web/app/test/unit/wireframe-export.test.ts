@@ -72,7 +72,7 @@ describe("renderWireframeExport", () => {
   it("suggests a basename rather than interpreting identifiers as export paths", async () => {
     const { core } = renderer();
     const result = await renderWireframeExport(core, files, { kind: "screen", id: "../雪/card", formFactor: "../phone" });
-    expect(result.filename).not.toMatch(/[\/\\\u0000-\u001f]/);
+    expect([...result.filename].every(character => character !== "/" && character !== "\\" && character.charCodeAt(0) >= 32)).toBe(true);
     expect(result.filename).not.toMatch(/^\./);
     expect(result.filename).toContain("雪");
     expect(result.filename.endsWith(".svg")).toBe(true);
