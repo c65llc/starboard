@@ -29,7 +29,7 @@
 <text class="name" x="117.5" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library</text>
 <rect class="region" x="40" y="120" width="79.5" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="146" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Search l…</text>
-<rect class="region" x="40" y="172" width="79.5" height="648" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<rect class="region" x="40" y="172" width="79.5" height="600" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="185" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Widgets …</text>
 <rect class="region" x="44" y="188" width="71.5" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="52" y="201" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
@@ -37,6 +37,8 @@
 <text class="label" x="52" y="249" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
 <rect class="region" x="44" y="284" width="71.5" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="52" y="297" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
+<rect class="region" x="40" y="780" width="79.5" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="804" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Edit sel…</text>
 <rect class="region" x="40" y="828" width="79.5" height="24" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="844" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Drag ont…</text>
 <rect class="region" x="131.5" y="104" width="175" height="752" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>

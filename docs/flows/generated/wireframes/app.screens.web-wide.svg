@@ -38,7 +38,7 @@
 <rect class="region" x="40" y="120" width="342" height="44" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="146" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Search library</text>
 <text class="name" x="376" y="130" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/search</text>
-<rect class="region" x="40" y="172" width="342" height="704" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<rect class="region" x="40" y="172" width="342" height="656" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="185" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Widgets and regions</text>
 <text class="name" x="376" y="182" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/sections</text>
 <rect class="region" x="44" y="188" width="334" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
@@ -47,6 +47,9 @@
 <text class="label" x="52" y="249" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
 <rect class="region" x="44" y="284" width="334" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="52" y="297" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Item</text>
+<rect class="region" x="40" y="836" width="342" height="40" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="860" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Edit selected widget definition</text>
+<text class="name" x="376" y="846" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/definition</text>
 <rect class="region" x="40" y="884" width="342" height="24" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="48" y="900" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Drag onto the canvas</text>
 <text class="name" x="376" y="894" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">library/hint</text>
