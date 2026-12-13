@@ -34,3 +34,7 @@ GoString uses its sanitized message while Unwrap retains the original cause.
 Pointer and value formatting cases pass alongside every metadata regression,
 with race detection, 100% package coverage and complete lint. These methods and
 the inherited capture repairs still require a fresh full gate before publication.
+A further failing-first copied-value case confirmed ordinary formatting also
+needed the sanitized Error method on value receivers. That now passes with all
+metadata tests at 100% race coverage and complete lint, while Unwrap still retains
+the original cause. Pointer and copied-value ordinary/debug output are covered.
