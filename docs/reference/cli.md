@@ -33,7 +33,7 @@ Commands:
   extends status                                                                              Print the pin, the cache and the state of the vendored copy.
   extends vendor                                                                              Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
   extends update [--to R] [--dry-run]                                                         Move the pin to another commit and report what changes in the base's widgets.
-  schema <config|scene|screens>                                                                     Print a JSON Schema: project config, design scene or screens.
+  schema <config|scene|screens>                                                               Print a JSON Schema: project config, design scene or screens.
   mcp [--read-only]                                                                           Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                                   Install the skills for each agent the project uses, or each --agent.
   skills list                                                                                 List the skills this release carries.
