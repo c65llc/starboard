@@ -200,10 +200,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
-| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
-| [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; application boundary, host/menu acceptance follows |
+| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; browser/native save and menu locally verified; VS Code follows |
+| [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; canonical renderer boundary verified |
 | [Native SVG save ADR](adr/2026-12-13-native-svg-export.md) | Live; dialog-selected destination |
 | [Native SVG save verification](verification/2026-12-13-native-svg-export.md) | Live; headless boundary checks, dialog acceptance remains |
-| [SVG request controller verification](verification/2026-12-13-svg-export-controller.md) | Live; request boundary, current-view/menu acceptance follows |
-| [SVG menu binding verification](verification/2026-12-13-svg-export-menu.md) | Live; binding tests, rendered acceptance follows |
+| [SVG request controller verification](verification/2026-12-13-svg-export-controller.md) | Live; current-view and stale-response guards locally verified |
+| [SVG menu binding verification](verification/2026-12-13-svg-export-menu.md) | Live; binding and rendered acceptance locally verified |
+| [SVG rendered acceptance](verification/2026-12-13-svg-export-rendered.md) | Live; all 15 browser cases locally pass |
 | [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
