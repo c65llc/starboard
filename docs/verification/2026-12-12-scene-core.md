@@ -37,3 +37,11 @@ CI site-checking found the reference linked an unpublished planning path. The
 existing link checker reproduced the broken public URL before the correction;
 the reference now links the GitHub tracking issue. Full Go/site gates are
 required before publishing this documentation correction.
+
+Current-main integration passed at f3255060ba9b35f22a19add9029eed6e82c46385
+with Node 24.18.0: full make ci web-test, including Go/race/coverage/lint,
+CLI/WASM/production/workspace builds and 39 core + 826 app + 53 extension units.
+The head includes merged paint, driver and widget-foundation changes. Subsequent
+parent/evidence updates change documentation only. Prior site/browser evidence
+retains its original tested source; this run does not imply fresh browser/native
+or external design-tool coverage. Exact-head Codex and all CI remain mandatory.
