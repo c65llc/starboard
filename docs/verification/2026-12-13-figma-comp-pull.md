@@ -16,6 +16,7 @@ failure warnings with original causes, invalid complete preflight, missing
 providers, empty versions/geometry/images, render failure and discarding prior
 staged changes after a later file fails. Cache warnings survive that failure.
 
-The full local gate is pending. No live Figma, cache persistence, file application,
+The exact-head full local `make ci build wasm` gate is recorded in the PR
+evidence table. No live Figma, cache persistence, file application,
 CLI adapter or complete cross-tool workflow is verified. No dependency, lockfile,
 generated file or CI configuration changed. #108 remains open.

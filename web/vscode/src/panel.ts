@@ -22,6 +22,7 @@
 import * as vscode from "vscode";
 
 import type { Files, Model, RenderReq, Theme } from "@c65llc/starboard-core";
+import { previewWidget } from "@c65llc/starboard-app/src/edits/preview-widget.ts";
 import { editWithoutNewWidgetErrors } from "@c65llc/starboard-app/src/edits/validate.ts";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
@@ -509,6 +510,9 @@ class Panel {
       case "dryEdit":
         // Only asked whether core allows it: never kept, so never written.
         return editWithoutNewWidgetErrors(core, read, args[1] as Parameters<typeof core.edit>[1]);
+      case "previewWidget":
+        // Candidate rendering uses this host's read and never grants a write.
+        return previewWidget(core, read, args[1] as Parameters<typeof core.edit>[1], args[2] as string, args[3] as Theme | undefined);
       case "fix": {
         const result = await core.fix(read);
         const changes: Record<string, string | null> = { ...result.write };
