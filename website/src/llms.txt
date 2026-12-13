@@ -56,6 +56,7 @@ Read tools (always served):
 - `starboard_refs(target)`: Everything that refers to a screen or a region: each @screen.id or @screen.id#region in a flow (its file, line and whether it is in the diagram), each flow whose entry it is, and, for a screen, each navigation (a region's or nav item's to) that leads to it.
 - `starboard_lint(files?)`: Check the project as starboard lint --json does and return its report: {"version":1,"errors":[…],"warnings":[…]}, each finding with rule, severity, file, path, line, message, fix and docs.
 - `starboard_render(formFactor?, format?, region?, screen)`: A screen's grey-box wireframe as SVG, the same bytes starboard render prints, for one form factor.
+- `starboard_scene_get(formFactor?, screen?, theme?, widget?)`: One versioned screen or widget design scene with renderer-resolved geometry, layout, paint and token provenance. Supply exactly one of screen or widget; formFactor applies only to screens. Omitted/null theme is neutral; {} selects linked token defaults.
 - `starboard_rules()`: Every lint rule as starboard rules --json lists it: ID, kind (correctness or quality), default severity, summary and documentation page.
 
 Write tools (left out by `--read-only`):

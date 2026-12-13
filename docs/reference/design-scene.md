@@ -13,8 +13,10 @@ selection and [layout](../../guides/layout/) for authored intent.
 project or network. Its published identifier is
 `https://starboard.uijig.com/schema/v1/scene.json`. This schema is for output
 JSON, rather than authored YAML. [CLI scene export](../cli/#starboard-export-scene)
-prints a stable neutral collection or writes individual documents. MCP and worker
-exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
+prints a stable neutral collection or writes individual documents. The read-only
+[MCP scene tool](../mcp/#starboard_scene_get) returns one screen or widget, with
+optional theme selection. Worker exposure and complete acceptance remain tracked
+in [#106](https://github.com/c65llc/starboard/issues/106).
 
 ## Document and source identity
 
