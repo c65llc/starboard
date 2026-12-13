@@ -50,3 +50,29 @@ func TestCaptureCompsShouldProtectManagedFilesAcrossRegistryAliases(t *testing.T
 		})
 	}
 }
+
+func TestCaptureShouldRefuseManagedScreenshotCollisionsBeforeAnyWriteOrCommand(t *testing.T) {
+	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}} {
+		t.Run(strings.Join(options, " "), func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			directory := t.TempDir()
+			managed := ".starboard/captures/web/trip.timeline.phone.png"
+			otherShot := ".starboard/captures/web/trip.timeline.web-wide.png"
+			planFile := ".starboard/captures/plan.json"
+			screens := strings.Replace(captureScreens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+			originals := map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: png + "designer image", otherShot: png + "old screenshot", planFile: "previous plan"}
+			write(t, directory, originals)
+			arguments := append([]string{"--dir", directory, "capture"}, options...)
+			code, output, errors := run(arguments...)
+			assert.Equal(t, ExitUsage, code)
+			assert.Empty(t, output)
+			assert.Contains(t, errors, "Figma")
+			assert.Contains(t, errors, "capture.dir")
+			assert.Empty(t, ran, "capture.command must not run on a conflicting plan")
+			for name, content := range originals {
+				assert.Equal(t, content, read(t, directory, name), "conflict must preserve %s", name)
+			}
+		})
+	}
+}
