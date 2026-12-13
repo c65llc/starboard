@@ -197,3 +197,18 @@ assertion, deadline, capability or production behavior was relaxed.
 
 The final documentation commits preserve the tested source. Fresh exact-head
 review and all remote CI remain required before protected merging.
+
+## Merged-foundation integration
+
+After #177 merged as 30471a16feb958b4604659fc95093a8fea34bbb1, append-only
+integration 87e8314f442ab49da47968f297acd8d8368f0262 retains the complete active
+admission implementation and all accepted-main work. Conflicts were the earlier
+foundation records and two shared-shell hashes; actual script bytes match the
+reviewed integration, so its recorded hashes remain correct.
+
+This exact source passes full `make ci`, production web builds/lint, 1,015 units
+(43 core, 918 app, 54 extension), 515 functional browser tests, eight isolated
+performance tests, and all 45 native macOS tests across eight suites. Existing
+18 functional/six performance capability skips are unchanged. No source assertion,
+timeout, capability, dependency or runner job was changed. The final commit adds
+only this evidence; fresh exact-head review and all CI remain required.
