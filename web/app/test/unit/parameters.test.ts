@@ -38,3 +38,9 @@ describe("parameter drafts", () => {
     expect(parameterSource([{ name: "count", value: "20" }], "")).toHaveProperty("problem");
   });
 });
+
+it("keeps a constructor parameter as text when a legacy model has no scalar metadata", () => {
+  const rows = parameterRows({ constructor: "plain" });
+  expect(rows[0]?.value).toBe('"plain"');
+  expect(parameterSource(rows, "plans.home")).toEqual({ source: '{"constructor": "plain"}' });
+});

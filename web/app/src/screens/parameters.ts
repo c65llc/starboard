@@ -21,7 +21,7 @@ function displayScalar(source: string): string {
 /** parameterRows creates independent name/value drafts without numeric conversion. */
 export function parameterRows(params: Record<string, string> = {}, sources: Record<string, string> = {}): ParameterRow[] {
   return Object.entries(params).map(([name, text]) => {
-    const source = sources[name] ?? JSON.stringify(text);
+    const source = (Object.hasOwn(sources, name) ? sources[name] : undefined) ?? JSON.stringify(text);
     const value = displayScalar(source);
     return { name, value, original: { value, source } };
   });
