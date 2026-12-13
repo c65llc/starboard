@@ -80,3 +80,12 @@ rejects those unrelated commands; workspace lint/type checks pass. A direct
 focused Vitest invocation then stopped before tests because this fresh checkout
 had not built the node export. The full workspace build must precede consumer
 tests; the upcoming full gate includes it and the current-main paint foundation.
+
+Current combined validation passed at 5ec73bfa0e110f17f122b2a026cf48d2e24a41fa:
+full Go/race/coverage/lint/design/WASM gate, complete builds, 39 core + 863 app +
+53 extension units, 487 browser correctness + eight serial performance cases
+(24 existing capability skips), and all eight native suites (45 cases, 18 panel).
+After #126 merged as c0f63da, inheriting main changed only the foundation
+verification document. This evidence update is also documentation only; application,
+core and test sources remain byte-identical to the tested commit. Current-head
+automated review and the required CI Gate remain mandatory before merge.
