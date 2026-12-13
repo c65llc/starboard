@@ -21,6 +21,8 @@ function coreWith(before: Diagnostic[] = [], after: Diagnostic[] = []): StateCor
     lint: vi.fn(async () => lint(before)),
     model: vi.fn(async (): Promise<Model> => ({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] })),
     fix: vi.fn(async () => ({ write: {}, remove: [] })),
+    format: vi.fn(async () => ({})),
+    generate: vi.fn(async () => ({})),
   };
 }
 
