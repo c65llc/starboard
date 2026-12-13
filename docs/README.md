@@ -114,6 +114,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 
 | [Parameter source editor](verification/2026-12-13-parameter-source-editor.md) | Live; #143 scalar-preserving structured edits in progress |
 | [Parameter drafts](verification/2026-12-13-parameter-drafts.md) | Live; focused model verification, full gates pending |
+| [Parameter controls](verification/2026-12-13-parameter-controls.md) | Live; browser/native and shared-editor acceptance pending |
 
 
 ## CLI scene export

@@ -14,6 +14,7 @@
 import { useEffect, useMemo } from "preact/hooks";
 import type { EditOp, Model, Screen } from "@c65llc/starboard-core";
 
+import { dryEdit } from "../core.ts";
 import { Canvas } from "../components/Canvas.tsx";
 import { Icon } from "../components/icons.tsx";
 import { Inspector } from "../components/Inspector.tsx";
@@ -169,6 +170,8 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         presentations={model.presentations}
         screenIds={model.screens.map((s) => s.id)}
         bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
+        sourceVersion={app.files.value}
+        previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", screen: screen.id, path, key, valueSource }]); }}
         setSource={(path, key, valueSource) => void edit([{ op: "set", screen: screen.id, path, key, valueSource }])}
         set={(path, key, value) => void edit([{ op: "set", screen: screen.id, path, key, value }])}
       />

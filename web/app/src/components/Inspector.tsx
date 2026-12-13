@@ -8,6 +8,7 @@
 // of the project's screen IDs.
 
 import type { TargetedEvent } from "preact";
+import { ParameterFields } from "./ParameterFields.tsx";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 import { layoutValue, regionPropertySource } from "../screens/logic.ts";
@@ -28,6 +29,9 @@ interface Props {
   set(path: string, key: string, value: unknown): void;
   /** setSource preserves scalar values in structured property replacements. */
   setSource?(path: string, key: string, source: string): void;
+  /** previewSource uses the authoritative dry-run transaction and never writes. */
+  previewSource?(path: string, key: string, source: string): Promise<void>;
+  sourceVersion?: object;
 }
 
 interface TextProps {
@@ -148,7 +152,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, region, kinds, presentations, screenIds, bases, set, setSource }: Props) {
+export function Inspector({ screen, region, kinds, presentations, screenIds, bases, set, setSource, previewSource, sourceVersion }: Props) {
   const noSubmit = (e: Event) => e.preventDefault();
   const screenFields: [string, string, PropertyKind][] = [
     ["area", "Area", "text"], ["status", "Status (shared value or platform map)", "status"],
@@ -241,13 +245,14 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, bas
                 value={region.to}
                 list="inspector-screen-ids"
                 hint="A screen ID; leave empty for none."
-                commit={(v) => set(region.path, "to", orNull(v))}
+                commit={(v) => setSource ? setSource(region.path, "to", JSON.stringify(orNull(v))) : set(region.path, "to", orNull(v))}
               />
               <datalist id="inspector-screen-ids">
                 {screenIds.map((id) => (
                   <option key={id} value={id} />
                 ))}
               </datalist>
+              {setSource && previewSource ? <ParameterFields key={`${region.path}:${region.to}:${JSON.stringify(region.paramsSource ?? region.params)}`} to={region.to} params={region.params} sources={region.paramsSource} version={sourceVersion} preview={source => previewSource(region.path, "params", source)} commit={source => setSource(region.path, "params", source)} /> : null}
             </>
           )}
           {region.position ? (

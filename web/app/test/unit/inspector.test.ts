@@ -271,3 +271,27 @@ describe("the inspector's container layout and position", () => {
     ]);
   });
 });
+
+
+it("offers dedicated parameter drafts on directly editable linked regions", () => {
+  const sourceEdits: [string, string, string][] = [];
+  const region: Region = {
+    name: "choose", kind: "action", label: "Choose", to: "trip.timeline", requires: "", status: "", platformNote: "", width: "",
+    style: {}, widget: "", inWidget: "", set: {}, children: [], item: null, empty: null, items: [], path: "layout[0]", line: 1,
+    params: { count: "20" }, paramsSource: { count: '!!int "20"' },
+  };
+  render(h(Inspector, { screen, region, kinds: ["action"], presentations: ["push"], screenIds: ["trip.timeline"], set: () => undefined,
+    setSource: (path, key, source) => { sourceEdits.push([path, key, source]); }, previewSource: async () => undefined, sourceVersion: {},
+  }), document.body);
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="Parameter 1 value"]')?.value).toBe("20");
+  expect(document.body.textContent).toContain("Preview parameters");
+  const link = document.querySelector<HTMLInputElement>('input[list="inspector-screen-ids"]');
+  if (!link) throw new Error("Missing Navigates to field");
+  link.value = "";
+  link.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  expect(sourceEdits).toEqual([["layout[0]", "to", "null"]]);
+  render(h(Inspector, { screen, region: { ...region, inWidget: "shared-action" }, kinds: ["action"], presentations: ["push"], screenIds: [], set: () => undefined,
+    setSource: () => undefined, previewSource: async () => undefined,
+  }), document.body);
+  expect(document.querySelector('input[aria-label="Parameter 1 value"]')).toBeNull();
+});
