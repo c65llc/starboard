@@ -387,18 +387,23 @@ describe("panel", () => {
       await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
       await vscode.window.showTextDocument(strayDoc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
 
+      const refusedAt = reports.length;
       assert.equal(await starboard.panels.testFix("screen", SCREEN), "failed");
       assert.equal(strayDoc.isDirty, true);
       assert.ok(existsSync(stray.fsPath), "Fix deleted the typed-in page");
+
+      // The failed reply precedes reread completion; the notice follows it (#151).
+      await seen(
+        "the refusal as the notice",
+        (r) => r.view === "screen" && r.notice.includes(strayPath) && r.notice.includes("read the project again"),
+        refusedAt,
+      );
 
       // The Inspector's next edit: not the fix kept to save again with it, so it saves.
       const purpose = "Set after a refused fix";
       assert.equal(await starboard.panels.testApply("screen", SCREEN, [purposeOp(purpose)]), "saved");
       assert.ok(readFileSync(screens.fsPath, "utf8").includes(`purpose: ${purpose}`), "the file has no new purpose");
-      await seen(
-        "the refusal as the notice",
-        (r) => r.view === "screen" && r.notice.includes(strayPath) && r.notice.includes("read the project again"),
-      );
+
     } finally {
       const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === stray.toString());
       if (open?.isDirty) {

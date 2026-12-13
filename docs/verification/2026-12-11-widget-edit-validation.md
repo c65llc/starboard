@@ -38,3 +38,14 @@ had not observed the asynchronous drawing. The stale-drawing guard correctly
 refused the gesture. The test now awaits aria-busy clearing before the next drag,
 preserving both cancellation and following Enter assertions. No production guard,
 timeout, sleep, retry, skip or floor changes. Subsequent gate evidence is in the PR.
+
+## Refusal/reread synchronization (#151)
+
+The repaired full browser run passed 483 correctness and eight performance cases
+with the 24 existing capability skips. The following native VS Code run failed
+one existing refused-write test (17 passed, one failed): it tried its next edit
+after the failure reply but before the separate reread completed, so generation
+protection correctly discarded it. Move its existing refusal-notice assertion
+before the next edit and scope it to fresh reports. The embed publishes that
+notice only after reload resolves. Preserve dirty-buffer/disk and exact failure/
+save assertions; no production guards, timeout, retry or skip changes.
