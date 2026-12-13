@@ -209,3 +209,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Cache store contract](specs/2026-12-13-figma-comp-cache-store.md) | Proposed; fingerprint-only derived state |
 | [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
 | [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
+
+| Figma project snapshot documents | Status |
+|---|---|
+| [Snapshot contract](specs/2026-12-13-figma-comp-snapshot.md) | Proposed; immutable pre-network state |
+| [Snapshot plan](plans/2026-12-13-figma-comp-snapshot.md) | Live; writes remain a separate layer |
+| [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Focused race suite passes; full gate pending |
