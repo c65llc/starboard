@@ -252,6 +252,55 @@ export function layoutValue(layout: Region[]): Mapping[] {
   return layout.map(regionValue);
 }
 
+// A source scalar is emitted only from the core's canonical scalar metadata.
+// Other values remain JSON-quoted, which is also valid YAML flow syntax.
+class SourceScalar {
+  readonly source: string;
+  constructor(source: string) { this.source = source; }
+}
+
+function yamlSource(value: unknown): string {
+  if (value instanceof SourceScalar) return value.source;
+  if (Array.isArray(value)) return `[${value.map(yamlSource).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${yamlSource(item)}`).join(", ")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function parameterSourceValues(params: Record<string, string>, sources?: Record<string, string>): Mapping {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, sources?.[key] === undefined ? value : new SourceScalar(sources[key])]));
+}
+
+function sourceRegionValue(region: Region): Mapping {
+  const value = regionValue(region);
+  if (region.widget) {
+    const overrides = value["set"] as Record<string, Mapping> | undefined;
+    for (const [name, fields] of Object.entries(region.set)) {
+      if (overrides?.[name] && fields.params !== undefined) overrides[name]["params"] = parameterSourceValues(fields.params, fields.paramsSource);
+    }
+  } else {
+    if (region.params && Object.keys(region.params).length > 0) value["params"] = parameterSourceValues(region.params, region.paramsSource);
+    if (region.children.length > 0) value["children"] = region.children.map(sourceRegionValue);
+    if (region.item) value["item"] = sourceRegionValue(region.item);
+    const items = value["items"] as Mapping[] | undefined;
+    region.items.forEach((item, index) => {
+      if (items?.[index] && item.params && Object.keys(item.params).length > 0) items[index]["params"] = parameterSourceValues(item.params, item.paramsSource);
+    });
+  }
+  return value;
+}
+
+/**
+ * layoutSourceValue serializes a copied layout for EditOp.valueSource. Canonical
+ * parameter literals retain scalar types and large integers; models without
+ * scalar metadata retain the existing string behavior. The input is unchanged.
+ * The receiving core validates the YAML and edit before any write.
+ */
+export function layoutSourceValue(layout: Region[]): string {
+  return yamlSource(layout.map(sourceRegionValue));
+}
+
 // --- references -----------------------------------------------------------
 
 /**

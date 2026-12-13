@@ -29,7 +29,7 @@ import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
 import { canvasFocus, chosen, formFactorOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { canRedo, canUndo, edit, editsRunning, redo, undo, undoKey } from "../screens/history.ts";
-import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
@@ -218,7 +218,7 @@ export function Screens({ route }: { route: Route }) {
       ? {
           formFactor,
           run: () =>
-            void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: layoutValue(screen.layout) }]),
+            void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, valueSource: layoutSourceValue(screen.layout) }]),
         }
       : undefined;
 

@@ -9,6 +9,7 @@ import {
   fixable,
   flowsUsing,
   layoutValue,
+  layoutSourceValue,
   listRows,
   screenMatches,
   screensWithErrors,
@@ -407,4 +408,32 @@ it("preserves every authored layout field when replacing a structured subtree", 
       {region:"row",kind:"row",padding:4,gap:8}
     ]
   }]}]);
+});
+
+
+describe("source-valued layout copies", () => {
+  it("preserves large integer, boolean and quoted scalar literals in regions and navigation", () => {
+    const params = { count: "9007199254740993", enabled: "true", literal: "20" };
+    const paramsSource = { count: '!!int "9007199254740993"', enabled: '!!bool "true"', literal: '!!str "20"' };
+    const layout = [region("root", "layout[0]", { kind: "nav", params, paramsSource,
+      items: [{ label: "Home", to: "trip.timeline", params, paramsSource, requires: "", status: "", path: "layout[0].items[0]", line: 1 }],
+    })];
+    const source = layoutSourceValue(layout);
+    for (const literal of Object.values(paramsSource)) expect(source.split(literal)).toHaveLength(3);
+    expect(source).not.toContain("paramsSource");
+    expect(layout[0]?.paramsSource).toEqual(paramsSource);
+  });
+
+  it("preserves nested children, list items and widget-set replacements with string fallback", () => {
+    const params = { count: "20" };
+    const paramsSource = { count: '!!int "20"' };
+    const instance = region("instance", "layout[0].children[0]", { widget: "price-card", set: { choose: { to: "trip.timeline", params, paramsSource } } });
+    const list = region("list", "layout[0].children[1]", { kind: "list", item: region("", "layout[0].children[1].item", { params, paramsSource }) });
+    const fallback = region("fallback", "layout[0].children[2]", { params });
+    const source = layoutSourceValue([region("root", "layout[0]", { kind: "column", children: [instance, list, fallback] })]);
+    expect(source.split('!!int "20"')).toHaveLength(3);
+    expect(source).toContain('"count": "20"');
+    expect(source).toContain('"widget": "price-card"');
+    expect(source).not.toContain("paramsSource");
+  });
 });
