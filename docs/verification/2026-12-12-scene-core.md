@@ -13,7 +13,10 @@ coverage; focused core lint passes with zero issues. The focused run's whole
 core coverage is 22.3% because it deliberately runs only the scene tests; it is
 not the full gate's coverage result.
 
-Pending: full local gate/builds, then current-head Codex review and CI.
+Full `make ci web-test` passed at `184bf71`: race/coverage/lint/WASM vet,
+design/examples/goldens; CLI/WASM/production builds, lint/type checks, and
+39 core + 768 app + 51 extension units. All new scene functions retain 100%
+statement coverage. Current-head Codex review and cloud CI remain pending.
 Token provenance, JSON Schema, CLI/MCP/WASM/client integration and external
 design-tool interaction belong to subsequent layers and are not verified here.
 No dependencies or rendering baselines change; this layer does not close #106.
