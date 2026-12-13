@@ -69,6 +69,8 @@ done < <(find "$CONTENT_DIR/getting-started" "$CONTENT_DIR/concepts" "$CONTENT_D
 
 # Brand assets.
 cp "$REPO_ROOT/docs/brand/starboard-favicon.svg" "$PUBLIC_DIR/favicon.svg"
+# The 1200 x 630 social card, from the shared site kit (ui-jig site-design).
+cp "$WEBSITE_DIR/node_modules/@uijig/site-kit/src/social/starboard.png" "$PUBLIC_DIR/social-card.png"
 cp "$REPO_ROOT/docs/brand/starboard-mark.svg" "$PUBLIC_DIR/starboard-mark.svg"
 mkdir -p "$WEBSITE_DIR/src/assets"
 cp "$REPO_ROOT/docs/brand/starboard-mark.svg" "$WEBSITE_DIR/src/assets/starboard-mark.svg"
