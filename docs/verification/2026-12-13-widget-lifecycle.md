@@ -42,3 +42,22 @@ unknown-function refusals remain. Original core/rendering errors are preserved.
 No deadlines, dependencies, capability skips or production write permissions were
 changed. This first layer does not expose the creation/removal UI or claim new
 Corten native widget propagation. Those follow in the remaining layers.
+
+## Browser authoring adapter proof
+
+A read-only probe, loaded only by the existing browser automation hook and limited
+to disposable memory projects, exercises the actual browser AuthoringCore and
+WASM worker. Chromium and WebKit each pass unsaved shared-label preview through
+base, dark and dark/compact contexts; the rendered colors differ and every host
+file stays unchanged. Two additional units refuse a real-folder host before the
+facade is reached and verify no memory-host writer is called. Workspace lint and
+the full production build pass. The native implementation remains byte-identical
+to its full 47-case acceptance source; only this browser test hook was extended.
+
+Security review of the changed TypeScript found no P0/P1 issues. The standards
+linter reports 10 passes, a pre-existing CI path-scoping warning, and its root-only
+test-directory detector failure: actual tests are Go *_test.go files and nested
+web unit/browser/native suites. No placeholder directory or suppressed check was
+added to conceal that detector limitation. The existing per-package Go 95% gate
+passes (98.4% overall; unchanged core 99.1%). No JavaScript line-coverage percentage
+is claimed. Broader lifecycle/UI/runtime completion remains unverified.

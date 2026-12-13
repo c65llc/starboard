@@ -19,8 +19,5 @@
    record shared/variant/runtime limits and run all gates. Resolve findings and
    require fresh exact-head reviews plus all CI before merging bottom-up.
 
-The initial browser-only implementation is preserved at archival ref
-refs/archive/codex/widget-creation-wip. A real native test reproduced the missing
-preview call before the prerequisite was implemented. The partial full browser
-run was deliberately interrupted to fix that boundary; it is not a full pass.
-No existing assertions/deadlines/capability skips were relaxed.
+The native host retains its authoritative source and original write approvals.
+Candidate preview is a separate prerequisite rather than trusting page files.
