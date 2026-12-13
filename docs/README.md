@@ -215,3 +215,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Snapshot contract](specs/2026-12-13-figma-comp-snapshot.md) | Proposed; immutable pre-network state |
 | [Snapshot plan](plans/2026-12-13-figma-comp-snapshot.md) | Live; writes remain a separate layer |
 | [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Focused race suite passes; full gate pending |
+
+| Figma registry planning documents | Status |
+|---|---|
+| [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
+| [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
+| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |

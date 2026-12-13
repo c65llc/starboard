@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 
@@ -29,6 +30,8 @@ type fileState struct {
 type Transaction struct {
 	files    fs.FS
 	original map[string]fileState
+	sources  map[string]string
+	comps    []compplan.Comp
 }
 
 // ConflictError names a source or PNG that changed since loading or preparation.
@@ -93,7 +96,7 @@ func Prepare(ctx context.Context, files fs.FS, sources map[string]string, comps 
 		}
 	}
 	slices.Sort(names)
-	transaction := &Transaction{files: files, original: make(map[string]fileState, len(names))}
+	transaction := &Transaction{files: files, original: make(map[string]fileState, len(names)), sources: maps.Clone(sources), comps: slices.Clone(comps)}
 	for _, name := range names {
 		state, err := transaction.read(ctx, name)
 		if err != nil {
