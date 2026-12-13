@@ -1312,9 +1312,10 @@ func (r *renderer) collapsed(rg *registry.Region, a rect, path, marker string) {
 	if label == "" {
 		label = rg.Name
 	}
-	r.box("region", a, r.st.Fill, r.st.Stroke, rg.Status == registry.Proposed)
+	paint := r.st.PaintForCollapsedRegion()
+	r.box("region", a, paint.Fill, paint.Stroke, rg.Status == registry.Proposed)
 	r.highlightAt(rg, a, true)
-	r.labels(r.st.inks(), a, marker+label, a.y+a.h/2+r.st.LabelSize/3, rg.Name, rg.Requires)
+	r.labels(inks{label: paint.Label, name: paint.Name}, a, marker+label, a.y+a.h/2+r.st.LabelSize/3, rg.Name, rg.Requires)
 }
 
 // within draws draw clipped to a, inside the clip already in force. What it

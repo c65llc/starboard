@@ -5,9 +5,14 @@ package core
 
 import (
 	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -205,4 +210,73 @@ func TestSceneKeepsAuthoredPositionsWhenFreeformContentIsClippedAway(t *testing.
 	assert.Equal(t, &Position{X: 9999, Y: 9999, Width: 40, Height: 40}, hidden.Position)
 	assert.Equal(t, "none", got.Regions[0].Layout.Mode)
 	assert.Equal(t, "layout[0].children[1]", hidden.Bounds.Path)
+}
+
+func TestSceneCollapsedPreviewsUseParentPaintInsteadOfChildFinishes(t *testing.T) {
+	for _, kind := range []string{"accordion", "tab-group"} {
+		for _, theme := range []*Theme{nil, {}} {
+			files := withDesign(t, "")
+			files[screensFile] = fmt.Sprintf(`screens:
+  trip.timeline:
+    area: trip
+    layout:
+      - region: preview
+        kind: %s
+        style: {surface: accent}
+        children:
+          - {region: first, kind: text, label: First}
+          - {region: card, kind: card, label: Card, style: {surface: surface}}
+          - {region: action, kind: primary-action, label: Action, status: proposed}
+`, kind)
+			got, err := Scene(files, "trip.timeline", "phone", theme)
+			require.NoError(t, err)
+			layout, err := RenderLayout(files, "trip.timeline", "phone", theme)
+			require.NoError(t, err)
+			for _, child := range got.Regions[0].Children[1:] {
+				assert.True(t, child.IsCollapsed)
+				assert.Equal(t, "none", child.Layout.Mode)
+				fill, stroke := sceneSVGBoxPaint(t, layout.SVG, child.Bounds)
+				assert.Equal(t, fill, child.Paint.Fill, kind+"/"+child.Kind)
+				assert.Equal(t, stroke, child.Paint.Stroke)
+				assert.Equal(t, got.Regions[0].Paint.Label, child.Paint.Label)
+				assert.Equal(t, got.Regions[0].Paint.Surface, child.Paint.Surface)
+				assert.False(t, child.Paint.Centered)
+				assert.Empty(t, child.Paint.Weight)
+			}
+		}
+	}
+}
+
+func sceneSVGBoxPaint(t *testing.T, svg string, box render.Box) (string, string) {
+	t.Helper()
+	decoder := xml.NewDecoder(strings.NewReader(svg))
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		require.NoError(t, err)
+		node, ok := token.(xml.StartElement)
+		if !ok || node.Name.Local != "rect" {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, attribute := range node.Attr {
+			attrs[attribute.Name.Local] = attribute.Value
+		}
+		if attrs["class"] != "region" {
+			continue
+		}
+		matches := true
+		for name, want := range map[string]float64{"x": box.X, "y": box.Y, "width": box.W, "height": box.H} {
+			value, err := strconv.ParseFloat(attrs[name], 64)
+			require.NoError(t, err)
+			matches = matches && value == math.Round(want*2)/2
+		}
+		if matches {
+			return attrs["fill"], attrs["stroke"]
+		}
+	}
+	t.Fatalf("no renderer region at %+v", box)
+	return "", ""
 }

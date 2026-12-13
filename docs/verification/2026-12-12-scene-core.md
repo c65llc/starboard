@@ -20,3 +20,10 @@ statement coverage. Current-head Codex review and cloud CI remain pending.
 Token provenance, JSON Schema, CLI/MCP/WASM/client integration and external
 design-tool interaction belong to subsequent layers and are not verified here.
 No dependencies or rendering baselines change; this layer does not close #106.
+
+Codex identified collapsed accordion/inactive-tab strips use the parent's paint,
+not the child's kind finish or regional style. A regression first reproduced
+the mismatch against actual SVG rectangles in neutral and themed output. Both
+renderer and scene now share PaintForCollapsedRegion, and scene nodes explicitly
+mark collapsed previews with absolute layout intent. Focused regressions/lint
+pass; every new scene and paint function retains 100% statement coverage.

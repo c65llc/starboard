@@ -66,6 +66,7 @@ type SceneRegion struct {
 	PlatformNote string               `json:"platformNote"`
 	Path         string               `json:"path"`
 	Line         int                  `json:"line"`
+	IsCollapsed  bool                 `json:"isCollapsed"`
 	Bounds       render.Box           `json:"bounds"`
 	Layout       scene.LayoutIntent   `json:"layout"`
 	Position     *Position            `json:"position,omitempty"`
@@ -96,7 +97,7 @@ func Scene(files Files, screenID, formFactor string, theme *Theme) (SceneDocumen
 	_, root, boxes := render.WireframeBoxes(screen, factor, size, st)
 	return SceneDocument{Version: 1, Screen: screen.ID, FormFactor: factor, Title: screen.Title, Area: screen.Area, Presentation: screen.Presentation,
 		Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin, Surface: strings.ToLower(st.Surface), Root: root,
-		Regions: sceneRegions(screen.LayoutFor(factor), screen.LayoutPath(factor), st, nil, sceneBoxes(boxes), false)}, nil
+		Regions: sceneRegions(screen.LayoutFor(factor), screen.LayoutPath(factor), st, nil, sceneBoxes(boxes), "")}, nil
 }
 
 // WidgetScene returns widgetID's standalone design document in theme (nil is
@@ -110,7 +111,7 @@ func WidgetScene(files Files, widgetID string, theme *Theme) (SceneDocument, err
 	st := style(p, theme)
 	_, root, boxes := render.WidgetBoxes(widget, render.WidgetWidth, st)
 	return SceneDocument{Version: 1, Widget: widget.ID, Title: widget.Title, Width: root.W + 2*root.X, Height: root.H + 2*root.Y, Surface: strings.ToLower(st.Surface), Root: root,
-		Regions: sceneRegions(widget.Layout, "layout", st, nil, sceneBoxes(boxes), false)}, nil
+		Regions: sceneRegions(widget.Layout, "layout", st, nil, sceneBoxes(boxes), "")}, nil
 }
 
 func sceneBoxes(boxes []render.Box) map[string]render.Box {
@@ -121,16 +122,16 @@ func sceneBoxes(boxes []render.Box) map[string]render.Box {
 	return out
 }
 
-func sceneRegions(regions []*registry.Region, path string, st render.Style, roles map[string]string, boxes map[string]render.Box, inBar bool) []SceneRegion {
+func sceneRegions(regions []*registry.Region, path string, st render.Style, roles map[string]string, boxes map[string]render.Box, parentKind string) []SceneRegion {
 	out := make([]SceneRegion, 0, len(regions))
 	for index, region := range regions {
-		out = append(out, sceneRegion(region, fmt.Sprintf("%s[%d]", path, index), st, roles, boxes, inBar))
+		out = append(out, sceneRegion(region, fmt.Sprintf("%s[%d]", path, index), st, roles, boxes, parentKind == "bar" || parentKind == "footer", index > 0 && (parentKind == "accordion" || parentKind == "tab-group")))
 	}
 	return out
 }
 
-func sceneRegion(region *registry.Region, path string, st render.Style, roles map[string]string, boxes map[string]render.Box, inBar bool) SceneRegion {
-	if len(region.Style) > 0 && st.Scoped != nil {
+func sceneRegion(region *registry.Region, path string, st render.Style, roles map[string]string, boxes map[string]render.Box, inBar, isCollapsed bool) SceneRegion {
+	if !isCollapsed && len(region.Style) > 0 && st.Scoped != nil {
 		roles = maps.Clone(roles)
 		if roles == nil {
 			roles = map[string]string{}
@@ -143,10 +144,20 @@ func sceneRegion(region *registry.Region, path string, st render.Style, roles ma
 		proposed = proposed || slices.ContainsFunc(region.Items, func(item registry.NavItem) bool { return item.Status == registry.Proposed })
 	}
 	paint := st.PaintForRegion(region.Kind, proposed)
-	out := SceneRegion{Name: region.Name, Kind: region.Kind, Label: region.Label, To: region.To, Params: maps.Clone(region.Params), Requires: region.Requires, Status: region.Status,
+	if isCollapsed {
+		paint = st.PaintForCollapsedRegion()
+	}
+	out := SceneRegion{IsCollapsed: isCollapsed, Name: region.Name, Kind: region.Kind, Label: region.Label, To: region.To, Params: maps.Clone(region.Params), Requires: region.Requires, Status: region.Status,
 		PlatformNote: region.PlatformNote, Path: path, Line: region.Line, Bounds: boxes[path], Layout: scene.LayoutFor(*region, st), Style: styleOf(region.Style),
 		Paint:  ScenePaint{Surface: st.Surface, Fill: paint.Fill, Stroke: paint.Stroke, Label: paint.Label, Name: paint.Name, Font: st.LabelFont, NameFont: st.NameFont, TextSize: st.LabelSize, NameSize: st.NameSize, Radius: st.Radius, Centered: paint.Centered, Weight: paint.Weight, Dashed: proposed},
 		Widget: region.Widget, Set: setOf(region.Set), Children: []SceneRegion{}, Items: make([]NavItem, 0, len(region.Items))}
+	if isCollapsed {
+		out.Layout.Mode = "none"
+		out.Layout.Wrap = false
+		out.Layout.Clip = false
+		out.Layout.Columns = 0
+		out.Layout.Note = "Collapsed preview strip; preserve its bounds and keep descendants hidden."
+	}
 	if position := region.Position; position != nil {
 		out.Position = &Position{X: position.X, Y: position.Y, Width: position.Width, Height: position.Height}
 	}
@@ -157,9 +168,9 @@ func sceneRegion(region *registry.Region, path string, st render.Style, roles ma
 		out.Items = append(out.Items, NavItem{Label: item.Label, To: item.To, Params: maps.Clone(item.Params), Requires: item.Requires, Status: item.Status, Path: fmt.Sprintf("%s.items[%d]", path, index), Line: item.Line})
 	}
 	if region.Widget == "" {
-		out.Children = sceneRegions(region.Children, path+".children", st, roles, boxes, region.Kind == "bar" || region.Kind == "footer")
+		out.Children = sceneRegions(region.Children, path+".children", st, roles, boxes, region.Kind)
 		if region.Item != nil {
-			item := sceneRegion(region.Item, path+".item", st, roles, boxes, false)
+			item := sceneRegion(region.Item, path+".item", st, roles, boxes, false, false)
 			out.Item = &item
 		}
 	}
