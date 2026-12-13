@@ -51,7 +51,8 @@ var (
 //     children: the top-level layout when Path is "", a layout override's
 //     top level for layouts.<formFactor>, else the children of the region
 //     at Path.
-//   - removeRegion: removes the region or nav item at Path.
+//   - removeRegion: removes the region or nav item at Path, including a malformed
+//     final array entry so invalid source can be repaired without moving neighbors.
 //   - moveRegion: moves the region or nav item at Path to Index within the
 //     same list.
 //   - moveRegionTo: moves the region at Path into the list To names, at
@@ -273,7 +274,7 @@ func regionOp(op EditOp, screen *yaml.Node) error {
 	if op.Op == "set" && op.Path == "" {
 		return setKey(screen, op.Key, op.Value)
 	}
-	t, err := resolve(screen, op.Screen, op.Path)
+	t, err := resolvePath(screen, op.Screen, op.Path, op.Op == "removeRegion")
 	if err != nil {
 		return err
 	}
