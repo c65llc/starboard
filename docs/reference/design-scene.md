@@ -68,7 +68,7 @@ Unknown members or unsupported versions fail this version's schema. Structural
 validation does not verify links, source existence, render equivalence or token
 availability in a separate design application.
 
-Content `layout.insets` gives top/right/bottom/left offsets in renderer units,
+The layout's `insets` object gives `top`, `right`, `bottom` and `left` offsets in renderer units,
 including the caption strip and explicit region padding. `layout.padding` keeps
 the authored scalar spacing intent. Insets describe the content rectangle before
 kind-specific strips, dots or dividers; use resolved bounds and fallback notes
