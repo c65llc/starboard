@@ -44,23 +44,27 @@ it("copies a complete screen override through the real WASM core without changin
     const original = await core.model(source);
     const screen = original.screens[0];
     expect(screen).toBeDefined();
-    const copied = await core.edit(source, [{ op: "set", screen: "plans.home", path: "", key: "layouts.web-wide", valueSource: layoutSourceValue(screen!.layout) }]);
+    if (!screen) throw new Error("The fixture must expose plans.home");
+    const copied = await core.edit(source, [{ op: "set", screen: "plans.home", path: "", key: "layouts.web-wide", valueSource: layoutSourceValue(screen.layout) }]);
     const reopened = await core.model({ ...source, ...copied.files });
-    const after = reopened.screens[0]!;
-    const beforeRoot = screen!.layout[0]!;
-    const afterRoot = after.layouts["web-wide"]![0]!;
+    const after = reopened.screens[0];
+    if (!after) throw new Error("The edited fixture must retain plans.home");
+    const beforeRoot = screen.layout[0];
+    if (!beforeRoot) throw new Error("The shared layout must retain its root");
+    const afterRoot = after.layouts["web-wide"]?.[0];
+    if (!afterRoot) throw new Error("The copied layout must expose its root");
     expect(afterRoot.children[0]?.paramsSource).toEqual(beforeRoot.children[0]?.paramsSource);
     expect(afterRoot.children[0]?.paramsSource?.["count"]).toBe('!!int "9007199254740993"');
     expect(afterRoot.children[1]?.items[0]?.paramsSource).toEqual(beforeRoot.children[1]?.items[0]?.paramsSource);
     expect(afterRoot.children[2]?.item?.paramsSource).toEqual(beforeRoot.children[2]?.item?.paramsSource);
     expect(afterRoot.children[3]?.set["choose"]?.paramsSource).toEqual(beforeRoot.children[3]?.set["choose"]?.paramsSource);
-    expect(after.layout).toEqual(screen!.layout);
+    expect(after.layout).toEqual(screen.layout);
     expect(reopened.widgets.map(widget => ({ ...widget, line: 0, layout: layoutSourceValue(widget.layout) }))).toEqual(original.widgets.map(widget => ({ ...widget, line: 0, layout: layoutSourceValue(widget.layout) })));
     expect(copied.files[registry]).not.toContain("paramsSource");
     const reverted = await core.edit({ ...source, ...copied.files }, [{ op: "set", screen: "plans.home", key: "layouts.web-wide", value: null }]);
     const restored = await core.model({ ...source, ...copied.files, ...reverted.files });
     expect(restored.screens[0]?.layouts).toEqual({});
-    expect(restored.screens[0]?.layout).toEqual(screen!.layout);
+    expect(restored.screens[0]?.layout).toEqual(screen.layout);
   } finally { core.close(); }
 });
 

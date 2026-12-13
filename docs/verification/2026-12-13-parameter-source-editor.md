@@ -44,3 +44,12 @@ cleared optional field removes it. Typecheck passes. The locked online install
 and parent artifact setup are diagnostic preparation, not a claimed full build.
 A fresh full gate and the dedicated controls/preview/browser/native acceptance
 remain pending.
+
+
+The first full-gate attempt passed the complete Go/race/coverage/build gate but
+stopped at lint on 13 non-null assertions in the new tests. Explicit fixture/DOM
+presence checks replace those assertions. Workspace lint and all three package
+typechecks pass; all 88 focused logic, Inspector, source-property, parameter/state
+and existing widget-validation cases pass against the fresh current WASM build.
+This resolves the four copied-artifact failures without changing their assertions.
+The complete browser/native/site gate remains pending on the corrected head.
