@@ -18,3 +18,19 @@ Not verified: live provider traffic, operating-system atomic writes (owned by th
 existing OS filesystem adapter), project write orchestration, CLI/workflow
 integration, browser/native behavior or pull-to-Gantry acceptance. The complete
 local gate is pending; focused tests do not claim that gate has passed.
+
+## Staged image proof
+
+The original cache head 6851c25 completed its full local gate. Before CLI wiring,
+a new consumer regression exposed a later race: after adding the explicit staged
+digest input, the old Record behavior still accepted a valid human-edited PNG as
+provider output. That test failed first with a nil error. Record now validates
+ExpectedImageDigest before reads and compares it with the actual committed PNG's
+fingerprint before updating derived state. A mismatch leaves the human PNG and
+prior cache byte-for-byte unchanged; reuse remains false for the edited PNG.
+
+The updated cache suite passes with race detection and 100% statement coverage;
+lint passes. Full gate acceptance for this changed head is pending upstream
+module packaging repair #187 (Airframe #261). No checksum bypass, assertion
+relaxation or unchanged failed-gate retry is used. The original 6851 gate does not
+validate the changed recording API.

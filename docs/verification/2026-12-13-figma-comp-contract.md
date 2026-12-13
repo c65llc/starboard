@@ -1,52 +1,44 @@
 # Figma comp contract verification
 
-- **Status:** In progress
+- **Status:** Local contract gates passed; parent integration/review pending
 - **Date:** 2026-12-13
 - **Related:** #108
 
-Registry, public model/edit/reopen and capture regressions failed before source
-objects were supported. A schema consumer test then failed because the new
-reference was not rooted at the document definitions; fixing the placement made
-all focused Go cases pass. The property parser rejected the object before its
-implementation and accepts valid mixed mappings afterward. Workspace typecheck
-passes. No dependency, lockfile, generated artifact or CI configuration changed.
+Registry, schema, public model/edit/reopen and capture regressions failed before
+source objects were supported. The contract preserves frame URL, committed PNG
+and opaque version through parse, format and model/edit round trips. Offline
+consumers retain normalized local paths; source fields and portable PNG paths
+are validated at registry/property/schema boundaries.
 
-The contract preserves frame URL, committed PNG and opaque version through
-parse, format and model/edit round trips. Offline consumers continue receiving
-the normalized local path. Capture preserves managed PNGs and source metadata
-while adding other form-factor declarations. Source-object fields and portable
-PNG paths are validated at registry/property/schema boundaries.
+Failing-first capture regressions exposed literal aliases, planned screenshot
+cleanup before protection, directory aliases and existing Unicode-normalized
+filename aliases. Protection checks every managed destination before a plan,
+cleanup, Gantry call or capture command. The confined filesystem compares parent
+identities/suffixes and existing Lstat identities, preserving original metadata
+errors and leaving final symlink contents unfollowed. Four capture modes refuse
+conflicts without touching managed bytes or declarations. Windows fixtures use
+native junctions and require Go Root's refusal of absolute junctions; Unix fixtures
+exercise relative aliases. Every filesystem checks managed-image preservation;
+distinct Unicode filenames may capture only without modifying the managed PNG.
+No test skips, retries or assertion relaxation were introduced.
 
-Not verified in this layer: Figma URL identity validation, HTTP requests, tokens,
-remote versions, image scaling, cache behavior, pull/check commands, Gantry
-fixture-PNG fidelity acceptance, or the optional authenticated workflow. Those
-are planned separately; #108 remains open. Full local gate results must be
-recorded with the tested source before publication.
+At **0a54641b0ea0d7023b460540a13841deab5b2d6c**, the complete default Go/design/examples
+gate and web units passed after #187's source-archive release fix. The E2E attempt
+initially omitted the reserved alternate port and stopped before tests because
+4173 was occupied. With CI=1 and STARBOARD_E2E_PORT=44173, the remaining lanes
+passed: 515 correctness cases, eight performance cases, 45 native extension cases
+and 90 site cases. The existing 18 correctness/six performance capability skips
+are unchanged. Units passed 43 worker / 914 app / 54 extension. Both complete
+logs identify the same source head; no other process was stopped.
 
-At 9b6f98c the full Go gate, 40 real-worker/870 app/54 extension units,
-487 browser correctness cases, eight performance cases and all 45 native cases
-passed; the site phase was still queued. That childless, non-owner site waiter
-was stopped before integrating accepted widget main bf500d4. This is qualified
-phase evidence, not a completed full-gate pass. The current integrated source
-requires fresh complete validation before publication.
+CLI/filesystem race coverage is 96.5% / 98.2%; all new destination comparison
+helpers are 100%, and lint passes. Integrating reviewed controls parent 853fca8
+adds only accepted queue configuration/checks, Go script-coverage preparation and
+documentation. Production web/core/internal/example/design inputs are unchanged;
+the complete Go gate must pass again at the integrated head before publication.
+Its SHA/result and exact-head review belong in the PR evidence table.
 
-The complete gate passed at 8059e52 (40 worker, 877 app, 54 extension,
-509 browser correctness, eight performance, 45 native and 90 site tests).
-Codex subsequently identified aliases that could overwrite the same managed
-PNG through another entry. Four failing-first capture cases reproduce same-screen,
-other-screen and newly declared default-path aliases, plus independent safe
-capture. Capture now checks all normalized managed paths before writing or
-declaring a destination. All capture tests and the complete linter pass.
-The repaired source includes merged parameter API main 11478b4 and requires
-a fresh full gate before publication; the older pass does not validate this fix.
-
-The complete gate passed for the first alias repair at 26b01a9 (43 worker,
-877 app, 54 extension, 509 browser correctness, eight performance, 45 native and
-90 site tests). Fresh Codex then found planned screenshot destinations were
-cleared before managed-file protection. Four failing-first mode regressions
-reproduced screenshot/plan overwrite and command execution. Plan destinations
-are now checked against every managed file before any plan write, cleanup,
-Gantry call or capture command. Ordinary/comps/no-run combinations preserve all
-original files and never invoke the command on conflict. All capture tests and
-complete lint pass. This appended repair requires another complete gate and
-fresh current-head review; the 26b01a9 pass does not validate it.
+Not verified: Windows junction execution (cloud CI pending), Figma identity/HTTP,
+remote versions, scaling, cache, pull/check commands, Gantry PNG fidelity chain,
+optional authenticated workflow, or native Corten runtime. No OS locking or
+arbitrary capture-command confinement is claimed. #108 remains open.
