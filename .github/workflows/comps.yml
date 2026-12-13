@@ -188,7 +188,7 @@ jobs:
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::$auth"
           # The commit's parent is EXPECTED_SHA. The lease also rejects rewinds.
-          git -c "http.$SERVER/.extraheader=AUTHORIZATION: basic $auth" \
+          git -c core.hooksPath=/dev/null -c "http.$SERVER/.extraheader=AUTHORIZATION: basic $auth" \
               push --force-with-lease="refs/heads/$BRANCH:$EXPECTED_SHA" \
               "$SERVER/$REPO.git" "HEAD:refs/heads/$BRANCH"
           # A GITHUB_TOKEN push starts no workflow, but a dispatch does.

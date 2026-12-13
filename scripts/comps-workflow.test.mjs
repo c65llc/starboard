@@ -178,6 +178,7 @@ for (const movement of ['unchanged', 'advanced', 'rewound', 'tampered']) {
     writeFileSync(join(binaries, 'gh'), '#!/bin/bash\nprintf "%s\\0" "$@" > "$DISPATCH_LOG"\n', { mode: 0o755 });
     const hookMarker = join(f.directory, 'hook-ran');
     writeFileSync(join(f.repository, '.git/hooks/pre-commit'), `#!/bin/bash\ntouch '${hookMarker}'\nexit 99\n`, { mode: 0o755 });
+    writeFileSync(join(f.repository, '.git/hooks/pre-push'), `#!/bin/bash\ntouch '${hookMarker}'\nexit 99\n`, { mode: 0o755 });
     const env = { ...process.env, GH_TOKEN: 'fixture-not-a-real-token', EXPECTED_SHA: expected,
       GIT_INDEX_FILE: join(f.directory, 'write-index'), COMPS_ARTIFACT: f.artifact,
       SERVER: f.directory, REPO: 'remote', BRANCH: 'codex/test', GITHUB_RUN_ID: '123',

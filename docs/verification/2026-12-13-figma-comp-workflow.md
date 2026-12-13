@@ -14,7 +14,9 @@ means zero calls, and multiple selectors reach one invocation as repeated flags.
 The actual write shell is tested against local bare Git remotes: the original
 head commits and dispatches CI; concurrent advances and rewinds refuse the push
 and never dispatch. A tampered helper fails its pinned digest before execution.
-Project pre-commit hooks do not run. The repository credential is a fake fixture;
+Project pre-commit and pre-push hooks do not run. Adding a failing pre-push
+fixture first reproduced a push-hook execution; disabling hooks for the push
+command repairs it while preserving the advance/rewind refusal assertions. The repository credential is a fake fixture;
 the follow-up GitHub dispatch is recorded by a stub rather than sent externally.
 
 Initial write-shell runs exposed nonportable checksum/base64 options. Digest
