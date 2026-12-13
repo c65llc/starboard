@@ -291,6 +291,12 @@ function sourceRegionValue(region: Region): Mapping {
   return value;
 }
 
+/** regionPropertySource serializes one structured field without losing parameter scalars. */
+export function regionPropertySource(region: Region, key: string): string {
+  const value = sourceRegionValue(region)[key];
+  return value === undefined ? "" : yamlSource(value);
+}
+
 /**
  * layoutSourceValue serializes a copied layout for EditOp.valueSource. Canonical
  * parameter literals retain scalar types and large integers; models without
