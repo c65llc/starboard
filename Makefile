@@ -16,7 +16,7 @@ help: ## Show this help message
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-ci: comps-workflow-check merge-queue-check fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
+ci: comps-workflow-check browser-gate-check merge-queue-check fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
 
 test: ## Run every test with the race detector and write coverage.out
 	go test -race -coverprofile=$(COVERPROFILE) ./...
@@ -99,7 +99,7 @@ build: ## Build the CLI to bin/starboard
 
 # The repository consumes pinned Airframe and Gantry releases and the Starboard
 # CLI built from the current checkout.
-AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.22.0
+AIRFRAME := go run github.com/c65llc/airframe/cmd/airframe@v0.25.0
 GANTRY := go run github.com/c65llc/gantry/cmd/gantry@v0.16.0
 # The app's chrome (web/app/airframe.yaml) extends Airframe's app-design base
 # by path (extends.path), pinned at the same release's commit.
@@ -109,9 +109,10 @@ app-chrome-check: ## Check the app's chrome tokens: lint, and web/app/src/genera
 	$(AIRFRAME_APP) --root web/app lint --strict
 	$(AIRFRAME_APP) --root web/app build --check
 
-design-check: build app-chrome-check ## Check the repo's design tokens, rulings and screen reference
-	$(AIRFRAME) lint --format gate
-	$(AIRFRAME) build --check
+design-check: build app-chrome-check ## Check the website's tokens and rulings (ui-jig site-design), the repo's rulings and screen reference
+	$(AIRFRAME) --root website lint --format gate
+	$(AIRFRAME) --root website build --check
+	$(GANTRY) --dir website lint --strict
 	$(GANTRY) lint --strict
 	$(GANTRY) generate --check
 	bin/starboard lint --strict
@@ -308,6 +309,10 @@ worktree-gc: ## Remove merged, gone and idle agent worktrees; report the rest (A
 .PHONY: merge-queue-check
 merge-queue-check: ## Verify merge-group events and routing
 	node --test scripts/merge-queue.test.mjs
+
+.PHONY: browser-gate-check
+browser-gate-check: ## Verify shared resource lifecycle and module coverage
+	cd web && node --test --experimental-test-coverage --test-coverage-include=../scripts/browser-queue.mjs --test-coverage-lines=95 ../scripts/browser-gate.test.mjs
 
 .PHONY: figma-fidelity-test
 figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOARD_GANTRY_ACCEPTANCE_BINARY)
