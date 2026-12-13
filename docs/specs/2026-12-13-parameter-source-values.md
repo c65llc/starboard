@@ -46,3 +46,20 @@ focused dependent layer. Include screen, widget, inherited widget, navigation,
 instance-set and explicit layout override cases. Preview, save/reopen, reset,
 refusal-without-writes and browser accessibility/CSP need actual evidence.
 #143 remains in progress until the facade, edit transport and UI layers and their required gates are merged.
+
+
+## Dedicated parameter controls design
+
+Reuse Inspector field rows for a parameter name and a scalar value, with explicit
+Add/Remove controls. Quotes distinguish text from numbers/booleans. Untouched
+values retain their exact canonical source, including large integers, timestamps
+and non-finite values. An empty parameter list removes the optional mapping.
+A region without a link explains that Navigates to must be set first.
+
+Preview validates a draft against the current source without writing and shows
+which target/parameters will be used. Save is enabled only for that unchanged,
+successfully previewed draft; the authoritative queued transaction validates it
+again. Reset restores the current model locally. Every input/reset invalidates
+in-flight previews, and late completions are ignored. Inherited/widget-instance
+parts retain their existing read-only controls; project-owned shared definitions
+use the same component once their editor layer is integrated.
