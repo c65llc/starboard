@@ -70,7 +70,11 @@ func runCapture(inv *invocation) int {
 	}
 	managedFiles := collectFigmaManagedFiles(p)
 	for _, shot := range plan.Shots {
-		if managedFiles[shot.File] {
+		isManaged, err := isFigmaManagedDestination(d, managedFiles, shot.File)
+		if err != nil {
+			return inv.captureError("cannot verify Figma protection for screenshot %s: %v; check capture.dir and comp file paths, then retry", shot.File, err)
+		}
+		if isManaged {
 			return inv.captureError("planned screenshot %s is a Figma-managed comp; change capture.dir or the comp file path, then retry", shot.File)
 		}
 	}
@@ -169,6 +173,11 @@ func (inv *invocation) captureError(format string, args ...any) int {
 	return ExitUsage
 }
 
+type captureWriteFS interface {
+	project.WriteFS
+	DestinationConflicts(string, string) (bool, error)
+}
+
 // writeComps copies each captured shot (bad ones aside) to its screen's
 // comp for that form factor, and declares <content>/comps/<screen>.<ff>.png
 // in screens.yaml for a form factor with none. A comp that is not a PNG
@@ -176,7 +185,7 @@ func (inv *invocation) captureError(format string, args ...any) int {
 // factor is left alone, with a problem each: the capture cannot stand in
 // for it. It returns how many comps it wrote and for how many screens it
 // declared one.
-func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
+func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
 	managedFiles := collectFigmaManagedFiles(p)
@@ -216,7 +225,11 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		case dest == "":
 			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
 		}
-		if managedFiles[dest] {
+		isManaged, err := isFigmaManagedDestination(d, managedFiles, dest)
+		if err != nil {
+			return written, 0, problems, fmt.Errorf("cannot verify Figma protection for comp %s; check its parent directory and retry: %w", dest, err)
+		}
+		if isManaged {
 			problems = append(problems, fmt.Sprintf("%s's %s capture cannot replace comp %s because it is managed by Figma; left alone. Choose a different comp path or refresh the PNG from its Figma frame", s.Screen, s.FormFactor, dest))
 			continue
 		}
@@ -266,4 +279,22 @@ func collectFigmaManagedFiles(p *project.Project) map[string]bool {
 		}
 	}
 	return managedFiles
+}
+
+func isFigmaManagedDestination(directory interface {
+	DestinationConflicts(string, string) (bool, error)
+}, managed map[string]bool, destination string) (bool, error) {
+	if managed[destination] {
+		return true, nil
+	}
+	for _, name := range slices.Sorted(maps.Keys(managed)) {
+		conflicts, err := directory.DestinationConflicts(destination, name)
+		if err != nil {
+			return false, err
+		}
+		if conflicts {
+			return true, nil
+		}
+	}
+	return false, nil
 }
