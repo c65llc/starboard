@@ -6,7 +6,7 @@
 // type's keys, so tsc fails when a field is added to or removed from a type
 // without this file; the test fails when Go marshals a field the type lacks.
 
-import type { BaseInfo, DesignAxis, DesignInfo, Diagnostic, Flow, KindInfo, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
+import type { BaseInfo, DesignAxis, DesignInfo, Diagnostic, Flow, KindInfo, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, SceneDocument, SceneRegion, SceneLayout, ScenePaint, SceneTokenBinding, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
 
 /** fields lists T's keys; `true` marks a field Go always sends, `false` one it may omit (omitempty). */
 type Fields<T> = Record<keyof T, boolean>;
@@ -140,3 +140,19 @@ export function keysMatch(value: object, fields: Record<string, boolean>): { unk
       .sort(),
   };
 }
+
+export const SCENE_DOCUMENT: Fields<SceneDocument> = {
+ modes: true, bindings: true, version: true, screen: true, widget: true, formFactor: true, title: true, area: true, presentation: true,
+ width: true, height: true, surface: true, root: true, regions: true,
+};
+export const SCENE_REGION: Fields<SceneRegion> = {
+ bindings: true, name: true, kind: true, label: true, to: true, params: false, requires: true, status: true, platformNote: true,
+ path: true, line: true, isCollapsed: true, bounds: true, layout: true, position: false, paint: true, widget: true, set: true,
+ children: true, item: true, items: true, empty: true,
+};
+export const SCENE_LAYOUT: Fields<SceneLayout> = { insets: true, mode: true, wrap: true, clip: true, columns: true, padding: true, gap: true, align: true, justify: true, width: true, note: true };
+export const SCENE_PAINT: Fields<ScenePaint> = { surface: true, fill: true, stroke: true, label: true, name: true, font: true, nameFont: true, textSize: true, nameSize: true, radius: true, centered: true, weight: true, dashed: true };
+export const SCENE_BINDING: Fields<SceneTokenBinding> = { sources: true, direct: true };
+
+export const SCENE_SET: Fields<SceneRegion["set"][string]> = { label: false, to: false, params: false };
+export const SCENE_ITEM: Fields<SceneRegion["items"][number]> = { label: true, to: true, params: false, requires: true, status: true, path: true, line: true };

@@ -20,6 +20,8 @@ import { createClient } from "./client.ts";
 import type { ClientOptions, StarboardCore, Transport, TransportFactory } from "./client.ts";
 import type { InitMessage } from "./protocol.ts";
 
+export type * from "./types.ts";
+
 const fromSource = import.meta.url.endsWith(".ts");
 
 /** dist is the folder holding starboard.wasm and wasm_exec.js, which `make wasm` builds. */

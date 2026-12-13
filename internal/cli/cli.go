@@ -193,8 +193,8 @@ var Commands = []Command{
 	extendsCommand,
 	{
 		Name:    "schema",
-		Args:    "<config|screens>",
-		Summary: "Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).",
+		Args:    "<config|scene|screens>",
+		Summary: "Print a JSON Schema: project config, design scene or screens.",
 	},
 	{
 		Name:    "mcp",
@@ -234,6 +234,7 @@ var Commands = []Command{
 		Name:    "version",
 		Summary: "Print starboard's version.",
 	},
+	sceneExportCommand,
 	{
 		Name:    "hook",
 		Summary: "Run an agent hook.",
@@ -258,6 +259,7 @@ var handlers = map[string]func(*invocation) int{
 	"mcp":      runMCP,
 	"version":  runVersion,
 
+	"export scene":     runExportScene,
 	"widget link":      runWidgetLink,
 	"extends fetch":    runExtendsFetch,
 	"extends status":   runExtendsStatus,

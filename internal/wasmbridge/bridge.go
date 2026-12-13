@@ -25,7 +25,7 @@ import (
 )
 
 // Names are the functions the bridge exposes, in the order of core's API.
-var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout"}
+var Names = []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"}
 
 // funcs maps each of Names to its decoder and core call.
 var funcs = map[string]func(arg []byte) (any, error){
@@ -101,6 +101,29 @@ var funcs = map[string]func(arg []byte) (any, error){
 			return nil, err
 		}
 		return core.RenderWidgetLayout(a.Files, a.Widget, a.Theme)
+	},
+	"scene": func(arg []byte) (any, error) {
+		var a struct {
+			Files      core.Files  `json:"files"`
+			Screen     string      `json:"screen"`
+			FormFactor string      `json:"formFactor"`
+			Theme      *core.Theme `json:"theme"`
+		}
+		if err := decode(arg, &a); err != nil {
+			return nil, err
+		}
+		return core.Scene(a.Files, a.Screen, a.FormFactor, a.Theme)
+	},
+	"widgetScene": func(arg []byte) (any, error) {
+		var a struct {
+			Files  core.Files  `json:"files"`
+			Widget string      `json:"widget"`
+			Theme  *core.Theme `json:"theme"`
+		}
+		if err := decode(arg, &a); err != nil {
+			return nil, err
+		}
+		return core.WidgetScene(a.Files, a.Widget, a.Theme)
 	},
 	"walkthrough": func(arg []byte) (any, error) {
 		var a struct {

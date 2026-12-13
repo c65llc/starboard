@@ -6,11 +6,15 @@ stdout '^  "\$id": "https://starboard.uijig.com/schema/v1/config.json",$'
 exec starboard schema screens
 stdout '^  "\$id": "https://starboard.uijig.com/schema/v1/screens.json",$'
 
+exec starboard schema scene
+stdout '^  "\$id": "https://starboard.uijig.com/schema/v1/scene.json",$'
+! stderr .
+
 exits 2 starboard schema flows
-stderr 'unknown schema flows; use config or screens'
+stderr 'unknown schema flows; use config or scene or screens'
 ! stdout .
 exits 2 starboard schema
 stderr 'schema takes one argument'
-stderr '^usage: starboard \[--dir D\] schema <config\|screens>$'
+stderr '^usage: starboard \[--dir D\] schema <config\|scene\|screens>$'
 exits 2 starboard schema config screens
 stderr 'schema takes one argument'

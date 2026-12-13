@@ -114,6 +114,7 @@ var tools = []tool{
 		}),
 		run: render,
 	},
+	sceneGetTool,
 	{
 		name: "starboard_rules", title: "List lint rules",
 		description: "Every lint rule as starboard rules --json lists it: ID, kind (correctness or quality), default severity, summary and documentation page.",
