@@ -249,3 +249,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Consumer contract](specs/2026-12-13-figma-gantry-acceptance.md) | Live; fixture PNG through actual fidelity CLI |
 | [Consumer plan](plans/2026-12-13-figma-gantry-acceptance.md) | Live |
 | [Consumer verification](verification/2026-12-13-figma-gantry-acceptance.md) | Real v0.17.0 consumer passes; final gates pending |
+
+## Optional Figma comp workflow
+
+| Material | Status |
+|---|---|
+| [Spec](specs/2026-12-13-figma-comp-workflow.md) | Live; #108 |
+| [Plan](plans/2026-12-13-figma-comp-workflow.md) | Live; policy first, workflow wiring follows |
+| [Policy verification](verification/2026-12-13-figma-comp-workflow-policy.md) | Live; local policy tests pass |
