@@ -66,3 +66,10 @@ The current editor now inherits the validated widget-definition parent and the
 URI-tag scalar repair. Merge resolution retains shared undo/navigation and
 source-valued structured edits for both screen and widget targets. Workspace
 lint passes. A fresh complete gate must verify the integrated head.
+
+A further failing regression reproduced an inherited JavaScript constructor
+property being mistaken for scalar metadata when the valid parameter name
+constructor was absent from the metadata map. Own-property lookup restores the
+promised string fallback. All 35 focused logic/real-core tests and complete
+workspace lint pass. The prior full gate remains evidence for the preceding
+source; fresh complete validation is required for this appended repair.

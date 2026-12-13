@@ -275,7 +275,10 @@ function yamlSource(value: unknown): string {
 }
 
 function parameterSourceValues(params: Record<string, string>, sources?: Record<string, string>): Mapping {
-  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, sources?.[key] === undefined ? value : new SourceScalar(sources[key])]));
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => {
+    const source = sources && Object.hasOwn(sources, key) ? sources[key] : undefined;
+    return [key, source === undefined ? value : new SourceScalar(source)];
+  }));
 }
 
 function sourceRegionValue(region: Region): Mapping {
