@@ -191,3 +191,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Resolution contract](specs/2026-12-13-figma-comp-resolution.md) | Proposed; check actual decoded pixels |
 | [Resolution plan](plans/2026-12-13-figma-comp-resolution.md) | Live |
 | [Resolution verification](verification/2026-12-13-figma-comp-resolution.md) | Live; real PNG consumer regressions pass |
+
+| CLI coverage preparation documents | Status |
+|---|---|
+| [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
+| [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
+| [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
