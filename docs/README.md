@@ -251,3 +251,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Figma pull CLI documents | Status |
 |---|---|
 | [Pull CLI verification](verification/2026-12-13-figma-comp-cli-route.md) | Live; command/reference regressions pass, full gate pending |
+
+## Reusable widget lifecycle
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-widget-lifecycle.md) | Live; proposed |
+| [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
+| [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
+| [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
