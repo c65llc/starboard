@@ -64,12 +64,10 @@ func (p *parser) widget(k, n *yaml.Node, path string, w *Widget) {
 			w.Tokens, _ = p.Str(f.V, f.Field)
 		case "layout":
 			hasLayout = true
+			// Retain every source root so partial-model repair keeps its identities.
 			w.Layout = p.tree(f.V, f.Field)
 			if len(w.Layout) != 1 {
 				p.Invalidf(f.V, f.Field, "%s must hold exactly one region, the widget's root; wrap several in a column, row or section", f.Field)
-				if len(w.Layout) > 1 {
-					w.Layout = w.Layout[:1]
-				}
 			}
 		}
 	}

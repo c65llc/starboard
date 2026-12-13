@@ -518,7 +518,8 @@ type Screen struct {
 
 // Widget is one reusable region tree. Layout holds its root region, with
 // paths below the widget, such as "layout[0].children[1]", which Edit
-// takes with EditOp.Widget. Tokens names the Airframe widget its style was
+// takes with EditOp.Widget. Partial models retain every source root when a
+// malformed definition has more than one. Tokens names the Airframe widget its style was
 // declared as, or "". Base is the name of the extended base the widget
 // comes from, "" for the project's own: a base widget is read-only (Edit
 // refuses it with ErrBaseWidget), and its Line is in the base's
@@ -666,7 +667,8 @@ type FlowStep struct {
 
 // Model returns f's screens and flows as far as they loaded: a registry
 // that does not parse gives no screens. It returns ErrNotLoaded only when
-// starboard.yaml does not parse.
+// starboard.yaml does not parse. Malformed array entries keep placeholders so
+// region and navigation paths still address their original source positions.
 func Model(f Files) (ModelResult, error) {
 	fsys, p, _, err := load(f)
 	if err != nil {
