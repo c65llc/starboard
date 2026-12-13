@@ -28,7 +28,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard extends status`: Print the pin, the cache and the state of the vendored copy.
 - `starboard extends vendor`: Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
 - `starboard extends update [--to R] [--dry-run]`: Move the pin to another commit and report what changes in the base's widgets.
-- `starboard schema <config|screens>`: Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
+- `starboard schema <config|scene|screens>`: Print a JSON Schema: project config, design scene or screens.
 - `starboard mcp [--read-only]`: Serve the project to coding agents over MCP on stdin and stdout.
 - `starboard skills install [--agent A]... [--dry-run]`: Install the skills for each agent the project uses, or each --agent.
 - `starboard skills list`: List the skills this release carries.

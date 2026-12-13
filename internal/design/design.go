@@ -306,7 +306,7 @@ func Resolve(c *Contract, tokens map[string]string, modes map[string]string) (Th
 	if c == nil {
 		return th, nil
 	}
-	active := activeModes(c, modes)
+	active := ResolveModes(c, modes)
 	var problems []Problem
 	for _, r := range Roles {
 		name, explicit := tokens[r.Name]
@@ -376,8 +376,13 @@ func CheckModes(c *Contract, modes map[string]string) error {
 	return nil
 }
 
-// activeModes is every axis with its chosen value, or its base.
-func activeModes(c *Contract, modes map[string]string) map[string]string {
+// ResolveModes returns each contract axis's actual selected value: a valid
+// requested value, otherwise its base. Unknown axes are omitted. A nil contract
+// returns an empty map; the returned map never aliases modes.
+func ResolveModes(c *Contract, modes map[string]string) map[string]string {
+	if c == nil {
+		return map[string]string{}
+	}
 	out := make(map[string]string, len(c.Axes))
 	for _, a := range c.Axes {
 		v := a.Base

@@ -51,3 +51,10 @@ func (st Style) PaintForRegion(kind string, proposed bool) RegionPaint {
 	}
 	return p
 }
+
+// PaintForCollapsedRegion returns the parent style's strip paint for an
+// accordion's closed section or an inactive tab. The renderer does not enter
+// the child's regional style or kind-specific finish for these previews.
+func (st Style) PaintForCollapsedRegion() RegionPaint {
+	return RegionPaint{Fill: st.Fill, Stroke: st.Stroke, Label: st.LabelFill, Name: st.NameFill}
+}
