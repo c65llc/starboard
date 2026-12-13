@@ -280,3 +280,17 @@ func sceneSVGBoxPaint(t *testing.T, svg string, box render.Box) (string, string)
 	t.Fatalf("no renderer region at %+v", box)
 	return "", ""
 }
+
+func TestNeutralScenesContainResolvedPaletteWithoutTokenNames(t *testing.T) {
+	files := widgetProject()
+	screen, err := Scene(files, "plans.home", "phone", nil)
+	require.NoError(t, err)
+	widget, err := WidgetScene(files, "price-card", nil)
+	require.NoError(t, err)
+	for _, document := range []SceneDocument{screen, widget} {
+		encoded, err := json.Marshal(document)
+		require.NoError(t, err)
+		assert.NotContains(t, string(encoded), "surface-raised", "neutral rendering ignores the authored token pick")
+		assert.Contains(t, string(encoded), "#ECECE6")
+	}
+}

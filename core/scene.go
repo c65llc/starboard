@@ -70,7 +70,6 @@ type SceneRegion struct {
 	Bounds       render.Box           `json:"bounds"`
 	Layout       scene.LayoutIntent   `json:"layout"`
 	Position     *Position            `json:"position,omitempty"`
-	Style        map[string]string    `json:"style"`
 	Paint        ScenePaint           `json:"paint"`
 	Widget       string               `json:"widget"`
 	Set          map[string]SetFields `json:"set"`
@@ -148,7 +147,7 @@ func sceneRegion(region *registry.Region, path string, st render.Style, roles ma
 		paint = st.PaintForCollapsedRegion()
 	}
 	out := SceneRegion{IsCollapsed: isCollapsed, Name: region.Name, Kind: region.Kind, Label: region.Label, To: region.To, Params: maps.Clone(region.Params), Requires: region.Requires, Status: region.Status,
-		PlatformNote: region.PlatformNote, Path: path, Line: region.Line, Bounds: boxes[path], Layout: scene.LayoutFor(*region, st), Style: styleOf(region.Style),
+		PlatformNote: region.PlatformNote, Path: path, Line: region.Line, Bounds: boxes[path], Layout: scene.LayoutFor(*region, st),
 		Paint:  ScenePaint{Surface: st.Surface, Fill: paint.Fill, Stroke: paint.Stroke, Label: paint.Label, Name: paint.Name, Font: st.LabelFont, NameFont: st.NameFont, TextSize: st.LabelSize, NameSize: st.NameSize, Radius: st.Radius, Centered: paint.Centered, Weight: paint.Weight, Dashed: proposed},
 		Widget: region.Widget, Set: setOf(region.Set), Children: []SceneRegion{}, Items: make([]NavItem, 0, len(region.Items))}
 	if isCollapsed {

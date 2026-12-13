@@ -27,3 +27,8 @@ the mismatch against actual SVG rectangles in neutral and themed output. Both
 renderer and scene now share PaintForCollapsedRegion, and scene nodes explicitly
 mark collapsed previews with absolute layout intent. Focused regressions/lint
 pass; every new scene and paint function retains 100% statement coverage.
+
+A neutral widget/screen regression also showed raw authored style picks leaked
+token names even though the neutral renderer ignores them. The initial scene
+API now omits that redundant raw-style field; resolved paint remains available,
+and the later provenance layer will emit only validated token sources.
