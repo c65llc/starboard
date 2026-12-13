@@ -587,6 +587,9 @@ type Region struct {
 	Items        []NavItem            `json:"items"`
 	Path         string               `json:"path"`
 	Line         int                  `json:"line"`
+
+	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
+	ParamsSource map[string]string `json:"paramsSource,omitempty"`
 }
 
 // SetFields is what an instance changes on one region of its widget. A
@@ -595,6 +598,9 @@ type SetFields struct {
 	Label  *string           `json:"label,omitempty"`
 	To     *string           `json:"to,omitempty"`
 	Params map[string]string `json:"params,omitempty"`
+
+	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
+	ParamsSource map[string]string `json:"paramsSource,omitempty"`
 }
 
 // EmptyState is a list's empty state.
@@ -611,6 +617,9 @@ type NavItem struct {
 	Status   string            `json:"status"`
 	Path     string            `json:"path"`
 	Line     int               `json:"line"`
+
+	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
+	ParamsSource map[string]string `json:"paramsSource,omitempty"`
 }
 
 // Edge is one navigation from a screen: a to on a region or nav item.
@@ -812,7 +821,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
-		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, Requires: r.Requires, Status: r.Status,
+		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
 		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
@@ -832,7 +841,7 @@ func regionOf(r *registry.Region, at string) Region {
 	}
 	for i, it := range r.Items {
 		out.Items = append(out.Items, NavItem{
-			Label: it.Label, To: it.To, Params: it.Params, Requires: it.Requires, Status: it.Status,
+			Label: it.Label, To: it.To, Params: it.Params, ParamsSource: it.ParamsSource, Requires: it.Requires, Status: it.Status,
 			Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
 	}
@@ -858,6 +867,7 @@ func setOf(set map[string]registry.WidgetSet) map[string]SetFields {
 			f.To = &ws.To
 		}
 		f.Params = ws.Params
+		f.ParamsSource = ws.ParamsSource
 		out[name] = f
 	}
 	return out

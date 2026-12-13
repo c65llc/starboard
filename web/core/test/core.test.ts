@@ -125,6 +125,49 @@ describe("starboard.wasm", () => {
   });
   afterAll(() => core.close());
 
+  it("preserves parameter scalar sources across the real worker without changing navigation text", async () => {
+    const scalarFiles: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: direct, kind: action, to: plans.home, params: {count: 9007199254740993, enabled: true, literal: "20"}}
+      - region: navigation
+        kind: menu
+        items:
+          - {label: Home, to: plans.home, params: {count: 20, enabled: true, literal: "20"}}
+      - {region: instance, widget: linked-action, set: {choose: {params: {count: 21, enabled: false, literal: "21"}}}}
+widgets:
+  linked-action:
+    title: Linked action
+    layout:
+      - {region: choose, kind: action, to: plans.home, params: {count: 20, enabled: true, literal: "20"}}
+`,
+    };
+    const before = { ...scalarFiles };
+    const model = await core.model(scalarFiles);
+    const screen = at(model.screens, 0);
+    const direct = at(screen.layout, 0);
+    expect(direct.params).toEqual({ count: "9007199254740993", enabled: "true", literal: "20" });
+    expect(direct.paramsSource).toEqual({
+      count: '!<tag:yaml.org%2C2002:int> "9007199254740993"',
+      enabled: '!<tag:yaml.org%2C2002:bool> "true"',
+      literal: '!<tag:yaml.org%2C2002:str> "20"',
+    });
+    const widget = at(at(model.widgets, 0).layout, 0);
+    const navigation = at(at(screen.layout, 1).items, 0);
+    expect(navigation.paramsSource).toEqual(widget.paramsSource);
+    const instance = at(screen.layout, 2);
+    expect(instance.paramsSource).toEqual(instance.set["choose"]?.paramsSource);
+    expect(instance.params).toEqual({ count: "21", enabled: "false", literal: "21" });
+    expect(instance.paramsSource).not.toEqual(widget.paramsSource);
+    expect(keysMatch(direct, REGION)).toEqual({ unknown: [], missing: [] });
+    expect(scalarFiles).toEqual(before);
+  });
+
   for (const strict of [false, true]) {
     it(`lint matches the CLI's JSON for the valid fixture (strict: ${strict})`, async () => {
       const { report, passed } = lintCLI(fixture, strict);

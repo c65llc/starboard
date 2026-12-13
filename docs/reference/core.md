@@ -113,3 +113,16 @@ The op is refused, and nothing changes, when:
 Because a refusal leaves no change, an edit with a single `moveRegionTo`
 doubles as a dry run: the web app calls it before a drop to learn whether
 core would refuse, and shows the error's message as is.
+
+## Parameter source values
+
+`model` keeps `params` as navigation text for regions, navigation items and widget
+instance `set` fields. Its optional `paramsSource` map gives each accepted
+parameter as one YAML scalar literal, preserving its tag and lexical value.
+Use these opaque literals when constructing source-valued editor changes; do not
+coerce them through JavaScript numbers. For example, numeric `20`, boolean `true`
+and string `"20"` keep different source literals, and `9007199254740993` stays
+exact. Expanded instances, instance replacements, inherited definitions and
+explicit form-factor layouts retain the same metadata. An absent parameter map
+omits `paramsSource`; rejected keys or non-scalar/null parameter values never
+appear in it. Existing `params` callers retain their navigation behavior.
