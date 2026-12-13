@@ -120,3 +120,31 @@ real queue-observation race, not a retryable test failure. A deterministic
 foundation regression now reproduces it and is being fixed in the API layer.
 The existing FIFO assertion and timeout remain unchanged. Integration remains
 under verification; no full pass is claimed for this intermediate commit.
+
+## Current active-admission verification
+
+Tested implementation: `50e62f7b00f1fab4814350bda0d47c073d87a692`.
+The latest shared implementation passes all 24 real-process controls and four
+CI governance controls. Actual queue coverage is 99.42% lines, 83.95% branches
+and 100% functions; the infrastructure line floor remains 95%.
+
+The owner explicitly approved Node lifecycle tests in the existing Linux,
+Windows and macOS jobs and matching local Make targets for all three tools.
+The integration applies that approval without adding runner jobs. Earlier
+foundation statements excluding CI changes describe the inactive API layer.
+
+`make web-e2e` passed with CLI/WASM and workspace production builds, lint/types,
+977 units (43 core, 880 app, 54 extension), 509 functional browser tests and eight
+isolated performance tests. The 18 functional and six performance capability
+skips are unchanged. `make vscode-test` passed all 45 native macOS tests across
+eight suites. These ran through the updated shared resource coordinator, without
+bypassing its port or stopping another owner.
+
+The complete Go/design gate remains blocked by the published Airframe v0.23.0
+module archive: its Unicode fixture directory fails Go's module ZIP validation,
+even when a downstream command pins v0.22.0. Airframe #263 is merged and validates
+all 1,580 archive paths at its merged commit, but a new published version is
+still required. No checksum policy was disabled and no unchanged failing gate
+was retried. Current-head integration CI, Windows/Linux queue execution and
+mixed-version rollout remain unverified. This layer must remain draft until the
+upstream release repairs the full local gate and all required checks pass.
