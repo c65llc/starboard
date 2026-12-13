@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "POST",
+    "route": "/api/export",
+    "contentType": "application/transit+json",
+    "accept": "application/transit+json",
+    "authentication": "Authorization: Token <REDACTED>; no cookies",
+    "body": {
+      "~:cmd": "~:export-shapes",
+      "~:wait": true,
+      "~:profile-id": "~u378c3aa0-9b5d-8115-8009-175adb1bfe16",
+      "~:is-wasm": true,
+      "~:exports": [
+        {
+          "~:file-id": "~u378c3aa0-9b5d-8115-8009-175b04e4aa10",
+          "~:page-id": "~u378c3aa0-9b5d-8115-8009-175b04e4aa11",
+          "~:object-id": "~ua11c0de5-0000-4000-8000-000000000112",
+          "~:type": "~:png",
+          "~:suffix": "",
+          "~:scale": 1,
+          "~:name": "synthetic-board"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 400,
+    "contentType": "application/transit+json",
+    "body": {
+      "~:explain": "-- Spec failed --------------------\n\n  {:file-id ...,\n   :skip-children ...,\n   :job-id ...,\n   :objects ...,\n   :scale ...,\n   :name ...,\n   :type ...,\n   :is-wasm ...,\n   :page-id ...,\n   :token nil,\n          ^^^\n   :share-id ...}\n\nshould satisfy\n\n  render-params\n\n-- Relevant specs -------\n\n:app.common.spec/string:\n  :cljs.spec.alpha/unknown\n:app.renderer/render-params:\n  (cljs.spec.alpha/keys\n   :req-un\n   [:app.renderer/file-id\n    :app.renderer/page-id\n    :app.renderer/scale\n    :app.renderer/token\n    :app.renderer/type\n    :app.renderer/objects]\n   :opt-un\n   [:app.renderer/is-wasm :app.renderer/job-id])\n\n-------------------------\nDetected 1 error\n",
+      "~:ns": "app.renderer",
+      "~:name": ":app.renderer/render-params",
+      "~:file": "app/renderer.cljs",
+      "~:type": "~:validation",
+      "~:hint": "spec assert: :app.renderer/render-params",
+      "~:line": 48,
+      "~:code": "~:spec-validation"
+    }
+  }
+}

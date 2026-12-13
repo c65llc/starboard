@@ -924,3 +924,20 @@ describe("widget document history", () => {
     expect(app.selection.value).toEqual({ screen: "shared", region: "layout[0]" });
   });
 });
+
+
+describe("empty-registry widget creation history", () => {
+  it("restores the originating Screens route independently of an empty selection", async () => {
+    navigate({ name: "screens" });
+    app.selection.value = {};
+    await edit([{ ...setOp(A, "first widget\n"), op: "addWidget", widget: "first" }], {
+      before: {}, after: { widget: "first" }, beforeRoute: { name: "screens" },
+    });
+    navigate({ name: "widgets", widget: "first" });
+    await undo();
+    expect(route.value).toEqual({ name: "screens" });
+    expect(app.selection.value).toEqual({});
+    await redo();
+    expect(route.value).toEqual({ name: "widgets", widget: "first" });
+  });
+});
