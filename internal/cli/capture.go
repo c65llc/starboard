@@ -173,6 +173,12 @@ func (inv *invocation) captureError(format string, args ...any) int {
 func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
+	managedFiles := map[string]bool{}
+	for _, screen := range p.Registry.Screens {
+		for formFactor := range screen.Comp.Figma {
+			managedFiles[screen.Comp.Per[formFactor]] = true
+		}
+	}
 	// A comp is keyed by form factor, not platform: when two platforms share
 	// a form factor, which capture is the comp is ambiguous, so take neither.
 	platforms := map[[2]string][]string{}
@@ -194,6 +200,7 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		}
 		c := p.Registry.Screens[s.Screen].Comp
 		dest := c.Per[s.FormFactor]
+		shouldDeclare := dest == ""
 		_, fromFigma := c.Figma[s.FormFactor]
 		switch {
 		case fromFigma:
@@ -207,6 +214,12 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 			continue
 		case dest == "":
 			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
+		}
+		if managedFiles[dest] {
+			problems = append(problems, fmt.Sprintf("%s's %s capture cannot replace comp %s because it is managed by Figma; left alone. Choose a different comp path or refresh the PNG from its Figma frame", s.Screen, s.FormFactor, dest))
+			continue
+		}
+		if shouldDeclare {
 			if declare[s.Screen] == nil {
 				declare[s.Screen] = c.Values()
 			}

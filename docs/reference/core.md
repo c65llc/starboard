@@ -133,6 +133,43 @@ Because a refusal leaves no change, an edit with a single `moveRegionTo`
 doubles as a dry run: the web app calls it before a drop to learn whether
 core would refuse, and shows the error's message as is.
 
+## Parameter source values
+
+`model` keeps `params` as navigation text for regions, navigation items and widget
+instance `set` fields. Its optional `paramsSource` map gives each accepted
+parameter as one YAML scalar literal, preserving its tag and lexical value.
+Use these opaque literals when constructing source-valued editor changes; do not
+coerce them through JavaScript numbers. For example, numeric `20`, boolean `true`
+and string `"20"` keep different source literals, and `9007199254740993` stays
+exact. Expanded instances, instance replacements, inherited definitions and
+explicit form-factor layouts retain the same metadata. An absent parameter map
+omits `paramsSource`; rejected keys or non-scalar/null parameter values never
+appear in it. Existing `params` callers retain their navigation behavior. Scene v1 output keeps its narrower contract: region, navigation and widget-set records do not expose editor-only `paramsSource`.
+
+### Source-valued edits
+
+For `set` or `insertRegion`, `valueSource` supplies exactly one YAML value instead
+of a non-null JSON `value`. For example:
+
+```ts
+const count = region.paramsSource?.["count"];
+if (count !== undefined) {
+  await core.edit(files, [{
+    op: "set", screen: "plans.home", path: "layout[0]", key: "params",
+    valueSource: `{count: ${count}, enabled: true}`,
+  }]);
+}
+```
+
+Use the ordinary validated edit/write transaction after this pure call. A source
+`null` removes a set key, including the existing removal of a cleared link's
+parameters. Empty or malformed values, multiple documents, anchors, aliases,
+merge keys, unsupported operations and conflicting value representations return
+`ErrBadEdit` (a rejected promise on the worker) without a partial result. Existing
+base/instance guards, formatting and lint still apply. Source values do not grant
+permission to write invalid parameter names, nested/null parameters or parameters
+without a link. Existing JSON-valued operations keep their behavior.
+
 ## scene and widgetScene
 
 The typed browser and Node worker clients expose

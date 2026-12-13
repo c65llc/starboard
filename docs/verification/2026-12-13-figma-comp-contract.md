@@ -29,3 +29,13 @@ passed; the site phase was still queued. That childless, non-owner site waiter
 was stopped before integrating accepted widget main bf500d4. This is qualified
 phase evidence, not a completed full-gate pass. The current integrated source
 requires fresh complete validation before publication.
+
+The complete gate passed at 8059e52 (40 worker, 877 app, 54 extension,
+509 browser correctness, eight performance, 45 native and 90 site tests).
+Codex subsequently identified aliases that could overwrite the same managed
+PNG through another entry. Four failing-first capture cases reproduce same-screen,
+other-screen and newly declared default-path aliases, plus independent safe
+capture. Capture now checks all normalized managed paths before writing or
+declaring a destination. All capture tests and the complete linter pass.
+The repaired source includes merged parameter API main 11478b4 and requires
+a fresh full gate before publication; the older pass does not validate this fix.
