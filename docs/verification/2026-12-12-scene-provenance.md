@@ -18,3 +18,12 @@ design/examples/goldens, CLI/WASM/production builds, lint/type checks and all
 remain pending.
 Schema, host facades and external design-tool interactions are not verified by
 this layer. No dependencies or rendering baselines change; #106 remains open.
+
+Current-main and freeform-clipping integration passed at
+a0ff9b8ce750d83593aebb61114797bb5ef8e65e with Node 24.18.0: full
+make ci web-test site, including all Go/race/coverage/lint/WASM/design checks,
+CLI/WASM/workspace/production builds, 39 core + 826 app + 53 extension units,
+and all 90 website browser cases. This evidence update changes documentation
+only. Native/design-tool variable binding and the remaining worker/CLI/MCP
+consumers remain unverified by this layer; exact-head review and all CI are
+required before merge.

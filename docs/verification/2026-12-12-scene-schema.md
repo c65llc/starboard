@@ -20,3 +20,11 @@ Full-gate results must be recorded with their tested commit in the review before
 publication. This layer adds a schema and its existing publication path; CLI
 scene export, MCP/worker bindings and real design-tool imports remain unverified
 and belong to later layers. It does not close #106.
+
+Current-main/freeform-clipping integration passed at
+36a91d66203e865813e134cfb3d1396c0d543155 on Node 24.18.0: full
+make ci web-test site, all Go/race/coverage/lint/design/WASM checks,
+CLI/WASM/full workspace builds, 39 core + 826 app + 53 extension units,
+and 90 site browser cases. Subsequent parent/evidence updates change only
+documentation. External design-tool import/export and native interactions are
+not established here. Exact-head Codex and every current CI check remain required.
