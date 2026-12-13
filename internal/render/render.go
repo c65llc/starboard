@@ -990,42 +990,13 @@ func (r *renderer) regionIn(rg *registry.Region, a rect, showName, inBar bool, p
 		defer func() { r.st, r.roles = base, roles }()
 	}
 	compact := inBar && rg.Kind == "menu"
-	f, edge, ink := r.st.Fill, r.st.Stroke, r.st.inks()
-	switch rg.Kind {
-	case "primary-action":
-		f, edge, ink = r.st.ActionFill, r.st.ActionStroke, inks{label: r.st.ActionInk, name: r.st.ActionName}
-		ink.centre = r.st.Finished
-	case "action":
-		edge = r.st.ActionEdge
-		if r.st.Finished {
-			f, ink.label, ink.centre = r.st.Surface, r.st.ActionText, true
-		}
-	case "bar", "footer", "tabs", "nav", "sidebar":
-		f = r.st.ChromeFill
-	case "popover":
-		f = r.st.Surface
-	case "spacer", "divider":
-		f, edge = "none", "none"
-	}
-	if r.st.Finished {
-		switch rg.Kind {
-		case "card", "field":
-			f = r.st.CardFill
-		case "media", "map":
-			f = r.st.MediaFill
-		case "text":
-			f, edge = "none", "none"
-		case "header":
-			f, edge, ink.weight = "none", "none", "600"
-		}
-	}
 	proposed, requires := rg.Status == registry.Proposed, rg.Requires
 	if compact {
 		proposed, requires = menuProposed(rg), menuRequires(rg)
 	}
-	if proposed && edge == "none" {
-		edge = r.st.Stroke // a proposed region keeps its dashed outline
-	}
+	paint := r.st.PaintForRegion(rg.Kind, proposed)
+	f, edge := paint.Fill, paint.Stroke
+	ink := inks{label: paint.Label, name: paint.Name, centre: paint.Centered, weight: paint.Weight}
 	if rg.Kind == "popover" {
 		r.el("rect", "class", "shadow", "x", num(a.x+3), "y", num(a.y+3), "width", num(a.w), "height", num(a.h),
 			"rx", num(r.st.Radius), "fill", r.st.Stroke, "fill-opacity", "0.25")
