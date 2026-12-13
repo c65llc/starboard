@@ -94,3 +94,27 @@ foundation stays byte-identical. Runtime errors are zero and both captures were
 inspected. No real Corten source or document was written. This does not establish
 new native component implementations, runtime propagation, safe removal, complete
 parameter controls or the broader environment matrix. The design pass stays open.
+
+## Empty-registry creation review repair
+
+A public history regression failed first: undoing first-widget creation with no
+screens returned to the deleted widget route. Creation now records its actual
+origin route independently of selection; an empty Screens origin discards stale
+widget selection. Undo returns to Screens and Redo opens the restored definition.
+Actual Chromium/WebKit scenarios cover both a fully empty registry and a widget
+selection in a screenless registry. Definition inspection from a no-canvas library
+remains a separate reachability gap for the removal layer.
+
+After preserving the automatically rebased parent, source
+1a614892750c1202e4dc1c311396b807d5f46f1d passes full make ci, workspace lint and
+production builds, 1,033 units (43 core, 933 app, 57 extension), 527 functional
+browser cases, eight isolated performance cases and 48 native cases. Existing
+capability skips, assertions and deadlines remain unchanged. All app/core/extension
+TypeScript and GUI test trees are byte-identical to the preceding tested repair;
+the complete gate also validates accepted main's newer Go/WASM and tool inputs.
+
+Actual Corten f189a1f719f6e0cdae590c66370306e53aa6b68c preview/create/save/reopen
+was repeated with this production bundle: only its registry changed in disposable
+memory, every other file stayed identical, runtime errors were zero, and both new
+captures were inspected. No real project file was written. Safe removal, complete
+parameter controls and new Corten native component propagation remain unverified.
