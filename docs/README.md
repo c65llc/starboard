@@ -186,4 +186,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Native SVG save ADR](adr/2026-12-13-native-svg-export.md) | Live; dialog-selected destination |
 | [Native SVG save verification](verification/2026-12-13-native-svg-export.md) | Live; headless boundary checks, dialog acceptance remains |
 | [SVG request controller verification](verification/2026-12-13-svg-export-controller.md) | Live; request boundary, current-view/menu acceptance follows |
+| [SVG menu binding verification](verification/2026-12-13-svg-export-menu.md) | Live; binding tests, rendered acceptance follows |
 | [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
