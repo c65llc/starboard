@@ -185,14 +185,20 @@ web-install: ## Install web/ dependencies from the committed lockfile
 # bin/starboard as well as the bundle. This is what the CI job `web` runs.
 # pnpm -r covers every package of the workspace, so web/vscode's Vitest
 # unit tests run here too; its integration tests are make vscode-test.
-web-test: build wasm web-install ## Lint, build and test the web/ workspace (web/vscode's unit tests included)
+web-test: ## Lint, build and test the web/ workspace (web/vscode's unit tests included)
+	node scripts/browser-gate.mjs -- $(MAKE) browser-web-test
+
+browser-web-test: build wasm web-install
 	cd web && pnpm lint
 	cd web && pnpm build
 	cd web && pnpm test
 
 # Playwright against `vite preview` of web/app's production build, on
 # Chromium, WebKit and Firefox (the CI job installs them with --with-deps).
-web-e2e: web-test ## Run web/app's Playwright tests
+web-e2e: ## Run web/app's Playwright tests
+	node scripts/browser-gate.mjs -- $(MAKE) browser-web-e2e
+
+browser-web-e2e: browser-web-test
 	cd web/app && pnpm exec playwright install chromium webkit firefox
 	cd web/app && pnpm e2e:ci
 
@@ -200,7 +206,10 @@ web-e2e: web-test ## Run web/app's Playwright tests
 # floor), which @vscode/test-electron downloads to web/vscode/.vscode-test/
 # on the first run. On Linux without a display, run it under xvfb-run -a,
 # as the CI job vscode does.
-vscode-test: build wasm web-install ## Build web/vscode and run its integration tests in VS Code 1.105.0
+vscode-test: ## Build web/vscode and run its integration tests in VS Code 1.105.0
+	node scripts/browser-gate.mjs -- $(MAKE) browser-vscode-test
+
+browser-vscode-test: build wasm web-install
 	cd web/vscode && pnpm run test:integration
 
 # Packages the extension as web/vscode/starboard-vscode-$(VERSION).vsix and
@@ -249,7 +258,10 @@ desktop-build: desktop-app ## Build the desktop app and its bundles for this OS 
 # it: the PWA is built first because the site publishes it at /app/, and the
 # checks compare the site with bin/starboard. pnpm runs inside website/.
 # The VS Code extension is not built here: web-test and vscode-test build it.
-site: build wasm web-install ## Build starboard.uijig.com into website/dist and run its checks and Playwright tests
+site: ## Build starboard.uijig.com into website/dist and run its checks and Playwright tests
+	node scripts/browser-gate.mjs -- $(MAKE) browser-site
+
+browser-site: build wasm web-install
 	cd web && pnpm -r --filter '!starboard-vscode' build
 	cd website && pnpm install --frozen-lockfile
 	cd website && pnpm exec playwright install chromium
@@ -262,6 +274,7 @@ site: build wasm web-install ## Build starboard.uijig.com into website/dist and 
 	cd website && pnpm e2e
 
 # --- coding-standards targets (as written by .standards' install.sh) ---------
+.PHONY: browser-web-test browser-web-e2e browser-vscode-test browser-site
 
 sync-standards: ## Sync project standards to latest version (run from project root)
 	@if [ -d ".standards" ]; then \
