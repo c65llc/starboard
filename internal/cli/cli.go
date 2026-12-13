@@ -183,8 +183,14 @@ var Commands = []Command{
 	},
 	{
 		Name:    "comps",
-		Summary: "Check remote versions of Figma-backed screen comps.",
+		Summary: "Pull and check Figma-backed screen comps.",
 		Subcommands: []Command{{
+			Name: "pull", Summary: "Pull original Figma PNGs and record their file versions without overwriting newer edits.",
+			Flags: []Flag{
+				{Name: "screen", Arg: "ID", Repeat: true, Summary: "pull only screen ID; repeat for more (default: every Figma-backed comp)"},
+				{Name: "json", Summary: "write primary file paths, reused targets and warnings as JSON without source URLs"},
+			},
+		}, {
 			Name: "check", Summary: "Check recorded Figma file versions without rendering or changing files.",
 			Flags: []Flag{
 				{Name: "screen", Arg: "ID", Repeat: true, Summary: "check only screen ID; repeat for more (default: every Figma-backed comp)"},
@@ -268,6 +274,7 @@ var handlers = map[string]func(*invocation) int{
 	"render":      runRender,
 	"capture":     runCapture,
 	"comps check": runCompsCheck,
+	"comps pull":  runCompsPull,
 	"schema":      runSchema,
 	"mcp":         runMCP,
 	"version":     runVersion,

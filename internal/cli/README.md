@@ -21,3 +21,11 @@ fixtures exercise the actual API adapter without global transport overrides or
 live accounts. The full default gate is `make ci`; if an upstream tool release is
 invalid, track the failure rather than disable checksum verification. No package
 installation or dependency beyond the root Go module is required.
+
+`starboard comps pull [--screen ID]... [--json]` snapshots loaded source and
+selected PNG files before requesting file-batched, version-pinned images. It
+preserves original image bytes and commits PNGs before recorded versions. Managed
+destination/source aliases and newer edits are refused. Partial failures report
+completed primary paths; serialize writers and reload after failure. Derived
+fingerprint cache errors remain warnings. Machine reports omit source URLs,
+credentials and signed references. Empty selections need no provider or token.
