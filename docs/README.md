@@ -235,3 +235,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
 | [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
 | [Write verification](verification/2026-12-13-figma-comp-write.md) | Race suite passes; full gate blocked by #187 |
+
+## Reusable widget lifecycle
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-widget-lifecycle.md) | Live; proposed |
+| [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
+| [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
+| [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
