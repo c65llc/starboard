@@ -39,3 +39,11 @@ Earlier integrated attempts failed goimports and schema-reference field naming;
 those failures were fixed in the owning inset layer before this passing run. An
 obsolete waiting gate was stopped before changing its source; it is not a pass.
 Current-head Codex and every cloud CI check remain required before merge.
+
+
+The current parent preserves omitted justification as an empty string. A failing
+TypeScript contract check first rejected that actual Go output; the exported
+SceneLayout type now admits it, and the real-worker scene regression checks the
+unmodified empty value. Authoritative host edit validation and scene-read proxy
+regressions are retained together after the current-main merge. Fresh full
+workspace/browser/native/site gates remain required before publication.

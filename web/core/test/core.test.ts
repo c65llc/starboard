@@ -19,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
-import type { Diagnostic, Files } from "../src/types.ts";
+import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
 import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
@@ -243,6 +243,8 @@ describe("starboard.wasm", () => {
     const region = at(document.regions, 0);
     expect(keysMatch(region, SCENE_REGION)).toEqual({ unknown: [], missing: [] });
     expect(keysMatch(region.layout, SCENE_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    const omittedJustification: SceneLayout["justify"] = "";
+    expect(region.layout.justify).toBe(omittedJustification);
     expect(Object.keys(region.layout.insets).sort()).toEqual(["bottom", "left", "right", "top"]);
     for (const value of Object.values(region.layout.insets)) {
       expect(Number.isFinite(value)).toBe(true);
