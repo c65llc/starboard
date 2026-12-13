@@ -316,6 +316,8 @@ PWA; layout and conventions in `web/app/README.md`).
 | GitHub closing keywords ignore negation and future wording | Intermediate PR descriptions can finish an umbrella issue early; use Part of #N and progress wording until the final acceptance layer | #106 | 2026-12-12 |
 | After Undo, await canvas `aria-busy` clearing before another drag | Host-file acknowledgment precedes asynchronous drawing; a stale drawing correctly rejects gestures | #150 | 2026-12-12 |
 | Schema errors can share a rule and source path | Required layout/title and type/empty violations need distinct primary constraints; ignore recovery hints and normalized source positions when matching existing errors | #96 | 2026-12-12 |
+| Native stack admission can disappear when a lower PR merges and the dependent retargets | Check actual PR state and mergeQueueEntry after retargeting; an open PR with no entry needs a fresh review/check audit before re-admission | #192 | 2026-12-13 |
+| Squash retargeting can expose conflicts despite equivalent feature content | Append accepted-main integration, resolve real conflicts, compare the complete tree when claiming equivalence, and obtain new exact-head checks/review | #192 | 2026-12-13 |
 
 ## Solo engineer merge policy
 
