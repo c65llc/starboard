@@ -17,3 +17,8 @@ by canonical file identity. It deduplicates node IDs, sorts files/targets, rejec
 ambiguous PNG destinations and preserves authored values and input order in the
 caller. Empty selections produce no requests. Parser causes remain available via
 `errors.As` on `PlanningError`.
+
+`CacheFingerprint` hashes canonical source identity, target/destination, current
+remote version and committed PNG SHA-256. Cosmetic URL changes retain a key;
+semantic changes invalidate it. Inputs are validated, and no raw URL is persisted.
+This is a derived-cache identity, not an authenticity or authorization mechanism.

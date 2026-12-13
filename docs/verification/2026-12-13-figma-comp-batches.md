@@ -14,3 +14,11 @@ and retained URL-parser causes. Same-frame shared paths remain supported.
 The complete gate is pending. No network, registry selector adapter, cache,
 filesystem write or CLI pull/check integration was verified. No dependency,
 lockfile, generated file or CI configuration changed. #108 remains open.
+
+While the childless full-browser waiter was deferred to prioritize existing UI
+merges, failing-first cache identity tests were added to this same pure layer.
+All planner/fingerprint tests now pass with race detection and 100% package
+coverage; complete lint passes. Every semantic input invalidates the fingerprint,
+while cosmetic source changes and digest hex casing retain it. Invalid comp,
+version and digest boundaries reject with typed causes. The deferred full gate
+has not validated this appended source and must run before publication.
