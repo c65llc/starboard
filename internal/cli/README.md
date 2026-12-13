@@ -29,3 +29,13 @@ destination/source aliases and newer edits are refused. Partial failures report
 completed primary paths; serialize writers and reload after failure. Derived
 fingerprint cache errors remain warnings. Machine reports omit source URLs,
 credentials and signed references. Empty selections need no provider or token.
+
+The separate real-consumer lane is `make figma-fidelity-test` from the repository
+root with `STARBOARD_GANTRY_ACCEPTANCE_BINARY` set to an absolute trusted Gantry
+executable path. It compiles the `gantryintegration` tagged test and fails with
+setup instructions when the tool is unavailable; it never skips or installs a
+tool. Default `make ci` is also required. The lane records a fixture pull, then
+runs public Gantry pass/evidence/fidelity commands to prove match, drift and
+recovery on disk. It uses an isolated temporary Git repository and removes Figma/
+GitHub credentials from subprocess environments. Providing the test tool adds no
+Go module dependency or production version pin and permits headless offline runs.

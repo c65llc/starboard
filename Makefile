@@ -308,3 +308,7 @@ worktree-gc: ## Remove merged, gone and idle agent worktrees; report the rest (A
 .PHONY: merge-queue-check
 merge-queue-check: ## Verify merge-group events and routing
 	node --test scripts/merge-queue.test.mjs
+
+.PHONY: figma-fidelity-test
+figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOARD_GANTRY_ACCEPTANCE_BINARY)
+	go test -race -tags=gantryintegration ./internal/cli -run '^TestFigmaCompsShouldFlowThroughRealGantryFidelity$$'
