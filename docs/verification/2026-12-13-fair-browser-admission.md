@@ -96,6 +96,68 @@ is claimed for this unused admission module. Fresh current-head CI and automated
 review remain required; Windows queue-process coverage belongs to the approved
 existing-job checks in the active-admission integration layer.
 
+## Active-admission integration
+
+The foundation at 6b65d194caff3030e2df55f87645d95cbda237ca passed the complete local
+Go/design and web build/unit gates: 20 process controls and 977 units (43 core, 880 app, 54 extension).
+Those results precede this active-admission change.
+
+The integrated shared source passes all 23 process cases in the Gantry worktree
+and disposable fixtures. Original-source controls reproduce later-waiter
+overtaking, inherited-peer reset terminating the owner, and an idle resource
+connection retaining a completed job. The approved CI change runs the actual
+root web process command and 95% module line floor in existing OS jobs; its
+governance regression fails first, then passes with the matching local target.
+No new runner jobs, dependencies, deadlines, capability or baseline changes.
+
+Fresh full local/build/browser/native checks and current-head CI/review remain
+pending for this integration. Windows behavior is not yet claimed verified.
+Fair order covers updated registrations; mixed legacy gates stay exclusive.
+
+The first Starboard integration run passed 22 process cases and failed the
+older-waiter control with read ECONNRESET as the older peer finished. That is a
+real queue-observation race, not a retryable test failure. A deterministic
+foundation regression now reproduces it and is being fixed in the API layer.
+The existing FIFO assertion and timeout remain unchanged. Integration remains
+under verification; no full pass is claimed for this intermediate commit.
+
+## Current active-admission verification
+
+Tested implementation: `50e62f7b00f1fab4814350bda0d47c073d87a692`.
+The latest shared implementation passes all 24 real-process controls and four
+CI governance controls. Actual queue coverage is 99.42% lines, 83.95% branches
+and 100% functions; the infrastructure line floor remains 95%.
+
+The owner explicitly approved Node lifecycle tests in the existing Linux,
+Windows and macOS jobs and matching local Make targets for all three tools.
+The integration applies that approval without adding runner jobs. Earlier
+foundation statements excluding CI changes describe the inactive API layer.
+
+`make web-e2e` passed with CLI/WASM and workspace production builds, lint/types,
+977 units (43 core, 880 app, 54 extension), 509 functional browser tests and eight
+isolated performance tests. The 18 functional and six performance capability
+skips are unchanged. `make vscode-test` passed all 45 native macOS tests across
+eight suites. These ran through the updated shared resource coordinator, without
+bypassing its port or stopping another owner.
+
+The complete Go/design gate remains blocked by the published Airframe v0.23.0
+module archive: its Unicode fixture directory fails Go's module ZIP validation,
+even when a downstream command pins v0.22.0. Airframe #263 is merged and validates
+all 1,580 archive paths at its merged commit, but a new published version is
+still required. No checksum policy was disabled and no unchanged failing gate
+was retried. Current-head integration CI, Windows/Linux queue execution and
+mixed-version rollout remain unverified. This layer must remain draft until the
+upstream release repairs the full local gate and all required checks pass.
+
+## Upstream packaging repair verified
+
+After owner-approved Airframe v0.24.0 was tagged at b9edfeee3895, its real public
+Go proxy download passed with checksum verification enabled. The previously
+blocked full `make ci` now passes at 1f89bfc, including the ordinary pinned
+Airframe v0.22.0 command. This retry followed the upstream fix; no checksum
+workaround or local assertion changes were used. Current-head CI and automated
+review remain required before merge.
+
 ## Newer-main integration verified
 
 New main includes the structured scalar/typed parameter editor and CLI coverage
@@ -135,3 +197,18 @@ assertion, deadline, capability or production behavior was relaxed.
 
 The final documentation commits preserve the tested source. Fresh exact-head
 review and all remote CI remain required before protected merging.
+
+## Merged-foundation integration
+
+After #177 merged as 30471a16feb958b4604659fc95093a8fea34bbb1, append-only
+integration 87e8314f442ab49da47968f297acd8d8368f0262 retains the complete active
+admission implementation and all accepted-main work. Conflicts were the earlier
+foundation records and two shared-shell hashes; actual script bytes match the
+reviewed integration, so its recorded hashes remain correct.
+
+This exact source passes full `make ci`, production web builds/lint, 1,015 units
+(43 core, 918 app, 54 extension), 515 functional browser tests, eight isolated
+performance tests, and all 45 native macOS tests across eight suites. Existing
+18 functional/six performance capability skips are unchanged. No source assertion,
+timeout, capability, dependency or runner job was changed. The final commit adds
+only this evidence; fresh exact-head review and all CI remain required.

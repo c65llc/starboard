@@ -1,22 +1,24 @@
-# Figma metadata transport
+# Figma API transport
 
-This internal package reads an opaque file version from the fixed HTTPS Figma API
-origin. It has no filesystem/environment access and uses only standard-library
-networking. The OS boundary supplies the environment credential to New; a nil
-transport uses the standard transport, and trusted injected transports support
-recorded HTTP fixtures.
+This internal infrastructure package reads file versions and version-pinned frame
+bounds for Figma-backed comps. It uses only Go's standard library and the pure
+`internal/figma` source parser; it is not imported by the offline parser.
 
-Construct `client, err := figmaclient.New(credential, nil)`, then call
-`metadata, err := client.FileMetadata(ctx, frameURL)`. Input URLs and credentials
-are validated before requests. Requests honor context cancellation, use a
-30-second timeout, reject redirects and bound JSON responses to 1 MiB. No PNG is
-rendered or downloaded by this metadata layer.
+The application supplies `FIGMA_TOKEN` from its environment to `New` and passes
+caller contexts to `FileMetadata` and `FrameBounds`. Group frame URLs by file and
+read metadata once before requesting a deduplicated geometry batch at that
+version. A nil transport uses Go's default transport; tests inject a fake-server
+transport. No install step or extra configuration is needed beyond the root Go
+module.
 
-RequestError retains status, a typed RetryAfter duration and the original cause
-through Unwrap. Its human/debug message excludes credentials and response bodies.
-When RetryAfter is positive, Error includes the actual wait, such as `17s`.
-No retry or sleep is automatic. Use errors.As/errors.Is to inspect typed failures.
+Requests use the fixed HTTPS API origin, refuse redirects, have a 30-second
+ceiling and accept at most 1 MiB of JSON. `RequestError` exposes HTTP status and
+Retry-After delay without retrying automatically. A positive delay appears in
+the human error as the actual wait, such as `17s`. Displayed errors redact the
+credential; errors.Is/errors.As retain transport/decoder causes. Response bodies
+and redirect locations are excluded from diagnostics.
 
-Run `go test -race -cover ./internal/figmaclient` from the repository root.
-All tests use recorded local HTTP responses and synthetic credential sentinels;
-no live account or new dependency is required.
+Run `go test -race ./internal/figmaclient` from the repository root. Fake-server
+fixtures cover batching, version pinning, HTTP/read failures, rate limits,
+malformed payloads, cancellation and secret-free output. No live account is
+needed. The complete repository gate is `make ci`.

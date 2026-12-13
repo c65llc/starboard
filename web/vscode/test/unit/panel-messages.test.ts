@@ -85,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -419,4 +419,20 @@ it("validates scene screen/widget argument shapes without expanding write capabi
   ["scene", [{}, "a.b"]], ["scene", [{}, 2, "phone"]], ["scene", [{}, "a.b", "phone", {modes: {}, extra: true}]],
   ["widgetScene", [{}]], ["widgetScene", [{}, 2]], ["widgetScene", [{}, "badge", {modes: {}}, "extra"]],
  ]) expect(checkToExtension({type: "core", id: 1, fn, args}).ok).toBe(false);
+});
+
+describe("unsaved widget preview protocol", () => {
+  const ops = [{ op: "addWidget", value: { id: "draft-widget" } }];
+  it("accepts explicit candidate ops, widget identity and the existing optional theme", () => {
+    for (const args of [[{}, ops, "draft-widget"], [{}, ops, "draft-widget", { modes: { appearance: "dark", density: "compact" } }]]) {
+      const request = { type: "core", id: 91, fn: "previewWidget", args };
+      expect(checkToExtension(request)).toEqual({ ok: true, value: request });
+    }
+  });
+  it("refuses malformed files, operations, identity and theme before calling core", () => {
+    for (const args of [
+      [{ "../outside": "text" }, ops, "draft-widget"], [{}, {}, "draft-widget"], [{}, [null], "draft-widget"],
+      [{}, ops, 7], [{}, ops, ""], [{}, ops, "draft-widget", { modes: { appearance: 7 } }], [{}, ops, "draft-widget", {}, "extra"],
+    ]) expect(checkToExtension({ type: "core", id: 92, fn: "previewWidget", args }).ok).toBe(false);
+  });
 });

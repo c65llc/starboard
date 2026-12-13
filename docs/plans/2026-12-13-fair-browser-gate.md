@@ -12,3 +12,7 @@ Deliver as a two-layer stack in this worktree: (1) the queue API, lifecycle test
 and coordination decision; (2) gate admission plus the real overtaking regression
 and operator guidance. Each layer builds and passes its own full gate. The top
 layer owns issue completion; the first layer leaves active admission unchanged.
+
+The integration also isolates inherited-peer resets and closes owned idle
+resource connections on release. The user approved adding the same lifecycle/
+coverage command to existing OS jobs and a matching local Make target.
