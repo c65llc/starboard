@@ -69,3 +69,25 @@ destination comparison/helper functions reach 100%, and Go lint passes. The new
 full gate is pending at this appended repair; prior ca781 evidence validates the
 preceding head only. Windows junction execution awaits CI. No OS locking guarantee,
 live Figma behavior or arbitrary capture-command confinement is claimed.
+
+## Existing filename identity
+
+An isolated invocation of the frozen 267aab binary proved that macOS Unicode
+normalization could bypass parent/suffix comparison and delete a managed PNG.
+A committed real-filesystem test then failed first on the same case. The guard
+now also compares confined Lstat identities of existing destinations, retaining
+original metadata failures and treating hardlinks conservatively as conflicts.
+Final symlink contents remain unfollowed. The managed-image preservation assertion
+runs on every filesystem: actual normalized aliases must refuse before plan or
+command, while distinct filenames may capture without modifying the managed PNG.
+
+Complete CLI/filesystem race suites pass at 96.5% / 98.2% package coverage, every
+new comparison/helper function reaches 100%, and lint passes. The full gate at
+267aab completed its Go phase, then only its verified childless browser waiter was
+canceled before tests began because this newly reproduced bug superseded it. The
+live coordinator and other tasks were untouched. A new full gate validates the
+changed repair; the canceled lane is not reported as a pass.
+
+Windows fixtures assert Go Root's refusal of absolute junctions; Unix fixtures
+assert protection across relative directory aliases. No OS is skipped. Windows
+execution awaits CI, and no adversarial concurrent-writer lock is claimed.

@@ -14,8 +14,9 @@ import (
 // DestinationConflicts reports whether two project paths may name the same
 // atomic replacement/removal slot. It compares the nearest existing parent
 // directory's identity and remaining path, conservatively treating case-only
-// suffix differences as conflicts for portable output paths. Final symlinks and
-// hardlinks are distinct replacement slots, so their contents are not followed.
+// suffix differences as conflicts for portable output paths. Existing inode
+// aliases (including normalized Unicode names and hardlinks) also conflict.
+// Final symlink contents are not followed.
 // Missing parents are supported; invalid paths and unreadable/escaping parents
 // return their original filesystem error. The operation makes no writes.
 // For example, compare a planned capture path with a managed comp path before
@@ -35,7 +36,10 @@ func (d *Dir) DestinationConflicts(first, second string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return os.SameFile(firstParent, secondParent) && strings.EqualFold(firstSuffix, secondSuffix), nil
+	if os.SameFile(firstParent, secondParent) && strings.EqualFold(firstSuffix, secondSuffix) {
+		return true, nil
+	}
+	return existingDestinationConflicts(d.root, first, second)
 }
 
 func (d *Dir) destinationParent(name string) (fs.FileInfo, string, error) {
@@ -56,4 +60,26 @@ func (d *Dir) destinationParent(name string) (fs.FileInfo, string, error) {
 		}
 		return information, suffix, nil
 	}
+}
+
+type destinationMetadataReader interface {
+	Lstat(string) (fs.FileInfo, error)
+}
+
+func existingDestinationConflicts(reader destinationMetadataReader, first, second string) (bool, error) {
+	firstInfo, err := reader.Lstat(first)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	secondInfo, err := reader.Lstat(second)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return os.SameFile(firstInfo, secondInfo), nil
 }

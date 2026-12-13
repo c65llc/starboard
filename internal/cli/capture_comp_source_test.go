@@ -141,8 +141,13 @@ func TestCaptureCompsShouldPreserveManagedPNGAcrossDirectoryAliases(t *testing.T
 			createCaptureDirectoryAlias(t, filepath.Join(directory, "alias"), filepath.Join(directory, "designs"))
 			arguments := append([]string{"--dir", directory, "capture"}, options...)
 			code, output, errors := run(arguments...)
-			assert.Equal(t, ExitFindings, code)
-			assert.Contains(t, output, "wrote 0 comps")
+			if runtime.GOOS == "windows" {
+				assert.Equal(t, ExitUsage, code, "Go Root must refuse the absolute junction")
+				assert.Contains(t, errors, "retry")
+			} else {
+				assert.Equal(t, ExitFindings, code)
+				assert.Contains(t, output, "wrote 0 comps")
+			}
 			assert.Contains(t, errors, "Figma")
 			assert.Equal(t, "designer image", read(t, directory, managed))
 			assert.Equal(t, screens, read(t, directory, "docs/flows/screens.yaml"))
@@ -189,4 +194,39 @@ func TestCaptureCompsShouldSurfaceUnverifiableDestinationCauses(t *testing.T) {
 	assert.Contains(t, errors, "alias")
 	assert.Equal(t, "designer image", read(t, directory, managed))
 	assert.Equal(t, screens, read(t, directory, "docs/flows/screens.yaml"))
+}
+
+func TestCaptureShouldPreserveManagedPNGAcrossFilesystemNormalizedNames(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	directory := t.TempDir()
+	formFactor := "phon\u00e9"
+	decomposed := "phone\u0301"
+	managed := "designs/web/trip.timeline." + decomposed + ".png"
+	shot := "designs/web/trip.timeline." + formFactor + ".png"
+	planFile := "designs/plan.json"
+	config := strings.Replace(strings.Replace(captureConfig, "command: capture-it", "command: capture-it\n  dir: designs", 1), "formFactors: [web-wide, phone]", "formFactors: ["+formFactor+"]", 1) + "formFactors:\n  " + formFactor + ": {width: 20, height: 10}\n"
+	screens := strings.Replace(captureScreens, "    status: proposed\n", "    status: proposed\n    comp: {"+formFactor+": {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+	originals := map[string]string{"starboard.yaml": config, "docs/flows/screens.yaml": screens, managed: png + "designer image", planFile: "previous plan"}
+	write(t, directory, originals)
+	managedInfo, err := os.Stat(filepath.Join(directory, filepath.FromSlash(managed)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	shotInfo, shotErr := os.Stat(filepath.Join(directory, filepath.FromSlash(shot)))
+	if shotErr != nil && !os.IsNotExist(shotErr) {
+		t.Fatal(shotErr)
+	}
+	aliases := shotErr == nil && os.SameFile(managedInfo, shotInfo)
+	code, output, errors := run("--dir", directory, "capture")
+	assert.Equal(t, originals[managed], read(t, directory, managed), "managed image must survive on every filesystem")
+	if aliases {
+		assert.Equal(t, ExitUsage, code)
+		assert.Empty(t, output)
+		assert.Contains(t, errors, "Figma")
+		assert.Empty(t, ran)
+		assert.Equal(t, "previous plan", read(t, directory, planFile))
+	} else {
+		assert.Equal(t, ExitOK, code, "distinct filenames may be captured without modifying the managed image")
+	}
 }
