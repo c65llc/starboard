@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -206,11 +206,13 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
       return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
         ? undefined
         : "render takes the files, a screen, a form factor, a region and a theme";
+    case "scene":
     case "renderLayout":
       return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined
-        : "renderLayout takes the files, a screen, a form factor and a theme";
+        : `${fn} takes the files, a screen, a form factor and a theme`;
     case "renderWidget":
+    case "widgetScene":
     case "renderWidgetLayout":
       return (rest.length === 1 && isString(rest[0])) || (rest.length === 2 && isString(rest[0]) && isTheme(rest[1]))
         ? undefined

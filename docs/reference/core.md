@@ -132,3 +132,14 @@ The op is refused, and nothing changes, when:
 Because a refusal leaves no change, an edit with a single `moveRegionTo`
 doubles as a dry run: the web app calls it before a drop to learn whether
 core would refuse, and shows the error's message as is.
+
+## scene and widgetScene
+
+The typed browser and Node worker clients expose
+`core.scene(files, screen, formFactor, theme?)` and
+`core.widgetScene(files, widget, theme?)`, returning `Promise<SceneDocument>`.
+An empty form factor chooses the screen's first. Arguments and actionable
+rejections follow the corresponding render calls; extra theme fields are refused.
+Go uses `Scene` and `WidgetScene` with the same final `*Theme` argument.
+See [Design scene JSON](../design-scene/) for resolved geometry, layout intent,
+shared widget references, actual modes and direct versus derived token bindings.
