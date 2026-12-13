@@ -6,6 +6,7 @@ package core
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -65,6 +66,9 @@ func TestSceneSchemaRejectsMalformedVersionGeometryLayoutAndBindings(t *testing.
 		"unknown layout mode": func(v map[string]any) {
 			v["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any)["mode"] = "invented"
 		},
+		"unknown justification": func(v map[string]any) {
+			v["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any)["justify"] = "stretch"
+		},
 		"ambiguous direct binding": func(v map[string]any) {
 			v["bindings"] = map[string]any{"surface": map[string]any{"sources": []any{"a", "b"}, "direct": true}}
 		},
@@ -76,6 +80,37 @@ func TestSceneSchemaRejectsMalformedVersionGeometryLayoutAndBindings(t *testing.
 			value := sceneJSON(t, document)
 			mutate(value)
 			assert.Error(t, compiled.Validate(value))
+		})
+	}
+}
+
+func TestSceneSchemaShouldPreserveAuthoredJustification(t *testing.T) {
+	compiled := compileSceneSchema(t)
+	for _, justify := range []string{"", "start"} {
+		t.Run("justify="+justify, func(t *testing.T) {
+			f := widgetProject()
+			authored := ""
+			if justify != "" {
+				authored = "        justify: " + justify + "\n"
+			}
+			f[screensFile] = fmt.Sprintf(`screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - region: actions
+        kind: row
+%s        children:
+          - {region: back, kind: action, label: Back}
+          - {region: save, kind: primary-action, label: Save}
+`, authored)
+			document, err := Scene(f, "plans.home", "web-wide", nil)
+			require.NoError(t, err)
+			value := sceneJSON(t, document)
+			layout := value["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any)
+			assert.Equal(t, justify, layout["justify"])
+			assert.NoError(t, compiled.Validate(value))
 		})
 	}
 }
