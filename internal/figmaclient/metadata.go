@@ -24,6 +24,12 @@ type Client struct {
 	http       *http.Client
 }
 
+// String returns a safe client description without its environment credential.
+func (Client) String() string { return "Figma API client" }
+
+// GoString returns a safe debug representation without retained credentials.
+func (Client) GoString() string { return "figmaclient.Client{}" }
+
 // Metadata contains only the opaque file version needed for stale-comp checks.
 type Metadata struct{ Version string }
 
@@ -45,6 +51,9 @@ func (e *RequestError) Error() string {
 	}
 	return "Figma metadata: " + detail
 }
+
+// GoString returns the sanitized message instead of expanding retained causes.
+func (e RequestError) GoString() string { return e.Error() }
 
 // Unwrap preserves the transport or decoder cause for errors.Is and errors.As.
 func (e *RequestError) Unwrap() error { return e.cause }
