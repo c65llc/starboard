@@ -462,3 +462,13 @@ func TestCheckModes(t *testing.T) {
 
 	require.NoError(t, CheckModes(nil, nil))
 }
+
+func TestResolveModesReportsTheActualFallbackSelection(t *testing.T) {
+	c := fixture(t)
+	requested := map[string]string{"appearance": "dark", "density": "obsolete", "unknown": "other"}
+	got := ResolveModes(c, requested)
+	assert.Equal(t, map[string]string{"appearance": "dark", "density": "standard"}, got)
+	got["appearance"] = "light"
+	assert.Equal(t, "dark", requested["appearance"], "the result must not alias the request")
+	assert.Empty(t, ResolveModes(nil, requested))
+}

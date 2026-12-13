@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout"}, Names)
+	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -253,7 +253,7 @@ func TestRenderWidgetMatchesCore(t *testing.T) {
 }
 
 func TestThemeRefusesUnknownFields(t *testing.T) {
-	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget", "renderWidgetLayout"} {
+	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"} {
 		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
 		var env map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &env))
@@ -334,4 +334,45 @@ func TestRenderWidgetLayoutMatchesCore(t *testing.T) {
 	ok, _, message := call(t, "renderWidgetLayout", map[string]any{"files": f, "widget": "missing"})
 	assert.False(t, ok)
 	assert.Equal(t, "renderWidgetLayout: unknown widget: missing; use one of badge", message)
+}
+
+func TestScenesMatchCoreAcrossThemesAndRejectInvalidArguments(t *testing.T) {
+	f := withWidget(themed(t))
+	for _, theme := range []*core.Theme{nil, {}, {Modes: map[string]string{"appearance": "dark"}}} {
+		screen, err := core.Scene(f, "trip.timeline", "", theme)
+		require.NoError(t, err)
+		widget, err := core.WidgetScene(f, "badge", theme)
+		require.NoError(t, err)
+		for name, expected := range map[string]core.SceneDocument{"scene": screen, "widgetScene": widget} {
+			args := map[string]any{"files": f}
+			if name == "scene" {
+				args["screen"] = "trip.timeline"
+				args["formFactor"] = ""
+			} else {
+				args["widget"] = "badge"
+			}
+			if theme != nil {
+				args["theme"] = theme
+			}
+			ok, value, message := call(t, name, args)
+			require.True(t, ok, message)
+			assert.JSONEq(t, want(t, expected, nil), string(value))
+			args["extra"] = true
+			ok, _, message = call(t, name, args)
+			assert.False(t, ok)
+			assert.Contains(t, message, "unknown field")
+			ok, _, message = call(t, name, map[string]any{"files": 3})
+			assert.False(t, ok)
+			assert.Contains(t, message, "invalid arguments")
+		}
+	}
+	for name, args := range map[string]map[string]any{
+		"scene":       {"files": f, "screen": "missing"},
+		"widgetScene": {"files": f, "widget": "missing"},
+	} {
+		ok, _, message := call(t, name, args)
+		assert.False(t, ok)
+		assert.Contains(t, message, "unknown")
+		assert.Contains(t, message, "use one of")
+	}
 }

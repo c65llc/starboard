@@ -296,6 +296,18 @@ describe("panel", () => {
         assert.match(layout.svg, /Workspace badge/);
         assert.doesNotMatch(layout.svg, /Forged badge/);
         assert.deepEqual(layout.regions.map(region => region.path), ["layout[0]"]);
+        const sceneReply = await ask({ type: "core", fn: "widgetScene", args: [forged, "geometry-badge", { modes: {} }] });
+        assert.equal(sceneReply.ok, true, JSON.stringify(sceneReply));
+        const scene = (sceneReply as { value: { widget: string; regions: { label: string }[] } }).value;
+        assert.equal(scene.widget, "geometry-badge");
+        assert.deepEqual(scene.regions.map(region => region.label), ["Workspace badge"]);
+        const modelReply = await ask({ type: "core", fn: "model", args: [real] });
+        assert.equal(modelReply.ok, true, JSON.stringify(modelReply));
+        const firstScreen = (modelReply as { value: { screens: { id: string; formFactors: string[] }[] } }).value.screens[0];
+        assert.ok(firstScreen);
+        const screenScene = await ask({ type: "core", fn: "scene", args: [forged, firstScreen.id, firstScreen.formFactors[0] ?? ""] });
+        assert.equal(screenScene.ok, true, JSON.stringify(screenScene));
+        assert.equal((screenScene as { value: { screen: string } }).value.screen, firstScreen.id);
         assert.equal(doc.getText(), next, "geometry changed the editor buffer");
         assert.equal(readFileSync(screens.fsPath, "utf8"), original, "geometry saved the buffer");
       } finally {

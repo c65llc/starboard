@@ -57,11 +57,36 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
 | [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
 
+## Active design-scene delivery
+
+| Material | Status |
+|---|---|
+| [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; focused review layers |
+| [Geometry and provenance ADR](adr/2026-12-12-neutral-scene-provenance.md) | Live; proposed |
+
 ## Penpot compatibility investigation
 
 | Material | Status |
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+
+## Scene content insets
+
+| Material | Status |
+|---|---|
+| [Content contract](specs/2026-12-12-scene-content-insets.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-content-insets.md) | Live |
+| [Verification](verification/2026-12-12-scene-content-insets.md) | Live; full gates and review pending |
+
+## WASM JSON runtime
+
+| Material | Status |
+|---|---|
+| [Runtime contract](specs/2026-12-12-wasm-json-runtime.md) | Live |
+| [Delivery plan](plans/2026-12-12-wasm-json-runtime.md) | Live |
+| [Runtime decision](adr/2026-12-12-wasm-json-runtime.md) | Live |
+| [Runtime verification](verification/2026-12-12-wasm-json-runtime.md) | Live; integrated worker and CI pending |
 
 ## Widget foundation integration
 
@@ -83,3 +108,19 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Source-value contract](specs/2026-12-13-parameter-source-values.md) | Proposed; #143 remains open |
 | [Delivery plan](plans/2026-12-13-parameter-source-values.md) | Live; API before editor controls |
+
+## CLI scene export
+
+| Material | Status |
+|---|---|
+| [Export contract](specs/2026-12-12-scene-cli-export.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-cli-export.md) | Live |
+| [Verification](verification/2026-12-12-scene-cli-export.md) | Live; full gates and review pending |
+
+## Read-only MCP scenes
+
+| Material | Status |
+|---|---|
+| [Tool contract](specs/2026-12-12-scene-mcp.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-mcp.md) | Live |
+| [Verification](verification/2026-12-12-scene-mcp.md) | Live; full gates and review pending |

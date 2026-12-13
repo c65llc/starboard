@@ -84,6 +84,25 @@ region, in the layout's tree order (a region before its children). A box is
 - `shown` is false when the region is clipped away entirely; its rect is
   then zero.
 
+## Scene and WidgetScene (Go)
+
+`Scene(files, screenID, formFactor, theme)` and
+`WidgetScene(files, widgetID, theme)` return `(SceneDocument, error)`. Empty
+form factors and errors follow `RenderLayout`; widget errors follow
+`RenderWidget`. For example, `Scene(files, "trip.timeline", "phone", nil)`
+returns the neutral phone scene.
+
+The versioned document includes identity, dimensions, surface, root and an
+ordered region tree with source paths, renderer bounds, resolved paint and
+layout intent. Hidden regions retain their authored metadata and positions.
+Widget instances retain their ID and `set` overrides instead of inline copies.
+`modes` reports actual selected contract axes, including base fallback.
+Document `bindings.surface` and each region's `bindings` name usable token
+sources. A binding is `{sources, direct}`: direct paint bindings have one source;
+derived finishes and transformed/clamped sizes retain their resolved values.
+Neutral scenes have empty mode/binding maps. Schema, CLI/MCP and TypeScript
+exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
+
 ## moveRegionTo
 
 An edit op that moves a region into another list; `moveRegion` only reorders
@@ -126,3 +145,14 @@ exact. Expanded instances, instance replacements, inherited definitions and
 explicit form-factor layouts retain the same metadata. An absent parameter map
 omits `paramsSource`; rejected keys or non-scalar/null parameter values never
 appear in it. Existing `params` callers retain their navigation behavior.
+
+## scene and widgetScene
+
+The typed browser and Node worker clients expose
+`core.scene(files, screen, formFactor, theme?)` and
+`core.widgetScene(files, widget, theme?)`, returning `Promise<SceneDocument>`.
+An empty form factor chooses the screen's first. Arguments and actionable
+rejections follow the corresponding render calls; extra theme fields are refused.
+Go uses `Scene` and `WidgetScene` with the same final `*Theme` argument.
+See [Design scene JSON](../design-scene/) for resolved geometry, layout intent,
+shared widget references, actual modes and direct versus derived token bindings.

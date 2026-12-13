@@ -81,6 +81,10 @@ describe("createClient", () => {
     void core.linkWidget(files, "price-card");
     void core.renderWidgetLayout(files, "price-card");
     void core.renderWidgetLayout(files, "price-card", { modes: { appearance: "dark" } });
+    void core.scene(files, "home", "phone");
+    void core.scene(files, "home", "", { modes: { appearance: "dark" } });
+    void core.widgetScene(files, "price-card");
+    void core.widgetScene(files, "price-card", { modes: { appearance: "dark" } });
     void core.scope(files);
     expect(calls(at(spawned, 0)).map(({ fn, arg }) => ({ fn, arg }))).toEqual([
       { fn: "lint", arg: { files, strict: false } },
@@ -96,6 +100,10 @@ describe("createClient", () => {
       { fn: "linkWidget", arg: { files, widget: "price-card" } },
       { fn: "renderWidgetLayout", arg: { files, widget: "price-card" } },
       { fn: "renderWidgetLayout", arg: { files, widget: "price-card", theme: { modes: { appearance: "dark" } } } },
+      { fn: "scene", arg: { files, screen: "home", formFactor: "phone" } },
+      { fn: "scene", arg: { files, screen: "home", formFactor: "", theme: { modes: { appearance: "dark" } } } },
+      { fn: "widgetScene", arg: { files, widget: "price-card" } },
+      { fn: "widgetScene", arg: { files, widget: "price-card", theme: { modes: { appearance: "dark" } } } },
       { fn: "scope", arg: { files } },
     ]);
   });
