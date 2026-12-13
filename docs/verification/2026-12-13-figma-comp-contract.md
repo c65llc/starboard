@@ -50,3 +50,22 @@ Gantry call or capture command. Ordinary/comps/no-run combinations preserve all
 original files and never invoke the command on conflict. All capture tests and
 complete lint pass. This appended repair requires another complete gate and
 fresh current-head review; the 26b01a9 pass does not validate it.
+
+## Directory alias regression
+
+After the literal-path fix, a real-filesystem regression proved that a capture
+output routed through an internal directory alias still replaced a managed PNG
+and rewrote the plan. All four modes failed first. Replacement-slot comparison now
+uses confined parent directory identities and remaining paths for both planned
+screenshots and comp-copy destinations. The four modes refuse before any plan,
+cleanup or command; two comp-copy modes preserve managed bytes and declarations.
+Escaping/unverifiable screenshot and copy parents retain actionable original
+filesystem causes. No new test skip, retry or assertion relaxation was introduced.
+Windows fixtures use native junctions with fixed PowerShell code and environment
+path arguments; Unix fixtures use relative symlinks.
+
+Complete CLI/filesystem race suites pass (96.5% / 98.0% package coverage), the new
+destination comparison/helper functions reach 100%, and Go lint passes. The new
+full gate is pending at this appended repair; prior ca781 evidence validates the
+preceding head only. Windows junction execution awaits CI. No OS locking guarantee,
+live Figma behavior or arbitrary capture-command confinement is claimed.

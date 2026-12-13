@@ -4,6 +4,10 @@
 package cli
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -75,4 +79,114 @@ func TestCaptureShouldRefuseManagedScreenshotCollisionsBeforeAnyWriteOrCommand(t
 			}
 		})
 	}
+}
+
+func TestCaptureShouldRefuseDirectoryAliasCollisionsBeforeAnyWrite(t *testing.T) {
+	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}} {
+		t.Run(strings.Join(options, " "), func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			directory := t.TempDir()
+			managed := "designs/trip.timeline.phone.png"
+			planFile := ".starboard/captures/plan.json"
+			screens := strings.Replace(captureScreens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+			originals := map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: png + "designer image", planFile: "previous plan"}
+			write(t, directory, originals)
+			link := filepath.Join(directory, ".starboard", "captures", "web")
+			target := filepath.Join(directory, "designs")
+			createCaptureDirectoryAlias(t, link, target)
+			arguments := append([]string{"--dir", directory, "capture"}, options...)
+			code, output, errors := run(arguments...)
+			assert.Equal(t, ExitUsage, code)
+			assert.Empty(t, output)
+			assert.Contains(t, errors, "Figma")
+			assert.Empty(t, ran, "capture command must not run when its output aliases a managed PNG")
+			for name, data := range originals {
+				assert.Equal(t, data, read(t, directory, name), "alias collision must preserve %s", name)
+			}
+		})
+	}
+}
+
+func createCaptureDirectoryAlias(t *testing.T, link, target string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		command := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", `New-Item -ItemType Junction -Path $env:STARBOARD_TEST_ALIAS_LINK -Target $env:STARBOARD_TEST_ALIAS_TARGET -ErrorAction Stop | Out-Null`)
+		command.Env = append(os.Environ(), "STARBOARD_TEST_ALIAS_LINK="+link, "STARBOARD_TEST_ALIAS_TARGET="+target)
+		output, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("create test directory junction: %v: %s", err, output)
+		}
+		return
+	}
+	relative, err := filepath.Rel(filepath.Dir(link), target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(relative, link); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCaptureCompsShouldPreserveManagedPNGAcrossDirectoryAliases(t *testing.T) {
+	for _, options := range [][]string{{"--comps"}, {"--comps", "--no-run"}} {
+		t.Run(strings.Join(options, " "), func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			directory := t.TempDir()
+			managed := "designs/shared.png"
+			screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n    comp: {phone: alias/shared.png, web-wide: alias/shared.png}\n", 1)
+			screens = strings.Replace(screens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+			write(t, directory, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: "designer image", ".starboard/captures/web/trip.timeline.phone.png": png, ".starboard/captures/web/trip.timeline.web-wide.png": png})
+			createCaptureDirectoryAlias(t, filepath.Join(directory, "alias"), filepath.Join(directory, "designs"))
+			arguments := append([]string{"--dir", directory, "capture"}, options...)
+			code, output, errors := run(arguments...)
+			assert.Equal(t, ExitFindings, code)
+			assert.Contains(t, output, "wrote 0 comps")
+			assert.Contains(t, errors, "Figma")
+			assert.Equal(t, "designer image", read(t, directory, managed))
+			assert.Equal(t, screens, read(t, directory, "docs/flows/screens.yaml"))
+		})
+	}
+}
+
+func TestCaptureShouldRefuseUnverifiableEscapingAliasesBeforeWritingThePlan(t *testing.T) {
+	directory := t.TempDir()
+	outside := t.TempDir()
+	managed := "designs/shared.png"
+	planFile := ".starboard/captures/plan.json"
+	screens := strings.Replace(captureScreens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+	originals := map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: "designer image", planFile: "previous plan"}
+	write(t, directory, originals)
+	createCaptureDirectoryAlias(t, filepath.Join(directory, ".starboard", "captures", "web"), outside)
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	code, output, errors := run("--dir", directory, "capture")
+	assert.Equal(t, ExitUsage, code)
+	assert.Empty(t, output)
+	assert.Contains(t, errors, "Figma")
+	assert.Contains(t, errors, "retry")
+	assert.Empty(t, ran)
+	for name, data := range originals {
+		assert.Equal(t, data, read(t, directory, name), "unverifiable alias must preserve %s", name)
+	}
+}
+
+func TestCaptureCompsShouldSurfaceUnverifiableDestinationCauses(t *testing.T) {
+	directory := t.TempDir()
+	outside := t.TempDir()
+	managed := "designs/shared.png"
+	screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n    comp: {phone: alias/shared.png, web-wide: alias/shared.png}\n", 1)
+	screens = strings.Replace(screens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: "+managed+"}}\n", 1)
+	write(t, directory, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: "designer image"})
+	createCaptureDirectoryAlias(t, filepath.Join(directory, "alias"), outside)
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	code, _, errors := run("--dir", directory, "capture", "--comps")
+	assert.Equal(t, ExitUsage, code)
+	assert.Contains(t, errors, "Figma")
+	assert.Contains(t, errors, "retry")
+	assert.Contains(t, errors, "alias")
+	assert.Equal(t, "designer image", read(t, directory, managed))
+	assert.Equal(t, screens, read(t, directory, "docs/flows/screens.yaml"))
 }
