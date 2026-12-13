@@ -4,15 +4,15 @@
 - **Spec:** ../specs/2026-12-12-design-scene.md
 - **Related:** #106
 
-1. Extract and regression-test the renderer's paint decision without changing SVG
-   bytes. This independently mergeable refactor is the first review layer.
-2. Add complete layout mappings and explicit preview fallbacks, independently
-   tested against the registry of every current kind.
-3. Add versioned core scene types and schema, with public API tests against
-   actual example geometry and resolved styles.
-4. Add WASM/client/VS Code exposure, then CLI/MCP export and reference docs in
+1. Share existing renderer paint without changing SVG bytes (#147).
+2. Map every layout kind with explicit preview fallbacks (#148).
+3. Expose versioned renderer-backed core scene trees (#149).
+4. Validate token sources and distinguish direct bindings from derived finishes.
+5. Integrate provenance/selected modes into core documents and add the schema,
+   splitting further if the combined layer is too large for review.
+6. Add WASM/client/VS Code exposure, then CLI/MCP export and reference docs in
    focused layers. Only the final layer closes #106.
-5. Run each layer's full gates and current-head Codex review, merge bottom-up,
+7. Run each layer's full gates and current-head Codex review, merge bottom-up,
    and record remaining external design-tool verification honestly.
 
 Use hand-chained PRs if local stack tooling cannot represent this checkout's

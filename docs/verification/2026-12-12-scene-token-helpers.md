@@ -13,6 +13,9 @@ source deduplication. Every direct paint binding is compared with its actual
 resolved token value across every registered kind and proposed state.
 All new helper functions have 100% coverage; focused lint passes.
 
-Full local gate/builds and current-head review/CI are pending. Core integration,
+Full `make ci web-test` passed at `7e6c62e`, including full production
+builds, race/coverage/lint/WASM/design/examples/goldens and 39 core + 768 app +
+51 extension units. The new scene helper and ResolveModes functions retain
+100% coverage. A focused PR and current-head review/CI remain pending. Core integration,
 JSON Schema, host facades and external design-tool interactions follow in later
 layers; this internal helper does not close #106. No dependencies change.
