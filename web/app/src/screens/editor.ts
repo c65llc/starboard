@@ -18,6 +18,7 @@ import { app } from "../store.ts";
 import type { Placeable } from "./library.ts";
 import { placeTarget } from "./logic.ts";
 import type { Target } from "./logic.ts";
+import type { LayoutTarget } from "./target.ts";
 
 /** The form factor chosen for a screen; another screen starts on its first. */
 export const chosen = signal<{ screen: string; formFactor: string } | null>(null);
@@ -33,7 +34,7 @@ export const sourceLine = signal<number | null>(null);
  * (on its roving stop when path is undefined, or not drawn), once drawn:
  * an undo or redo made from the canvas puts focus back on what it selects.
  */
-export const canvasFocus = signal<{ screen: string; path?: string } | null>(null);
+export const canvasFocus = signal<(LayoutTarget & { path?: string }) | null>(null);
 
 /** The last change's outcome, as the status line says it. */
 export const saveStatus = signal<string | null>(null);

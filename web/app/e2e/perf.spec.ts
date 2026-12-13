@@ -504,7 +504,7 @@ const DRAGS = [
 ] as const;
 
 for (const drag of DRAGS) {
-  test(`dragging a region down ${drag.name} makes no long task of 100 ms`, async ({ page }) => {
+  test(`dragging a region down ${drag.name} makes no long task of 100 ms @performance`, async ({ page }) => {
     test.setTimeout(120_000);
     // Tall enough to hold the whole canvas, so the mouse needs no scrolling.
     await page.setViewportSize({ width: 1280, height: 2400 });

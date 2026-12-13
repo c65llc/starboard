@@ -26,6 +26,8 @@ type WidthIntent struct {
 // outside grids. Align and Justify use Starboard's documented layout values.
 // Insets include the caption strip before kind-specific decorations; bounds remain
 // authoritative when a static preview cannot map directly to auto layout.
+// Justify retains an empty string when omitted: horizontal leaf widths then share
+// remaining space instead of hugging content as explicit justification requests.
 // Note names static preview behavior that auto layout cannot reproduce alone.
 type LayoutIntent struct {
 	Insets  render.ContentInsets `json:"insets"`
@@ -49,9 +51,6 @@ func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 	out := LayoutIntent{Insets: st.ContentInsetsForRegion(r), Mode: "none", Padding: st.Pad, Gap: st.Gap, Align: r.Layout.Align, Justify: r.Layout.Justify, Width: WidthIntent{Mode: "auto"}}
 	if out.Align == "" {
 		out.Align = "stretch"
-	}
-	if out.Justify == "" {
-		out.Justify = "start"
 	}
 	if r.Layout.Padding != nil {
 		out.Padding = float64(*r.Layout.Padding)
@@ -109,7 +108,10 @@ func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 		out.Note = "Static form preview; preserve resolved field positions and authored children."
 	case "tabs", "nav", "menu":
 		out.Note = "Static navigation preview; retain item labels, targets and resolved presentation."
-	case "freeform", "spacer", "divider", "header", "text", "media", "map", "banner", "field", "action", "primary-action":
+	case "freeform":
+		out.Clip = true
+		out.Note = "Absolute placement within a clipped interior; preserve resolved positions and bounds."
+	case "spacer", "divider", "header", "text", "media", "map", "banner", "field", "action", "primary-action":
 	default:
 		out.Note = fmt.Sprintf("Unknown region kind %q; preserve absolute bounds and metadata.", r.Kind)
 	}
