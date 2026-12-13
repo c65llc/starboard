@@ -74,7 +74,7 @@ func TestGet(t *testing.T) {
 		again, _ := Get(name)
 		assert.Equal(t, byte('{'), again[0])
 	}
-	assert.Equal(t, []string{"config", "screens"}, Names)
+	assert.Equal(t, []string{"config", "scene", "screens"}, Names)
 	_, ok := Get("flows")
 	assert.False(t, ok)
 }

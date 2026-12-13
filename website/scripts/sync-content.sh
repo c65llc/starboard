@@ -76,7 +76,7 @@ cp "$REPO_ROOT/docs/brand/starboard-mark.svg" "$WEBSITE_DIR/src/assets/starboard
 # JSON Schemas, byte for byte.
 rm -rf "$PUBLIC_DIR/schema"
 mkdir -p "$PUBLIC_DIR/schema/v1"
-for name in config screens; do
+for name in config scene screens; do
 	cp "$REPO_ROOT/internal/schema/$name.schema.json" "$PUBLIC_DIR/schema/v1/$name.json"
 done
 

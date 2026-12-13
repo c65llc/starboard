@@ -106,7 +106,7 @@ func TestRulesWriteError(t *testing.T) {
 }
 
 func TestSchema(t *testing.T) {
-	for _, name := range []string{"config", "screens"} {
+	for _, name := range []string{"config", "scene", "screens"} {
 		code, out, errOut := run("schema", name)
 		assert.Equal(t, 0, code)
 		assert.Contains(t, out, `"$id": "https://starboard.uijig.com/schema/v1/`+name+`.json"`)
@@ -116,13 +116,13 @@ func TestSchema(t *testing.T) {
 	code, out, errOut := run("schema", "flows")
 	assert.Equal(t, 2, code)
 	assert.Empty(t, out)
-	assert.Contains(t, errOut, "unknown schema flows; use config or screens")
+	assert.Contains(t, errOut, "unknown schema flows; use config or scene or screens")
 
 	for _, args := range [][]string{{"schema"}, {"schema", "config", "screens"}} {
 		code, _, errOut = run(args...)
 		assert.Equal(t, 2, code)
 		assert.Contains(t, errOut, "schema takes one argument")
-		assert.Contains(t, errOut, "usage: starboard [--dir D] schema <config|screens>\n")
+		assert.Contains(t, errOut, "usage: starboard [--dir D] schema <config|scene|screens>\n")
 	}
 }
 
@@ -217,7 +217,7 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
 	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>", Commands[5].Synopsis())
 	assert.Equal(t, "capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]", Commands[6].Synopsis())
-	assert.Equal(t, "schema <config|screens>", Commands[9].Synopsis())
+	assert.Equal(t, "schema <config|scene|screens>", Commands[9].Synopsis())
 	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[7].Subcommands[0].Synopsis())
 	assert.Equal(t, "mcp [--read-only]", Commands[10].Synopsis())
 	assert.Equal(t, "version", Commands[12].Synopsis())

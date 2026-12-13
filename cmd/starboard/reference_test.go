@@ -190,7 +190,7 @@ func TestGitHubActionReference(t *testing.T) {
 // reference pages mention every field the schemas define.
 func TestSchemaReference(t *testing.T) {
 	page := readDoc(t, filepath.Join(referenceDir, "schemas.md"))
-	fieldPages := map[string]string{"config": "starboard-yaml.md", "screens": "screens-yaml.md"}
+	fieldPages := map[string]string{"config": "starboard-yaml.md", "scene": "design-scene.md", "screens": "screens-yaml.md"}
 	for _, name := range schema.Names {
 		data, ok := schema.Get(name)
 		require.True(t, ok)

@@ -59,7 +59,7 @@ const isDir = (p) => existsSync(p) && statSync(p).isDirectory();
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
 
 function checkSchemas(dist, bin) {
-  for (const name of ['config', 'screens']) {
+  for (const name of ['config', 'scene', 'screens']) {
     const source = join(repoRoot, 'internal', 'schema', `${name}.schema.json`);
     const served = join(dist, 'schema', 'v1', `${name}.json`);
     if (!isFile(served)) {

@@ -23,6 +23,7 @@ import (
 )
 
 func TestSceneMatchesEveryExampleScreenAndFormFactor(t *testing.T) {
+	compiled := compileSceneSchema(t)
 	configs, err := filepath.Glob("../examples/*/starboard.yaml")
 	require.NoError(t, err)
 	require.NotEmpty(t, configs)
@@ -54,6 +55,7 @@ func TestSceneMatchesEveryExampleScreenAndFormFactor(t *testing.T) {
 						require.NoError(t, err)
 						got, err := Scene(files, screen.ID, factor, theme)
 						require.NoError(t, err)
+						assert.NoError(t, compiled.Validate(sceneJSON(t, got)))
 						assert.Equal(t, 1, got.Version)
 						assert.Equal(t, screen.ID, got.Screen)
 						assert.Empty(t, got.Widget)

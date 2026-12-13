@@ -19,3 +19,8 @@ Use hand-chained PRs if local stack tooling cannot represent this checkout's
 unrelated historical `main`; preserve that local history rather than rewriting it.
 Heavy local gates use the coordinator introduced for #139 and do not overlap
 another browser/performance run.
+
+The schema layer validates real example scene output and malformed consumer
+payloads, then publishes through the existing embedded CLI and website schema
+paths. It follows the token-helper and core-provenance layers without folding
+those unreviewed changes into the earlier core API PR.

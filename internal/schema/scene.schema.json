@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starboard.uijig.com/schema/v1/scene.json",
+  "title": "Starboard design scene v1",
+  "description": "Renderer-resolved screen or widget geometry, layout intent, paint and validated token provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "screen", "widget", "formFactor", "title", "area", "presentation", "width", "height", "surface", "root", "regions", "modes", "bindings"],
+  "properties": {
+    "version": {"const": 1},
+    "screen": {"type": "string"},
+    "widget": {"type": "string"},
+    "formFactor": {"type": "string"},
+    "title": {"type": "string"},
+    "area": {"type": "string"},
+    "presentation": {"type": "string"},
+    "width": {"type": "number", "minimum": 0},
+    "height": {"type": "number", "minimum": 0},
+    "surface": {"type": "string"},
+    "root": {"$ref": "#/$defs/bounds"},
+    "regions": {"type": "array", "items": {"$ref": "#/$defs/region"}},
+    "modes": {"$ref": "#/$defs/strings"},
+    "bindings": {"$ref": "#/$defs/bindings"}
+  },
+  "oneOf": [
+    {"properties": {"screen": {"minLength": 1}, "widget": {"const": ""}}},
+    {"properties": {"widget": {"minLength": 1}, "screen": {"const": ""}}}
+  ],
+  "$defs": {
+    "strings": {"type": "object", "additionalProperties": {"type": "string"}},
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sources", "direct"],
+      "properties": {
+        "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "direct": {"type": "boolean"}
+      },
+      "if": {"properties": {"direct": {"const": true}}},
+      "then": {"properties": {"sources": {"maxItems": 1}}}
+    },
+    "bindings": {"type": "object", "additionalProperties": {"$ref": "#/$defs/binding"}},
+    "bounds": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "x", "y", "w", "h", "axis", "shown"],
+      "properties": {
+        "path": {"type": "string"}, "axis": {"type": "string"}, "shown": {"type": "boolean"},
+        "x": {"type": "number"}, "y": {"type": "number"},
+        "w": {"type": "number", "minimum": 0}, "h": {"type": "number", "minimum": 0}
+      }
+    },
+    "layout": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "wrap", "clip", "columns", "padding", "gap", "align", "justify", "width", "note"],
+      "properties": {
+        "mode": {"enum": ["vertical", "horizontal", "grid", "none"]},
+        "wrap": {"type": "boolean"}, "clip": {"type": "boolean"},
+        "columns": {"type": "integer", "minimum": 0},
+        "padding": {"type": "number", "minimum": 0}, "gap": {"type": "number", "minimum": 0},
+        "align": {"enum": ["stretch", "start", "center", "end"]},
+        "justify": {"description": "Empty preserves omitted justification and default width sharing; explicit values retain authored sizing intent.", "enum": ["", "start", "center", "end", "space-between"]},
+        "width": {"$ref": "#/$defs/width"}, "note": {"type": "string"}
+      }
+    },
+    "width": {
+      "type": "object", "additionalProperties": false, "required": ["mode", "value"],
+      "properties": {"mode": {"type": "string"}, "value": {"type": "number"}},
+      "oneOf": [
+        {"properties": {"mode": {"const": "auto"}, "value": {"const": 0}}},
+        {"properties": {"mode": {"const": "fixed"}, "value": {"exclusiveMinimum": 0}}},
+        {"properties": {"mode": {"const": "fraction"}, "value": {"exclusiveMinimum": 0, "maximum": 1}}}
+      ]
+    },
+    "paint": {
+      "type": "object", "additionalProperties": false,
+      "required": ["surface", "fill", "stroke", "label", "name", "font", "nameFont", "textSize", "nameSize", "radius", "centered", "weight", "dashed"],
+      "properties": {
+        "surface": {"type": "string"}, "fill": {"type": "string"}, "stroke": {"type": "string"},
+        "label": {"type": "string"}, "name": {"type": "string"}, "font": {"type": "string"},
+        "nameFont": {"type": "string"}, "weight": {"type": "string"},
+        "textSize": {"type": "number", "minimum": 0}, "nameSize": {"type": "number", "minimum": 0},
+        "radius": {"type": "number", "minimum": 0}, "centered": {"type": "boolean"}, "dashed": {"type": "boolean"}
+      }
+    },
+    "position": {
+      "type": "object", "additionalProperties": false, "required": ["x", "y"],
+      "properties": {
+        "x": {"type": "integer"}, "y": {"type": "integer"},
+        "width": {"type": "integer", "minimum": 0}, "height": {"type": "integer", "minimum": 0}
+      }
+    },
+    "setFields": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"label": {"type": "string"}, "to": {"type": "string"}, "params": {"$ref": "#/$defs/strings"}}
+    },
+    "navItem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["label", "to", "requires", "status", "path", "line"],
+      "properties": {
+        "label": {"type": "string"}, "to": {"type": "string"}, "requires": {"type": "string"},
+        "status": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 0},
+        "params": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "region": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "kind", "label", "to", "requires", "status", "platformNote", "path", "line", "isCollapsed", "bounds", "layout", "paint", "widget", "set", "children", "item", "items", "empty", "bindings"],
+      "properties": {
+        "name": {"type": "string"}, "kind": {"type": "string"}, "label": {"type": "string"},
+        "to": {"type": "string"}, "requires": {"type": "string"}, "status": {"type": "string"},
+        "platformNote": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 0},
+        "isCollapsed": {"type": "boolean"}, "widget": {"type": "string"},
+        "bounds": {"$ref": "#/$defs/bounds"}, "layout": {"$ref": "#/$defs/layout"},
+        "paint": {"$ref": "#/$defs/paint"}, "bindings": {"$ref": "#/$defs/bindings"},
+        "position": {"$ref": "#/$defs/position"}, "params": {"$ref": "#/$defs/strings"},
+        "set": {"type": "object", "additionalProperties": {"$ref": "#/$defs/setFields"}},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/region"}},
+        "item": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/region"}]},
+        "items": {"type": "array", "items": {"$ref": "#/$defs/navItem"}},
+        "empty": {"type": ["object", "null"], "additionalProperties": false, "required": ["label"], "properties": {"label": {"type": "string"}}}
+      },
+      "if": {"properties": {"widget": {"minLength": 1}}},
+      "then": {"properties": {"children": {"maxItems": 0}, "item": {"type": "null"}}}
+    }
+  }
+}
