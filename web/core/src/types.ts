@@ -462,3 +462,84 @@ export interface AgentResult {
   /** The call's audit line, as the MCP server logs one. */
   audit?: string;
 }
+
+/** Validated contributing token names; direct bindings have exactly one source. */
+export interface SceneTokenBinding {
+  sources: string[];
+  direct: boolean;
+}
+
+/** Authored intent; resolved bounds remain authoritative for captions and static previews. */
+export interface SceneLayout {
+  mode: "vertical" | "horizontal" | "grid" | "none";
+  wrap: boolean;
+  clip: boolean;
+  columns: number;
+  padding: number;
+  gap: number;
+  align: "stretch" | "start" | "center" | "end";
+  justify: "start" | "center" | "end" | "space-between";
+  width: { mode: "auto" | "fixed" | "fraction"; value: number };
+  note: string;
+}
+
+/** Resolved paint; bindings separately distinguish direct tokens from derived finishes. */
+export interface ScenePaint {
+  surface: string;
+  fill: string;
+  stroke: string;
+  label: string;
+  name: string;
+  font: string;
+  nameFont: string;
+  textSize: number;
+  nameSize: number;
+  radius: number;
+  centered: boolean;
+  weight: string;
+  dashed: boolean;
+}
+
+/** One authored region; widget instances keep an ID and overrides without inlining their definition. */
+export interface SceneRegion {
+  bindings: Record<string, SceneTokenBinding>;
+  name: string;
+  kind: string;
+  label: string;
+  to: string;
+  params?: Record<string, string>;
+  requires: string;
+  status: string;
+  platformNote: string;
+  path: string;
+  line: number;
+  isCollapsed: boolean;
+  bounds: RegionBox;
+  layout: SceneLayout;
+  position?: Position;
+  paint: ScenePaint;
+  widget: string;
+  set: Record<string, SetFields>;
+  children: SceneRegion[];
+  item: SceneRegion | null;
+  items: NavItem[];
+  empty: EmptyState | null;
+}
+
+/** Version 1 screen or widget output, matching schema/v1/scene.json. */
+export interface SceneDocument {
+  modes: Record<string, string>;
+  bindings: Record<string, SceneTokenBinding>;
+  version: 1;
+  screen: string;
+  widget: string;
+  formFactor: string;
+  title: string;
+  area: string;
+  presentation: string;
+  width: number;
+  height: number;
+  surface: string;
+  root: RegionBox;
+  regions: SceneRegion[];
+}

@@ -17,9 +17,10 @@ import type { Worker } from "node:worker_threads";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
+import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files } from "../src/types.ts";
-import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -230,6 +231,25 @@ describe("starboard.wasm", () => {
     expect(layout.height).toBeGreaterThan(0);
   });
 
+  it("returns a stable neutral scene matching actual renderer geometry through the real worker", async () => {
+    const document: SceneDocument = await core.scene(files, "trip.timeline", "");
+    const layout = await core.renderLayout(files, "trip.timeline", "phone");
+    expect(keysMatch(document, SCENE_DOCUMENT)).toEqual({ unknown: [], missing: [] });
+    expect(document.version).toBe(1);
+    expect(document.root).toEqual(layout.root);
+    expect([document.width, document.height, document.surface]).toEqual([layout.width, layout.height, layout.surface]);
+    expect(document.modes).toEqual({});
+    expect(document.bindings).toEqual({});
+    const region = at(document.regions, 0);
+    expect(keysMatch(region, SCENE_REGION)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(region.layout, SCENE_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(region.paint, SCENE_PAINT)).toEqual({ unknown: [], missing: [] });
+    expect(region.bounds).toEqual(at(layout.regions, 0));
+    expect(await core.scene(files, "trip.timeline", "phone")).toEqual(document);
+    await expect(core.scene(files, "missing", "phone")).rejects.toThrow("unknown screen: missing");
+    await expect(core.scene(files, "trip.timeline", "phone", { modes: {}, extra: 1 } as unknown as { modes: Record<string, string> })).rejects.toThrow("unknown field");
+  });
+
   it("draws in a design system's tokens when given a theme, and plainly otherwise", async () => {
     const designDir = join(repo, "internal", "design", "testdata");
     const themed: Files = {
@@ -251,6 +271,13 @@ describe("starboard.wasm", () => {
     expect(plain.surface).toBe("#ffffff");
     expect(light.surface).toBe("#fcfcfc");
     expect(night.surface).toBe("#121212");
+    const scene = await core.scene(themed, "trip.timeline", "phone", { modes: { appearance: "dark" } });
+    expect(scene.surface).toBe(night.surface);
+    expect(scene.modes["appearance"]).toBe("dark");
+    const binding = scene.bindings["surface"];
+    expect(binding?.direct).toBe(true);
+    expect(binding?.sources).toHaveLength(1);
+    expect(keysMatch(binding ?? {}, SCENE_BINDING)).toEqual({ unknown: [], missing: [] });
     expect(night.svg).toBe(await core.render(themed, "trip.timeline", "phone", undefined, { modes: { appearance: "dark" } }));
     expect(plain.svg).toBe(await core.render(themed, "trip.timeline", "phone"));
     const many = await core.renderMany(themed, [{ screen: "trip.timeline", formFactor: "phone" }], { modes: { appearance: "dark" } });
@@ -276,6 +303,14 @@ describe("starboard.wasm", () => {
     expect(keysMatch(at(widgetLayout.regions, 0), REGION_BOX)).toEqual({ unknown: [], missing: [] });
     expect(at(widgetLayout.regions, 0).shown).toBe(true);
     expect(widgetLayout.width).toBe(widgetLayout.root.w + 2 * widgetLayout.root.x);
+    const widgetScene = await core.widgetScene(withWidget, "badge", { modes: { appearance: "dark" } });
+    expect(keysMatch(widgetScene, SCENE_DOCUMENT)).toEqual({ unknown: [], missing: [] });
+    expect(widgetScene.widget).toBe("badge");
+    expect(widgetScene.screen).toBe("");
+    expect(widgetScene.root).toEqual((await core.renderWidgetLayout(withWidget, "badge", { modes: { appearance: "dark" } })).root);
+    expect(widgetScene.surface).toBe(night.surface);
+    await expect(core.widgetScene(withWidget, "missing")).rejects.toThrow("unknown widget: missing");
+    await expect(core.widgetScene(withWidget, "badge", { modes: {}, extra: 1 } as unknown as { modes: Record<string, string> })).rejects.toThrow("unknown field");
     expect((await core.renderWidgetLayout(withWidget, "badge", { modes: { appearance: "dark" } })).svg).toContain('fill="#121212"');
     await expect(core.renderWidgetLayout(withWidget, "nope")).rejects.toThrow("unknown widget: nope; use one of badge");
     expect(await core.renderWidget(withWidget, "badge", { modes: { appearance: "dark" } })).toContain('fill="#121212"');

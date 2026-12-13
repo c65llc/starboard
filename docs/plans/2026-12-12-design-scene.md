@@ -24,3 +24,8 @@ The schema layer validates real example scene output and malformed consumer
 payloads, then publishes through the existing embedded CLI and website schema
 paths. It follows the token-helper and core-provenance layers without folding
 those unreviewed changes into the earlier core API PR.
+
+Worker exposure adds strict scene/widgetScene calls to the existing bridge and
+shared typed client, with real-WASM result-shape, geometry, theme and error tests.
+The restricted VS Code message facade follows separately so its argument and
+native-panel coverage remain independently reviewable.
