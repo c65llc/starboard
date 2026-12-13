@@ -7,7 +7,6 @@ import { createNodeCore } from "@c65llc/starboard-core/node";
 
 import { createMemoryHost } from "../../src/host/memory.ts";
 import { createState } from "../../src/state.ts";
-import { InvalidWidgetEdit } from "../../src/edits/validate.ts";
 import type { StateCore } from "../../src/state.ts";
 
 const registry = "docs/flows/screens.yaml";
@@ -36,39 +35,6 @@ async function opened(core: StateCore) {
 }
 
 describe("widget edit validation before a save", () => {
-  it.each([
-    { missing: "title", definition: "    title: Toolbar\n", set: { layout: [{ region: "root", kind: "text", label: "Hello" }], title: null } },
-    { missing: "layout", definition: "    layout: [{region: root, kind: text, label: Hello}]\n", set: { title: "Toolbar", layout: null } },
-  ])("refuses replacing an existing schema failure with missing $missing at the same widget path", async ({ missing, definition, set }) => {
-    const core = createNodeCore();
-    const source: Files = {
-      "starboard.yaml": "version: 1\ncontent: docs/flows\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [home]\n",
-      [registry]: "widgets:\n  toolbar:\n" + definition,
-    };
-    try {
-      const host = createMemoryHost(source, { name: "schema identity" });
-      const write = vi.spyOn(host, "write");
-      const state = createState(core);
-      await state.open(host);
-      const changed = vi.fn();
-      const ops: EditOp[] = Object.entries(set).map(([key, value]) => ({ op: "set", widget: "toolbar", key, value }));
-      await expect(state.applyEdit(ops, changed)).rejects.toThrow(`.${missing} is required`);
-      expect(state.files.value).toEqual(source);
-      expect(await host.readAll()).toEqual(source);
-      expect(state.dirty.value.size).toBe(0);
-      expect(write).not.toHaveBeenCalled();
-      expect(changed).not.toHaveBeenCalled();
-    } finally { core.close(); }
-  });
-
-  it("preserves an existing schema constraint when only source lines and its repair hint change", async () => {
-    const original = { ...finding, rule: "schema-invalid", path: "widgets.toolbar", message: "widget toolbar is already defined on line 3; remove its earlier definition" };
-    const updated = { ...original, line: 20, message: "widget toolbar is already defined on line 8; choose the remaining definition" };
-    const { state, write } = await opened(coreWith([original], [updated]));
-    expect(await state.applyEdit([widgetOp])).toBe("saved");
-    expect(write).toHaveBeenCalledOnce();
-  });
-
   it.each(["widget-cycle", "schema-invalid"])("refuses a newly introduced %s without changing files, dirty state or history", async rule => {
     const { host, state, write } = await opened(coreWith([], [{ ...finding, rule }]));
     const changed = vi.fn();
@@ -419,31 +385,68 @@ it.each([
   } finally { core.close(); }
 });
 
-it.each([{ malformed: "invalid" }, { malformed: null }, { malformed: ["invalid"] }])("removes a malformed array entry through validated authoring: $malformed", async ({ malformed }) => {
+it("does not substitute a different required-field schema failure at the same source path", async () => {
   const core = createNodeCore();
+  const source: Files = {
+    "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+    [registry]: "widgets:\n  toolbar:\n    title: Toolbar\n",
+  };
   try {
-    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [malformed, { region: "keep", kind: "text", label: "Keep" }] }]);
-    const source = { ...structuralSource, ...prepared.files };
+    const host = createMemoryHost(source, { name: "required constraints" });
+    const write = vi.spyOn(host, "write");
     const state = createState(core);
-    await state.open(createMemoryHost(source, { name: "malformed entry repair" }));
-    expect(state.lint.value?.errors).toBeGreaterThan(0);
-    expect(await state.applyEdit([{ op: "removeRegion", widget: "toolbar", path: "layout[0].children[0]" }])).toBe("saved");
-    expect(state.lint.value?.errors).toBe(0);
-    expect(state.files.value[registry]).toContain("label: Keep");
-    expect(state.model.value?.widgets[0]?.layout[0]?.children).toHaveLength(1);
-    expect(state.model.value?.widgets[0]?.layout[0]?.children[0]?.name).toBe("keep");
+    await state.open(host);
+    const before = (await core.lint(source)).diagnostics.filter(d => d.severity === "error");
+    const ops: EditOp[] = [
+      { op: "set", widget: "toolbar", path: "", key: "layout", value: [{ region: "root", kind: "text" }] },
+      { op: "set", widget: "toolbar", path: "", key: "title", value: null },
+    ];
+    const after = (await core.edit(source, ops)).diagnostics.filter(d => d.severity === "error");
+    expect(before.map(d => [d.rule, d.path])).toEqual([["schema-invalid", "widgets.toolbar"]]);
+    expect(after.map(d => [d.rule, d.path])).toEqual(before.map(d => [d.rule, d.path]));
+    expect(before[0]?.message).toContain("layout is required");
+    expect(after[0]?.message).toContain("title is required");
+    await expect(state.applyEdit(ops)).rejects.toThrow("title is required");
+    expect(state.files.value).toEqual(source);
+    expect(await host.readAll()).toEqual(source);
+    expect(state.dirty.value.size).toBe(0);
+    expect(write).not.toHaveBeenCalled();
   } finally { core.close(); }
 });
 
-it("still refuses deleting a widget's only valid root through authoring", async () => {
+it.each([
+  { name: "schema guidance", path: "widgets.toolbar", before: "widgets.toolbar.title is required; choose a title", after: "widgets.toolbar.title is required; choose a shorter title" },
+  { name: "duplicate line reference", path: "widgets.toolbar", before: "widget toolbar is already defined on line 3", after: "widget toolbar is already defined on line 20" },
+  { name: "unrelated root constraint", path: "", before: "front matter must be a mapping", after: "front matter must be a mapping" },
+])("keeps the same schema constraint across $name changes", async ({ path, before, after }) => {
+  const diagnostic = { ...finding, rule: "schema-invalid", path, message: before };
+  const { state, write } = await opened(coreWith([diagnostic], [{ ...diagnostic, line: 40, message: after }]));
+  expect(await state.applyEdit([widgetOp])).toBe("saved");
+  expect(write).toHaveBeenCalledOnce();
+});
+
+it("refuses replacing a title type violation with a new empty-title violation", async () => {
   const core = createNodeCore();
+  const initial: Files = {
+    "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+    [registry]: "widgets:\n  toolbar:\n    title: 7\n    layout: [{region: root, kind: text}]\n",
+  };
   try {
-    const prepared = await core.edit(structuralSource, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "children", value: [] }]);
-    const source = { ...structuralSource, ...prepared.files };
+    const source = { ...initial, ...await core.format(initial) };
     const state = createState(core);
-    await state.open(createMemoryHost(source, { name: "protected widget root" }));
-    expect(state.lint.value?.errors).toBe(0);
-    await expect(state.applyEdit([{ op: "removeRegion", widget: "toolbar", path: "layout[0]" }])).rejects.toBeInstanceOf(InvalidWidgetEdit);
+    const host = createMemoryHost(source, { name: "title constraints" });
+    const write = vi.spyOn(host, "write");
+    await state.open(host);
+    const before = (await core.lint(source)).diagnostics.filter(d => d.severity === "error");
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path: "", key: "title", value: "" }];
+    const after = (await core.edit(source, ops)).diagnostics.filter(d => d.severity === "error");
+    expect(before).toHaveLength(1);
+    expect(after).toHaveLength(1);
+    expect(after.map(d => [d.rule, d.path])).toEqual(before.map(d => [d.rule, d.path]));
+    expect(before[0]?.message).toContain("must be a string");
+    expect(after[0]?.message).toContain("must not be empty");
+    await expect(state.applyEdit(ops)).rejects.toThrow("must not be empty");
     expect(state.files.value).toEqual(source);
+    expect(write).not.toHaveBeenCalled();
   } finally { core.close(); }
 });

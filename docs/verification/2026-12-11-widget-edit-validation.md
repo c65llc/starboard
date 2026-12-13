@@ -90,6 +90,41 @@ verification document. This evidence update is also documentation only; applicat
 core and test sources remain byte-identical to the tested commit. Current-head
 automated review and the required CI Gate remain mandatory before merge.
 
+Codex constraint-identity follow-up: the real-worker regression first failed
+because a transaction fixing missing layout and removing required title resolved
+as saved. Both diagnostics had schema-invalid at widgets.toolbar. Validation now
+distinguishes their primary constraints, normalizing source locations and line
+references and excluding recovery hints. Added tests also cover title-type versus
+empty-title violations and unchanged guidance/root constraints. Targeted and full
+combined gates are required before claiming this review finding resolved.
+
+All 41 validation-file cases pass after the constraint fix. The required-field
+regression's original failure was a saved result, not an assertion setup failure.
+The companion title-type fixture was canonicalized with the real formatter to
+remove an unrelated not-formatted diagnostic while keeping exact error-count and
+rejection/no-write assertions. The combined foundation gate and fresh review
+remain pending before resolution.
+
+
+The constraint-identity correction and current author baseline passed at
+b0cd5f641154fafa6589145c20bedc8b39c5cbdf on Node 24.18.0: full Go/race/
+coverage/lint/design/WASM-vet gate, all CLI/WASM/workspace production builds,
+39 core + 868 app + 53 extension units, 487 browser correctness + eight serial
+performance cases (24 existing capability skips), 45 native VS Code cases across
+all eight suites (18 panel cases), and 90 website browser cases. Complete native
+profiles were retained for every suite. A delayed native exit completed normally;
+no process was killed or test deadline changed.
+
+The initial default-port invocation correctly refused occupied localhost:4173.
+The passing browser/native/site invocation used the supported validated
+STARBOARD_E2E_PORT=44173, retaining CI's reuse-existing-server refusal and leaving
+the other preview server untouched. Earlier Node23/interrupted runs are not used
+as passing Node24 evidence. Fresh exact-head Codex review, resolved threads and
+every current cloud CI check remain required before merge.
+
+
+## Parallel author evidence retained
+
 ## Distinct schema constraints at the same path
 
 The current-head bot review found that exchanging a missing layout for a missing
