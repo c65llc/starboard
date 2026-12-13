@@ -289,7 +289,9 @@ PWA; layout and conventions in `web/app/README.md`).
   exact version published at least 3 days (72 hours) before it is added or
   upgraded; check with `npm view <pkg> time --json`. pnpm enforces it for
   direct and transitive versions with `minimumReleaseAge: 4320` (minutes) in
-  `web/pnpm-workspace.yaml`. Install with `--frozen-lockfile`.
+  `web/pnpm-workspace.yaml`. The suite's own packages (`@sagegrouse/*`, `@uijig/*`,
+  `@c65llc/*`, published from the c65llc and dalbrecht repositories) are
+  exempt (`minimumReleaseAgeExclude`): they ship in step with this repository. Install with `--frozen-lockfile`.
 - **Build order:** `make build wasm` first (`bin/starboard` and
   `web/core/dist/starboard.wasm`; core's tests compare the bundle with the
   CLI), then `cd web && pnpm install --frozen-lockfile && pnpm lint &&
