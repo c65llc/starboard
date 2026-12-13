@@ -173,3 +173,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Batch contract](specs/2026-12-13-figma-comp-batches.md) | Proposed; complete preflight |
 | [Batch plan](plans/2026-12-13-figma-comp-batches.md) | Live |
 | [Batch verification](verification/2026-12-13-figma-comp-batches.md) | Live; pure consumer tests pass |
+| [Cache identity decision](adr/2026-12-13-figma-comp-cache.md) | Proposed; derived fingerprints only |
