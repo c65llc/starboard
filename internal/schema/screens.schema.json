@@ -126,7 +126,10 @@
           "description": "The design comp the screen is built to match: an exact repo-relative path to an image or HTML board, or a mapping of form factor to one; pending while it is still to be made.",
           "oneOf": [
             { "$ref": "#/$defs/string" },
-            { "type": "object", "additionalProperties": { "$ref": "#/$defs/string" } }
+            { "type": "object", "additionalProperties": { "oneOf": [
+              { "$ref": "#/$defs/string" },
+              { "$ref": "#/$defs/figmaComp" }
+            ] } }
           ]
         },
         "fidelity": {
@@ -223,6 +226,16 @@
             }
           }
         }
+      }
+    },
+    "figmaComp": {
+      "type": "object",
+      "required": ["figma", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "figma": { "$ref": "#/$defs/string" },
+        "file": { "type": "string", "minLength": 1, "pattern": "\\.[pP][nN][gG]$" },
+        "version": { "$ref": "#/$defs/string" }
       }
     },
     "params": {

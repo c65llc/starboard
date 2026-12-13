@@ -17,3 +17,15 @@ describe("outliner shared/platform property values", () => {
     }
   });
 });
+
+
+it("preserves Figma comp objects alongside legacy form-factor paths", () => {
+  const value = { phone: { figma: "https://www.figma.com/design/ExampleKey/Plans?node-id=1-2", file: "comps/phone.png", version: "123" }, "web-wide": "comps/desktop.png" };
+  expect(parseProperty(JSON.stringify(value), "comp")).toEqual({ value });
+  for (const source of [
+    { figma: "", file: "comps/phone.png" },
+    { figma: "example", file: "comps/phone.png", version: 123 },
+    { figma: "example", file: "comps/phone.png", token: "forbidden" },
+    { figma: "example", file: "../phone.png" },
+  ]) expect(parseProperty(JSON.stringify({ phone: source }), "comp")).toHaveProperty("problem");
+});

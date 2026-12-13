@@ -89,6 +89,11 @@ trip.day:
   fidelity: drifted
 ```
 
+For a Figma-backed design, a per-form-factor entry can contain `figma` (the
+frame URL), `file` (the committed PNG path) and optional `version` (an opaque
+string). The local file remains the offline comp; capture does not overwrite it.
+See the [source contract](../../reference/screens-yaml/#figma-comp-sources).
+
 Starboard checks that each comp exists
 ([comp-unreadable](../../rules/comp-unreadable/)) and, once an area has
 comps, that every shipped screen in it has one

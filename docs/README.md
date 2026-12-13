@@ -117,6 +117,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 
 | [Parameter source editor](verification/2026-12-13-parameter-source-editor.md) | Live; #143 scalar-preserving structured edits in progress |
 | [Parameter drafts](verification/2026-12-13-parameter-drafts.md) | Live; focused model verification, full gates pending |
+| [Parameter controls](verification/2026-12-13-parameter-controls.md) | Live; browser/native and shared-editor acceptance pending |
 
 
 ## CLI scene export
@@ -143,6 +144,15 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery](plans/2026-12-13-fair-browser-gate.md) | Live; two-layer stack |
 | [Decision](adr/2026-12-13-ordered-browser-admission.md) | Proposed |
 | [Verification](verification/2026-12-13-fair-browser-admission.md) | Live; full gates and rollout pending |
+
+## Figma comp sources
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-figma-comps.md) | Proposed; #108 remains open |
+| [Delivery plan](plans/2026-12-13-figma-comps.md) | Live; offline contract first |
+| [Metadata decision](adr/2026-12-13-figma-comp-metadata.md) | Proposed |
+| [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; repaired contract full gates pass, parent integration pending |
 
 | CLI coverage preparation documents | Status |
 |---|---|
