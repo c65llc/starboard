@@ -58,6 +58,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
 
+## Widget foundation integration
+
+| Material | Status |
+|---|---|
+| [Project commands and native test bootstrap](verification/2026-12-12-widget-main-integration.md) | Live; combined gates and current-head review required |
+
 ## Shared test-driver completion
 
 | Material | Status |
