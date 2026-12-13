@@ -57,7 +57,7 @@ func TestLayoutIntentResolvesSpacingAndPreservesZeroOverrides(t *testing.T) {
 	assert.Equal(t, 9.0, defaults.Padding)
 	assert.Equal(t, registry.DefaultColumns, defaults.Columns)
 	assert.Equal(t, "stretch", defaults.Align)
-	assert.Equal(t, "start", defaults.Justify)
+	assert.Equal(t, "", defaults.Justify)
 	zero := 0
 	got := scene.LayoutFor(registry.Region{Kind: "grid", Columns: 3, Layout: registry.Layout{Padding: &zero, Gap: &zero, Align: "center", Justify: "space-between"}}, st)
 	assert.Equal(t, 0.0, got.Padding)
@@ -113,4 +113,25 @@ func TestLayoutIntentShouldPreserveRendererFreeformClipping(t *testing.T) {
 	intent := scene.LayoutFor(freeform, style)
 	assert.Equal(t, "none", intent.Mode, "positioned children keep their resolved absolute layout")
 	assert.True(t, intent.Clip, "an adapter must preserve the renderer's freeform clipping")
+}
+
+func TestLayoutIntentShouldDistinguishOmittedFromStartJustification(t *testing.T) {
+	for _, kind := range []string{"action", "primary-action", "card"} {
+		t.Run(kind, func(t *testing.T) {
+			row := registry.Region{Kind: "row", Children: []*registry.Region{
+				{Kind: kind, Label: "One"}, {Kind: kind, Label: "Two"},
+			}}
+			style := render.NeutralStyle()
+			widget := &registry.Widget{ID: "sizing", Layout: []*registry.Region{&row}}
+			_, _, omitted := render.WidgetBoxes(widget, render.WidgetWidth, style)
+			require.Len(t, omitted, 3)
+			defaultIntent := scene.LayoutFor(row, style)
+			row.Layout.Justify = "start"
+			_, _, explicit := render.WidgetBoxes(widget, render.WidgetWidth, style)
+			require.Len(t, explicit, 3)
+			assert.Greater(t, omitted[1].W, explicit[1].W, "omitted justification shares the row; explicit start hugs leaf content")
+			assert.Equal(t, "", defaultIntent.Justify, "an adapter must retain the omitted sizing behavior")
+			assert.Equal(t, "start", scene.LayoutFor(row, style).Justify)
+		})
+	}
 }

@@ -24,6 +24,8 @@ type WidthIntent struct {
 // LayoutIntent describes authored layout in design-tool terms. Mode is vertical,
 // horizontal, grid or none; none preserves resolved positions. Columns is zero
 // outside grids. Align and Justify use Starboard's documented layout values.
+// Justify retains an empty string when omitted: horizontal leaf widths then share
+// remaining space instead of hugging content as explicit justification requests.
 // Note names static preview behavior that auto layout cannot reproduce alone.
 type LayoutIntent struct {
 	Mode    string      `json:"mode"`
@@ -46,9 +48,6 @@ func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 	out := LayoutIntent{Mode: "none", Padding: st.Pad, Gap: st.Gap, Align: r.Layout.Align, Justify: r.Layout.Justify, Width: WidthIntent{Mode: "auto"}}
 	if out.Align == "" {
 		out.Align = "stretch"
-	}
-	if out.Justify == "" {
-		out.Justify = "start"
 	}
 	if r.Layout.Padding != nil {
 		out.Padding = float64(*r.Layout.Padding)
