@@ -14,3 +14,9 @@ The destination must already exist. Output is atomic per file, not across the
 whole directory. CLI export uses neutral paint; themed calls remain available
 through core. Full Go/build/web/site gates, exact-head Codex and cloud CI remain
 pending. No external design-tool import was exercised here.
+
+Full CLI and command-documentation package tests passed at 834e836 after naming
+every schema inset field explicitly. Additional real filesystem refusal, empty
+array and missing/broken-project tests pass; full CLI package coverage is 96.3%.
+Residual defensive core-call/JSON-encoding errors cannot be induced from valid
+loaded scene inputs without artificial hooks; they remain checked and surfaced.

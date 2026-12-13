@@ -107,3 +107,46 @@ func TestSceneExportNeverUsesFormFactorAsAnOutputPath(t *testing.T) {
 		assert.FileExists(t, filepath.Join(output, name))
 	}
 }
+
+func TestSceneExportRefusesBrokenProjectsBeforeWriting(t *testing.T) {
+	for _, config := range []string{"not: [valid", "version: 1\n"} {
+		dir := t.TempDir()
+		write(t, dir, map[string]string{"starboard.yaml": config, "docs/flows/screens.yaml": "screens: {home.main: 7}\n"})
+		output := t.TempDir()
+		code, out, errOut := run("--dir", dir, "export", "scene", "--out", output)
+		assert.Equal(t, 1, code)
+		assert.Empty(t, out)
+		assert.NotEmpty(t, errOut)
+		entries, err := os.ReadDir(output)
+		require.NoError(t, err)
+		assert.Empty(t, entries)
+	}
+	code, out, errOut := run("--dir", t.TempDir(), "export", "scene")
+	assert.Equal(t, 2, code)
+	assert.Empty(t, out)
+	assert.Contains(t, errOut, "starboard init")
+}
+
+func TestSceneExportReportsAtomicOutputFailureWithoutChangingSources(t *testing.T) {
+	dir := sceneExportProject(t)
+	source := read(t, dir, "docs/flows/screens.yaml")
+	output := t.TempDir()
+	code, listed, errOut := run("--dir", dir, "export", "scene", "--out", output)
+	require.Equal(t, 0, code, errOut)
+	first := strings.Fields(listed)[0]
+	require.NoError(t, os.Remove(filepath.Join(output, first)))
+	require.NoError(t, os.Mkdir(filepath.Join(output, first), 0o750))
+	code, _, errOut = run("--dir", dir, "export", "scene", "--out", output)
+	assert.Equal(t, 2, code)
+	assert.Contains(t, errOut, first)
+	assert.Contains(t, errOut, "check output permissions and retry")
+	assert.Equal(t, source, read(t, dir, "docs/flows/screens.yaml"))
+}
+
+func TestSceneExportEmptyProjectWritesAnEmptyArray(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"starboard.yaml": "version: 1\n"})
+	code, out, errOut := run("--dir", dir, "export", "scene")
+	assert.Equal(t, 0, code, errOut)
+	assert.Equal(t, "[]\n", out)
+}
