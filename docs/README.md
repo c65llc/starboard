@@ -137,3 +137,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Frame geometry contract](specs/2026-12-13-figma-frame-geometry.md) | Proposed; version-pinned batches |
 | [Frame geometry plan](plans/2026-12-13-figma-frame-geometry.md) | Live |
 | [Frame geometry verification](verification/2026-12-13-figma-frame-geometry.md) | Live; focused fake-server tests pass |
+
+| Figma image export documents | Status |
+|---|---|
+| [Image export contract](specs/2026-12-13-figma-image-export.md) | Proposed; batched opaque references |
+| [Image export plan](plans/2026-12-13-figma-image-export.md) | Live |
+| [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; focused fake-server tests pass |
