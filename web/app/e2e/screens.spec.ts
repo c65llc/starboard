@@ -341,7 +341,7 @@ test("Down through the library: each focused row, and its ring, sits clear of th
       const b = a.getBoundingClientRect();
       return Math.min(b.top - p.top, p.bottom - b.bottom);
     });
-    if (gap === null) break;
+    expect(gap, `row ${i} keeps keyboard focus`).not.toBeNull();
     expect(gap, `row ${i}`).toBeGreaterThanOrEqual(3);
   }
   expect(await pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
