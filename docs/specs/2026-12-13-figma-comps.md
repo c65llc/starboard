@@ -25,7 +25,9 @@ comps pull [--screen ID] validates selectors, paths and the complete source plan
 before network work. Read file metadata once per file; use its version to pin
 subsequent geometry/image requests. Deduplicate node IDs and batch image export
 once per Figma file. A file-wide scale must cover the target form-factor sizes;
-when scales differ, produce bounded per-target PNGs without changing source layout.
+when scales differ, preserve provider PNGs at the sufficient file-wide scale
+without changing source layout. See the scale ADR for the superseded downsampling
+plan and Gantry normalization evidence.
 Handle null/missing nodes, invalid/expired credentials, malformed/oversized payloads,
 network errors and 429 Retry-After with actionable sanitized causes. Do not hide
 failures with automatic unbounded retries.

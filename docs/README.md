@@ -160,3 +160,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [PNG download contract](specs/2026-12-13-figma-png-download.md) | Proposed; public-network-only requests |
 | [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
 | [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; fake transport tests pass |
+
+| Figma scale documents | Status |
+|---|---|
+| [Scale decision](adr/2026-12-13-figma-comp-scale.md) | Proposed; preserve provider bytes |
+| [Scale contract](specs/2026-12-13-figma-comp-scale.md) | Proposed; pure file-wide sizing |
+| [Scale plan](plans/2026-12-13-figma-comp-scale.md) | Live |
+| [Scale verification](verification/2026-12-13-figma-comp-scale.md) | Live; pure consumer tests pass |
