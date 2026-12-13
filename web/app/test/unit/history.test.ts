@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 
 import type { EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryHost } from "../../src/host/memory.ts";
 import type { StateCore } from "../../src/state.ts";
@@ -43,13 +43,17 @@ vi.mock("../../src/store.ts", async () => {
     model: (): Promise<Model> =>
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
+    // format upper-cases a.md; generate refuses, as core does a project with load errors.
+    format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),
+    generate: () => Promise.reject(new Error("the project has load errors.")),
   };
   return { app: createState(core) };
 });
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, redo, stepped, undo, undoKey } from "../../src/screens/history.ts";
+import { canRedo, canUndo, edit, editsRunning, listenProjectUndo, projectCommand, redo, stepped, undo, undoKey, undoKeysElsewhere } from "../../src/screens/history.ts";
+import { DesktopEdits } from "../../src/host/desktop-edit.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
@@ -713,5 +717,168 @@ describe("a host still writing, and stale checks with created files (#38)", () =
     expect(Object.hasOwn(app.files.value, B)).toBe(false);
     expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
     expect(canRedo.value).toBe(false);
+  });
+});
+
+describe("the Project menu's commands", () => {
+  it("keeps the save's recovery notice when a command changes nothing but its retried save fails", async () => {
+    const mem = createMemoryHost(project(), { name: "p" });
+    await app.open({ kind: "memory", name: "p", canWrite: true, readAll: () => mem.readAll(), stat: (p) => mem.stat(p), write: () => Promise.reject(new Error("disk full")) });
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("failed");
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("failed");
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+  });
+
+  it("discards a late successful command after another project was read", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const command = projectCommand(async () => { await gate; return "saved"; }, "formatted");
+    app.reads.value++;
+    app.notice.value = "The new project's notice";
+    release();
+    expect(await command).toBe("discarded");
+    expect(app.notice.value).toBe("The new project's notice");
+    expect(canUndo.value).toBe(false);
+  });
+  it("records a command's change as a step, says in the notice how many files it changed, and undoes", async () => {
+    expect(await projectCommand((c) => app.applyFormat(c), "formatted")).toBe("saved");
+    expect(app.files.value["a.md"]).toBe("ONE\n");
+    expect(app.notice.value).toBe("Formatted 1 file.");
+    expect(canUndo.value).toBe(true);
+    expect(await undo()).toBe("saved");
+    expect(app.files.value["a.md"]).toBe("one\n");
+  });
+
+  it("says when there was nothing to change, and records no step", async () => {
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    expect(app.notice.value).toBe("Nothing to change: already formatted.");
+    await undo();
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("undoes from another view with Mod+Z, but leaves Screens and text fields their own", async () => {
+    navigate({ name: "gallery" });
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    const press = (target: EventTarget) => {
+      const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+      Object.defineProperty(e, "target", { value: target });
+      undoKeysElsewhere(e);
+      return e.defaultPrevented;
+    };
+    expect(press(document.createElement("input"))).toBe(false);
+    navigate({ name: "screens" });
+    expect(press(document.body)).toBe(false);
+    navigate({ name: "gallery" });
+    expect(press(document.body)).toBe(true);
+    await vi.waitFor(() => expect(app.files.value["a.md"]).toBe("one\n"));
+    await vi.waitFor(() => expect(app.notice.value).toMatch(/^Undone/));
+  });
+
+  it("keeps a failed save's own notice when an undo from another view cannot write", async () => {
+    const mem = createMemoryHost(project(), { name: "p" });
+    let failing = false;
+    await app.open({ ...mem, kind: mem.kind, name: mem.name, canWrite: true, readAll: () => mem.readAll(), stat: (p) => mem.stat(p), write: (c) => (failing ? Promise.reject(new Error("disk full")) : mem.write(c)) });
+    navigate({ name: "gallery" });
+    await projectCommand((c) => app.applyFormat(c), "formatted");
+    failing = true;
+    const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(e, "target", { value: document.body });
+    undoKeysElsewhere(e);
+    await vi.waitFor(() => expect(app.notice.value).toMatch(/^Not saved: disk full/));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.notice.value).toMatch(/^Not saved: disk full/);
+  });
+
+  it("puts core's refusal in the notice, which every view shows", async () => {
+    app.notice.value = null;
+    expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
+    expect(app.notice.value).toBe("Not generated: the project has load errors.");
+    expect(canUndo.value).toBe(false);
+  });
+});
+
+describe("project undo keys outside Screens", () => {
+  let stop: () => void = () => undefined;
+  beforeEach(() => { app.selection.value = {}; chosen.value = null; });
+  afterEach(() => { stop(); document.body.replaceChildren(); });
+
+  it.each([
+    { failure: "write", isRedo: false }, { failure: "write", isRedo: true },
+    { failure: "stat", isRedo: false }, { failure: "stat", isRedo: true },
+  ])("preserves the $failure recovery notice after undo/redo (redo=$isRedo)", async ({ failure, isRedo }) => {
+    const memory = createMemoryHost(project(), { name: "failure" });
+    let hasFailure = false;
+    let hasWritten = false;
+    await app.open({
+      kind: "memory", name: "failure", canWrite: true,
+      readAll: () => memory.readAll(),
+      stat: async (path) => {
+        if (hasFailure && hasWritten && failure === "stat") throw new Error("confirmation unavailable");
+        return memory.stat(path);
+      },
+      write: async (changes) => {
+        if (hasFailure && failure === "write") throw new Error("disk full");
+        await memory.write(changes);
+        hasWritten = true;
+      },
+    });
+    navigate({ name: "gallery" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    if (isRedo) await undo();
+    hasWritten = false;
+    hasFailure = true;
+    stop = listenProjectUndo(document);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey: isRedo, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(isRedo ? canUndo.value : canRedo.value).toBe(true));
+    await Promise.resolve();
+    expect(app.notice.value).toContain(failure === "write" ? "disk full" : "confirmation unavailable");
+    expect(app.notice.value).toMatch(failure === "write" ? /^Not saved/ : /^Saved, not confirmed/);
+  });
+
+  it.each(["gallery", "flows", "map"] as const)("undoes and redoes project commands from %s", async (name) => {
+    navigate({ name });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    const press = (shiftKey = false) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey, bubbles: true, cancelable: true }));
+    expect(press()).toBe(false);
+    await vi.waitFor(() => expect(app.notice.value).toBe("Undone"));
+    expect(app.files.value[A]).toBe("one\n");
+    expect(press(true)).toBe(false);
+    await vi.waitFor(() => expect(app.notice.value).toBe("Redone"));
+    expect(app.files.value[A]).toBe("ONE\n");
+  });
+
+  it("native Edit menu commands reach the same history from Gallery", async () => {
+    navigate({ name: "gallery" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    new DesktopEdits({ mac: true, now: () => 0, execCommand: () => { throw new Error("not a text field"); } }).menu("undo", document);
+    await vi.waitFor(() => expect(app.files.value[A]).toBe("one\n"));
+    expect(canRedo.value).toBe(true);
+  });
+
+  it("leaves text fields and already-handled keys alone and removes its listener", async () => {
+    navigate({ name: "flows" });
+    await projectCommand((change) => app.applyFormat(change), "formatted");
+    stop = listenProjectUndo(document);
+    const input = document.createElement("textarea");
+    document.body.append(input);
+    const key = () => new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    expect(input.dispatchEvent(key())).toBe(true);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    host.attachShadow({ mode: "open" }).append(editor);
+    expect(editor.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true, composed: true }))).toBe(true);
+    const handled = key();
+    handled.preventDefault();
+    document.body.dispatchEvent(handled);
+    expect(app.files.value[A]).toBe("ONE\n");
+    stop();
+    expect(document.body.dispatchEvent(key())).toBe(true);
+    expect(app.files.value[A]).toBe("ONE\n");
   });
 });
