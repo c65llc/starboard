@@ -7,8 +7,8 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { landingLocation, landingSchema } from "../sagegrouse.config";
-import { docsLoader } from "@astrojs/starlight/loaders";
-import { docsSchema } from "@astrojs/starlight/schema";
+import { docsLoader } from "@sagegrouse/docs/loaders";
+import { docsSchema } from "@sagegrouse/docs/schema";
 import { blogSchema } from "starlight-blog/schema";
 
 export const collections = {

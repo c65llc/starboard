@@ -1,0 +1,19 @@
+{
+  "site": {
+    "accent-low": {
+      "$value": "{lagoon.dark-low}"
+    },
+    "accent": {
+      "$value": "{sea.dark-base}"
+    },
+    "accent-high": {
+      "$value": "{sea.dark-high}"
+    },
+    "text-accent": {
+      "$value": "{sea.dark-base}"
+    },
+    "section-accent-text": {
+      "$value": "{sea.light-base}"
+    }
+  }
+}
