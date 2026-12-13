@@ -140,9 +140,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 
 | Material | Status |
 |---|---|
-| [Contract](specs/2026-12-13-fair-browser-gate.md) | Live; proposed |
+| [Contract](specs/2026-12-13-fair-browser-gate.md) | Live; implementation under verification |
 | [Delivery](plans/2026-12-13-fair-browser-gate.md) | Live; two-layer stack |
-| [Decision](adr/2026-12-13-ordered-browser-admission.md) | Proposed |
+| [Decision](adr/2026-12-13-ordered-browser-admission.md) | Accepted; rollout pending |
 | [Verification](verification/2026-12-13-fair-browser-admission.md) | Live; full gates and rollout pending |
 
 ## Figma comp sources
@@ -157,6 +157,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Metadata transport contract](specs/2026-12-13-figma-metadata-client.md) | Proposed; bounded HTTP client |
 | [Metadata transport plan](plans/2026-12-13-figma-metadata-client.md) | Live |
 | [Metadata transport verification](verification/2026-12-13-figma-metadata-client.md) | Live; full local gate passes, review pending |
+| [Frame geometry contract](specs/2026-12-13-figma-frame-geometry.md) | Proposed; version-pinned batches |
+| [Frame geometry plan](plans/2026-12-13-figma-frame-geometry.md) | Live |
+| [Frame geometry verification](verification/2026-12-13-figma-frame-geometry.md) | Live; full local gates pass, review pending |
 
 | CLI coverage preparation documents | Status |
 |---|---|
