@@ -1,0 +1,18 @@
+# Scene token helper verification
+
+Part of #106, after #149. This internal layer prepares validated token sources
+and distinguishes literal paint-role bindings from derived finishes, contrast
+choices and font/length transformations. It does not yet change scene JSON.
+ResolveModes exposes the renderer's existing canonical mode selection.
+
+The mode and provenance tests first failed before their APIs existed. Tests now
+cover canonical defaults, missing/invalid regional picks, invalid selected-mode
+values, stale-mode fallback, neutral styles, direct and derived finishes,
+contrast-selected action inks, explicit zero spacing, collapsed previews and
+source deduplication. Every direct paint binding is compared with its actual
+resolved token value across every registered kind and proposed state.
+All new helper functions have 100% coverage; focused lint passes.
+
+Full local gate/builds and current-head review/CI are pending. Core integration,
+JSON Schema, host facades and external design-tool interactions follow in later
+layers; this internal helper does not close #106. No dependencies change.
