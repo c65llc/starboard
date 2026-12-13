@@ -20,3 +20,14 @@ A new legacy-model regression failed because constructor, a valid parameter
 name, resolved to an inherited JavaScript function instead of its fallback text.
 Requiring an own metadata property fixes it; all ten draft-model cases pass.
 Fresh full gates and current-head review are required for the appended repair.
+
+Codex thread PRRT_kwDOV-qrl87Db_iG identified peer-parameter injection through
+flow-mapping punctuation in a single draft value. Six real-core/host regressions
+first saved instead of refusing values containing comma and every supported YAML
+line-break form. Each row now uses an indented block value, fencing all physical
+line breaks beneath that row's key; authoritative core validation rejects
+non-scalar values without any host write. Quoted punctuation and huge integers
+still round-trip as exactly one parameter. All 18 focused draft/boundary cases
+and workspace lint pass. Existing scalar-value assertions are retained with
+explicit block-source expectations. Fresh full gates are required before push;
+the published older head must not merge while this finding is outstanding.
