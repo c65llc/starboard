@@ -193,8 +193,8 @@ var Commands = []Command{
 	extendsCommand,
 	{
 		Name:    "schema",
-		Args:    "<config|screens>",
-		Summary: "Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).",
+		Args:    "<config|scene|screens>",
+		Summary: "Print a JSON Schema: project config, design scene or screens.",
 	},
 	{
 		Name:    "mcp",

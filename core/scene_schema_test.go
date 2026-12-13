@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+package core
+
+import (
+	"bytes"
+	"encoding/json"
+	"testing"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/c65llc/starboard/internal/schema"
+)
+
+func compileSceneSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	data, ok := schema.Get("scene")
+	require.True(t, ok, "the versioned scene schema must be embedded")
+	document, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
+	require.NoError(t, err)
+	compiler := jsonschema.NewCompiler()
+	url := "https://starboard.uijig.com/schema/v1/scene.json"
+	require.NoError(t, compiler.AddResource(url, document))
+	compiled, err := compiler.Compile(url)
+	require.NoError(t, err)
+	return compiled
+}
+
+func sceneJSON(t *testing.T, document SceneDocument) map[string]any {
+	t.Helper()
+	encoded, err := json.Marshal(document)
+	require.NoError(t, err)
+	var value map[string]any
+	require.NoError(t, json.Unmarshal(encoded, &value))
+	return value
+}
+
+func TestSceneSchemaValidatesNeutralThemedAndWidgetDocuments(t *testing.T) {
+	compiled := compileSceneSchema(t)
+	for _, theme := range []*Theme{nil, {}} {
+		document, err := Scene(withDesign(t, ""), "trip.timeline", "phone", theme)
+		require.NoError(t, err)
+		assert.NoError(t, compiled.Validate(sceneJSON(t, document)))
+		widget, err := WidgetScene(widgetProject(), "price-card", theme)
+		require.NoError(t, err)
+		assert.NoError(t, compiled.Validate(sceneJSON(t, widget)))
+	}
+}
+
+func TestSceneSchemaRejectsMalformedVersionGeometryLayoutAndBindings(t *testing.T) {
+	compiled := compileSceneSchema(t)
+	document, err := Scene(withDesign(t, ""), "trip.timeline", "phone", &Theme{})
+	require.NoError(t, err)
+	for name, mutate := range map[string]func(map[string]any){
+		"unsupported version": func(v map[string]any) { v["version"] = 2 },
+		"missing regions":     func(v map[string]any) { delete(v, "regions") },
+		"unknown field":       func(v map[string]any) { v["providerSecret"] = "invalid" },
+		"negative width":      func(v map[string]any) { v["width"] = -1 },
+		"null children": func(v map[string]any) {
+			v["regions"].([]any)[0].(map[string]any)["children"] = nil
+		},
+		"unknown layout mode": func(v map[string]any) {
+			v["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any)["mode"] = "invented"
+		},
+		"ambiguous direct binding": func(v map[string]any) {
+			v["bindings"] = map[string]any{"surface": map[string]any{"sources": []any{"a", "b"}, "direct": true}}
+		},
+		"empty token name": func(v map[string]any) {
+			v["bindings"] = map[string]any{"surface": map[string]any{"sources": []any{""}, "direct": true}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			value := sceneJSON(t, document)
+			mutate(value)
+			assert.Error(t, compiled.Validate(value))
+		})
+	}
+}

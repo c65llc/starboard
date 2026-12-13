@@ -33,7 +33,7 @@ Commands:
   extends status                                                                              Print the pin, the cache and the state of the vendored copy.
   extends vendor                                                                              Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
   extends update [--to R] [--dry-run]                                                         Move the pin to another commit and report what changes in the base's widgets.
-  schema <config|screens>                                                                     Print the JSON Schema for starboard.yaml (config) or screens.yaml (screens).
+  schema <config|scene|screens>                                                                     Print a JSON Schema: project config, design scene or screens.
   mcp [--read-only]                                                                           Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                                   Install the skills for each agent the project uses, or each --agent.
   skills list                                                                                 List the skills this release carries.
@@ -426,15 +426,16 @@ stderr, and the pin is unchanged.
 ## `starboard schema`
 
 ```text
-starboard [--dir D] schema <config|screens>
+starboard [--dir D] schema <config|scene|screens>
 ```
 
 Prints the JSON Schema for `starboard.yaml` (`config`) or `screens.yaml`
-(`screens`). It needs no project. See [JSON Schemas](../schemas/).
+(`screens`), or the resolved design scene (`scene`). It needs no project. See [JSON Schemas](../schemas/).
 
 <!-- verified: empty -->
 ```bash
 starboard schema config
+starboard schema scene
 starboard schema screens
 ```
 
