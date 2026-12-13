@@ -4,11 +4,12 @@
 package render_test
 
 import (
+	"testing"
+
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/render"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestContentInsetsForRegionMatchActualRenderedContent(t *testing.T) {
