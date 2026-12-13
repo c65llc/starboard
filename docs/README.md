@@ -69,3 +69,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Content contract](specs/2026-12-12-scene-content-insets.md) | Live |
 | [Delivery plan](plans/2026-12-12-scene-content-insets.md) | Live |
 | [Verification](verification/2026-12-12-scene-content-insets.md) | Live; full gates and review pending |
+
+## CLI scene export
+
+| Material | Status |
+|---|---|
+| [Export contract](specs/2026-12-12-scene-cli-export.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-cli-export.md) | Live |
+| [Verification](verification/2026-12-12-scene-cli-export.md) | Live; full gates and review pending |
