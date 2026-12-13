@@ -69,3 +69,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Driver contract](specs/2026-12-12-test-driver-completion.md) | Live |
 | [Delivery plan](plans/2026-12-12-test-driver-completion.md) | Live |
 | [Verification](verification/2026-12-12-shared-driver-repairs.md) | Live; combined local and CI gates required |
+
+## WASM JSON runtime
+
+| Material | Status |
+|---|---|
+| [Runtime contract](specs/2026-12-12-wasm-json-runtime.md) | Live |
+| [Delivery plan](plans/2026-12-12-wasm-json-runtime.md) | Live |
+| [Runtime decision](adr/2026-12-12-wasm-json-runtime.md) | Live |
