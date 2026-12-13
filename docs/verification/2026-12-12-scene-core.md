@@ -32,3 +32,8 @@ A neutral widget/screen regression also showed raw authored style picks leaked
 token names even though the neutral renderer ignores them. The initial scene
 API now omits that redundant raw-style field; resolved paint remains available,
 and the later provenance layer will emit only validated token sources.
+
+CI site-checking found the reference linked an unpublished planning path. The
+existing link checker reproduced the broken public URL before the correction;
+the reference now links the GitHub tracking issue. Full Go/site gates are
+required before publishing this documentation correction.

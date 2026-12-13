@@ -97,7 +97,7 @@ ordered region tree with source paths, renderer bounds, resolved paint and
 layout intent. Hidden regions retain their authored metadata and positions.
 Widget instances retain their ID and `set` overrides instead of inline copies.
 This layer exposes resolved paint; token provenance, schema, CLI/MCP and
-TypeScript exposure follow in the [design-scene plan](../plans/2026-12-12-design-scene.md).
+TypeScript exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
 
 ## moveRegionTo
 
