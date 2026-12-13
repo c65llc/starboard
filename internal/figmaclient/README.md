@@ -1,0 +1,23 @@
+# Figma API transport
+
+This internal infrastructure package reads file versions and version-pinned frame
+bounds for Figma-backed comps. It uses only Go's standard library and the pure
+`internal/figma` source parser; it is not imported by the offline parser.
+
+The application supplies `FIGMA_TOKEN` from its environment to `New` and passes
+caller contexts to `FileMetadata` and `FrameBounds`. Group frame URLs by file and
+read metadata once before requesting a deduplicated geometry batch at that
+version. A nil transport uses Go's default transport; tests inject a fake-server
+transport. No install step or extra configuration is needed beyond the root Go
+module.
+
+Requests use the fixed HTTPS API origin, refuse redirects, have a 30-second
+ceiling and accept at most 1 MiB of JSON. `RequestError` exposes HTTP status and
+Retry-After delay without retrying automatically. Displayed errors redact the
+credential; errors.Is/errors.As retain transport/decoder causes. Response bodies
+and redirect locations are excluded from diagnostics.
+
+Run `go test -race ./internal/figmaclient` from the repository root. Fake-server
+fixtures cover batching, version pinning, HTTP/read failures, rate limits,
+malformed payloads, cancellation and secret-free output. No live account is
+needed. The complete repository gate is `make ci`.
