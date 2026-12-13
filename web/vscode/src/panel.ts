@@ -359,6 +359,11 @@ class Panel {
     return this.testRun({ type: "test-apply", ops });
   }
 
+  /** testWidget exercises the actual dialog only in integration-test panels. */
+  testWidget(action: "open" | "preview" | "create" | "cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
+    return this.testRun({ type: "test-widget", action, fields });
+  }
+
   /** testFix has the page run Fix through the app's state, and resolves with the outcome. */
   testFix(): Promise<string> {
     return this.testRun({ type: "test-fix" });
@@ -375,7 +380,7 @@ class Panel {
   }
 
   /** testRun posts a test-only message and resolves with the outcome the page answers. */
-  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" | "test-history" }>): Promise<string> {
+  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" | "test-history" | "test-widget" }>): Promise<string> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.applied = this.applied.filter((r) => r !== settle);
@@ -699,6 +704,13 @@ export class Panels implements vscode.Disposable {
     const p = this.entry(view, id);
     if (!this.testing || !p) return Promise.reject(new Error(`no panel of ${view} ${id} to apply to`));
     return p.testApply(ops);
+  }
+
+  /** testWidget exercises real dialog controls under integration tests alone. */
+  testWidget(view: PanelView, id: string, action: "open" | "preview" | "create" | "cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
+    const p = this.entry(view, id);
+    if (!this.testing || !p) return Promise.reject(new Error(`no test panel of ${view} ${id}`));
+    return p.testWidget(action, fields);
   }
 
   /** testFix has the open panel of a view run Fix, under the integration tests alone. */

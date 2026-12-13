@@ -137,12 +137,13 @@ async function record(
   const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
-    const selectBefore = selectionFor(view, requestedSelection);
+    const changesWidgetLifecycle = ops.some(op => op.op === "addWidget" || op.op === "removeWidget");
+    const selectBefore = changesWidgetLifecycle ? requestedSelection : selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
       start((change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
-        if (differs) recorded = { change, selectBefore, selectAfter: selectionFor(view, sel?.after ?? app.selection.value), view };
+        if (differs) recorded = { change, selectBefore, selectAfter: changesWidgetLifecycle ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view };
       }),
       () => reads === app.reads.value,
     );
@@ -224,7 +225,7 @@ function goBack(top: Step, sel: Selection, said: string, also?: string): void {
   const screen = sel.screen ?? top.view.screen;
   const tail = also ? `. ${also}` : "";
   app.selection.value = sel;
-  const widget = top.view.screen === undefined ? top.view.widget ?? sel.widget : undefined;
+  const widget = sel.widget ?? (sel.screen === undefined ? top.view.widget : undefined);
   if (widget !== undefined) {
     const current = route.value;
     const here = current.name === "widgets" && current.widget === widget;

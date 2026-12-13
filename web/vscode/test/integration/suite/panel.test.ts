@@ -146,6 +146,41 @@ describe("panel", () => {
     assert.equal(doc.isDirty, false);
   });
 
+  it("creates through the actual native widget dialog, with read-only preview, cancellation and history", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const doc = await vscode.workspace.openTextDocument(screens);
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+    const before = readFileSync(screens.fsPath, "utf8");
+    const fields = { id: "native-note", title: "Native note · 漢字", purpose: "Reusable native note" };
+    const step = async (action: "open" | "preview" | "create" | "cancel") => JSON.parse(await starboard.panels.testWidget("screen", SCREEN, action, fields)) as { open: boolean; preview: string; problem: string; route: string };
+    assert.equal((await step("open")).open, true);
+    const preview = await step("preview");
+    assert.equal(preview.open, true);
+    assert.equal(preview.problem, "");
+    assert.match(decodeURIComponent(preview.preview), /Native note · 漢字/);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    assert.equal(doc.getText(), before);
+    assert.equal((await step("cancel")).open, false);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    await step("open");
+    assert.match(decodeURIComponent((await step("preview")).preview), /Native note · 漢字/);
+    const created = await step("create");
+    assert.equal(created.problem, "");
+    assert.equal(created.open, false);
+    assert.match(created.route, /#\/widgets\/native-note$/);
+    const saved = readFileSync(screens.fsPath, "utf8");
+    assert.match(saved, /Reusable native note/);
+    assert.match(saved, /Native note · 漢字/);
+    assert.equal(doc.getText(), saved);
+    assert.equal(doc.isDirty, false);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "redo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), saved);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+  });
+
   it("previews an unsaved widget from authoritative source without granting its candidate a write", async () => {
     await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
     const project = starboard.projects.all()[0];
