@@ -67,3 +67,19 @@ previous 19-case full receipts precede this correction. Fresh full validation an
 review are required. The queued Starboard web gate was verified childless and
 cancelled before tests began so its checkout could be updated; no live owner or
 other job was interrupted.
+
+## Final foundation checks after idle-peer correction
+
+At 6b65d194caff3030e2df55f87645d95cbda237ca, the complete local Go/design gate
+(`make ci`)
+and full `make web-test` pass: CLI/WASM/workspace production builds, lint/types,
+all 20 coordinator/queue controls and 977 units (43 core, 880 app, 54 extension). Actual queue
+module coverage is 99.39% lines, 83.54% branches and 100% functions against the
+unchanged 95% line floor. Main integration and unrelated shared-shell differences
+are preserved. The final commit changes only this verification record.
+
+These web targets build and run workspace units; they do not run this repository's
+separate full browser or native editor suites. No new product runtime UI behavior
+is claimed for this unused admission module. Fresh current-head CI and automated
+review remain required; Windows queue-process coverage belongs to the approved
+existing-job checks in the active-admission integration layer.
