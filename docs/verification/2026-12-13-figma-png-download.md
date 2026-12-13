@@ -20,3 +20,13 @@ The complete local gate is pending. Live public DNS/TLS sockets are the thin
 standard-library boundary; fake transports and injected dialing verify decisions
 without contacting Figma. No live credential, resizing, cache, local write,
 CLI pull/check or cross-tool workflow is claimed. #108 remains open.
+
+The complete gate passed at c89fdaf (43 worker/877 app/54 extension units,
+509 browser correctness, eight performance, 45 native and 90 site tests). An
+additional check against the current IANA special-purpose address registry found
+the deprecated 192.88.99.0/24 relay block missing from the public-address filter.
+Two failing-first address cases reproduced acceptance; the block is now refused.
+All transport race tests still pass at 100% coverage and complete lint passes.
+This appended repair requires a fresh complete gate before publication; the
+older complete pass does not cover it. Registry reference checked 2026-12-13:
+https://www.iana.org/assignments/iana-ipv4-special-registry
