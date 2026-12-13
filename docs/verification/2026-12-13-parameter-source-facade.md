@@ -19,3 +19,9 @@ pending and must be recorded with their tested SHA before publication/merge.
 The source-edit transport is a dependent layer; it is not part of this facade
 commit. Browser/native parameter controls, preview/save/reopen/reset, host
 propagation and hosted Penpot validation have not been verified by this layer.
+
+The first full gate passed Go checks and 39 of 40 real-worker cases, then refused
+the unchanged raw WASM cap: 8,441,210 bytes at 9b415c9, above 8,388,608.
+The source emitter now uses YAML's existing short tags instead of linking URL
+escaping for tags. Scalar semantics and all size/compression assertions remain
+unchanged; the corrected committed build and full gates must pass before merge.

@@ -5,7 +5,6 @@ package registry
 
 import (
 	"fmt"
-	"net/url"
 	"regexp"
 	"strconv"
 
@@ -558,7 +557,7 @@ func (p *parser) params(n *yaml.Node, path string) (map[string]string, map[strin
 		}
 		out[e.Key] = e.V.Value
 		// Explicit tags preserve large numbers and unusual accepted scalars across JSON.
-		source[e.Key] = fmt.Sprintf("!<%s> %q", url.PathEscape(e.V.LongTag()), e.V.Value)
+		source[e.Key] = fmt.Sprintf("%s %q", e.V.ShortTag(), e.V.Value)
 	}
 	return out, source
 }

@@ -153,9 +153,9 @@ widgets:
     const direct = at(screen.layout, 0);
     expect(direct.params).toEqual({ count: "9007199254740993", enabled: "true", literal: "20" });
     expect(direct.paramsSource).toEqual({
-      count: '!<tag:yaml.org%2C2002:int> "9007199254740993"',
-      enabled: '!<tag:yaml.org%2C2002:bool> "true"',
-      literal: '!<tag:yaml.org%2C2002:str> "20"',
+      count: '!!int "9007199254740993"',
+      enabled: '!!bool "true"',
+      literal: '!!str "20"',
     });
     const widget = at(at(model.widgets, 0).layout, 0);
     const navigation = at(at(screen.layout, 1).items, 0);
