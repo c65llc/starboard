@@ -233,3 +233,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
 | [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
 | [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | CLI race/build checks pass; full gate blocked by #187 |
+
+| Figma pull orchestration documents | Status |
+|---|---|
+| [Pull contract](specs/2026-12-13-figma-comp-cli-pull.md) | Proposed; #108 remains open |
+| [Pull plan](plans/2026-12-13-figma-comp-cli-pull.md) | Live; controller and CLI are separate review layers |
+| [Pull verification](verification/2026-12-13-figma-comp-cli-pull.md) | Live; controller race tests pass, full gate pending |
