@@ -312,6 +312,7 @@ func copyRegion(r *Region, prefix, id string, line int, set map[string]WidgetSet
 		}
 		if s.Params != nil {
 			c.Params = maps.Clone(s.Params)
+			c.ParamsSource = maps.Clone(s.ParamsSource)
 		}
 	}
 	c.Style = maps.Clone(r.Style)

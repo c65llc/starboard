@@ -20,7 +20,7 @@ import { createClient, StarboardCrashError, StarboardError } from "../src/client
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
-import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -125,6 +125,105 @@ describe("starboard.wasm", () => {
     core = createClient(nodeTransport());
   });
   afterAll(() => core.close());
+
+  it("preserves parameter scalar sources across the real worker without changing navigation text", async () => {
+    const scalarFiles: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: direct, kind: action, to: plans.home, params: {count: 9007199254740993, enabled: true, literal: "20"}}
+      - region: navigation
+        kind: menu
+        items:
+          - {label: Home, to: plans.home, params: {count: 20, enabled: true, literal: "20"}}
+      - {region: instance, widget: linked-action, set: {choose: {params: {count: 21, enabled: false, literal: "21"}}}}
+widgets:
+  linked-action:
+    title: Linked action
+    layout:
+      - {region: choose, kind: action, to: plans.home, params: {count: 20, enabled: true, literal: "20"}}
+`,
+    };
+    const before = { ...scalarFiles };
+    const model = await core.model(scalarFiles);
+    const screen = at(model.screens, 0);
+    const direct = at(screen.layout, 0);
+    expect(direct.params).toEqual({ count: "9007199254740993", enabled: "true", literal: "20" });
+    expect(direct.paramsSource).toEqual({
+      count: '!!int "9007199254740993"',
+      enabled: '!!bool "true"',
+      literal: '!!str "20"',
+    });
+    const widget = at(at(model.widgets, 0).layout, 0);
+    const navigation = at(at(screen.layout, 1).items, 0);
+    expect(navigation.paramsSource).toEqual(widget.paramsSource);
+    const instance = at(screen.layout, 2);
+    expect(instance.paramsSource).toEqual(instance.set["choose"]?.paramsSource);
+    expect(instance.params).toEqual({ count: "21", enabled: "false", literal: "21" });
+    expect(instance.paramsSource).not.toEqual(widget.paramsSource);
+    expect(keysMatch(direct, REGION)).toEqual({ unknown: [], missing: [] });
+    const scene = await core.scene(scalarFiles, "plans.home", "web-wide");
+    const sceneOverride = at(scene.regions, 2).set["choose"];
+    const sceneItem = at(at(scene.regions, 1).items, 0);
+    if (!sceneOverride) throw new Error("The scene must retain the widget instance override");
+    expect(keysMatch(sceneOverride, SCENE_SET)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(sceneItem, SCENE_ITEM)).toEqual({ unknown: [], missing: [] });
+    expect(sceneOverride).not.toHaveProperty("paramsSource");
+    expect(sceneItem).not.toHaveProperty("paramsSource");
+    expect(scalarFiles).toEqual(before);
+  });
+
+  it("replays opaque scalar sources through the worker edit boundary without rounding numbers", async () => {
+    const scalarFiles: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: action, kind: action, to: plans.home, params: {count: 9007199254740993, enabled: true, literal: "20"}}
+`,
+    };
+    const before = { ...scalarFiles };
+    const original = at(at((await core.model(scalarFiles)).screens, 0).layout, 0);
+    expect(original.paramsSource).toBeDefined();
+    const entries = Object.entries(original.paramsSource ?? {}).map(([key, value]) => `${JSON.stringify(key)}: ${value}`);
+    expect(entries).toHaveLength(3);
+    const changed = await core.edit(scalarFiles, [
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: `{${entries.join(", ")}}` },
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "label", value: "Updated" },
+    ]);
+    const updated = at(at((await core.model({ ...scalarFiles, ...changed.files })).screens, 0).layout, 0);
+    expect(updated.label).toBe("Updated");
+    expect(updated.params).toEqual(original.params);
+    expect(updated.paramsSource).toEqual(original.paramsSource);
+    await expect(core.edit(scalarFiles, [
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: "[" },
+    ])).rejects.toThrow(/fix valueSource and retry/);
+    expect(scalarFiles).toEqual(before);
+  });
+
+  it("exposes URI-tagged parameter values as valid verbatim source literals", async () => {
+    const source: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web: {formFactors: [web-wide]}\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: action, kind: action, to: plans.home, params: {value: !<tag:example.com,2026:a%20name%25%3E> text}}
+`,
+    };
+    const region = at(at((await core.model(source)).screens, 0).layout, 0);
+    expect(region.params).toEqual({ value: "text" });
+    expect(region.paramsSource).toEqual({ value: '!<tag:example.com,2026:a%20name%25%3E> "text"' });
+  });
 
   for (const strict of [false, true]) {
     it(`lint matches the CLI's JSON for the valid fixture (strict: ${strict})`, async () => {

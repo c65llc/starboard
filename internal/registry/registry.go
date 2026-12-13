@@ -84,6 +84,7 @@ func (c Comp) Paths() [][2]string {
 type NavItem struct {
 	Label, To, Requires, Status string
 	Params                      map[string]string
+	ParamsSource                map[string]string
 	Line                        int
 }
 
@@ -118,6 +119,7 @@ type Region struct {
 	Position                                              *Position
 	Style                                                 map[string]string
 	Params                                                map[string]string
+	ParamsSource                                          map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
 	Children                                              []*Region
@@ -166,6 +168,7 @@ type WidgetSet struct {
 	Label, To       string
 	HasLabel, HasTo bool
 	Params          map[string]string
+	ParamsSource    map[string]string
 }
 
 // StyleRoles are the keys a region's style may set: the design roles that
