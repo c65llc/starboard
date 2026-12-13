@@ -121,3 +121,16 @@ STARBOARD_E2E_PORT=44173, retaining CI's reuse-existing-server refusal and leavi
 the other preview server untouched. Earlier Node23/interrupted runs are not used
 as passing Node24 evidence. Fresh exact-head Codex review, resolved threads and
 every current cloud CI check remain required before merge.
+
+
+## Parallel author evidence retained
+
+## Distinct schema constraints at the same path
+
+The current-head bot review found that exchanging a missing layout for a missing
+title at the same widget path reused the previous error allowance. Two real-core
+transaction regressions failed first in both directions. Schema error identity
+now includes the violated constraint while normalizing source-path/line context
+and repair hints. The third regression preserves editing when only that context
+changes. All 39 focused cases and workspace lint/typecheck pass; the full gate
+for this follow-up remains pending. The review thread stays open until verified.

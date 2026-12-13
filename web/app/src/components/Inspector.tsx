@@ -13,12 +13,14 @@ import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 import { layoutValue, regionPropertySource } from "../screens/logic.ts";
 import { useRef } from "preact/hooks";
-import type { Region, Screen } from "@c65llc/starboard-core";
+import type { Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { instanceHint, regionName, widgetPartHint } from "../screens/logic.ts";
 
-interface Props {
-  screen: Screen;
+interface SharedProps {
+  tokenWidgets?: string[] | undefined;
+  widgetIds?: string[];
+  editWidget?(widget: string): void;
   region: Region | null;
   kinds: string[];
   presentations: string[];
@@ -33,6 +35,8 @@ interface Props {
   previewSource?(path: string, key: string, source: string): Promise<void>;
   sourceVersion?: object;
 }
+
+type Props = SharedProps & ({ screen: Screen; widget?: never } | { widget: Widget; screen?: never });
 
 interface TextProps {
   label: string;
@@ -68,6 +72,7 @@ function TextField({ label, value, commit, list, required, hint }: TextProps) {
       <span>{label}</span>
       <input
         type="text"
+        aria-label={label}
         value={value}
         list={list}
         required={required}
@@ -152,7 +157,9 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, region, kinds, presentations, screenIds, bases, set, setSource, previewSource, sourceVersion }: Props) {
+export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion }: Props) {
+  const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
+  const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
   const screenFields: [string, string, PropertyKind][] = [
     ["area", "Area", "text"], ["status", "Status (shared value or platform map)", "status"],
@@ -163,15 +170,15 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, bas
   ];
   const regionFields: [string, string, PropertyKind][] = [
     ["width", "Width", "width"], ["platformNote", "Region platform note", "text"],
-    ["style", "Style tokens", "stringMap"], ["set", "Widget property overrides", "object"],
+    ...(region?.widget ? [["set", "Widget property overrides", "object"] as [string, string, PropertyKind]] : [["style", "Style tokens", "stringMap"] as [string, string, PropertyKind]]),
   ];
-  if (region && ["column", "row", "section", "bar"].includes(region.kind)) regionFields.push(["children", "Child regions", "array"]);
-  if (region?.kind === "list") regionFields.push(["item", "List row", "object"], ["empty", "Empty state", "object"]);
-  if (region && ["tabs", "nav", "menu"].includes(region.kind)) regionFields.push(["items", "Navigation items", "array"]);
+  if (region && !region.widget && CONTAINERS.has(region.kind)) regionFields.push(["children", "Child regions", "array"]);
+  if (region?.kind === "list" && !region.widget) regionFields.push(["item", "List row", "object"], ["empty", "Empty state", "object"]);
+  if (region && !region.widget && ["tabs", "nav", "menu"].includes(region.kind)) regionFields.push(["items", "Navigation items", "array"]);
   const regionValues = region && !region.inWidget ? layoutValue([region])[0] as Record<string, unknown> : {};
   return (
     <div class="inspector">
-      <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
+      {screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
         <h2 class="inspector__title">Screen · {screen.id}</h2>
         <TextField label="Title" value={screen.title} required commit={(v) => set("", "title", v)} />
         <Select
@@ -186,26 +193,31 @@ export function Inspector({ screen, region, kinds, presentations, screenIds, bas
           <p class="field__hint">Shared values and explicit platform maps. Blank optional fields restore defaults. Structured fields use JSON; the core validates the source.</p>
           {screenFields.map(([key, label, kind]) => <PropertyField key={`${key}:${JSON.stringify(screen.properties?.[key])}`} label={label} kind={kind} value={screen.properties?.[key]} commit={(value) => set("", key, value)} />)}
         </details>
-      </form>
+      </form> : <form class="inspector__form" aria-label="Widget" onSubmit={noSubmit} key={scope}>
+        <h2 class="inspector__title">Widget · {widget.id}</h2>
+        <TextField label="Title" value={widget.title} required commit={v => set("", "title", v)} />
+        <TextField label="Purpose" value={widget.purpose} commit={v => set("", "purpose", orNull(v))} />
+        <TextField label="Token widget" value={widget.tokens} list="inspector-token-widgets" hint="An Airframe widget ID; clear to remove the token link." commit={v => set("", "tokens", orNull(v))} />
+        <datalist id="inspector-token-widgets">{tokenWidgets?.map(id => <option key={id} value={id} />)}</datalist>
+      </form>}
 
       {region?.inWidget ? (
-        <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${screen.id}:${region.path}`}>
+        <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${scope}:${region.path}`}>
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
           <p class="inspector__hint">{widgetPartHint(region.inWidget, bases?.get(region.inWidget))}</p>
+          {definitionButton(region.inWidget)}
         </div>
       ) : region ? (
         <form
           class="inspector__form"
           aria-label={`Region · ${regionName(region)}`}
           onSubmit={noSubmit}
-          key={`region:${screen.id}:${region.path}:${region.line}`}
+          key={`region:${scope}:${region.path}:${region.line}`}
         >
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
-          {region.name ? (
-            <TextField label="Name" value={region.name} required commit={(v) => set(region.path, "region", v)} />
-          ) : null}
+          <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} commit={(v) => set(region.path, "region", orNull(v))} />
           {region.widget ? (
-            <p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>
+            <div><Select label="Widget" value={region.widget} options={widgetIds ?? []} commit={value => set(region.path, "widget", value)} /><p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>{definitionButton(region.widget)}</div>
           ) : (
             <>
               <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />

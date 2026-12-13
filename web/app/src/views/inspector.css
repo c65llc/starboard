@@ -213,3 +213,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Inherited properties use the native disabled fieldset without extra chrome. */
+.widget-inspector {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}

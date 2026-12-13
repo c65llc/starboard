@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Diagnostic, Flow, Region, Screen } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Region, Screen, Widget } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -303,6 +303,13 @@ describe("lint findings", () => {
     ...(fix ? { fix: { description: "run starboard fmt" } } : {}),
   });
 
+  it("selects widget metadata and its deepest region without a synthetic screen", () => {
+    const widgets: Widget[] = [{ id: "toolbar", title: "Toolbar", purpose: "", tokens: "", base: "", line: 1, layout: [region("bar", "layout[0]", { kind: "bar", children: [region("title", "layout[0].children[0]")] })] }];
+    expect(targetOf(d("widgets.toolbar.layout[0].children[0].label"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar", region: "layout[0].children[0]" });
+    expect(targetOf(d("widgets.toolbar.tokens"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar" });
+    expect(targetOf(d("widgets.gone.layout[0]"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "source" });
+  });
+
   it("selects the deepest region a registry path names, under the longest matching ID", () => {
     expect(targetOf(d("screens.trip.timeline.layout[2].label"), screens, flows)).toEqual({
       kind: "screen",
@@ -412,6 +419,11 @@ it("preserves every authored layout field when replacing a structured subtree", 
 
 
 describe("source-valued layout copies", () => {
+  it("keeps ordinary layout names plain and ambiguous string values quoted", () => {
+    const source = layoutSourceValue([region("app-bar", "layout[0]", { kind: "bar", label: "true", to: "null" })]);
+    expect(source).toBe('[{region: app-bar, kind: bar, label: "true", to: "null"}]');
+  });
+
   it("preserves large integer, boolean and quoted scalar literals in regions and navigation", () => {
     const params = { count: "9007199254740993", enabled: "true", literal: "20" };
     const paramsSource = { count: '!!int "9007199254740993"', enabled: '!!bool "true"', literal: '!!str "20"' };
@@ -432,8 +444,8 @@ describe("source-valued layout copies", () => {
     const fallback = region("fallback", "layout[0].children[2]", { params });
     const source = layoutSourceValue([region("root", "layout[0]", { kind: "column", children: [instance, list, fallback] })]);
     expect(source.split('!!int "20"')).toHaveLength(3);
-    expect(source).toContain('"count": "20"');
-    expect(source).toContain('"widget": "price-card"');
+    expect(source).toContain('count: "20"');
+    expect(source).toContain('widget: price-card');
     expect(source).not.toContain("paramsSource");
   });
 });

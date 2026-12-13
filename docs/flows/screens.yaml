@@ -226,6 +226,29 @@ screens:
             width: 1/4
             set:
               form: {label: Screen inspector}
+  app.widgets:
+    title: Widget definition
+    area: app
+    purpose: Edit a shared widget's metadata and region tree, preview environments and inspect inherited base definitions read-only.
+    presentation: route
+    files:
+      web: [web/app/src/views/Widgets.tsx]
+    comp: pending
+    layout:
+      - region: editor
+        kind: row
+        children:
+          - {region: library, widget: library, width: 1/4}
+          - region: work
+            kind: column
+            children:
+              - {region: back, kind: action, label: Back to screens, to: app.screens}
+              - {region: definition, kind: media, label: Shared widget definition}
+          - region: inspector
+            widget: inspector-form
+            width: 1/4
+            set:
+              form: {label: Shared definition properties}
 widgets:
   brand-header:
     title: Brand header
@@ -255,6 +278,10 @@ widgets:
             widget: source-list
             set:
               rows: {label: Widgets and regions}
+          - region: definition
+            kind: action
+            label: Edit selected widget definition
+            to: app.widgets
           - {region: hint, kind: text, label: Drag onto the canvas}
   window-toolbar:
     title: Window toolbar

@@ -106,6 +106,8 @@ function rowsOf(sections: LibrarySection[], searching: boolean, shut: ReadonlySe
 const rowId = (id: string) => `library-row-${id.replace(/[^a-z0-9-]/gi, "_")}`;
 
 interface Props {
+  /** Opens or inspects the selected reusable definition without placing it. */
+  editWidget?(widget: string): void;
   kinds: string[];
   widgets: Widget[];
   /** The linked design system's token contract, as text, when one is linked and read. */
@@ -118,7 +120,7 @@ interface Props {
   onViewKeys?: ((e: KeyboardEvent) => void) | undefined;
 }
 
-export function Library({ kinds, widgets, contract, files, contractHash, onViewKeys }: Props) {
+export function Library({ editWidget, kinds, widgets, contract, files, contractHash, onViewKeys }: Props) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | undefined>(undefined);
   const [said, setSaid] = useState("");
@@ -130,6 +132,7 @@ export function Library({ kinds, widgets, contract, files, contractHash, onViewK
   const rows = useMemo(() => rowsOf(sections, searching, shut), [sections, searching, shut]);
   const matches = sections.reduce((n, s) => n + sectionCount(s), 0);
   const current = rows.find((r) => r.id === active) ?? rows.find((r) => r.type === "item") ?? rows[0];
+  const selectedWidget = current?.type === "item" ? widgets.find(widget => widget.id === current.item.place.widget) : undefined;
   const port = canvasPort.value;
 
   // Each widget's thumbnail key; themeKey stands for the theme: it changes when, and only when, the theme does.
@@ -373,6 +376,7 @@ export function Library({ kinds, widgets, contract, files, contractHash, onViewK
           {rows.map((r, i) => (r.type === "item" ? itemRow(r, i) : branchRow(r, i)))}
         </ul>
       )}
+      {editWidget && selectedWidget ? <button type="button" class="button button--small" onClick={() => editWidget(selectedWidget.id)}>{selectedWidget.base ? "Inspect" : "Edit"} {selectedWidget.id} definition</button> : null}
       {note ? <p class="library__note">{note}</p> : null}
       <p class="library__hint">{port ? "Drag onto the canvas, or press Enter to add after the selection." : "Show a layout tab to add to its canvas."}</p>
       {ghost ? (
