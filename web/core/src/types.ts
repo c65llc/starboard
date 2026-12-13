@@ -131,6 +131,8 @@ export interface SetFields {
   to?: string;
   /** Replaces the params of the widget region's link, such as { event: "standup" }. */
   params?: Record<string, string>;
+  /** YAML scalar literals preserving parameter types/values for source-valued edits. */
+  paramsSource?: Record<string, string>;
 }
 
 /** design.Axis: one mode axis of a design system's contract, e.g. appearance: light | dark. */
@@ -205,6 +207,8 @@ export interface Region {
   to: string;
   /** What the link opens its screen with, such as { category: "terrain" }; absent when unset. */
   params?: Record<string, string>;
+  /** YAML scalar literals preserving parameter types/values for source-valued edits. */
+  paramsSource?: Record<string, string>;
   requires: string;
   status: string;
   platformNote: string;
@@ -250,6 +254,8 @@ export interface NavItem {
   to: string;
   /** What the link opens its screen with; absent when unset. */
   params?: Record<string, string>;
+  /** YAML scalar literals preserving parameter types/values for source-valued edits. */
+  paramsSource?: Record<string, string>;
   requires: string;
   status: string;
   path: string;
@@ -522,10 +528,10 @@ export interface SceneRegion {
   position?: Position;
   paint: ScenePaint;
   widget: string;
-  set: Record<string, SetFields>;
+  set: Record<string, Pick<SetFields, "label" | "to" | "params">>;
   children: SceneRegion[];
   item: SceneRegion | null;
-  items: NavItem[];
+  items: Pick<NavItem, "label" | "to" | "params" | "requires" | "status" | "path" | "line">[];
   empty: EmptyState | null;
 }
 

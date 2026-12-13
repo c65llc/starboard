@@ -105,6 +105,13 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery plan](plans/2026-12-12-test-driver-completion.md) | Live |
 | [Verification](verification/2026-12-12-shared-driver-repairs.md) | Live; combined local and CI gates required |
 
+## Parameter scalar preservation
+
+| Material | Status |
+|---|---|
+| [Source-value contract](specs/2026-12-13-parameter-source-values.md) | Proposed; #143 remains open |
+| [Delivery plan](plans/2026-12-13-parameter-source-values.md) | Live; API before editor controls |
+
 ## CLI scene export
 
 | Material | Status |
