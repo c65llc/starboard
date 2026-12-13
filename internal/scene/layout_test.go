@@ -33,13 +33,13 @@ func TestLayoutIntentCoversEveryRegionKind(t *testing.T) {
 			got := scene.LayoutFor(registry.Region{Kind: kind}, render.NeutralStyle())
 			assert.Equal(t, expected, got.Mode)
 			assert.Equal(t, kind == "wrap", got.Wrap)
-			assert.Equal(t, kind == "scroll" || kind == "carousel", got.Clip)
+			assert.Equal(t, kind == "scroll" || kind == "carousel" || kind == "freeform", got.Clip)
 		})
 	}
 }
 
 func TestPreviewKindsExplainTheirDesignToolFallback(t *testing.T) {
-	for _, kind := range []string{"scroll", "carousel", "overlay", "popover", "tab-group", "accordion", "disclosure", "split", "list", "form", "tabs", "nav", "menu"} {
+	for _, kind := range []string{"scroll", "carousel", "freeform", "overlay", "popover", "tab-group", "accordion", "disclosure", "split", "list", "form", "tabs", "nav", "menu"} {
 		got := scene.LayoutFor(registry.Region{Kind: kind}, render.NeutralStyle())
 		assert.NotEmpty(t, got.Note, kind)
 	}
@@ -100,4 +100,17 @@ func TestFractionIntentMatchesMixedRowGeometryRatherThanGrowWeights(t *testing.T
 		assert.InDelta(t, available*first.Value, boxes[1].W, 0.001)
 		assert.InDelta(t, available-boxes[1].W-boxes[2].W, boxes[3].W, 0.001, "auto children share the remainder after fractions and fixed widths")
 	}
+}
+
+func TestLayoutIntentShouldPreserveRendererFreeformClipping(t *testing.T) {
+	freeform := registry.Region{Kind: "freeform", Children: []*registry.Region{
+		{Kind: "card", Name: "outside", Position: &registry.Position{X: 5000, Y: 0, Width: 50}},
+	}}
+	style := render.NeutralStyle()
+	_, _, boxes := render.WidgetBoxes(&registry.Widget{ID: "clipped", Layout: []*registry.Region{&freeform}}, render.WidgetWidth, style)
+	require.Len(t, boxes, 2)
+	assert.False(t, boxes[1].Shown, "the renderer clips positioned content outside the freeform interior")
+	intent := scene.LayoutFor(freeform, style)
+	assert.Equal(t, "none", intent.Mode, "positioned children keep their resolved absolute layout")
+	assert.True(t, intent.Clip, "an adapter must preserve the renderer's freeform clipping")
 }
