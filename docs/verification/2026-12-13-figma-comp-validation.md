@@ -32,3 +32,17 @@ authoritative correctness registry and was therefore classified as quality.
 Adding that classification fixes the complete rule-doc and every-ID checks.
 The parser now measures 100% statement coverage; focused parser/rule tests and
 the executable documentation checks pass. No network request is made by lint.
+
+The first full gate stopped at lint: the invalid-URL fixture label triggered a
+hardcoded-credential heuristic, and staticcheck requested a Boolean rewrite.
+Renaming only the fixture labels and applying that equivalent predicate resolves
+the complete lint check; invalid URL inputs and assertions are unchanged.
+
+The next full gate correctly exposed the rule-table cardinality assertion: adding
+one correctness rule increases the total from 39 to 40. Its exact count now
+includes the new rule, with an explicit membership assertion; the other rule
+classifications remain checked. Complete diagnostic/parser/lint suites pass.
+
+The complete CLI suite next reported the new rule missing from the published
+rule list and its exact-output example. Updating that documentation from the
+actual CLI output fixes both existing checks. Their assertions are unchanged.
