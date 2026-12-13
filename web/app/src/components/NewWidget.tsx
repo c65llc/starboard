@@ -77,7 +77,7 @@ export function NewWidget() {
     const location = route.peek();
     const screen = location.name === "screens" ? location.screen ?? model.screens[0]?.id : undefined;
     const origin = location.name === "widgets" ? { widget: location.widget } : screen ? { screen } : undefined;
-    const before = origin && !sameTarget(selected, origin) ? targetSelection(origin) : selected;
+    const before = location.name === "screens" && screen === undefined ? {} : origin && !sameTarget(selected, origin) ? targetSelection(origin) : selected;
     const current = () => sequence.current === request && app.reads.peek() === project;
     const ops: EditOp[] = [{ op: "addWidget", widget: id, value: {
       id, title, ...(draft.purpose.trim() ? { purpose: draft.purpose.trim() } : {}),
@@ -98,7 +98,7 @@ export function NewWidget() {
         setProblem("The source changed while validating this widget. Preview again before creating it.");
         return;
       }
-      const outcome = await edit(ops, { before, after: { widget: id } });
+      const outcome = await edit(ops, { before, after: { widget: id }, beforeRoute: location });
       if (!current()) return;
       if (outcome !== "saved" && outcome !== "pending") {
         setProblem(saveStatus.peek() ?? words(outcome));

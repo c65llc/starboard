@@ -137,3 +137,35 @@ test("creation from an inherited definition refuses shadowing and preserves the 
   expect(saved[REGISTRY]?.split("widgets:\n")[0]).toBe(before[REGISTRY]?.split("widgets:\n")[0]);
   await expectNoAxeViolations(page);
 });
+
+
+test("undo first-widget creation returns to an empty Screens view even after a widget selection", async ({ page }) => {
+  for (const existing of [false, true]) {
+    await page.goto("./");
+    const files = widgetsProject();
+    const registry = files[REGISTRY] ?? "";
+    files[REGISTRY] = existing ? registry.slice(registry.indexOf("widgets:\n")) : "widgets: {}\n";
+    await openFiles(page, { ...files, ...await coreFormat(page, files) });
+    await page.evaluate(() => { location.hash = "#/screens"; });
+    if (existing) {
+      await page.evaluate(() => { location.hash = "#/widgets/search-bar"; });
+      await page.getByRole("tree", { name: "Widget layout", exact: true }).getByRole("treeitem", { name: /^query field/ }).click();
+      await page.getByRole("button", { name: "Back to screens", exact: true }).click();
+    }
+    const before = await hostFiles(page);
+    await library(page).getByRole("button", { name: "New widget", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "New widget", exact: true });
+    await dialog.getByLabel("ID", { exact: true }).fill("first-widget");
+    await dialog.getByLabel("Title", { exact: true }).fill("First widget");
+    await dialog.getByRole("button", { name: "Create widget", exact: true }).click();
+    await expect(page).toHaveURL(/#\/widgets\/first-widget$/);
+    const saved = await hostFiles(page);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page).toHaveURL(/#\/screens$/);
+    await expect(page.getByText("No screens yet:", { exact: false })).toBeVisible();
+    expect(await hostFiles(page)).toEqual(before);
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    await expect(page).toHaveURL(/#\/widgets\/first-widget$/);
+    expect(await hostFiles(page)).toEqual(saved);
+  }
+});
