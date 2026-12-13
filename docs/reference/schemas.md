@@ -1,15 +1,16 @@
 ---
 title: JSON Schemas
-description: The JSON Schemas for starboard.yaml and screens.yaml, where to get them, and how to use them in an editor.
+description: The JSON Schemas for project YAML and resolved design scenes, and where to get them.
 ---
 
 Starboard publishes a JSON Schema (draft 2020-12) for each of its two YAML
-files. An editor with a YAML language server uses them for completion,
+files and for [resolved design scenes](../design-scene/). An editor with a YAML language server uses them for completion,
 hover text and errors as you type.
 
 | File | Schema |
 | --- | --- |
 | `starboard.yaml` | `https://starboard.uijig.com/schema/v1/config.json` |
+| Design scene JSON | `https://starboard.uijig.com/schema/v1/scene.json` |
 | `screens.yaml` | `https://starboard.uijig.com/schema/v1/screens.json` |
 
 Each URL is also the schema's `$id`. The binary carries the same files, so
@@ -19,11 +20,13 @@ network:
 <!-- verified: empty -->
 ```bash
 starboard schema config
+starboard schema scene
 starboard schema screens
 ```
 
 To download them, open the URLs above:
-[config.json](https://starboard.uijig.com/schema/v1/config.json) and
+[config.json](https://starboard.uijig.com/schema/v1/config.json),
+[scene.json](https://starboard.uijig.com/schema/v1/scene.json) and
 [screens.json](https://starboard.uijig.com/schema/v1/screens.json).
 
 ## In an editor

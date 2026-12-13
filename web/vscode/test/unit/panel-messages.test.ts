@@ -85,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scope", "walkthrough"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -102,12 +102,12 @@ describe("checkToExtension", () => {
             ? [{}, [], theme]
             : fn === "render"
               ? [{}, "a", "b", "", theme]
-              : fn === "renderWidget"
+              : (fn === "renderWidget" || fn === "renderWidgetLayout" || fn === "widgetScene")
                 ? [{}, "a", theme]
                 : [{}, "a", "b", theme],
       });
     const many = (n: number): Record<string, string> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`axis${i}`, "v"]));
-    for (const fn of ["render", "renderMany", "renderLayout", "renderWidget", "walkthrough"]) {
+    for (const fn of ["render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough"]) {
       expect((at(fn, { modes: many(MAX_THEME_AXES) }) as { ok: boolean }).ok, fn).toBe(true);
       expect((at(fn, { modes: { ["a".repeat(MAX_THEME_NAME)]: "v" } }) as { ok: boolean }).ok, fn).toBe(true);
       for (const bad of [
@@ -408,4 +408,15 @@ describe("widget geometry messages", () => {
       expect(checkToExtension({ type: "core", id: 1, fn: "renderWidgetLayout", args }).ok).toBe(false);
     }
   });
+});
+
+it("validates scene screen/widget argument shapes without expanding write capabilities", () => {
+ for (const [fn, args] of [
+  ["scene", [{}, "a.b", ""]], ["scene", [{}, "a.b", "phone", {modes: {}}]],
+  ["widgetScene", [{}, "badge"]], ["widgetScene", [{}, "badge", {modes: {}}]],
+ ]) expect(checkToExtension({type: "core", id: 1, fn, args}).ok).toBe(true);
+ for (const [fn, args] of [
+  ["scene", [{}, "a.b"]], ["scene", [{}, 2, "phone"]], ["scene", [{}, "a.b", "phone", {modes: {}, extra: true}]],
+  ["widgetScene", [{}]], ["widgetScene", [{}, 2]], ["widgetScene", [{}, "badge", {modes: {}}, "extra"]],
+ ]) expect(checkToExtension({type: "core", id: 1, fn, args}).ok).toBe(false);
 });
