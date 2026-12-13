@@ -266,18 +266,25 @@ test("Ctrl+wheel zooms around the pointer", async ({ page }) => {
   };
   await page.mouse.move(at.x, at.y);
   await page.keyboard.down("Control");
-  await page.mouse.wheel(0, -100);
-  await page.keyboard.up("Control");
-  await expect.poll(() => percent(page)).toBeGreaterThan(100);
+  try {
+    await page.mouse.wheel(0, -100);
+    // Native wheel delivery is asynchronous; keep its modifier until zoom acknowledges it (#156).
+    await expect.poll(() => percent(page)).toBeGreaterThan(100);
+  } finally {
+    await page.keyboard.up("Control");
+  }
   let p = await fraction();
   expect(Math.abs(p.x - at.x)).toBeLessThanOrEqual(2);
   expect(Math.abs(p.y - at.y)).toBeLessThanOrEqual(2);
   const zoomed = await percent(page);
   // ⌘ does the same, and zooming out comes back around the same point.
   await page.keyboard.down("Meta");
-  await page.mouse.wheel(0, 50);
-  await page.keyboard.up("Meta");
-  await expect.poll(() => percent(page)).toBeLessThan(zoomed);
+  try {
+    await page.mouse.wheel(0, 50);
+    await expect.poll(() => percent(page)).toBeLessThan(zoomed);
+  } finally {
+    await page.keyboard.up("Meta");
+  }
   p = await fraction();
   expect(Math.abs(p.x - at.x)).toBeLessThanOrEqual(2);
   expect(Math.abs(p.y - at.y)).toBeLessThanOrEqual(2);

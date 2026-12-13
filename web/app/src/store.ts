@@ -5,6 +5,7 @@
 // take. Every project is opened here, so each path records Recent's summary
 // and reports a failure the same way.
 
+import type { NativeMenu } from "./menu-commands.ts";
 import { effect, signal } from "@preact/signals";
 import type { Files } from "@c65llc/starboard-core";
 
@@ -102,6 +103,9 @@ function native(): NativeOpener {
  * open came from its buttons or the app's menu.
  */
 export const nativeRecentsChanged = signal(0);
+
+/** nativeMenu is the desktop app's menu bar, which shows the page's commands; null elsewhere. */
+export const nativeMenu = signal<NativeMenu | null>(null);
 
 /** cliSetup is the desktop app's offer of its command line tool; null elsewhere. */
 export const cliSetup = signal<CliSetup | null>(null);
