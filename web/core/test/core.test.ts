@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { brotliCompressSync } from "node:zlib";
+import { brotliDecompressSync } from "node:zlib";
 import type { Worker } from "node:worker_threads";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -396,6 +396,10 @@ describe("size budget", () => {
   it("starboard.wasm is at most 8 MB raw and 2 MB with brotli", () => {
     const bytes = readFileSync(wasm);
     expect(bytes.length).toBeLessThanOrEqual(8 * 1024 * 1024);
-    expect(brotliCompressSync(bytes).length).toBeLessThanOrEqual(2_000_000);
+    const compressedPath = process.env["STARBOARD_TEST_COMPRESSED_WASM"];
+    if (!compressedPath) throw new Error("Run pnpm test to prepare the compressed WASM size fixture.");
+    const compressed = readFileSync(compressedPath);
+    expect(brotliDecompressSync(compressed).equals(bytes)).toBe(true);
+    expect(compressed.length).toBeLessThanOrEqual(2_000_000);
   });
 });

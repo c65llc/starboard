@@ -1007,7 +1007,11 @@ test("a library press that ends in no drop, or is cancelled, leaves Enter on the
   await expect(status(page)).toHaveText("Added text");
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(before);
+  // The source write precedes the asynchronous drawing; stale drawings reject drags (#150).
+  await expect(page.locator(".canvas__stage")).not.toHaveAttribute("aria-busy", "true");
 
+  // Restored file bytes precede the redraw; stale geometry refuses a new drag (#157).
+  await expect(page.locator(".canvas__stage")).not.toHaveAttribute("aria-busy", "true");
   // A drag released with no click after it (as some browsers do): the next Enter still adds.
   await button.dispatchEvent("pointerdown", down);
   await send("pointermove", away);

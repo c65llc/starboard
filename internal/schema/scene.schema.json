@@ -66,7 +66,7 @@
         "columns": {"type": "integer", "minimum": 0},
         "padding": {"type": "number", "minimum": 0}, "gap": {"type": "number", "minimum": 0},
         "align": {"enum": ["stretch", "start", "center", "end"]},
-        "justify": {"enum": ["start", "center", "end", "space-between"]},
+        "justify": {"description": "Empty preserves omitted justification and default width sharing; explicit values retain authored sizing intent.", "enum": ["", "start", "center", "end", "space-between"]},
         "width": {"$ref": "#/$defs/width"}, "note": {"type": "string"}
       }
     },

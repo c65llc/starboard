@@ -101,18 +101,26 @@ native file access confined to the project folder the user opened.
     Linux, `http(s)://tauri.localhost` on Windows) is refused, so a link
     to a web page cannot replace the open project; About shows the
     docs' and source's addresses as text instead.
-  - `menu.rs`: Tauri's standard menu (`Menu::default`: Edit has Undo,
-    Redo, Cut, Copy, Paste and Select All on macOS and Windows, and no Undo
-    or Redo on Linux, where GTK 3 has no such menu items; Window has
-    Minimize, Maximize and Close Window on macOS and Windows, and nothing
-    on Linux; macOS adds View → Enter Full Screen) with **File → Open Folder…**
-    (Cmd/Ctrl+O) and **Open Recent** (the recent list, rebuilt whenever it
-    changes) at the top of File. Each sends the page `menu-open`, which
-    opens it through the start screen's own actions and these commands.
-    **File → Close Project** (Shift+Cmd/Ctrl+W) sends `menu-close`, which
-    goes back to the start screen. About (the app menu on macOS, Help
-    elsewhere) is the native About panel, with the version, copyright,
-    license and website: the window itself shows no version.
+  - `menu.rs`: the menu bar, laid out by `tarmac_desktop::menu` the same
+    way in all three uijig apps. macOS: **Starboard** (About, Check for
+    Updates…, Settings… ⌘,, Install Command Line Tools…, Services, Hide,
+    Quit), **File** (Open Folder… ⌘O, Open Recent, New Screen… ⌘N, Close
+    Window ⌘W, Close Project ⇧⌘W), **Edit** (the app's own Undo and Redo,
+    then Cut, Copy, Paste, Select All), **View** (Gallery, Screens, Flows,
+    App map as ⌘1–⌘4, the sidebar ⌃⌘S, inspector ⌥⌘I, agent ⌥⌘A, Show
+    Problems ⇧⌘M, Enter Full Screen), **Project** (Fix Problems, Format
+    Files, Generate Pages: `starboard lint --fix`, `fmt` and `generate`),
+    **Window** and **Help** (Starboard Help, Release Notes, Report an
+    Issue, Source Code, opened in the browser). Windows and
+    Linux have no app menu: Settings… and Quit end File, and Check for
+    Updates…, Install Command Line Tools… and About end Help. Open
+    Folder… and Open Recent send the page `menu-open`, Close Project
+    `menu-close`, Undo and Redo `menu-undo` and `menu-redo`. The page owns
+    the rest (web/app `src/menu-commands.ts`): it sends its commands
+    through `menu_commands` and runs the one chosen when the menu sends
+    `menu-command`, so the toolbar's project menu and the menu bar list
+    the same commands. About is the native About panel, with the version,
+    copyright, license and website: the window itself shows no version.
   - `main.rs`: on macOS the window has the overlay title bar (the traffic
     lights over the page's toolbar, which is the drag region; the page
     sets `data-chrome="mac-overlay"` to leave room for them).
@@ -121,7 +129,7 @@ native file access confined to the project folder the user opened.
     [tarmac](https://github.com/c65llc/tarmac) (pinned in `Cargo.toml`);
     this file gives it only the app's name, menu wording, releases page and
     opt-out variable. At launch and from
-    **File → Check for Updates…**, it reads the newest release's
+    **Check for Updates…**, it reads the newest release's
     `latest.json` on GitHub and, if it names a newer version, asks in a
     native dialog before downloading anything. The download is kept only
     if its signature checks against the public key in `tauri.conf.json`
@@ -134,7 +142,8 @@ native file access confined to the project folder the user opened.
     other than the AppImage do not check, and `STARBOARD_NO_UPDATE_CHECK=1`
     turns the launch check off. The signing side is in
     `docs/releasing.md` (Desktop updates).
-  - `cli.rs`: **File → Install Command Line Tools…**. The app carries the
+  - `cli.rs`: **Install Command Line Tools…** (the Starboard menu on
+    macOS, Help elsewhere). The app carries the
     `starboard` CLI beside its own executable (`bundle.externalBin`,
     built by `make desktop-cli` into `src-tauri/binaries/`, named for the
     Rust target triple as Tauri expects). On macOS the menu links

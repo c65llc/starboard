@@ -8,7 +8,7 @@ This file describes Starboard {{release}}. Every command and MCP tool below is c
 
 - With Go 1.27 or later: `go install github.com/c65llc/starboard/cmd/starboard@{{goRef}}`
 - From a release archive (macOS, Linux and Windows, amd64 and arm64, with checksums.txt): https://github.com/c65llc/starboard/releases
-- With the desktop app, which carries the CLI (File > Install Command Line Tools…): https://starboard.uijig.com/#download
+- With the desktop app, which carries the CLI (Install Command Line Tools…): https://starboard.uijig.com/#download
 - In CI, the GitHub Action (`uses: c65llc/starboard@v0`) downloads the binary: https://starboard.uijig.com/reference/github-action/
 - Check it runs: `starboard version`, then `starboard --help`
 
