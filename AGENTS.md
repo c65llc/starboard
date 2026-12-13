@@ -310,6 +310,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Trap | Why it bites | Issue | Date |
 |------|--------------|-------|------|
 | Example: run `make ci` from the repo root, not from a package directory | Sub-make targets resolve paths from the working directory and silently skip suites | #000 | YYYY-MM-DD |
+| YAML formatting retains explicit quoting and scalar tags | Parameter authoring tests must compare core tag/value metadata; JSON-style input is not rewritten into an assumed plain spelling | #143 | 2026-12-13 |
 | Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |
 | HostFiles omits lazy linked-design reads | A themed core call made from only registry/flows/base sources becomes neutral; record the validated design reader's actual config/contract reads in the host snapshot | #106 | 2026-12-12 |
 | GitHub closing keywords ignore negation and future wording | Intermediate PR descriptions can finish an umbrella issue early; use Part of #N and progress wording until the final acceptance layer | #106 | 2026-12-12 |
