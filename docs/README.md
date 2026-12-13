@@ -157,7 +157,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Image export contract](specs/2026-12-13-figma-image-export.md) | Proposed; batched opaque references |
 | [Image export plan](plans/2026-12-13-figma-image-export.md) | Live |
-| [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; focused fake-server tests pass |
+| [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; full local gates pass, review pending |
 
 | CLI coverage preparation documents | Status |
 |---|---|
