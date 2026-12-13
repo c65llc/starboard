@@ -1,6 +1,6 @@
 # Widget lifecycle verification
 
-- **Status:** Native preview full gates passed; creation/removal pending
+- **Status:** Preview and creation gates passed; removal pending
 - **Date:** 2026-12-13
 - **Related:** #197
 
@@ -9,8 +9,8 @@ outline-row preview and shared definition metadata were present, with zero runti
 or generated-stale errors. No New/Create widget or Delete/Remove definition control
 was available. The read-only reproduction wrote no project files; capture inspected.
 
-Creation/removal, their browser/native gates, Corten round trips and native runtime
-propagation have not been verified. No completed lifecycle claim is made.
+Creation acceptance is recorded below. Safe removal and Corten native runtime
+propagation remain unverified; the full lifecycle is not complete.
 
 ## Native preview prerequisite
 
@@ -61,3 +61,36 @@ web unit/browser/native suites. No placeholder directory or suppressed check was
 added to conceal that detector limitation. The existing per-package Go 95% gate
 passes (98.4% overall; unchanged core 99.1%). No JavaScript line-coverage percentage
 is claimed. Broader lifecycle/UI/runtime completion remains unverified.
+
+## Creation layer
+
+Production source c680d8e628c86019549bda48f1e30e59fd6b889a passes full `make ci`,
+workspace lint, complete production builds and the complete browser/native gate:
+1,028 units (43 core, 928 app, 57 extension), 525 functional browser cases, eight
+isolated performance cases and 48 native cases across eight suites. The existing
+18 functional and six performance capability skips remain unchanged.
+
+The actual native dialog is driven through bounded, fixed integration-only control
+actions behind STARBOARD_PANEL_TEST: its preview contains Unicode draft text but
+changes no disk/buffer bytes, Cancel writes nothing, Create saves the definition,
+and exact Undo/Redo restores both document versions. This is real dialog-handler
+and native-proxy coverage, not physical keyboard or full assistive-technology QA.
+Malformed action names and missing, nonstring or oversized fields are refused.
+
+Failing-first UI tests require the shared native-safe preview facade and preserve
+a draft on same-project reload while discarding the old preview. Project switches
+close old dialogs and late responses cannot navigate or lock new controls. Existing
+validation, original causes, environment context and owned-write Escape protection
+remain covered. Browser scenarios create the first definition, refuse inherited
+shadowing, place instances, edit shared text, save/reopen and restore history.
+The inherited case exposed warning-text contrast of 4.28:1 in WebKit; selecting the
+existing Airframe warning-text token repairs it without weakening axe assertions.
+
+The final production browser bundle opens actual Corten f189a1f719f6e0cdae590c66370306e53aa6b68c
+sources in a disposable memory project, previews dogfood-note without writes,
+creates it and saves/reopens its Unicode title. Only docs/flows/screens.yaml changes
+in memory; every other file, platform layout, runtime contract and imported Amicus
+foundation stays byte-identical. Runtime errors are zero and both captures were
+inspected. No real Corten source or document was written. This does not establish
+new native component implementations, runtime propagation, safe removal, complete
+parameter controls or the broader environment matrix. The design pass stays open.
