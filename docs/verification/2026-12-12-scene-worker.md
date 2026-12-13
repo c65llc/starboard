@@ -24,3 +24,26 @@ content for both screen and widget scenes, without writing or saving the buffer.
 
 Not verified here: CLI scene export, MCP access, or imports into external design
 tools. Those follow in focused layers; this one does not close #106.
+
+At d7b8fc63702e450e2e7a7ee55f83e0137591787c, the complete integrated
+`CI=1 make ci web-e2e vscode-test site` gate passed through the shared coordinator:
+40 real-worker, 804 app and 54 extension units; 489 browser correctness cases,
+6 serial performance cases, 43 native VS Code cases across all eight suites, and
+90 website cases. The existing 24 browser capability skips remain unchanged.
+WASM measured 7,432,226 bytes under the unchanged 8 MiB raw/2,000,000 Brotli
+budgets. Every new scene/core-style function and renderer inset helper measures
+100% statement coverage in the full Go profile. Native tests exercise unsaved
+authoritative content and forged-page rejection for both scene targets.
+
+Earlier integrated attempts failed goimports and schema-reference field naming;
+those failures were fixed in the owning inset layer before this passing run. An
+obsolete waiting gate was stopped before changing its source; it is not a pass.
+Current-head Codex and every cloud CI check remain required before merge.
+
+
+The current parent preserves omitted justification as an empty string. A failing
+TypeScript contract check first rejected that actual Go output; the exported
+SceneLayout type now admits it, and the real-worker scene regression checks the
+unmodified empty value. Authoritative host edit validation and scene-read proxy
+regressions are retained together after the current-main merge. Fresh full
+workspace/browser/native/site gates remain required before publication.

@@ -11,7 +11,7 @@
 5. Integrate provenance/selected modes into core documents and add the schema,
    splitting further if the combined layer is too large for review.
 6. Add WASM/client/VS Code exposure, then CLI/MCP export and reference docs in
-   focused layers. Only the final layer closes #106.
+   focused layers. #106 remains in progress until every layer is merged.
 7. Run each layer's full gates and current-head Codex review, merge bottom-up,
    and record remaining external design-tool verification honestly.
 

@@ -480,7 +480,8 @@ export interface SceneLayout {
   padding: number;
   gap: number;
   align: "stretch" | "start" | "center" | "end";
-  justify: "start" | "center" | "end" | "space-between";
+  /** Empty retains omitted justification and default sharing of horizontal width. */
+  justify: "" | "start" | "center" | "end" | "space-between";
   width: { mode: "auto" | "fixed" | "fraction"; value: number };
   note: string;
 }

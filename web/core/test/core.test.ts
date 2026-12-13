@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { brotliCompressSync } from "node:zlib";
+import { brotliDecompressSync } from "node:zlib";
 import type { Worker } from "node:worker_threads";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, StarboardCrashError, StarboardError } from "../src/client.ts";
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
-import type { Diagnostic, Files } from "../src/types.ts";
+import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
 import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
@@ -243,6 +243,8 @@ describe("starboard.wasm", () => {
     const region = at(document.regions, 0);
     expect(keysMatch(region, SCENE_REGION)).toEqual({ unknown: [], missing: [] });
     expect(keysMatch(region.layout, SCENE_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    const omittedJustification: SceneLayout["justify"] = "";
+    expect(region.layout.justify).toBe(omittedJustification);
     expect(Object.keys(region.layout.insets).sort()).toEqual(["bottom", "left", "right", "top"]);
     for (const value of Object.values(region.layout.insets)) {
       expect(Number.isFinite(value)).toBe(true);
@@ -436,6 +438,10 @@ describe("size budget", () => {
   it("starboard.wasm is at most 8 MB raw and 2 MB with brotli", () => {
     const bytes = readFileSync(wasm);
     expect(bytes.length).toBeLessThanOrEqual(8 * 1024 * 1024);
-    expect(brotliCompressSync(bytes).length).toBeLessThanOrEqual(2_000_000);
+    const compressedPath = process.env["STARBOARD_TEST_COMPRESSED_WASM"];
+    if (!compressedPath) throw new Error("Run pnpm test to prepare the compressed WASM size fixture.");
+    const compressed = readFileSync(compressedPath);
+    expect(brotliDecompressSync(compressed).equals(bytes)).toBe(true);
+    expect(compressed.length).toBeLessThanOrEqual(2_000_000);
   });
 });
