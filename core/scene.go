@@ -145,7 +145,7 @@ func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[
 	out := SceneRegion{Bindings: scene.PaintTokenBindings(*region, isCollapsed, st.Style, st.roleTokens), IsCollapsed: isCollapsed, Name: region.Name, Kind: region.Kind, Label: region.Label, To: region.To, Params: maps.Clone(region.Params), Requires: region.Requires, Status: region.Status,
 		PlatformNote: region.PlatformNote, Path: path, Line: region.Line, Bounds: boxes[path], Layout: scene.LayoutFor(*region, st.Style),
 		Paint:  ScenePaint{Surface: st.Surface, Fill: paint.Fill, Stroke: paint.Stroke, Label: paint.Label, Name: paint.Name, Font: st.LabelFont, NameFont: st.NameFont, TextSize: st.LabelSize, NameSize: st.NameSize, Radius: st.Radius, Centered: paint.Centered, Weight: paint.Weight, Dashed: proposed},
-		Widget: region.Widget, Set: setOf(region.Set), Children: []SceneRegion{}, Items: make([]NavItem, 0, len(region.Items))}
+		Widget: region.Widget, Set: sceneSetOf(region.Set), Children: []SceneRegion{}, Items: make([]NavItem, 0, len(region.Items))}
 	if isCollapsed {
 		out.Layout.Insets = render.ContentInsets{}
 		out.Layout.Mode = "none"
@@ -169,6 +169,15 @@ func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[
 			item := sceneRegion(region.Item, path+".item", st, boxes, false, false)
 			out.Item = &item
 		}
+	}
+	return out
+}
+
+// sceneSetOf keeps the versioned scene contract independent of editor metadata.
+func sceneSetOf(set map[string]registry.WidgetSet) map[string]SetFields {
+	out := setOf(set)
+	for name, fields := range out {
+		out[name] = SetFields{Label: fields.Label, To: fields.To, Params: fields.Params}
 	}
 	return out
 }
