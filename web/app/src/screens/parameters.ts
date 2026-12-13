@@ -44,8 +44,8 @@ export function parameterSource(rows: readonly ParameterRow[], to: string): { so
     if (!row.value.trim()) return { problem: `Enter a scalar value for ${row.name}; use two quotes for empty text. Then preview again.` };
     names.add(row.name);
     const value = row.original?.value === row.value ? row.original.source : row.value.trim();
-    // Fence every YAML line break so one scalar draft cannot create peer keys.
-    fields.push(`${JSON.stringify(row.name)}:\n  ${value.replace(/\r\n?|\n|\u0085|\u2028|\u2029/g, "\n  ")}`);
+    // Indent after every YAML line break without changing separators preserved in quoted scalars.
+    fields.push(`${JSON.stringify(row.name)}:\n  ${value.replace(/\r\n?|\n|\u0085|\u2028|\u2029/g, "$&  ")}`);
   }
   return { source: fields.join("\n") };
 }

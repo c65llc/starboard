@@ -31,3 +31,11 @@ still round-trip as exactly one parameter. All 18 focused draft/boundary cases
 and workspace lint pass. Existing scalar-value assertions are retained with
 explicit block-source expectations. Fresh full gates are required before push;
 the published older head must not merge while this finding is outstanding.
+
+A further Codex regression identified quoted U+2028/U+2029 separators being
+normalized to LF and folded into spaces. Two failing-first real-core cases
+reproduced the change. Continuation fencing now adds indentation after the
+original separator instead of replacing it. Both edited and legacy-fallback
+drafts retain exact values through save and reopen. All 20 focused draft and
+boundary tests pass, including the six injection-refusal cases; workspace lint
+passes. A fresh complete gate and review are required for this appended fix.
