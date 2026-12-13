@@ -69,6 +69,22 @@ const walk = (list: Region[]) =>
   });
 walk(layout);
 
+/** A real single-root widget whose three children use the screen fixture's geometry. */
+function widgetContext(): Partial<MoveContext> {
+  const path = (value: string) => value.replace(/^layout\[(\d+)\]/, "layout[0].children[$1]");
+  const copy = (value: Region): Region => ({ ...value, path: path(value.path), kind: value.path === "layout[1]" ? "column" : value.path === "layout[2]" ? "row" : value.kind, children: value.children.map(copy) });
+  const root = { ...region("widget", "layout[0]", layout.map(copy)), kind: "column" };
+  const widgetLayout = [root];
+  const regions = new Map<string, Region>();
+  const visit = (value: Region) => { regions.set(value.path, value); value.children.forEach(visit); };
+  visit(root);
+  return {
+    document: { id: "s", title: "Widget", layout: widgetLayout }, target: { widget: "s" }, layout: widgetLayout,
+    byPath: regions, movable: new Set([...regions.keys()].filter(value => value !== "layout[0]")),
+    drawing: { ...drawing, root: { ...drawing.root, path: "layout" }, boxes: [box("layout[0]", 0, 0, 100, 200, "column"), ...drawing.boxes.map(value => ({ ...value, path: path(value.path) }))] },
+  };
+}
+
 const REFUSED = "op 0 (moveRegionTo): invalid edit: a region cannot move into itself";
 
 /** A promise settled when the test says. */
@@ -149,7 +165,8 @@ function mount(opts: { answers?: "auto" | "manual"; refuse?: boolean; outcome?: 
   rig.options = {
     context: {
       files: { "screens.yaml": "v1" } as Files,
-      screen,
+      document: screen,
+      target: { screen: screen.id },
       root: "",
       layout,
       drawing,
@@ -217,6 +234,34 @@ describe("DRAG_PX", () => {
 });
 
 describe("keyboard move mode", () => {
+  it("scopes a widget document's move and history selection to its widget", async () => {
+    const rig = mount({ context: widgetContext() });
+    act(() => rig.api().enterMove("layout[0].children[2]"));
+    expect(rig.api().move?.slots.every(slot => slot.into !== "")).toBe(true);
+    key(rig, "ArrowDown");
+    await settle();
+    expect(rig.runs[0]?.op).toEqual({ op: "moveRegionTo", widget: "s", path: "layout[0].children[2]", to: "layout[0]", index: 0 });
+    key(rig, "Enter");
+    await settle();
+    expect(rig.saves).toEqual([{
+      ops: [{ op: "moveRegionTo", widget: "s", path: "layout[0].children[2]", to: "layout[0]", index: 0 }],
+      sel: { before: { widget: "s", region: "layout[0].children[2]" }, after: { widget: "s", region: "layout[0].children[0]" } },
+    }]);
+  });
+
+  it("switching to a same-ID widget discards a pending screen move even when the caller's scope stays unchanged", async () => {
+    const rig = mount({ answers: "manual", context: { target: { screen: "s" } } });
+    act(() => rig.api().enterMove("layout[2]"));
+    key(rig, "ArrowDown");
+    key(rig, "Enter");
+    expect(rig.runs).toHaveLength(1);
+    rig.update({ target: { widget: "s" } });
+    rig.runs[0]?.answer.resolve({});
+    await settle();
+    expect(rig.saves).toEqual([]);
+    expect(rig.api().move).toBeNull();
+  });
+
   it("enterMove selects the region, focuses it, and offers only the places outside it", () => {
     const rig = mount();
     act(() => rig.api().enterMove("layout[1]"));
