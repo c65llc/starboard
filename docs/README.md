@@ -48,3 +48,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Plan](plans/2026-12-11-widget-authoring.md) | Live |
 | [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
+
+
+## Penpot compatibility investigation
+
+| Material | Status |
+|---|---|
+| [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
