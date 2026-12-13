@@ -99,3 +99,9 @@ Firefox runs the view-only specs (open, readonly-download, offline). On
 macOS, Playwright's Firefox crashes its content process once the editor has
 changed a file, so `readonly-download` is `fixme` there and runs in CI on
 Linux (c65llc/starboard#9).
+
+For concurrent local CI, choose an unused unprivileged port with
+`CI=1 STARBOARD_E2E_PORT=4253 make web-e2e` from the repository root. The value is
+validated before it reaches the server command; the default remains 4173. CI never
+reuses an existing server, so an occupied port fails rather than testing another
+checkout's build. Browser correctness uses two CI workers and performance one.

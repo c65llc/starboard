@@ -6,5 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/unit/**/*.test.ts"],
+    // Keep real WASM and ELK cases from oversubscribing CPUs (#139).
+    maxWorkers: 2,
   },
 });

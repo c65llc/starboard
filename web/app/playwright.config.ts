@@ -12,12 +12,15 @@
 // (e2e/firefox-aria-reflection.spec.ts).
 
 import { defineConfig, devices } from "@playwright/test";
+import { previewPort } from "./e2e/preview-port.ts";
 
-const port = 4173;
+const port = previewPort(process.env["STARBOARD_E2E_PORT"]);
 
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env["CI"],
+  // Match the CI resource budget on larger local Macs too (#139).
+  ...(process.env["CI"] ? { workers: 2 } : {}),
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${port}/app/`,
