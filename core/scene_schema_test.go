@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -113,4 +114,19 @@ func TestSceneSchemaShouldPreserveAuthoredJustification(t *testing.T) {
 			assert.NoError(t, compiled.Validate(value))
 		})
 	}
+}
+
+func TestSceneSchemaShouldExcludeEditorMetadataFromWidgetOverrides(t *testing.T) {
+	files := widgetProject()
+	files[screensFile] = strings.Replace(widgetScreens, "name: {label: Pro}", `name: {label: Pro}
+          choose: {to: plans.home, params: {count: 20, enabled: true, literal: "20"}}`, 1)
+	document, err := Scene(files, "plans.home", "web-wide", nil)
+	require.NoError(t, err)
+	value := sceneJSON(t, document)
+	overrides := value["regions"].([]any)[0].(map[string]any)["set"].(map[string]any)
+	choose := overrides["choose"].(map[string]any)
+	assert.Equal(t, "plans.home", choose["to"])
+	assert.Equal(t, map[string]any{"count": "20", "enabled": "true", "literal": "20"}, choose["params"])
+	assert.NotContains(t, choose, "paramsSource")
+	assert.NoError(t, compileSceneSchema(t).Validate(value))
 }
