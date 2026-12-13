@@ -30,7 +30,7 @@ import type { Route } from "../router.ts";
 import { chosen, formFactorOf, openWidgetDefinition, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
-import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import { LintPanel } from "./LintPanel.tsx";
@@ -148,6 +148,7 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         widgetIds={model.widgets.map(widget => widget.id)}
         editWidget={openWidgetDefinition}
         bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
+        setSource={(path, key, valueSource) => void edit([{ op: "set", screen: screen.id, path, key, valueSource }])}
         set={(path, key, value) => void edit([{ op: "set", screen: screen.id, path, key, value }])}
       />
     </aside>
@@ -197,7 +198,7 @@ export function Screens({ route }: { route: Route }) {
       ? {
           formFactor,
           run: () =>
-            void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: layoutValue(screen.layout) }]),
+            void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, valueSource: layoutSourceValue(screen.layout) }]),
         }
       : undefined;
 
