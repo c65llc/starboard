@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -202,6 +202,11 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
     case "edit":
     case "dryEdit":
       return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : `${fn} takes the files and a list of ops`;
+    case "previewWidget":
+      return (rest.length === 2 || (rest.length === 3 && isTheme(rest[2]))) &&
+        Array.isArray(rest[0]) && rest[0].every(isObject) && isString(rest[1]) && rest[1] !== ""
+        ? undefined
+        : "previewWidget takes the files, a list of ops, a widget and an optional theme";
     case "render":
       return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
         ? undefined

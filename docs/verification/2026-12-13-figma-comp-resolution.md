@@ -13,6 +13,8 @@ owned byte buffers and all earlier cache/provider failures. Test renderers now u
 real encoded PNG fixtures. Race tests pass at 100% package coverage; complete lint
 passes. The fixture-helper rename changes no behavior or assertion.
 
-The complete local gate and real provider adapter remain pending. No live Figma,
+The exact-head `make ci build wasm` result is recorded with the tested commit
+in PR evidence before publication. The real provider adapter remains a later
+layer. No live Figma,
 filesystem cache/application or CLI integration is claimed. No dependency, lockfile,
 generated file, CI configuration, timeout, retry or capability guard changed.

@@ -96,3 +96,14 @@ it("forwards screen and widget scenes with exact optional-theme arguments", asyn
   {type: "core", fn: "widgetScene", args: [{}, "badge", dark]},
  ]);
 });
+
+it("sends candidate widget preview operations with the exact optional theme to the authoritative host", async () => {
+  const { core, msgs } = sent();
+  const ops = [{ op: "addWidget" as const, value: { id: "draft-widget" } }];
+  await core.previewWidget({}, ops, "draft-widget");
+  await core.previewWidget({}, ops, "draft-widget", dark);
+  expect(msgs).toEqual([
+    { type: "core", fn: "previewWidget", args: [{}, ops, "draft-widget"] },
+    { type: "core", fn: "previewWidget", args: [{}, ops, "draft-widget", dark] },
+  ]);
+});
