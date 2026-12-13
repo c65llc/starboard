@@ -412,6 +412,11 @@ it("preserves every authored layout field when replacing a structured subtree", 
 
 
 describe("source-valued layout copies", () => {
+  it("keeps ordinary layout names plain and ambiguous string values quoted", () => {
+    const source = layoutSourceValue([region("app-bar", "layout[0]", { kind: "bar", label: "true", to: "null" })]);
+    expect(source).toBe('[{region: app-bar, kind: bar, label: "true", to: "null"}]');
+  });
+
   it("preserves large integer, boolean and quoted scalar literals in regions and navigation", () => {
     const params = { count: "9007199254740993", enabled: "true", literal: "20" };
     const paramsSource = { count: '!!int "9007199254740993"', enabled: '!!bool "true"', literal: '!!str "20"' };
@@ -432,8 +437,8 @@ describe("source-valued layout copies", () => {
     const fallback = region("fallback", "layout[0].children[2]", { params });
     const source = layoutSourceValue([region("root", "layout[0]", { kind: "column", children: [instance, list, fallback] })]);
     expect(source.split('!!int "20"')).toHaveLength(3);
-    expect(source).toContain('"count": "20"');
-    expect(source).toContain('"widget": "price-card"');
+    expect(source).toContain('count: "20"');
+    expect(source).toContain('widget: price-card');
     expect(source).not.toContain("paramsSource");
   });
 });

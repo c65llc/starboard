@@ -253,19 +253,25 @@ export function layoutValue(layout: Region[]): Mapping[] {
 }
 
 // A source scalar is emitted only from the core's canonical scalar metadata.
-// Other values remain JSON-quoted, which is also valid YAML flow syntax.
+// Ordinary identifiers stay plain; ambiguous strings remain JSON-quoted.
 class SourceScalar {
   readonly source: string;
   constructor(source: string) { this.source = source; }
+}
+
+function yamlString(value: string): string {
+  // YAML resolves reserved words as scalar types, so string values must keep quotes.
+  return /^[a-z][a-z0-9-]*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
+    ? value : JSON.stringify(value);
 }
 
 function yamlSource(value: unknown): string {
   if (value instanceof SourceScalar) return value.source;
   if (Array.isArray(value)) return `[${value.map(yamlSource).join(", ")}]`;
   if (value !== null && typeof value === "object") {
-    return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${yamlSource(item)}`).join(", ")}}`;
+    return `{${Object.entries(value).map(([key, item]) => `${yamlString(key)}: ${yamlSource(item)}`).join(", ")}}`;
   }
-  return JSON.stringify(value) ?? "null";
+  return typeof value === "string" ? yamlString(value) : JSON.stringify(value) ?? "null";
 }
 
 function parameterSourceValues(params: Record<string, string>, sources?: Record<string, string>): Mapping {
