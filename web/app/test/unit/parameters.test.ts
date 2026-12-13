@@ -9,7 +9,7 @@ describe("parameter drafts", () => {
     const params = { count: "9007199254740993", enabled: "true", literal: "20", decimal: "1.0", day: "2026-12-13", unusual: ".nan" };
     const sources = { count: '!!int "9007199254740993"', enabled: '!!bool "true"', literal: '!!str "20"', decimal: '!!float "1.0"', day: '!!timestamp "2026-12-13"', unusual: '!!float ".nan"' };
     const rows = parameterRows(params, sources);
-    expect(rows.map(row => row.value)).toEqual(["9007199254740993", "true", '\"20\"', "1.0", "2026-12-13", ".nan"]);
+    expect(rows.map(row => row.value)).toEqual(["9007199254740993", "true", '"20"', "1.0", "2026-12-13", ".nan"]);
     const result = parameterSource(rows, "plans.home");
     expect(result).toEqual({ source: `{${Object.entries(sources).map(([key, value]) => `${JSON.stringify(key)}: ${value}`).join(", ")}}` });
     expect(params.count).toBe("9007199254740993");
