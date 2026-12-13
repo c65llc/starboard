@@ -25,3 +25,11 @@ the unchanged raw WASM cap: 8,441,210 bytes at 9b415c9, above 8,388,608.
 The source emitter now uses YAML's existing short tags instead of linking URL
 escaping for tags. Scalar semantics and all size/compression assertions remain
 unchanged; the corrected committed build and full gates must pass before merge.
+
+At 6c48eee, the complete Go/race/coverage/lint/build/design/WASM-vet gate and
+workspace lint/build/unit gate passed on Node 24.18.0: 40 real-worker/core,
+826 app and 53 extension cases. The corrected raw WASM is 8,342,575 bytes;
+the unchanged raw/compressed limits and exact-decompression assertion passed.
+The combined invocation then refused occupied localhost:4173 before starting
+browser cases. Remaining browser/native/site checks use the supported validated
+STARBOARD_E2E_PORT override; the existing server and refusal guard are preserved.
