@@ -35,3 +35,26 @@ validated token bindings. Omit theme for neutral paint and empty binding maps.
 For example, `await core.scene(files, "trip.timeline", "phone", {modes: {appearance: "dark"}})`
 selects the linked design's dark mode. See the versioned scene schema and
 `docs/reference/design-scene.md` for fields and adapter limits.
+
+## Node usage
+
+```ts
+import { createNodeCore } from "@c65llc/starboard-core/node";
+const core = createNodeCore();
+try {
+  const result = await core.lint(files);
+  console.log(result.errors);
+} finally {
+  core.close();
+}
+```
+
+## Size fixture
+
+Run `pnpm test` from this package, or the repository's `make web-test`. The test
+entry point prepares the current WASM's Brotli fixture before Vitest starts. It
+uses a unique temporary directory, removes it after success/failure/cancellation,
+and forwards CLI filters (for example `pnpm test --testNamePattern 'size budget'`).
+The size check still enforces 8 MiB raw and 2,000,000 compressed bytes and verifies
+that decompression equals the current WASM. Fixture preparation is not a test of
+compression speed. Direct Vitest invocation does not prepare this fixture.

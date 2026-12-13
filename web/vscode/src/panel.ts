@@ -22,6 +22,7 @@
 import * as vscode from "vscode";
 
 import type { Files, Model, RenderReq, Theme } from "@c65llc/starboard-core";
+import { editWithoutNewWidgetErrors } from "@c65llc/starboard-app/src/edits/validate.ts";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 
@@ -501,13 +502,13 @@ class Panel {
     const core = this.project.core;
     switch (req.fn) {
       case "edit": {
-        const result = await core.edit(read, args[1] as Parameters<typeof core.edit>[1]);
+        const result = await editWithoutNewWidgetErrors(core, read, args[1] as Parameters<typeof core.edit>[1]);
         this.edits.add(result.files, read);
         return result;
       }
       case "dryEdit":
         // Only asked whether core allows it: never kept, so never written.
-        return core.edit(read, args[1] as Parameters<typeof core.edit>[1]);
+        return editWithoutNewWidgetErrors(core, read, args[1] as Parameters<typeof core.edit>[1]);
       case "fix": {
         const result = await core.fix(read);
         const changes: Record<string, string | null> = { ...result.write };

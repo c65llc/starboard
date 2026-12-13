@@ -312,6 +312,9 @@ PWA; layout and conventions in `web/app/README.md`).
 | Example: run `make ci` from the repo root, not from a package directory | Sub-make targets resolve paths from the working directory and silently skip suites | #000 | YYYY-MM-DD |
 | Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |
 | HostFiles omits lazy linked-design reads | A themed core call made from only registry/flows/base sources becomes neutral; record the validated design reader's actual config/contract reads in the host snapshot | #106 | 2026-12-12 |
+| GitHub closing keywords ignore negation and future wording | Intermediate PR descriptions can finish an umbrella issue early; use Part of #N and progress wording until the final acceptance layer | #106 | 2026-12-12 |
+| After Undo, await canvas `aria-busy` clearing before another drag | Host-file acknowledgment precedes asynchronous drawing; a stale drawing correctly rejects gestures | #150 | 2026-12-12 |
+| Schema errors can share a rule and source path | Required layout/title and type/empty violations need distinct primary constraints; ignore recovery hints and normalized source positions when matching existing errors | #96 | 2026-12-12 |
 
 ## Solo engineer merge policy
 
