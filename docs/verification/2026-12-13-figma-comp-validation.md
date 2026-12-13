@@ -32,3 +32,8 @@ authoritative correctness registry and was therefore classified as quality.
 Adding that classification fixes the complete rule-doc and every-ID checks.
 The parser now measures 100% statement coverage; focused parser/rule tests and
 the executable documentation checks pass. No network request is made by lint.
+
+The first full gate stopped at lint: the invalid-URL fixture label triggered a
+hardcoded-credential heuristic, and staticcheck requested a Boolean rewrite.
+Renaming only the fixture labels and applying that equivalent predicate resolves
+the complete lint check; invalid URL inputs and assertions are unchanged.

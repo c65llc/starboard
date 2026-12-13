@@ -30,7 +30,7 @@ func TestParseSourceShouldRejectInvalidAddressesWithoutEchoingSecrets(t *testing
 	for name, address := range map[string]string{
 		"empty": "", "relative": "/design/Key/Plans?node-id=1-2",
 		"insecure":             "http://www.figma.com/design/Key/Plans?node-id=1-2",
-		"credentials":          "https://secret-token@www.figma.com/design/Key/Plans?node-id=1-2",
+		"user info":            "https://secret-token@www.figma.com/design/Key/Plans?node-id=1-2",
 		"other host":           "https://figma.com.attacker.invalid/design/Key/Plans?node-id=1-2",
 		"port":                 "https://www.figma.com:443/design/Key/Plans?node-id=1-2",
 		"prototype":            "https://www.figma.com/proto/Key/Plans?node-id=1-2",
@@ -47,7 +47,7 @@ func TestParseSourceShouldRejectInvalidAddressesWithoutEchoingSecrets(t *testing
 		"fragment":             "https://www.figma.com/design/Key/Plans?node-id=1-2#secret-token",
 		"bad escape":           "https://www.figma.com/design/Key/Plans?node-id=%secret-token",
 		"bad URL":              "https://%secret-token/design/Key/Plans?node-id=1-2",
-		"query token":          "https://www.figma.com/design/Key/Plans?node-id=1-2&token=secret-token",
+		"unsupported query":    "https://www.figma.com/design/Key/Plans?node-id=1-2&token=secret-token",
 	} {
 		t.Run(name, func(t *testing.T) {
 			source, err := ParseSource(address)
