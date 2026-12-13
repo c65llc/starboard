@@ -109,9 +109,10 @@ app-chrome-check: ## Check the app's chrome tokens: lint, and web/app/src/genera
 	$(AIRFRAME_APP) --root web/app lint --strict
 	$(AIRFRAME_APP) --root web/app build --check
 
-design-check: build app-chrome-check ## Check the repo's design tokens, rulings and screen reference
-	$(AIRFRAME) lint --format gate
-	$(AIRFRAME) build --check
+design-check: build app-chrome-check ## Check the website's tokens and rulings (ui-jig site-design), the repo's rulings and screen reference
+	$(AIRFRAME) --root website lint --format gate
+	$(AIRFRAME) --root website build --check
+	$(GANTRY) --dir website lint --strict
 	$(GANTRY) lint --strict
 	$(GANTRY) generate --check
 	bin/starboard lint --strict
