@@ -9,8 +9,8 @@ caller contexts to `FileMetadata`, `FrameBounds` and `RenderImages`. Group frame
 read metadata once before requesting a deduplicated geometry batch at that
 version. `RenderImages` requests a single finite PNG scale from 0.01 to 4,
 with absolute bounds, and returns opaque references. Their string, debug and
-JSON representations omit signed addresses. Downloading and local writes belong
-to later layers. A nil transport uses Go's default transport; tests inject a fake-server
+JSON representations omit signed addresses. Anonymous downloading uses the separate NewPNGDownloader port below;
+local writes belong to the application controller. A nil transport uses Go's default transport; tests inject a fake-server
 transport. No install step or extra configuration is needed beyond the root Go
 module.
 
@@ -31,3 +31,7 @@ public addresses and pins the dial to those answers while verifying the original
 TLS hostname. Requests have a 30-second ceiling; PNGs are limited to 32 MiB and
 32 million decoded pixels. A valid complete PNG is returned unchanged. Download
 errors preserve causes without displaying signed URLs; no cache or file is written.
+
+Positive RetryAfter durations also appear in RequestError.Error, so human callers
+can see the provider's actual wait without inspecting headers or response bodies.
+No retry or sleep is automatic.
