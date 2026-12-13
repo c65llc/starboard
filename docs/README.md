@@ -241,3 +241,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
 | [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
 | [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | CLI race/build checks pass; full gate blocked by #187 |
+
+## Reusable widget lifecycle
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-widget-lifecycle.md) | Live; proposed |
+| [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
+| [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
+| [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
