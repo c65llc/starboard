@@ -75,3 +75,9 @@ func TestPaintForRegionPreservesFinishesAndAnnotations(t *testing.T) {
 	assert.Equal(t, "none", st.PaintForRegion("divider", false).Fill)
 	assert.False(t, NeutralStyle().PaintForRegion("primary-action", false).Centered)
 }
+
+func TestPaintForCollapsedRegionKeepsTheParentStripFinish(t *testing.T) {
+	for _, style := range []Style{NeutralStyle(), FromTheme(design.Theme{Surface: "#102030", Text: "#f0e0d0", Accent: "#00aa66"})} {
+		assert.Equal(t, RegionPaint{Fill: style.Fill, Stroke: style.Stroke, Label: style.LabelFill, Name: style.NameFill}, style.PaintForCollapsedRegion())
+	}
+}

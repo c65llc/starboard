@@ -84,6 +84,21 @@ region, in the layout's tree order (a region before its children). A box is
 - `shown` is false when the region is clipped away entirely; its rect is
   then zero.
 
+## Scene and WidgetScene (Go)
+
+`Scene(files, screenID, formFactor, theme)` and
+`WidgetScene(files, widgetID, theme)` return `(SceneDocument, error)`. Empty
+form factors and errors follow `RenderLayout`; widget errors follow
+`RenderWidget`. For example, `Scene(files, "trip.timeline", "phone", nil)`
+returns the neutral phone scene.
+
+The versioned document includes identity, dimensions, surface, root and an
+ordered region tree with source paths, renderer bounds, resolved paint and
+layout intent. Hidden regions retain their authored metadata and positions.
+Widget instances retain their ID and `set` overrides instead of inline copies.
+This layer exposes resolved paint; token provenance, schema, CLI/MCP and
+TypeScript exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
+
 ## moveRegionTo
 
 An edit op that moves a region into another list; `moveRegion` only reorders
