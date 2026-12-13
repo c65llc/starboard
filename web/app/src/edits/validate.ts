@@ -15,6 +15,17 @@ export class InvalidWidgetEdit extends Error {
   }
 }
 
+/** A source-valued property edit introduced errors; authoring files stay unchanged. */
+export class InvalidSourceEdit extends Error {
+  override name = "InvalidSourceEdit";
+  readonly diagnostics: readonly Diagnostic[];
+
+  constructor(diagnostics: readonly Diagnostic[]) {
+    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + " Fix the edited property and try again.");
+    this.diagnostics = diagnostics;
+  }
+}
+
 /** The app adapter can validate in its authoritative host rather than on page-supplied models. */
 export type AuthoringCore = StarboardCore & { editValidated: StarboardCore["edit"] };
 
@@ -62,10 +73,10 @@ function changesStructure(ops: EditOp[]): boolean {
 }
 
 /**
- * editWithoutNewWidgetErrors checks a widget edit against the same source's lint
+ * editWithoutNewWidgetErrors checks widget and source-valued property edits against the same source's lint
  * before returning its canonical files. Existing errors and new warnings remain
  * editable; new errors refuse the whole transaction. No source is mutated.
- * Screen edits retain core's existing semantics, including source repair.
+ * JSON-valued screen edits retain core's existing semantics, including source repair.
  *
  * Call with the queued source snapshot; extension hosts use their own read.
  * Core/lint failures propagate unchanged. InvalidWidgetEdit carries each new
@@ -77,7 +88,8 @@ export async function editWithoutNewWidgetErrors(
   ops: EditOp[],
 ): Promise<EditResult> {
   const result = await core.edit(files, ops);
-  if (!ops.some(op => (op.widget !== undefined && op.widget !== "") || op.op === "addWidget")) return result;
+  const editsWidget = ops.some(op => (op.widget !== undefined && op.widget !== "") || op.op === "addWidget");
+  if (!editsWidget && !ops.some(op => op.valueSource !== undefined)) return result;
   const before = await core.lint(files);
   let original: Location[] = [];
   let updated: Location[] = [];
@@ -100,6 +112,6 @@ export async function editWithoutNewWidgetErrors(
     remaining.set(key, count - 1);
     return false;
   });
-  if (introduced.length > 0) throw new InvalidWidgetEdit(introduced);
+  if (introduced.length > 0) throw editsWidget ? new InvalidWidgetEdit(introduced) : new InvalidSourceEdit(introduced);
   return result;
 }
