@@ -23,7 +23,7 @@ fixture-PNG fidelity acceptance, or the optional authenticated workflow. Those
 are planned separately; #108 remains open. Full local gate results must be
 recorded with the tested source before publication.
 
-At 9b6f98c the full Go gate, 40 real-worker/872 app/54 extension units,
+At 9b6f98c the full Go gate, 40 real-worker/870 app/54 extension units,
 487 browser correctness cases, eight performance cases and all 45 native cases
 passed; the site phase was still queued. That childless, non-owner site waiter
 was stopped before integrating accepted widget main bf500d4. This is qualified
