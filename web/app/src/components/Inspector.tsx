@@ -8,6 +8,7 @@
 // of the project's screen IDs.
 
 import type { TargetedEvent } from "preact";
+import { ParameterFields } from "./ParameterFields.tsx";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 import { layoutValue, regionPropertySource } from "../screens/logic.ts";
@@ -30,6 +31,9 @@ interface SharedProps {
   set(path: string, key: string, value: unknown): void;
   /** setSource preserves scalar values in structured property replacements. */
   setSource?(path: string, key: string, source: string): void;
+  /** previewSource uses the authoritative dry-run transaction and never writes. */
+  previewSource?(path: string, key: string, source: string): Promise<void>;
+  sourceVersion?: object;
 }
 
 type Props = SharedProps & ({ screen: Screen; widget?: never } | { widget: Widget; screen?: never });
@@ -153,7 +157,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource }: Props) {
+export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
@@ -253,13 +257,14 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
                 value={region.to}
                 list="inspector-screen-ids"
                 hint="A screen ID; leave empty for none."
-                commit={(v) => set(region.path, "to", orNull(v))}
+                commit={(v) => setSource ? setSource(region.path, "to", JSON.stringify(orNull(v))) : set(region.path, "to", orNull(v))}
               />
               <datalist id="inspector-screen-ids">
                 {screenIds.map((id) => (
                   <option key={id} value={id} />
                 ))}
               </datalist>
+              {setSource && previewSource ? <ParameterFields key={`${region.path}:${region.to}:${JSON.stringify(region.paramsSource ?? region.params)}`} to={region.to} params={region.params} sources={region.paramsSource} version={sourceVersion} preview={source => previewSource(region.path, "params", source)} commit={source => setSource(region.path, "params", source)} /> : null}
             </>
           )}
           {region.position ? (
