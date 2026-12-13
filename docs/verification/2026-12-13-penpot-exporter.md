@@ -37,3 +37,21 @@ the newly created set UUID. The earlier inference from empty legacy
 `tokensLib.$metadata.activeSets` was incomplete. The spec now distinguishes
 persisted activation from legacy export metadata without claiming that explicit
 activation changes or repeated application have been tested.
+
+
+## Completed local gate
+
+Exact source `ba99b75448ec46e1015826d85eb22a9c4023006d` passed complete
+`make ci build`, including formatting, SPDX, lint, WASM vet, full Go races and
+coverage floors, module tidiness, examples and generated-document checks. The
+credential-free five-capture consistency check passed for file/revision identity,
+board geometry/type, native PNG signature/dimensions and the actual PAT export
+refusal. This follow-up records verification only. Remote current-head CI and
+completed clean automated review are still required before protected queue entry.
+
+The auxiliary standards audit reported four passes, one generic test-directory
+false positive (it does not recognize colocated Go `_test.go` files), and one
+pre-existing unchecked-return heuristic warning. Its JSON output contained raw
+control characters and was parsed without treating it as a clean audit. Actual
+colocated Go tests and coverage floors passed through the complete project gate;
+no application code or coverage threshold changed in this documentation work.
