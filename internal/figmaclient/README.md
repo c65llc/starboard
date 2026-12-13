@@ -25,3 +25,10 @@ Run `go test -race ./internal/figmaclient` from the repository root. Fake-server
 fixtures cover batching, version pinning, HTTP/read failures, rate limits,
 malformed payloads, cancellation and secret-free output. No live account is
 needed. The complete repository gate is `make ci`.
+
+`NewPNGDownloader().Download(ctx, reference)` fetches an opaque render reference
+without the authenticated client. It disables proxies and redirects, resolves
+public addresses and pins the dial to those answers while verifying the original
+TLS hostname. Requests have a 30-second ceiling; PNGs are limited to 32 MiB and
+32 million decoded pixels. A valid complete PNG is returned unchanged. Download
+errors preserve causes without displaying signed URLs; no cache or file is written.

@@ -167,6 +167,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Image export plan](plans/2026-12-13-figma-image-export.md) | Live |
 | [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; full local gates pass, review pending |
 
+| Figma PNG download documents | Status |
+|---|---|
+| [PNG download contract](specs/2026-12-13-figma-png-download.md) | Proposed; public-network-only requests |
+| [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
+| [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; full local gates pass, review pending |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
