@@ -471,6 +471,8 @@ export interface SceneTokenBinding {
 
 /** Authored intent; resolved bounds remain authoritative for captions and static previews. */
 export interface SceneLayout {
+  /** Content offsets include the caption strip before kind-specific decorations. */
+  insets: { top: number; right: number; bottom: number; left: number };
   mode: "vertical" | "horizontal" | "grid" | "none";
   wrap: boolean;
   clip: boolean;

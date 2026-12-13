@@ -243,6 +243,11 @@ describe("starboard.wasm", () => {
     const region = at(document.regions, 0);
     expect(keysMatch(region, SCENE_REGION)).toEqual({ unknown: [], missing: [] });
     expect(keysMatch(region.layout, SCENE_LAYOUT)).toEqual({ unknown: [], missing: [] });
+    expect(Object.keys(region.layout.insets).sort()).toEqual(["bottom", "left", "right", "top"]);
+    for (const value of Object.values(region.layout.insets)) {
+      expect(Number.isFinite(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(0);
+    }
     expect(keysMatch(region.paint, SCENE_PAINT)).toEqual({ unknown: [], missing: [] });
     expect(region.bounds).toEqual(at(layout.regions, 0));
     expect(await core.scene(files, "trip.timeline", "phone")).toEqual(document);
