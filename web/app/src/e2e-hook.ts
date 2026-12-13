@@ -9,7 +9,7 @@
 // a test can compare what the app wrote with core's canonical form. It
 // reaches no file a page script could not already have handed the app.
 
-import type { Files } from "@c65llc/starboard-core";
+import type { EditOp, Files, Theme } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
 import { MemoryHost } from "./host/memory.ts";
@@ -20,6 +20,8 @@ export interface E2EHook {
   files(): Promise<Files | null>;
   format(files: Files): Promise<Record<string, string>>;
   put(path: string, text: string): Promise<void>;
+  /** Read-only authoring facade probe, limited to disposable memory projects. */
+  previewWidget(ops: EditOp[], widget: string, theme?: Theme): Promise<string>;
 }
 
 export function install(): void {
@@ -30,6 +32,10 @@ export function install(): void {
       return host instanceof MemoryHost ? host.readAll() : null;
     },
     format: (files) => getCore().format(files),
+    previewWidget: (ops, widget, theme) => {
+      if (!(app.host.peek() instanceof MemoryHost)) return Promise.reject(new Error("Preview inspection requires a memory project; open the test fixture first."));
+      return getCore().previewWidget(app.files.peek(), ops, widget, theme);
+    },
     put: (path, text) => {
       const host = app.host.value;
       if (!(host instanceof MemoryHost)) return Promise.reject(new Error("put changes only a memory host's files"));

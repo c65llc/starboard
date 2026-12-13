@@ -1,0 +1,63 @@
+# Widget lifecycle verification
+
+- **Status:** Native preview full gates passed; creation/removal pending
+- **Date:** 2026-12-13
+- **Related:** #197
+
+Actual Corten f189a1f opened in the production Starboard bundle at 76a753a:
+outline-row preview and shared definition metadata were present, with zero runtime
+or generated-stale errors. No New/Create widget or Delete/Remove definition control
+was available. The read-only reproduction wrote no project files; capture inspected.
+
+Creation/removal, their browser/native gates, Corten round trips and native runtime
+propagation have not been verified. No completed lifecycle claim is made.
+
+## Native preview prerequisite
+
+The initial creation UI passed the two original cases in Chromium/WebKit and
+70 focused dialog/history unit tests. Actual Corten preview/create/save/reopen
+preserved every other file in a disposable snapshot; captures were inspected.
+These creation changes are archived, not shipped in the first layer.
+
+Source inspection then found that native renderWidget ignores proposed page
+files. A real VS Code panel test failed first with “core has no call
+previewWidget”; all preceding existing panel tests passed. A native protocol
+unit case also failed on the missing call. The partial full browser run was
+stopped through only its verified owned resource gate to fix this demonstrated
+capability gap. It is not counted as a passing full gate.
+
+The isolated read-only preview prerequisite now passes full `make ci`, production
+workspace lint/builds and 1,017 units (43 core, 918 app, 56 extension), all 515
+functional browser tests and eight isolated performance tests, plus all 47 native
+VS Code cases across eight suites. Existing 18 functional and six performance
+capability skips are unchanged. The actual panel proves forged page files are
+ignored, the unsaved candidate renders, disk/buffers remain unchanged and even a
+write of the exact candidate is refused. Native theme tests compare the same
+candidate through base, dark and dark/compact contexts against core's SVG, verify
+that each context changes the fixture, and keep all workspace bytes unchanged.
+
+The new protocol rejects malformed files, operations, empty/nonstring widget IDs
+and invalid themes. The exact method whitelist gained only previewWidget; all
+unknown-function refusals remain. Original core/rendering errors are preserved.
+No deadlines, dependencies, capability skips or production write permissions were
+changed. This first layer does not expose the creation/removal UI or claim new
+Corten native widget propagation. Those follow in the remaining layers.
+
+## Browser authoring adapter proof
+
+A read-only probe, loaded only by the existing browser automation hook and limited
+to disposable memory projects, exercises the actual browser AuthoringCore and
+WASM worker. Chromium and WebKit each pass unsaved shared-label preview through
+base, dark and dark/compact contexts; the rendered colors differ and every host
+file stays unchanged. Two additional units refuse a real-folder host before the
+facade is reached and verify no memory-host writer is called. Workspace lint and
+the full production build pass. The native implementation remains byte-identical
+to its full 47-case acceptance source; only this browser test hook was extended.
+
+Security review of the changed TypeScript found no P0/P1 issues. The standards
+linter reports 10 passes, a pre-existing CI path-scoping warning, and its root-only
+test-directory detector failure: actual tests are Go *_test.go files and nested
+web unit/browser/native suites. No placeholder directory or suppressed check was
+added to conceal that detector limitation. The existing per-package Go 95% gate
+passes (98.4% overall; unchanged core 99.1%). No JavaScript line-coverage percentage
+is claimed. Broader lifecycle/UI/runtime completion remains unverified.
