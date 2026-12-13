@@ -2,50 +2,13 @@
 /* Copyright 2026 C65 LLC */
 
 /*
- * The docs in Starboard's brand (docs/brand/README.md). Dark: Midnight
- * ground, Starboard green accent, greys from Ocean slate. Light: white
- * ground, Sea mist chrome, Deep teal accent (never green text on white).
- * Every text pair meets WCAG AA; e2e/a11y.spec.ts runs axe in both schemes,
- * and e2e/contrast.spec.ts checks the token pairs themselves (Deep teal on
- * light gray-6, 4.12:1, is held to the large-text 3:1: see that file).
+ * The docs' colours and type come from the shared uijig docs theme
+ * (@uijig/site-kit/styles/docs-theme.css), which reads the site tokens
+ * website/airframe.yaml builds with Starboard's sea-green accent (deep teal
+ * in light). Every text pair meets WCAG AA: site-design's invariants,
+ * e2e/a11y.spec.ts (axe in both schemes) and e2e/contrast.spec.ts. This
+ * file keeps only Starboard's own rules: how wireframes sit in the docs.
  */
-
-:root {
-  --sl-font: "Inter Variable", Inter, system-ui, sans-serif;
-  --sl-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-
-  /* Dark (Starlight's default scheme) */
-  --sl-color-accent-low: #0f3a3b;
-  --sl-color-accent: #68dbc6;
-  --sl-color-accent-high: #c1f5e8;
-  --sl-color-white: #ffffff;
-  --sl-color-gray-1: #e9eef2;
-  --sl-color-gray-2: #c9d3dc;
-  --sl-color-gray-3: #93a5b5;
-  --sl-color-gray-4: #5d7a8e;
-  --sl-color-gray-5: #2c4258;
-  --sl-color-gray-6: #17283c;
-  --sl-color-black: #101e30;
-  --sl-color-text-accent: #68dbc6;
-  --sl-color-text-invert: #101e30;
-}
-
-:root[data-theme="light"] {
-  --sl-color-accent-low: #d7f7ee;
-  --sl-color-accent: #087f70;
-  --sl-color-accent-high: #065f54;
-  --sl-color-white: #101e30;
-  --sl-color-gray-1: #17283c;
-  --sl-color-gray-2: #2c4258;
-  --sl-color-gray-3: #426479;
-  --sl-color-gray-4: #7d93a3;
-  --sl-color-gray-5: #c5d1da;
-  --sl-color-gray-6: #e6ecf0;
-  --sl-color-gray-7: #f5f7f8;
-  --sl-color-black: #ffffff;
-  --sl-color-text-accent: #087f70;
-  --sl-color-text-invert: #ffffff;
-}
 
 /* Wireframes and diagrams: never wider than the column, and on their own card. */
 .sl-markdown-content img[src^="/examples/"],
