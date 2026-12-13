@@ -94,7 +94,7 @@ P2 (Warning): Missing rate limiting. Verbose errors in production. Unpinned depe
 
 Secrets scanning: run `git-secrets`, `truffleHog`, or `detect-secrets` in CI. Suppress fixture false positives by shape (inline `trufflehog:ignore` / `gitleaks:allow`, or a shape regex in `.gitleaks.toml`), never by excluding `tests/`.
 Add `.env` to `.gitignore`. Provide `.env.example` with placeholder values only.
-Dependencies: bot updates are grouped per ecosystem (`.github/dependabot.yml` `groups:`); versions younger than 72 hours wait unless a listed approver comments `Dep-age approved: <head SHA>`, the `dep-age-override` label is set and the PR body carries a matching `Approved-by:` block, which opens a 24-hour follow-up issue at merge; every package patch is listed in `patches/README.md` with its reason, regression test and removal criterion.
+Dependencies: bot updates are grouped per ecosystem (`.github/dependabot.yml` `groups:`); versions younger than 72 hours wait (except the suite's own `@sagegrouse/*` and `@uijig/*` packages in `website/`, released in step with the site and exempted in `website/pnpm-workspace.yaml`) unless a listed approver comments `Dep-age approved: <head SHA>`, the `dep-age-override` label is set and the PR body carries a matching `Approved-by:` block, which opens a 24-hour follow-up issue at merge; every package patch is listed in `patches/README.md` with its reason, regression test and removal criterion.
 
 ## Naming Conventions
 

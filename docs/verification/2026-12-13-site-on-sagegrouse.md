@@ -34,3 +34,10 @@ are excluded on purpose).
 Not yet possible: a frozen-lockfile install. @sagegrouse/docs 0.1.0 and
 @sagegrouse/astro 0.3.0 are not on npm yet, so pnpm-lock.yaml is main's and
 is regenerated once they publish.
+
+Dependency age: the website exempts `@sagegrouse/*` and `@uijig/*` from the
+72-hour rule (`minimumReleaseAgeExclude`), as the maintainer decided on
+2026-12-13. They are the suite's own packages and are released in step with
+the site. AGENTS.md now names the exemption. pnpm 12 enforces the age rule
+even on a frozen-lockfile install, so without the exemption the site could
+not install for 72 hours after each release.
