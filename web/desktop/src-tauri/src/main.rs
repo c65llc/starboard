@@ -14,13 +14,15 @@
 //! the command line tools, osascript (macOS) or PowerShell (Windows). While a project is open, watch.rs follows its folder
 //! and sends files-changed, which runs the page's own check for changes on
 //! disk; the page moves the watch to another project (follow) once its
-//! open of that project has succeeded. The native menu
-//! (menu.rs) has File → Open Folder… and Open Recent, which send the page
-//! menu-open, and the page opens them through these same commands.
-//! update.rs checks GitHub for a newer release at launch and from File →
-//! Check for Updates…, and installs it only when the user says yes and its
+//! open of that project has succeeded. The native menu bar (menu.rs, laid
+//! out by tarmac) has File → Open Folder… and Open Recent, which send the
+//! page menu-open, and the page opens them through these same commands;
+//! the page sends its own commands (menu_commands), which the menu runs by
+//! sending menu-command. update.rs checks GitHub for a newer release at
+//! launch and from Check for Updates… (the Starboard menu on macOS, Help
+//! elsewhere), and installs it only when the user says yes and its
 //! signature checks out; the page has no part in it. cli.rs puts the
-//! `starboard` CLI the app carries on PATH from File → Install Command Line
+//! `starboard` CLI the app carries on PATH from Install Command Line
 //! Tools…, and keeps a copy it installed up to date at each launch.
 //! agent.rs keeps the agent panel's provider keys in the OS keychain and
 //! sends the panel's requests to the provider with them, so the page never
@@ -705,7 +707,8 @@ fn main() {
             acp_cancel,
             acp_stop,
             cli::cli_offer,
-            cli::cli_install
+            cli::cli_install,
+            menu::menu_commands
         ])
         .run(tauri::generate_context!())
         .expect("error while running Starboard");
