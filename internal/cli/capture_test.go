@@ -370,3 +370,23 @@ func TestCaptureCompsSharedFormFactor(t *testing.T) {
 	_, err := os.Stat(filepath.Join(dir, "docs/flows/comps/trip.timeline.phone.png"))
 	assert.True(t, os.IsNotExist(err), "no phone comp")
 }
+
+func TestCaptureCompsShouldPreserveFigmaSourceWhileDeclaringAnotherFactor(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	dir := t.TempDir()
+	source := "    comp:\n      phone: {figma: \"https://www.figma.com/design/ExampleKey/Plans?node-id=1-2\", file: designs/phone.png, version: \"123\"}\n"
+	screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n"+source, 1)
+	write(t, dir, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, "designs/phone.png": "designer image"})
+	code, out, errOut := run("--dir", dir, "capture", "--comps")
+	assert.Equal(t, ExitFindings, code)
+	assert.Contains(t, errOut, "Figma")
+	assert.Contains(t, errOut, "Refresh the committed PNG")
+	assert.Contains(t, out, "wrote 1 comps")
+	assert.Equal(t, "designer image", read(t, dir, "designs/phone.png"))
+	assert.Equal(t, png, read(t, dir, "docs/flows/comps/trip.timeline.web-wide.png"))
+	got := read(t, dir, "docs/flows/screens.yaml")
+	assert.Contains(t, got, "figma:")
+	assert.Contains(t, got, "file: designs/phone.png")
+	assert.Contains(t, got, "version: \"123\"")
+}

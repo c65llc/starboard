@@ -126,3 +126,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Contract](specs/2026-12-13-figma-comps.md) | Proposed; #108 remains open |
 | [Delivery plan](plans/2026-12-13-figma-comps.md) | Live; offline contract first |
 | [Metadata decision](adr/2026-12-13-figma-comp-metadata.md) | Proposed |
+| [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; full gates pending |

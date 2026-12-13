@@ -5,8 +5,11 @@ package registry
 
 import (
 	"fmt"
+	"io/fs"
+	"path"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -210,7 +213,14 @@ func (p *parser) comp(f yamlx.Entry) Comp {
 		entries, _ := p.Mapping(f.V, f.Field, nil)
 		c := Comp{Per: map[string]string{}}
 		for _, e := range entries {
-			if v, ok := p.Str(e.V, e.Field); ok {
+			if e.V.Kind == yaml.MappingNode {
+				source := p.figmaComp(e)
+				if c.Figma == nil {
+					c.Figma = map[string]FigmaComp{}
+				}
+				c.Figma[e.Key] = source
+				c.Per[e.Key] = source.File
+			} else if v, ok := p.Str(e.V, e.Field); ok {
 				c.Per[e.Key] = v
 			}
 		}
@@ -218,6 +228,33 @@ func (p *parser) comp(f yamlx.Entry) Comp {
 	}
 	p.Invalidf(f.V, f.Field, "%s must be a path, or a mapping of form factor to path", f.Field)
 	return Comp{}
+}
+
+// figmaComp retains the authored source while ordinary comp readers use File.
+func (p *parser) figmaComp(entry yamlx.Entry) FigmaComp {
+	fields, _ := p.Mapping(entry.V, entry.Field, map[string]bool{"figma": true, "file": true, "version": true})
+	var source FigmaComp
+	present := map[string]bool{}
+	for _, field := range fields {
+		present[field.Key] = true
+		switch field.Key {
+		case "figma":
+			source.URL, _ = p.Str(field.V, field.Field)
+		case "file":
+			source.File, _ = p.Str(field.V, field.Field)
+			if source.File != "" && (!fs.ValidPath(source.File) || strings.ContainsAny(source.File, "\\:\x00") || !strings.EqualFold(path.Ext(source.File), ".png")) {
+				p.Invalidf(field.V, field.Field, "%s must be a repo-relative PNG path using / and no parent segments; fix the file path", field.Field)
+			}
+		case "version":
+			source.Version, _ = p.Str(field.V, field.Field)
+		}
+	}
+	for _, key := range []string{"figma", "file"} {
+		if !present[key] {
+			p.Invalidf(entry.V, entry.Field, "%s.%s is required", entry.Field, key)
+		}
+	}
+	return source
 }
 
 // status returns n's value if it is shipped or proposed.

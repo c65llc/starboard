@@ -194,7 +194,11 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		}
 		c := p.Registry.Screens[s.Screen].Comp
 		dest := c.Per[s.FormFactor]
+		_, fromFigma := c.Figma[s.FormFactor]
 		switch {
+		case fromFigma:
+			problems = append(problems, fmt.Sprintf("%s's %s comp is managed by Figma; left alone. Refresh the committed PNG from its Figma frame", s.Screen, s.FormFactor))
+			continue
 		case c.All != "":
 			problems = append(problems, fmt.Sprintf("%s has one comp, %s, for every form factor; give it one per form factor to capture comps (%s at %s left alone)", s.Screen, c.All, s.Platform, s.FormFactor))
 			continue
@@ -204,10 +208,7 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		case dest == "":
 			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
 			if declare[s.Screen] == nil {
-				declare[s.Screen] = map[string]any{}
-				for ff, f := range c.Per {
-					declare[s.Screen][ff] = f
-				}
+				declare[s.Screen] = c.Values()
 			}
 			declare[s.Screen][s.FormFactor] = dest
 		}
