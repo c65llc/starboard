@@ -6,12 +6,14 @@
 // screen (Open). The app map loads as its own chunk (LazyAppMap).
 
 import type { ComponentType } from "preact";
+import { useEffect } from "preact/hooks";
 
 import { AppShell } from "./components/AppShell.tsx";
 import { Toasts } from "./components/Toasts.tsx";
 import { route } from "./router.ts";
 import type { Route, RouteName } from "./router.ts";
 import { app } from "./store.ts";
+import { listenProjectUndo } from "./screens/history.ts";
 import { FlowEdit } from "./views/FlowEdit.tsx";
 import { Flows } from "./views/Flows.tsx";
 import { FlowWalk } from "./views/FlowWalk.tsx";
@@ -42,6 +44,7 @@ const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>>
 export function App({ externalLinks = true }: { externalLinks?: boolean }) {
   const r = route.value;
   const inProject = app.host.value !== null && r.name !== "open";
+  useEffect(() => inProject ? listenProjectUndo(document) : undefined, [inProject]);
   const View = inProject ? views[r.name as Exclude<RouteName, "open">] : undefined;
   return (
     <>

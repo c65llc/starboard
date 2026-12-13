@@ -49,3 +49,53 @@ protection correctly discarded it. Move its existing refusal-notice assertion
 before the next edit and scope it to fresh reports. The embed publishes that
 notice only after reload resolves. Preserve dirty-buffer/disk and exact failure/
 save assertions; no production guards, timeout, retry or skip changes.
+
+## Picker focus handoff (#153)
+
+The full coordinator-integration run at `117cbb1` failed the Chromium library
+scrolling case: 482 correctness cases passed, one failed. Its retained trace
+contains only two ArrowDown presses; the active element is the screen picker
+button after its delayed refocus, so the driver broke out before scrolling.
+The shared picker driver now awaits the existing focus-restoration completion
+signal after navigation. Each library-arrow iteration requires a focused row
+instead of silently breaking. The original >=3 px ring clearance and positive
+scroll assertions remain unchanged. Targeted Chromium/WebKit and full/native
+results must be recorded with the tested commit before publishing this update.
+
+## Native profile path (#154)
+
+At `b2c613c`, the two targeted picker-focus cases, full Go/build/unit gates,
+483 correctness and eight performance cases passed. Native diagnostics passed
+four cases, then the next suite failed before its tests: its checkout-relative
+IPC socket exceeded macOS's 103-byte path limit (ENOTSOCK). This is failed native
+evidence, not a successful full gate. Native profiles now use unique short OS
+temporary directories, with diagnostic logs collected under test-results before
+cleanup. New filesystem tests first failed for the absent helper, then passed for
+deep checkout paths, uniqueness, log retention, cleanup and original-cause
+reporting. All native suites must pass before this head is published.
+
+The combined menu/driver integration exposed a type-check failure in the widget
+validation fixture: StateCore now includes format/generate. The fixture explicitly
+rejects those unrelated commands; workspace lint/type checks pass. A direct
+focused Vitest invocation then stopped before tests because this fresh checkout
+had not built the node export. The full workspace build must precede consumer
+tests; the upcoming full gate includes it and the current-main paint foundation.
+
+Current combined validation passed at 5ec73bfa0e110f17f122b2a026cf48d2e24a41fa:
+full Go/race/coverage/lint/design/WASM gate, complete builds, 39 core + 863 app +
+53 extension units, 487 browser correctness + eight serial performance cases
+(24 existing capability skips), and all eight native suites (45 cases, 18 panel).
+After #126 merged as c0f63da, inheriting main changed only the foundation
+verification document. This evidence update is also documentation only; application,
+core and test sources remain byte-identical to the tested commit. Current-head
+automated review and the required CI Gate remain mandatory before merge.
+
+## Distinct schema constraints at the same path
+
+The current-head bot review found that exchanging a missing layout for a missing
+title at the same widget path reused the previous error allowance. Two real-core
+transaction regressions failed first in both directions. Schema error identity
+now includes the violated constraint while normalizing source-path/line context
+and repair hints. The third regression preserves editing when only that context
+changes. All 39 focused cases and workspace lint/typecheck pass; the full gate
+for this follow-up remains pending. The review thread stays open until verified.

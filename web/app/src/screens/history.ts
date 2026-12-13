@@ -108,19 +108,39 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection },
 ): Promise<EditOutcome> {
-  // The ops were asked of this project. Waiting out an undo or redo is a wait
-  // in which another may be opened, and an edit then must not land in it.
+  return (await record((onChange) => app.applyEdit(ops, onChange), sel, ops)).outcome;
+}
+
+/** What record did: the change's outcome, the step it recorded (none when nothing changed), and why it failed. */
+interface Recorded {
+  outcome: EditOutcome;
+  step?: Step | undefined;
+  reason?: string | undefined;
+}
+
+/**
+ * record runs a change start makes (handing it the listener that hears
+ * what changed), reports the outcome in the status line, and records a step
+ * for what it changed in memory, as edit says.
+ */
+async function record(
+  start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
+  sel?: { before?: Selection; after?: Selection },
+  ops: EditOp[] = [],
+): Promise<Recorded> {
+  // The change was asked of this project. Waiting out an undo or redo is a wait
+  // in which another may be opened, and a change then must not land in it.
   const reads = app.reads.value;
   while (stepping) await stepping.catch(() => undefined);
-  if (reads !== app.reads.value) return "discarded";
+  if (reads !== app.reads.value) return { outcome: "discarded" };
   const flag: { failed: boolean; reason?: string } = { failed: false };
-  const work = (async () => {
+  const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
     const selectBefore = selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
-      app.applyEdit(ops, (change) => {
+      start((change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
         if (differs) recorded = { change, selectBefore, selectAfter: selectionFor(view, sel?.after ?? app.selection.value), view };
       }),
@@ -132,12 +152,66 @@ export async function edit(
     }
     flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
     if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
-    return outcome;
+    // Another project opened meanwhile: whatever the change did is no news about the one now open.
+    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome: "discarded" };
   })();
   running.set(work, flag);
   const done = () => running.delete(work);
   work.then(done, done);
   return work;
+}
+
+/**
+ * projectCommand runs one of the Project menu's commands (Fix Problems,
+ * Format Files, Generate Pages) as an undoable step, as edit runs an edit,
+ * and says how it went in the notice, which every view shows (the status
+ * line is the screen editor's alone): how many files it changed, that none
+ * needed it, or why core refused it. A failed save says so itself, with
+ * Save again.
+ */
+export async function projectCommand(
+  start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
+  done: string,
+): Promise<EditOutcome> {
+  const reads = app.reads.value;
+  // Only a refusal (core's, or no project) is this command's own news; a
+  // save that failed, this one's or an earlier one's it retried, already put
+  // up its recovery notice (state.ts), with Save again.
+  let refused = false;
+  const { outcome, step, reason } = await record((onChange) =>
+    start(onChange).catch((err: unknown) => {
+      refused = true;
+      throw err;
+    }),
+  );
+  if (reads !== app.reads.value) return "discarded";
+  if (outcome === "saved" || outcome === "pending") {
+    const count = step ? Object.keys(step.change.after).filter((p) => step.change.after[p] !== step.change.before[p]).length : 0;
+    app.notice.value = count === 0 ? `Nothing to change: already ${done}.` : `${done.charAt(0).toUpperCase()}${done.slice(1)} ${count} ${count === 1 ? "file" : "files"}.`;
+  } else if (outcome === "failed" && refused && reason) {
+    app.notice.value = `Not ${done}: ${reason.replace(/^Not saved:\s*/, "")}`;
+  }
+  return outcome;
+}
+
+/**
+ * undoKeysElsewhere runs Mod+Z and its redo keys in the views other than
+ * Screens (which runs its own, Screens.tsx undoKeys), so a Project menu
+ * command run from the gallery, flows or app map can be undone there, and
+ * says in the notice what it did. It hears the window's keys, the desktop
+ * menu's Undo and Redo among them (host/desktop-edit.ts presses them); a
+ * text field or dialog keeps its own (undoKey).
+ */
+export function undoKeysElsewhere(e: KeyboardEvent): void {
+  if (route.value.name === "screens" || app.host.value === null) return;
+  const what = undoKey(e);
+  if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
+  e.preventDefault();
+  const reads = app.reads.value;
+  void (what === "undo" ? undo() : redo()).then((outcome) => {
+    // Failed writes and confirmations already explain their cause and recovery.
+    if (reads === app.reads.value && (outcome === "saved" || outcome === "pending" || outcome === null)) app.notice.value = saveStatus.value;
+  });
 }
 
 /**
@@ -268,6 +342,16 @@ export function redo(): Promise<EditOutcome | null> {
 }
 
 /**
+ * listenProjectUndo hears project undo/redo outside Screens, which owns its
+ * canvas focus restoration. Text fields keep their own history. Returns the
+ * listener cleanup for the app's project lifetime.
+ */
+export function listenProjectUndo(doc: Document): () => void {
+  doc.addEventListener("keydown", undoKeysElsewhere);
+  return () => doc.removeEventListener("keydown", undoKeysElsewhere);
+}
+
+/**
  * undoKey says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y
  * redo. Text fields, selects and contenteditable keep their own undo, and a
  * key held down or a press something handled already asks for nothing; a
@@ -275,7 +359,7 @@ export function redo(): Promise<EditOutcome | null> {
  */
 export function undoKey(e: KeyboardEvent): "undo" | "redo" | null {
   if (e.repeat || e.defaultPrevented) return null;
-  const t = e.target;
+  const t = e.composedPath()[0] ?? e.target;
   if (t instanceof Element && t.closest("input, textarea, select, [contenteditable], dialog")) return null;
   const mod = e.metaKey || e.ctrlKey;
   if (!mod || e.altKey) return null;

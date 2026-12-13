@@ -23,6 +23,7 @@
 // Loaded only by the desktop entry (src/desktop.tsx), so the browser build
 // does not carry @tauri-apps/api.
 
+import type { NativeMenu } from "../menu-commands.ts";
 import { effect } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
 import { invoke } from "@tauri-apps/api/core";
@@ -406,6 +407,24 @@ export async function onMenuClose(events: Events, close: () => unknown): Promise
   await events.listen(MENU_CLOSE, () => {
     close();
   });
+}
+
+/** The event the native menu sends for one of the page's own commands (menu-commands.ts), with its id. */
+export const MENU_COMMAND = "menu-command";
+
+/**
+ * tauriNativeMenu is the native menu bar as the page's commands reach it:
+ * menu_commands gives Rust the list to show, and menu-command says which
+ * one was chosen. A payload without a string id is ignored.
+ */
+export function tauriNativeMenu(bridge: Bridge, events: Events): NativeMenu {
+  return {
+    setCommands: (commands) => bridge.invoke("menu_commands", { commands }),
+    onCommand: (handler) =>
+      events.listen(MENU_COMMAND, ({ payload }) => {
+        if (isRecord(payload) && isString(payload["id"])) handler(payload["id"]);
+      }),
+  };
 }
 
 /** CLI_CHANGED is what Rust sends once the CLI is installed (cli.rs). */
