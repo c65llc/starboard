@@ -166,3 +166,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
 | [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
 | [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
+
+## Reusable widget lifecycle
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-widget-lifecycle.md) | Live; proposed |
+| [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
+| [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
+| [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
