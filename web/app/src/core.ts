@@ -9,12 +9,18 @@
 // of this module.
 
 import { createCore } from "@c65llc/starboard-core";
-import type { EditOp, EditResult, Files, StarboardCore } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, Files } from "@c65llc/starboard-core";
 
-let core: StarboardCore | undefined;
+import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
+import type { AuthoringCore } from "./edits/validate.ts";
 
-export function getCore(): StarboardCore {
-  core ??= createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
+let core: AuthoringCore | undefined;
+
+export function getCore(): AuthoringCore {
+  if (!core) {
+    const client = createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
+    core = { ...client, editValidated: (files, ops) => editWithoutNewWidgetErrors(client, files, ops) };
+  }
   return core;
 }
 
@@ -24,5 +30,5 @@ export function getCore(): StarboardCore {
  * asks the extension, which keeps no such result as a change to write.
  */
 export function dryEdit(files: Files, ops: EditOp[]): Promise<EditResult> {
-  return getCore().edit(files, ops);
+  return editWithoutNewWidgetErrors(getCore(), files, ops);
 }
