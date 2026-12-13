@@ -17,6 +17,7 @@ func TestParseSourceShouldExtractFrameIdentity(t *testing.T) {
 		"https://www.figma.com/design/ExampleKey/Plans?node-id=1-2&t=share",
 		"https://figma.com/file/ExampleKey/Plans?node-id=1%3A2",
 		"https://www.figma.com/design/ExampleKey?node-id=1:2",
+		"https://www.figma.com/design/ExampleKey/Plans%2Fmobile?node-id=1-2",
 	} {
 		t.Run(address, func(t *testing.T) {
 			source, err := ParseSource(address)

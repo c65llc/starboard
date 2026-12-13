@@ -20,3 +20,9 @@ Full local gates and exact-head Codex/cloud CI remain required before merge.
 Not verified: image export/batching, cache/version plans, source/PNG writes,
 CLI commands, fixture-PNG Gantry fidelity or the optional authenticated workflow.
 This focused infrastructure layer leaves #108 open.
+
+The initial full Go gate passed at a74622e; its browser phase was queued.
+That waiter was proved childless and not the active lease owner before stopping
+it for parent integration. No full-gate pass is claimed. The current source
+inherits the accepted widget base, current contract evidence and encoded-title
+parser regression. Fresh complete local gates remain required.
