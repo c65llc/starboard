@@ -40,6 +40,11 @@ A widget reference uses `widget` plus its `set` overrides (`label`, `to`,
 
 `layout` contains `mode` (vertical, horizontal, grid or none), `wrap`, `clip`,
 `columns`, `padding`, `gap`, `align`, `justify`, `width` and a fallback `note`.
+`justify` is an empty string when omitted. Preserve that value: explicit
+`start` sizes eligible horizontal leaf children to their content, while the
+omitted default shares remaining width. `align` defaults to `stretch`, which
+the renderer treats identically to omission.
+
 Width has `mode` and `value`: auto/0, fixed/positive pixels, or fraction/a
 positive parent-relative fraction no greater than 1. A fraction is not a
 normalized grow weight. Resolved bounds remain authoritative for captions,

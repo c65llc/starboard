@@ -28,3 +28,11 @@ CLI/WASM/full workspace builds, 39 core + 826 app + 53 extension units,
 and 90 site browser cases. Subsequent parent/evidence updates change only
 documentation. External design-tool import/export and native interactions are
 not established here. Exact-head Codex and every current CI check remain required.
+
+
+The justification-presence correction first made real neutral/themed/widget
+outputs fail the old schema enum. The schema now accepts the empty-string
+omitted value alongside existing explicit modes; actual authored row scenes
+verify both omitted and start forms, and unknown justification remains rejected.
+The reference explains the associated width-sharing distinction. Fresh full
+gates and exact-head review are required for this schema update.
