@@ -194,6 +194,24 @@ func (st Style) inner(a rect) rect {
 	return rect{a.x + st.Pad, a.y + st.Caption, math.Max(a.w-2*st.Pad, 0), math.Max(a.h-st.Caption-st.Pad, 0)}
 }
 
+// ContentInsets describes a captioned region's content rectangle before any
+// kind-specific strip or decoration; resolved boxes remain authoritative.
+type ContentInsets struct {
+	Top    float64 `json:"top"`
+	Right  float64 `json:"right"`
+	Bottom float64 `json:"bottom"`
+	Left   float64 `json:"left"`
+}
+
+// ContentInsetsForRegion returns rg's own content insets in renderer units,
+// including the caption strip and explicit zero padding. It does not mutate st.
+// For example, NeutralStyle().ContentInsetsForRegion(registry.Region{Kind:"row"})
+// describes the inset used to position that row's children.
+func (st Style) ContentInsetsForRegion(rg registry.Region) ContentInsets {
+	own := st.own(&rg)
+	return ContentInsets{Top: own.Caption, Right: own.Pad, Bottom: own.Pad, Left: own.Pad}
+}
+
 // own is st as rg lays out its own children: its padding and gap in place
 // of the style's, and its caption grown by its padding, which sits below
 // the caption as well as beside and under the children. Its children are

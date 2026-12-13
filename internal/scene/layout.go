@@ -24,18 +24,21 @@ type WidthIntent struct {
 // LayoutIntent describes authored layout in design-tool terms. Mode is vertical,
 // horizontal, grid or none; none preserves resolved positions. Columns is zero
 // outside grids. Align and Justify use Starboard's documented layout values.
+// Insets include the caption strip before kind-specific decorations; bounds remain
+// authoritative when a static preview cannot map directly to auto layout.
 // Note names static preview behavior that auto layout cannot reproduce alone.
 type LayoutIntent struct {
-	Mode    string      `json:"mode"`
-	Wrap    bool        `json:"wrap"`
-	Clip    bool        `json:"clip"`
-	Columns int         `json:"columns"`
-	Padding float64     `json:"padding"`
-	Gap     float64     `json:"gap"`
-	Align   string      `json:"align"`
-	Justify string      `json:"justify"`
-	Width   WidthIntent `json:"width"`
-	Note    string      `json:"note"`
+	Insets  render.ContentInsets `json:"insets"`
+	Mode    string               `json:"mode"`
+	Wrap    bool                 `json:"wrap"`
+	Clip    bool                 `json:"clip"`
+	Columns int                  `json:"columns"`
+	Padding float64              `json:"padding"`
+	Gap     float64              `json:"gap"`
+	Align   string               `json:"align"`
+	Justify string               `json:"justify"`
+	Width   WidthIntent          `json:"width"`
+	Note    string               `json:"note"`
 }
 
 // LayoutFor translates validated region r in renderer style st. Explicit zero
@@ -43,7 +46,7 @@ type LayoutIntent struct {
 // intent, not normalized grow weights or pixel widths. Unknown kinds keep absolute bounds with a note so
 // a later adapter can preserve a document it does not yet understand.
 func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
-	out := LayoutIntent{Mode: "none", Padding: st.Pad, Gap: st.Gap, Align: r.Layout.Align, Justify: r.Layout.Justify, Width: WidthIntent{Mode: "auto"}}
+	out := LayoutIntent{Insets: st.ContentInsetsForRegion(r), Mode: "none", Padding: st.Pad, Gap: st.Gap, Align: r.Layout.Align, Justify: r.Layout.Justify, Width: WidthIntent{Mode: "auto"}}
 	if out.Align == "" {
 		out.Align = "stretch"
 	}

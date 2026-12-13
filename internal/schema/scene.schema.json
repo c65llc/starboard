@@ -48,10 +48,19 @@
         "w": {"type": "number", "minimum": 0}, "h": {"type": "number", "minimum": 0}
       }
     },
+    "insets": {
+      "type": "object", "additionalProperties": false,
+      "required": ["top", "right", "bottom", "left"],
+      "properties": {
+        "top": {"type": "number", "minimum": 0}, "right": {"type": "number", "minimum": 0},
+        "bottom": {"type": "number", "minimum": 0}, "left": {"type": "number", "minimum": 0}
+      }
+    },
     "layout": {
       "type": "object", "additionalProperties": false,
       "required": ["mode", "wrap", "clip", "columns", "padding", "gap", "align", "justify", "width", "note"],
       "properties": {
+        "insets": {"$ref": "#/$defs/insets"},
         "mode": {"enum": ["vertical", "horizontal", "grid", "none"]},
         "wrap": {"type": "boolean"}, "clip": {"type": "boolean"},
         "columns": {"type": "integer", "minimum": 0},

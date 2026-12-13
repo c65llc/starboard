@@ -236,6 +236,7 @@ func TestSceneCollapsedPreviewsUseParentPaintInsteadOfChildFinishes(t *testing.T
 			require.NoError(t, err)
 			for _, child := range got.Regions[0].Children[1:] {
 				assert.True(t, child.IsCollapsed)
+				assert.Zero(t, child.Layout.Insets)
 				assert.Equal(t, "none", child.Layout.Mode)
 				fill, stroke := sceneSVGBoxPaint(t, layout.SVG, child.Bounds)
 				assert.Equal(t, fill, child.Paint.Fill, kind+"/"+child.Kind)
