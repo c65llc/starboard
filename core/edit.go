@@ -92,6 +92,10 @@ type EditOp struct {
 	To     string `json:"to"`
 	Flow   string `json:"flow"`
 	Widget string `json:"widget"`
+
+	// ValueSource supplies one YAML value for set or insertRegion without JSON numeric coercion.
+	// It is mutually exclusive with a non-null Value; source null removes a set key.
+	ValueSource *string `json:"valueSource,omitempty"`
 }
 
 // EditResult is an edit's outcome: the files it changed, in canonical
@@ -192,7 +196,30 @@ type flowDoc struct {
 
 var opNames = []string{"addFlow", "addScreen", "addWidget", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
 
+// sourceValue is parsed only through the safe source-edit boundary.
+type sourceValue struct{ node *yaml.Node }
+
 func (e *editor) apply(op EditOp, f Files) error {
+	if op.ValueSource != nil {
+		if op.Op != "set" && op.Op != "insertRegion" {
+			return fmt.Errorf("%w: valueSource applies only to set or insertRegion; choose one of those operations and retry", ErrBadEdit)
+		}
+		if op.Value != nil {
+			return fmt.Errorf("%w: value and valueSource cannot both be supplied; choose one value representation and retry", ErrBadEdit)
+		}
+		n, ds := yamlx.Decode([]byte(*op.ValueSource), "valueSource")
+		if len(ds) > 0 {
+			return fmt.Errorf("%w: %s; fix valueSource and retry", ErrBadEdit, ds[0].Message)
+		}
+		if n.Kind == 0 || (yamlx.IsNull(n) && n.Value == "" && n.Style&yaml.TaggedStyle == 0) {
+			return fmt.Errorf("%w: valueSource is empty; supply one YAML value and retry", ErrBadEdit)
+		}
+		if yamlx.IsNull(n) {
+			op.Value = nil
+		} else {
+			op.Value = sourceValue{node: n}
+		}
+	}
 	if name, ok := e.base[op.Widget]; ok && op.Widget != "" && op.Op != "addWidget" {
 		return fmt.Errorf("%w: widget %s is base %q's; change it in the base's repository, then run starboard extends update", ErrBaseWidget, op.Widget, name)
 	}
@@ -831,6 +858,8 @@ func valueNode(v any) (*yaml.Node, error) {
 		return &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: value}
 	}
 	switch v := v.(type) {
+	case sourceValue:
+		return v.node, nil
 	case nil:
 		return scalar("!!null", "null"), nil
 	case string:
