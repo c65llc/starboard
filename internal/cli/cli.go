@@ -26,6 +26,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/c65llc/starboard/core"
+	"github.com/c65llc/starboard/internal/compsync"
 	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
@@ -181,6 +182,17 @@ var Commands = []Command{
 		},
 	},
 	{
+		Name:    "comps",
+		Summary: "Check remote versions of Figma-backed screen comps.",
+		Subcommands: []Command{{
+			Name: "check", Summary: "Check recorded Figma file versions without rendering or changing files.",
+			Flags: []Flag{
+				{Name: "screen", Arg: "ID", Repeat: true, Summary: "check only screen ID; repeat for more (default: every Figma-backed comp)"},
+				{Name: "json", Summary: "write checked count and stale targets as JSON, without source URLs"},
+			},
+		}},
+	},
+	{
 		Name:    "widget",
 		Summary: "Work with widgets: link one to the tokens its design system declared for it.",
 		Subcommands: []Command{{
@@ -248,16 +260,17 @@ var Commands = []Command{
 
 // handlers run each command by name.
 var handlers = map[string]func(*invocation) int{
-	"init":     runInit,
-	"fmt":      runFmt,
-	"lint":     runLint,
-	"rules":    runRules,
-	"generate": runGenerate,
-	"render":   runRender,
-	"capture":  runCapture,
-	"schema":   runSchema,
-	"mcp":      runMCP,
-	"version":  runVersion,
+	"init":        runInit,
+	"fmt":         runFmt,
+	"lint":        runLint,
+	"rules":       runRules,
+	"generate":    runGenerate,
+	"render":      runRender,
+	"capture":     runCapture,
+	"comps check": runCompsCheck,
+	"schema":      runSchema,
+	"mcp":         runMCP,
+	"version":     runVersion,
 
 	"export scene":     runExportScene,
 	"widget link":      runWidgetLink,
@@ -274,13 +287,14 @@ var handlers = map[string]func(*invocation) int{
 
 // invocation is one parsed command line.
 type invocation struct {
-	cmd            Command
-	dir            string
-	args           []string
-	bools          map[string]*bool
-	lists          map[string]*[]string
-	stdin          io.Reader
-	stdout, stderr io.Writer
+	cmd              Command
+	dir              string
+	args             []string
+	bools            map[string]*bool
+	lists            map[string]*[]string
+	stdin            io.Reader
+	stdout, stderr   io.Writer
+	makeCompsService func() (compsync.Service, error)
 }
 
 // listValue is a flag that collects every value it is given.
@@ -320,8 +334,12 @@ func (s *stickyWriter) Write(p []byte) (int, error) {
 // writing to stdout fails, the command's output is incomplete, so Run
 // reports the error and returns 2.
 func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	return runWithCompService(args, stdin, stdout, stderr, nil)
+}
+
+func runWithCompService(args []string, stdin io.Reader, stdout, stderr io.Writer, factory func() (compsync.Service, error)) int {
 	out := &stickyWriter{w: stdout}
-	code := dispatch(args, stdin, out, stderr)
+	code := dispatch(args, stdin, out, stderr, factory)
 	if out.err != nil {
 		_, _ = fmt.Fprintf(stderr, "starboard: writing output: %v\n", out.err)
 		return ExitUsage
@@ -329,7 +347,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return code
 }
 
-func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, factory func() (compsync.Service, error)) int {
 	global := flag.NewFlagSet("starboard", flag.ContinueOnError)
 	global.SetOutput(io.Discard)
 	dir := global.String("dir", ".", "")
@@ -366,7 +384,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		rest = rest[1:]
 	}
 	inv := &invocation{
-		cmd: cmd, dir: *dir, stdin: stdin, stdout: stdout, stderr: stderr,
+		cmd: cmd, dir: *dir, stdin: stdin, stdout: stdout, stderr: stderr, makeCompsService: factory,
 		bools: map[string]*bool{}, lists: map[string]*[]string{},
 	}
 	fs := flag.NewFlagSet(inv.cmd.Name, flag.ContinueOnError)

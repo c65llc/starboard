@@ -1,0 +1,29 @@
+# Metadata check CLI verification
+
+Related: #108, #187
+
+The recorded-HTTPS command regressions initially failed because the private runner
+and command were absent. They now pass through the real URL parser, API client,
+provider and application Check use case. Two selected frames in one file perform
+one metadata request despite absent PNGs and a malformed untouched cache. JSON
+reports preserve target order and empty arrays and exclude URLs/credentials.
+
+Tests cover unknown/deduplicated selectors, legacy-only/empty selection before
+provider construction, invalid URL/path/dimension/config preflight, missing project
+or token, unexpected arguments, current/stale/unpulled versions, 401/429 failures,
+actual Retry-After wait, unchanged source/cache bytes and stdout failures. The
+existing exact command-table assertions were updated for the added group rather
+than removed. Private dependency composition is scoped to one invocation; there
+is no global mutable HTTP factory or user endpoint override.
+
+The complete CLI race suite passes at 96.7% package coverage; all new CLI functions
+are 100% covered. The transport race suite is 100%; lint reports zero issues.
+`make build wasm wasm-vet` passes the full CLI/WASM builds and platform checks.
+A CLI 429 regression exposed omitted human RetryAfter duration; the owning
+metadata layer was fixed failing-first and inherited while retaining operation
+context, typed fields, original causes and redaction.
+
+Not verified: live Figma access, image rendering/downloads, primary/cache writes,
+pull orchestration, workflow integration or pull-to-Gantry acceptance. The full
+default gate remains blocked by #187 until Airframe's module repair #263 is
+released. Build/focused checks are not reported as a full gate pass.
