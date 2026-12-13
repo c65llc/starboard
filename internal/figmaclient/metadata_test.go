@@ -183,6 +183,7 @@ func TestClientShouldRedactCredentialsFromOrdinaryAndDebugFormatting(t *testing.
 	failure := client.failure("Read the metadata again", fixtureReadFailure(fixtureCredential))
 	assert.NotContains(t, fmt.Sprintf("%#v", failure), fixtureCredential, "debug output must not expand the retained original cause")
 	assert.NotContains(t, fmt.Sprintf("%#v", *failure), fixtureCredential)
+	assert.NotContains(t, fmt.Sprintf("%v %+v", *failure, *failure), fixtureCredential, "copied errors must retain safe ordinary formatting")
 	assert.EqualError(t, errors.Unwrap(failure), fixtureCredential, "redaction must retain the original cause")
 }
 

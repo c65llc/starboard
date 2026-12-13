@@ -44,7 +44,7 @@ type RequestError struct {
 }
 
 // Error describes the failed operation without response bodies or credentials.
-func (e *RequestError) Error() string {
+func (e RequestError) Error() string {
 	detail := e.detail
 	if e.safeCause != "" {
 		detail += " (" + e.safeCause + ")"
