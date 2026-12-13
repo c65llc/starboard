@@ -177,6 +177,37 @@ widgets:
     expect(scalarFiles).toEqual(before);
   });
 
+  it("replays opaque scalar sources through the worker edit boundary without rounding numbers", async () => {
+    const scalarFiles: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: action, kind: action, to: plans.home, params: {count: 9007199254740993, enabled: true, literal: "20"}}
+`,
+    };
+    const before = { ...scalarFiles };
+    const original = at(at((await core.model(scalarFiles)).screens, 0).layout, 0);
+    expect(original.paramsSource).toBeDefined();
+    const entries = Object.entries(original.paramsSource ?? {}).map(([key, value]) => `${JSON.stringify(key)}: ${value}`);
+    expect(entries).toHaveLength(3);
+    const changed = await core.edit(scalarFiles, [
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: `{${entries.join(", ")}}` },
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "label", value: "Updated" },
+    ]);
+    const updated = at(at((await core.model({ ...scalarFiles, ...changed.files })).screens, 0).layout, 0);
+    expect(updated.label).toBe("Updated");
+    expect(updated.params).toEqual(original.params);
+    expect(updated.paramsSource).toEqual(original.paramsSource);
+    await expect(core.edit(scalarFiles, [
+      { op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: "[" },
+    ])).rejects.toThrow(/fix valueSource and retry/);
+    expect(scalarFiles).toEqual(before);
+  });
+
   it("exposes URI-tagged parameter values as valid verbatim source literals", async () => {
     const source: Files = {
       "starboard.yaml": "version: 1\nplatforms:\n  web: {formFactors: [web-wide]}\nareas: [plans]\n",
