@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Date:** 2026-12-12
-- **Related:** #139, #153, #154, #156
+- **Related:** #139, #153, #154, #156, #157
 
 A URL change is not the end of screen selection: the driver waits until the
 picker restores focus before the next gesture. Every library-arrow step must
@@ -21,3 +21,7 @@ Acceptance requires targeted browser cases, full browser/performance checks and
 all native VS Code suites on the combined main source, plus current-head Codex
 review and all CI. Existing failures remain negative evidence; no retries,
 sleeps, skips, dependency upgrades, coverage changes or baseline changes are used.
+
+After undo restores file bytes, the library cancellation driver also waits for
+the canvas to finish redrawing before its next pointer gesture (#157). File
+persistence alone does not acknowledge fresh geometry.

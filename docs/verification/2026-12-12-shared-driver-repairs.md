@@ -1,7 +1,7 @@
 # Shared driver verification
 
 - **Date:** 2026-12-12
-- **Related:** #139, #153, #154, #156
+- **Related:** #139, #153, #154, #156, #157
 
 Original negative evidence: the library-arrow driver lost focus to the picker's
 late restoration; a native profile exceeded the 103-byte IPC path limit; Firefox
@@ -19,3 +19,9 @@ Required before merge: full Go/build/unit, targeted three-browser wheel and pick
 checks, complete browser/performance and native suites, current-head Codex review
 and every CI check. Local success alone does not prove Linux Firefox behavior.
 No production UI, dependency, lockfile, generated baseline or CI workflow changes.
+
+The first combined bb6d630 run failed WebKit canvas.spec.ts:990 after 488
+correctness cases passed (20 existing skips). The preserved trace shows
+aria-busy=true immediately before the second pointerdown after undo; redraw
+completed only afterward. The #157 driver now waits for readiness. That failed
+run did not reach performance or native suites and is not a passing gate.
