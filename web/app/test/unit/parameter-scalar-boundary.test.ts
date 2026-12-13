@@ -4,7 +4,7 @@
 import { createNodeCore } from "@c65llc/starboard-core/node";
 import { expect, it, vi } from "vitest";
 import { createMemoryHost } from "../../src/host/memory.ts";
-import { parameterSource } from "../../src/screens/parameters.ts";
+import { parameterRows, parameterSource } from "../../src/screens/parameters.ts";
 import { createState } from "../../src/state.ts";
 
 const registry = "docs/flows/screens.yaml";
@@ -52,5 +52,26 @@ it.each([
     await state.applyEdit([{ op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: draft.source }]);
     const model = await core.model(await host.readAll());
     expect(model.screens[0]?.layout[0]?.paramsSource).toEqual({ count: source });
+  } finally { core.close(); }
+});
+
+it.each(["\u2028", "\u2029"])("preserves quoted Unicode separator %j in edited and legacy drafts", async (separator) => {
+  const core = createNodeCore();
+  try {
+    const text = `before${separator}after`;
+    for (const rows of [[{ name: "count", value: JSON.stringify(text) }], parameterRows({ count: text })]) {
+      const files = { ...fixture, ...await core.format(fixture) };
+      const host = createMemoryHost(files, { name: "Unicode scalar" });
+      const state = createState(core);
+      await state.open(host);
+      const draft = parameterSource(rows, "plans.home");
+      if ("problem" in draft) throw new Error(draft.problem);
+      await state.applyEdit([{ op: "set", screen: "plans.home", path: "layout[0]", key: "params", valueSource: draft.source }]);
+      const model = await core.model(await host.readAll());
+      expect(model.screens[0]?.layout[0]?.params).toEqual({ count: text });
+      const reopened = createState(core);
+      await reopened.open(host);
+      expect(reopened.model.value?.screens[0]?.layout[0]?.params).toEqual({ count: text });
+    }
   } finally { core.close(); }
 });
