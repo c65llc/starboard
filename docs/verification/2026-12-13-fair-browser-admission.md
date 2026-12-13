@@ -157,3 +157,21 @@ blocked full `make ci` now passes at 1f89bfc, including the ordinary pinned
 Airframe v0.22.0 command. This retry followed the upstream fix; no checksum
 workaround or local assertion changes were used. Current-head CI and automated
 review remain required before merge.
+
+## Newer-main integration verified
+
+New main includes the structured scalar/typed parameter editor and CLI coverage
+preparation changes. The only merge conflict was this repository's documentation
+index; both sections were preserved. Reviewed history is retained with append-only
+merges. Full `make ci` passes at foundation `b3fed08` and integration
+`79a9da4504a7f7702ad99e328e06b08af552d028`.
+
+The integration also passes fresh `make web-e2e` production builds/lint, 1,009
+units (43 core, 912 app, 54 extension), 509 functional browser tests and eight
+isolated performance tests, plus all 45 native macOS tests across eight suites.
+The 18 functional and six performance capability skips remain unchanged.
+Shared source still passes 24 process controls and four CI governance controls;
+actual queue line coverage remains 99.42% against the unchanged 95% floor.
+Final commits only record this evidence. Current-head CI and fresh automated
+review are required after publishing the merged heads. Windows/Linux queue
+execution and mixed-version rollout remain unverified locally.
