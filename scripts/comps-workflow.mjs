@@ -14,8 +14,8 @@ const json = (path) => {
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path)));
 };
 const validate = (policy) => validateCompIndex(
-  git('diff', '--cached', '--raw', '--no-abbrev', '--no-renames', '-z'),
-  git('diff', '--cached', '--numstat', '--no-renames', '-z'), policy,
+  git('diff', '--cached', '--raw', '--no-abbrev', '--no-renames', '--no-ext-diff', '--no-textconv', '-z'),
+  git('diff', '--cached', '--numstat', '--no-renames', '--no-ext-diff', '--no-textconv', '-z'), policy,
   (oid) => git('cat-file', 'blob', oid));
 
 if (!artifact) fail('Missing comp patch artifact directory');
