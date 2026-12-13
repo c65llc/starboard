@@ -21,7 +21,7 @@ function displayScalar(source: string): string {
 /** parameterRows creates independent name/value drafts without numeric conversion. */
 export function parameterRows(params: Record<string, string> = {}, sources: Record<string, string> = {}): ParameterRow[] {
   return Object.entries(params).map(([name, text]) => {
-    const source = sources[name] ?? JSON.stringify(text);
+    const source = (Object.hasOwn(sources, name) ? sources[name] : undefined) ?? JSON.stringify(text);
     const value = displayScalar(source);
     return { name, value, original: { value, source } };
   });
@@ -44,7 +44,8 @@ export function parameterSource(rows: readonly ParameterRow[], to: string): { so
     if (!row.value.trim()) return { problem: `Enter a scalar value for ${row.name}; use two quotes for empty text. Then preview again.` };
     names.add(row.name);
     const value = row.original?.value === row.value ? row.original.source : row.value.trim();
-    fields.push(`${JSON.stringify(row.name)}: ${value}`);
+    // Fence every YAML line break so one scalar draft cannot create peer keys.
+    fields.push(`${JSON.stringify(row.name)}:\n  ${value.replace(/\r\n?|\n|\u0085|\u2028|\u2029/g, "\n  ")}`);
   }
-  return { source: `{${fields.join(", ")}}` };
+  return { source: fields.join("\n") };
 }
