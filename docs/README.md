@@ -47,6 +47,15 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Design](specs/2026-12-11-widget-authoring-design.md) | Live |
 | [Plan](plans/2026-12-11-widget-authoring.md) | Live |
 | [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |
+| [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
+
+
+## Active design-scene delivery
+
+| Material | Status |
+|---|---|
+| [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
 
 ## Active design-scene delivery
 
@@ -61,3 +70,17 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+
+## Widget foundation integration
+
+| Material | Status |
+|---|---|
+| [Project commands and native test bootstrap](verification/2026-12-12-widget-main-integration.md) | Live; combined gates and current-head review required |
+
+## Shared test-driver completion
+
+| Material | Status |
+|---|---|
+| [Driver contract](specs/2026-12-12-test-driver-completion.md) | Live |
+| [Delivery plan](plans/2026-12-12-test-driver-completion.md) | Live |
+| [Verification](verification/2026-12-12-shared-driver-repairs.md) | Live; combined local and CI gates required |

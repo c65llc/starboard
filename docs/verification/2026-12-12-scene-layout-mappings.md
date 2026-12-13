@@ -22,3 +22,11 @@ WidgetBoxes mixed-row regression failed before the correction: two thirds
 plus an auto child, and a third plus fixed pixels plus auto. Width intent now
 retains a distinct `fraction` mode; adapters preserve its parent-relative
 meaning and resolved bounds. All mapping tests pass with 100% coverage.
+
+Current-main integration passed at 2de5e1823a50d93e7dc884c767842907796f180f
+with Node 24.18.0: full make ci web-test, including Go/race/coverage/lint,
+CLI/WASM/production/workspace builds and 39 core + 826 app + 53 extension units.
+The head includes merged paint #147, shared drivers #158 and widget foundation
+#126 from main c0f63da. This evidence update is documentation only; fresh
+current-head Codex review, resolved threads and every CI check remain required.
+No new local browser/native/design-tool acceptance is inferred from unit gates.
