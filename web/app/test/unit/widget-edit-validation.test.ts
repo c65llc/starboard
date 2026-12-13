@@ -35,6 +35,39 @@ async function opened(core: StateCore) {
 }
 
 describe("widget edit validation before a save", () => {
+  it.each([
+    { missing: "title", definition: "    title: Toolbar\n", set: { layout: [{ region: "root", kind: "text", label: "Hello" }], title: null } },
+    { missing: "layout", definition: "    layout: [{region: root, kind: text, label: Hello}]\n", set: { title: "Toolbar", layout: null } },
+  ])("refuses replacing an existing schema failure with missing $missing at the same widget path", async ({ missing, definition, set }) => {
+    const core = createNodeCore();
+    const source: Files = {
+      "starboard.yaml": "version: 1\ncontent: docs/flows\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [home]\n",
+      [registry]: "widgets:\n  toolbar:\n" + definition,
+    };
+    try {
+      const host = createMemoryHost(source, { name: "schema identity" });
+      const write = vi.spyOn(host, "write");
+      const state = createState(core);
+      await state.open(host);
+      const changed = vi.fn();
+      const ops: EditOp[] = Object.entries(set).map(([key, value]) => ({ op: "set", widget: "toolbar", key, value }));
+      await expect(state.applyEdit(ops, changed)).rejects.toThrow(`.${missing} is required`);
+      expect(state.files.value).toEqual(source);
+      expect(await host.readAll()).toEqual(source);
+      expect(state.dirty.value.size).toBe(0);
+      expect(write).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+    } finally { core.close(); }
+  });
+
+  it("preserves an existing schema constraint when only source lines and its repair hint change", async () => {
+    const original = { ...finding, rule: "schema-invalid", path: "widgets.toolbar", message: "widget toolbar is already defined on line 3; remove its earlier definition" };
+    const updated = { ...original, line: 20, message: "widget toolbar is already defined on line 8; choose the remaining definition" };
+    const { state, write } = await opened(coreWith([original], [updated]));
+    expect(await state.applyEdit([widgetOp])).toBe("saved");
+    expect(write).toHaveBeenCalledOnce();
+  });
+
   it.each(["widget-cycle", "schema-invalid"])("refuses a newly introduced %s without changing files, dirty state or history", async rule => {
     const { host, state, write } = await opened(coreWith([], [{ ...finding, rule }]));
     const changed = vi.fn();

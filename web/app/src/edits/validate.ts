@@ -44,7 +44,11 @@ function locations(model: Model): Location[] {
 
 function identity(d: Diagnostic, source: Location[]): string {
   const region = source.find(location => d.path === location.path || d.path.startsWith(`${location.path}.`));
-  return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path]);
+  // One schema rule covers distinct requirements; paths, source lines and repair hints are context.
+  const message = d.path ? d.message.replaceAll(d.path, "<value>") : d.message;
+  const normalized = message.replace(/\bon line \d+\b/g, "on line");
+  const constraint = d.rule === "schema-invalid" ? normalized.split(";")[0] || normalized : "";
+  return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path, constraint]);
 }
 
 /** Generated references are repaired separately and must not prevent primary source edits. */
