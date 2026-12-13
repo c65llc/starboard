@@ -172,3 +172,20 @@ func TestFileMetadataShouldRefuseNilContextAndHandleInvalidRetryDelay(t *testing
 	require.ErrorAs(t, err, &failure)
 	assert.Zero(t, failure.RetryAfter)
 }
+
+func TestClientShouldRedactCredentialsFromOrdinaryAndDebugFormatting(t *testing.T) {
+	client, err := New(fixtureCredential, nil)
+	require.NoError(t, err)
+	for _, formatted := range []string{fmt.Sprint(client), fmt.Sprintf("%+v", client), fmt.Sprintf("%#v", client), fmt.Sprintf("%#v", *client)} {
+		assert.NotEmpty(t, formatted)
+		assert.NotContains(t, formatted, fixtureCredential)
+	}
+	failure := client.failure("Read the metadata again", fixtureReadFailure(fixtureCredential))
+	assert.NotContains(t, fmt.Sprintf("%#v", failure), fixtureCredential, "debug output must not expand the retained original cause")
+	assert.NotContains(t, fmt.Sprintf("%#v", *failure), fixtureCredential)
+	assert.EqualError(t, errors.Unwrap(failure), fixtureCredential, "redaction must retain the original cause")
+}
+
+type fixtureReadFailure string
+
+func (failure fixtureReadFailure) Error() string { return string(failure) }
