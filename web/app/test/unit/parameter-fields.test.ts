@@ -30,11 +30,11 @@ it("previews without saving, then saves exact scalar drafts and resets locally",
   await change("Parameter 1 value", "9007199254740993");
   expect(button("Save parameters").disabled).toBe(true);
   await act(async () => { button("Preview parameters").click(); await Promise.resolve(); });
-  expect(preview).toHaveBeenCalledWith('{"count": 9007199254740993}');
+  expect(preview).toHaveBeenCalledWith('"count":\n  9007199254740993');
   expect(commit).not.toHaveBeenCalled();
   expect(button("Save parameters").disabled).toBe(false);
   await act(() => button("Save parameters").click());
-  expect(commit).toHaveBeenCalledWith('{"count": 9007199254740993}');
+  expect(commit).toHaveBeenCalledWith('"count":\n  9007199254740993');
   await change("Parameter 1 value", '"20"');
   await act(() => button("Reset parameters").click());
   expect(input("Parameter 1 value").value).toBe("20");
