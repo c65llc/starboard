@@ -1,27 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// A guard on src/styles/starlight.css's colour tokens, as the browser
-// resolves them, in both schemes: axe only checks the pairs the audited
-// pages happen to render, so a token change that breaks a pair no page shows
-// today would pass it. Normal text needs 4.5:1 (WCAG 1.4.3 AA).
-//
-// One pair is held to 4.1:1 instead: Deep teal (#087F70, the brand's accent
-// text on light surfaces, docs/brand/README.md) on Starlight's light gray-6
-// chrome is 4.12:1. Raising it to 4.5:1 would mean darkening the brand
-// colour or lightening gray-6 to sea mist, erasing the chrome. AA allows 3:1
-// for large text, and axe (e2e/a11y.spec.ts) finds no smaller accent text on
-// gray-6 on the pages it audits. The floor is pinned just under today's
-// ratio, so any change that lowers it fails here. Should axe flag the pair,
-// darken the text there, not the brand colour.
+// A guard on the docs theme's colour tokens (@uijig/site-kit's
+// docs-theme.css over the site tokens), as the browser resolves them, in
+// both schemes: axe only checks the pairs the audited pages happen to
+// render, so a token change that breaks a pair no page shows today would
+// pass it. Normal text needs 4.5:1 (WCAG 1.4.3 AA), and every pair here
+// meets it. Deep teal (#087F70) on light gray-6 was 4.12:1 and held to a
+// 4.1 floor; the shared site-design base now uses the darker deep teal
+// (#065F54) for light accent text, which passes 4.5:1, and its invariants
+// hold the same pairs.
 
 import { expect, test } from "@playwright/test";
 
 type Pair = [fg: string, bg: string, min: number];
 
 const NORMAL = 4.5;
-/** Deep teal on light gray-6: 4.12:1 today, and no lower. */
-const TEAL_ON_GRAY_6 = 4.1;
 
 const PAIRS: Record<"light" | "dark", Pair[]> = {
   light: [
@@ -32,7 +26,7 @@ const PAIRS: Record<"light" | "dark", Pair[]> = {
     ["gray-2", "gray-6", NORMAL],
     ["text-accent", "black", NORMAL],
     ["text-accent", "gray-7", NORMAL],
-    ["text-accent", "gray-6", TEAL_ON_GRAY_6],
+    ["text-accent", "gray-6", NORMAL],
     ["accent-high", "accent-low", NORMAL],
     ["text-invert", "accent", NORMAL],
   ],
@@ -75,10 +69,16 @@ for (const scheme of ["light", "dark"] as const) {
     const names = [...new Set(PAIRS[scheme].flat().filter((v): v is string => typeof v === "string"))];
     const tokens: Record<string, string> = await page.evaluate((list) => {
       const style = getComputedStyle(document.documentElement);
-      return Object.fromEntries(list.map((n) => [n, style.getPropertyValue(`--sl-color-${n}`).trim().toLowerCase()]));
+      // Each as #rrggbb, through a canvas: the site tokens are OKLCH.
+      const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!;
+      const hex = (value: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = value;
+        ctx.fillRect(0, 0, 1, 1);
+        return "#" + [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((c) => c.toString(16).padStart(2, "0")).join("");
+      };
+      return Object.fromEntries(list.map((n) => [n, hex(style.getPropertyValue(`--sl-color-${n}`).trim())]));
     }, names);
-    // The minified stylesheet may shorten #ffffff to #fff.
-    for (const [n, v] of Object.entries(tokens)) if (/^#[0-9a-f]{3}$/.test(v)) tokens[n] = "#" + [...v.slice(1)].map((c) => c + c).join("");
     const failures: string[] = [];
     for (const [fg, bg, min] of PAIRS[scheme]) {
       for (const n of [fg, bg]) expect(tokens[n], `--sl-color-${n} is a #rrggbb colour`).toMatch(/^#[0-9a-f]{6}$/);

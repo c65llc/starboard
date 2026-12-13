@@ -15,9 +15,10 @@ import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/landing.css';
 import { getEntry } from 'astro:content';
-import C65Credit from '../components/C65Credit.astro';
+import C65Credit from '@uijig/site-kit/components/C65Credit.astro';
 import HomeVisual from '../components/HomeVisual.astro';
-import RelatedTools from '../components/RelatedTools.astro';
+import RelatedTools from '@uijig/site-kit/components/RelatedTools.astro';
+import SocialMeta from '@uijig/site-kit/components/SocialMeta.astro';
 import '../styles/home-redesign.css';
 import DesktopDownload from '../components/DesktopDownload.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
@@ -83,13 +84,7 @@ const platforms = [
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta name="theme-color" content="#101E30" />
     <meta name="color-scheme" content="light" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={`${site}/`} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={`${site}/og-image.png`} />
-    <meta property="og:image:alt" content="The Starboard mark, a four-point star inside screen corners, with the line One reference. Every platform." />
-    <meta name="twitter:card" content="summary_large_image" />
+    <SocialMeta title={title} description={description} url={`${site}/`} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -142,7 +137,7 @@ const platforms = [
       </section>
 
       <div class="home-checks"><strong>Keep it in check.</strong><code>starboard lint --strict</code><span>Run locally. Enforce in CI.</span></div>
-      <RelatedTools />
+      <RelatedTools current="starboard" />
       <section id="features" class="section section-mist" aria-labelledby="features-title">
         <div class="container">
           <p class="kicker">Why Starboard</p>

@@ -6,11 +6,7 @@ package figmaclient
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"io"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -37,6 +33,7 @@ type Metadata struct{ Version string }
 // RetryAfter is the server's requested delay in seconds; no retry is automatic.
 type RequestError struct {
 	StatusCode int
+	operation  string
 	RetryAfter time.Duration
 	detail     string
 	cause      error
@@ -53,7 +50,11 @@ func (e RequestError) Error() string {
 	if e.RetryAfter > 0 {
 		detail += " (retry after " + e.RetryAfter.String() + ")"
 	}
-	return "Figma metadata: " + detail
+	operation := e.operation
+	if operation == "" {
+		operation = "metadata"
+	}
+	return "Figma " + operation + ": " + detail
 }
 
 // GoString returns the sanitized message instead of expanding retained causes.
@@ -89,49 +90,13 @@ func (c *Client) FileMetadata(ctx context.Context, frameAddress string) (Metadat
 	if err != nil {
 		return Metadata{}, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.figma.com/v1/files/"+source.FileKey+"/meta", nil)
-	if err != nil {
-		return Metadata{}, c.failure("The metadata request could not be prepared. Check the request context and retry", err)
-	}
-	request.Header.Set("X-Figma-Token", c.credential)
-	response, err := c.http.Do(request)
-	if err != nil {
-		return Metadata{}, c.failure("The metadata request could not complete. Check the connection and retry", err)
-	}
-	// Closing a consumed or rejected response releases resources; it cannot change
-	// the already decoded result or the original request/read failure.
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode != http.StatusOK {
-		failure := c.failure(fmt.Sprintf("The server returned HTTP %d. Check Figma service availability and retry", response.StatusCode), nil)
-		failure.StatusCode = response.StatusCode
-		switch response.StatusCode {
-		case http.StatusUnauthorized, http.StatusForbidden:
-			failure.detail = "The token is expired or lacks file access. Check FIGMA_TOKEN and file permissions, then retry"
-		case http.StatusNotFound:
-			failure.detail = "The Figma file was not found or is inaccessible. Check the comp frame URL and token permissions, then retry"
-		case http.StatusTooManyRequests:
-			failure.detail = "Figma rate limited the request. Wait for Retry-After before retrying"
-			if seconds, parseErr := strconv.ParseUint(response.Header.Get("Retry-After"), 10, 32); parseErr == nil {
-				failure.RetryAfter = time.Duration(seconds) * time.Second
-			}
-		}
-		return Metadata{}, failure
-	}
-	const maximumBodyBytes = 1 << 20
-	data, err := io.ReadAll(io.LimitReader(response.Body, maximumBodyBytes+1))
-	if err != nil {
-		return Metadata{}, c.failure("The metadata response could not be read. Check the connection and retry", err)
-	}
-	if len(data) > maximumBodyBytes {
-		return Metadata{}, c.failure("The metadata response exceeds 1 MiB. Check Figma service availability and retry", nil)
-	}
 	var payload struct {
 		File struct {
 			Version string `json:"version"`
 		} `json:"file"`
 	}
-	if err := json.Unmarshal(data, &payload); err != nil {
-		return Metadata{}, c.failure("The metadata response is invalid JSON. Check Figma service availability and retry", err)
+	if err := c.readJSON(ctx, "/v1/files/"+source.FileKey+"/meta", nil, "metadata", &payload); err != nil {
+		return Metadata{}, err
 	}
 	if strings.TrimSpace(payload.File.Version) == "" {
 		return Metadata{}, c.failure("The metadata response has no file version. Check Figma service availability and retry", nil)

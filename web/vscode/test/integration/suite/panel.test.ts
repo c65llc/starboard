@@ -146,6 +146,36 @@ describe("panel", () => {
     assert.equal(doc.isDirty, false);
   });
 
+  it("previews an unsaved widget from authoritative source without granting its candidate a write", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const project = starboard.projects.all()[0];
+    assert.ok(project, "no open project");
+    const real = (await project.host.readAll()).files;
+    const disk = readFileSync(screens.fsPath, "utf8");
+    const doc = await vscode.workspace.openTextDocument(screens);
+    const buffer = doc.getText();
+    const ops: EditOp[] = [{ op: "addWidget", widget: "draft-widget", value: {
+      id: "draft-widget", title: "Draft widget", layout: [{ region: "draft", kind: "text", label: "Native draft preview" }],
+    } }];
+    let next = 8_000_000;
+    const ask = (raw: Record<string, unknown>) => starboard.panels.testRequest("screen", SCREEN, { ...raw, id: next++ });
+    const forged = { ...real, [SCREENS]: "screens: [forged and invalid\n" };
+    const reply = await ask({ type: "core", fn: "previewWidget", args: [forged, ops, "draft-widget", { modes: {} }] });
+    assert.equal(reply.ok, true, JSON.stringify(reply));
+    const svg = (reply as { value: string }).value;
+    assert.match(svg, /<svg/);
+    assert.match(svg, /Native draft preview/);
+    assert.equal(doc.getText(), buffer, "preview changed the editor buffer");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), disk, "preview changed the saved source");
+    const candidate = await project.core.edit(real, ops);
+    assert.ok(candidate.files[SCREENS]?.includes("draft-widget"));
+    const write = await ask({ type: "write", changes: candidate.files });
+    assert.equal(write.ok, false, JSON.stringify(write));
+    assert.match(write.ok ? "" : write.error, /not a change core worked out/);
+    assert.equal(doc.getText(), buffer);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
+  });
+
   describe("a page that forges a write", () => {
     let next = 1_000_000;
     /** ask sends raw as the page would, and is the reply. */
