@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "POST",
+    "route": "/api/export",
+    "contentType": "application/transit+json",
+    "accept": "application/transit+json",
+    "authentication": "synthetic session cookie",
+    "body": {
+      "~:cmd": "~:export-shapes",
+      "~:wait": true,
+      "~:profile-id": "~u378c3aa0-9b5d-8115-8009-175adb1bfe16",
+      "~:is-wasm": true,
+      "~:exports": [
+        {
+          "~:file-id": "~u378c3aa0-9b5d-8115-8009-175b04e4aa10",
+          "~:page-id": "~u378c3aa0-9b5d-8115-8009-175b04e4aa11",
+          "~:object-id": "~ua11c0de5-0000-4000-8000-000000000112",
+          "~:type": "~:png",
+          "~:suffix": "",
+          "~:scale": 1,
+          "~:name": "synthetic-board"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "contentType": "application/transit+json",
+    "body": {
+      "~:mtype": "image/png",
+      "~:name": "synthetic-board",
+      "~:filename": "synthetic-board.png",
+      "~:id": "~u1a81b29e-b8ab-804b-8009-175ba85e5f52",
+      "~:uri": {
+        "~#uri": "http://localhost:19001/assets/by-id/39ec289c-6ba2-470c-a933-183fb5dd530d"
+      }
+    }
+  }
+}
