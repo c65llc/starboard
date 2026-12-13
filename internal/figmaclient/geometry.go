@@ -7,8 +7,6 @@ import (
 	"context"
 	"net/url"
 	"strings"
-
-	"github.com/c65llc/starboard/internal/figma"
 )
 
 // Bounds is the size of a selected Figma frame in design coordinates.
@@ -20,25 +18,9 @@ type Bounds struct{ Width, Height float64 }
 // problems, missing nodes or invalid geometry. No image render or write occurs.
 func (c *Client) FrameBounds(ctx context.Context, addresses []string, version string) (map[string]Bounds, error) {
 	const operation = "frame geometry"
-	if len(addresses) == 0 || strings.TrimSpace(version) == "" {
-		return nil, c.operationFailure(operation, "Frame geometry needs at least one frame and a file version. Read metadata and retry", nil)
-	}
-	fileKey := ""
-	ids := []string{}
-	seen := map[string]bool{}
-	for _, address := range addresses {
-		source, err := figma.ParseSource(address)
-		if err != nil {
-			return nil, err
-		}
-		if fileKey != "" && source.FileKey != fileKey {
-			return nil, c.operationFailure(operation, "Frame geometry must name one file per batch. Group frames by file and retry", nil)
-		}
-		fileKey = source.FileKey
-		if !seen[source.NodeID] {
-			ids = append(ids, source.NodeID)
-			seen[source.NodeID] = true
-		}
+	batch, err := c.prepareBatch(addresses, version, operation)
+	if err != nil {
+		return nil, err
 	}
 	var payload struct {
 		Nodes map[string]*struct {
@@ -48,11 +30,11 @@ func (c *Client) FrameBounds(ctx context.Context, addresses []string, version st
 			} `json:"document"`
 		} `json:"nodes"`
 	}
-	if err := c.readJSON(ctx, "/v1/files/"+fileKey+"/nodes", url.Values{"ids": {strings.Join(ids, ",")}, "version": {version}, "depth": {"1"}}, operation, &payload); err != nil {
+	if err := c.readJSON(ctx, "/v1/files/"+batch.fileKey+"/nodes", url.Values{"ids": {strings.Join(batch.ids, ",")}, "version": {version}, "depth": {"1"}}, operation, &payload); err != nil {
 		return nil, err
 	}
-	bounds := make(map[string]Bounds, len(ids))
-	for _, id := range ids {
+	bounds := make(map[string]Bounds, len(batch.ids))
+	for _, id := range batch.ids {
 		node := payload.Nodes[id]
 		if node == nil || node.Document.ID != id {
 			return nil, c.operationFailure(operation, "A selected frame is missing at the recorded version. Check each comp frame URL and refresh metadata before retrying", nil)
