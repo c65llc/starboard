@@ -382,3 +382,69 @@ it.each([
     }
   } finally { core.close(); }
 });
+
+it("does not substitute a different required-field schema failure at the same source path", async () => {
+  const core = createNodeCore();
+  const source: Files = {
+    "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+    [registry]: "widgets:\n  toolbar:\n    title: Toolbar\n",
+  };
+  try {
+    const host = createMemoryHost(source, { name: "required constraints" });
+    const write = vi.spyOn(host, "write");
+    const state = createState(core);
+    await state.open(host);
+    const before = (await core.lint(source)).diagnostics.filter(d => d.severity === "error");
+    const ops: EditOp[] = [
+      { op: "set", widget: "toolbar", path: "", key: "layout", value: [{ region: "root", kind: "text" }] },
+      { op: "set", widget: "toolbar", path: "", key: "title", value: null },
+    ];
+    const after = (await core.edit(source, ops)).diagnostics.filter(d => d.severity === "error");
+    expect(before.map(d => [d.rule, d.path])).toEqual([["schema-invalid", "widgets.toolbar"]]);
+    expect(after.map(d => [d.rule, d.path])).toEqual(before.map(d => [d.rule, d.path]));
+    expect(before[0]?.message).toContain("layout is required");
+    expect(after[0]?.message).toContain("title is required");
+    await expect(state.applyEdit(ops)).rejects.toThrow("title is required");
+    expect(state.files.value).toEqual(source);
+    expect(await host.readAll()).toEqual(source);
+    expect(state.dirty.value.size).toBe(0);
+    expect(write).not.toHaveBeenCalled();
+  } finally { core.close(); }
+});
+
+it.each([
+  { name: "schema guidance", path: "widgets.toolbar", before: "widgets.toolbar.title is required; choose a title", after: "widgets.toolbar.title is required; choose a shorter title" },
+  { name: "duplicate line reference", path: "widgets.toolbar", before: "widget toolbar is already defined on line 3", after: "widget toolbar is already defined on line 20" },
+  { name: "unrelated root constraint", path: "", before: "front matter must be a mapping", after: "front matter must be a mapping" },
+])("keeps the same schema constraint across $name changes", async ({ path, before, after }) => {
+  const diagnostic = { ...finding, rule: "schema-invalid", path, message: before };
+  const { state, write } = await opened(coreWith([diagnostic], [{ ...diagnostic, line: 40, message: after }]));
+  expect(await state.applyEdit([widgetOp])).toBe("saved");
+  expect(write).toHaveBeenCalledOnce();
+});
+
+it("refuses replacing a title type violation with a new empty-title violation", async () => {
+  const core = createNodeCore();
+  const initial: Files = {
+    "starboard.yaml": structuralSource["starboard.yaml"] ?? "",
+    [registry]: "widgets:\n  toolbar:\n    title: 7\n    layout: [{region: root, kind: text}]\n",
+  };
+  try {
+    const source = { ...initial, ...await core.format(initial) };
+    const state = createState(core);
+    const host = createMemoryHost(source, { name: "title constraints" });
+    const write = vi.spyOn(host, "write");
+    await state.open(host);
+    const before = (await core.lint(source)).diagnostics.filter(d => d.severity === "error");
+    const ops: EditOp[] = [{ op: "set", widget: "toolbar", path: "", key: "title", value: "" }];
+    const after = (await core.edit(source, ops)).diagnostics.filter(d => d.severity === "error");
+    expect(before).toHaveLength(1);
+    expect(after).toHaveLength(1);
+    expect(after.map(d => [d.rule, d.path])).toEqual(before.map(d => [d.rule, d.path]));
+    expect(before[0]?.message).toContain("must be a string");
+    expect(after[0]?.message).toContain("must not be empty");
+    await expect(state.applyEdit(ops)).rejects.toThrow("must not be empty");
+    expect(state.files.value).toEqual(source);
+    expect(write).not.toHaveBeenCalled();
+  } finally { core.close(); }
+});

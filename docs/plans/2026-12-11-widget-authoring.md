@@ -19,3 +19,9 @@
 Use one deliberately sequenced stack with focused commits/PRs. Each layer stands
 alone, runs the full gate and receives automated review before bottom-up merge.
 Do not replace canvas/structured authoring with a raw JSON-only editor.
+
+Codex PR #130 constraint-identity follow-up: first reproduce a transaction that
+fixes a missing layout while removing the required title at the same diagnostic
+path. Distinguish stable schema constraints while retaining positional identity,
+line-movement tolerance and contextual suggestions for other rules. Re-run the
+real-worker validation cases and complete combined local/CI review gates.

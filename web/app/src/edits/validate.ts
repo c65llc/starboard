@@ -44,7 +44,11 @@ function locations(model: Model): Location[] {
 
 function identity(d: Diagnostic, source: Location[]): string {
   const region = source.find(location => d.path === location.path || d.path.startsWith(`${location.path}.`));
-  return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path]);
+  // Schema failures can share a path; recovery hints and source positions are not constraints (#96).
+  const locationPath = region?.path ?? d.path;
+  const primaryConstraint = d.rule === "schema-invalid" ? d.message.replace(/;[\s\S]*$/, "").replace(/ on line \d+/g, "") : "";
+  const constraint = locationPath ? primaryConstraint.replaceAll(locationPath, "<source>") : primaryConstraint;
+  return JSON.stringify([d.rule, d.file, region?.key ?? "source", region ? d.path.slice(region.path.length) : d.path, constraint]);
 }
 
 /** Generated references are repaired separately and must not prevent primary source edits. */

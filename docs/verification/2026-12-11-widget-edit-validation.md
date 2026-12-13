@@ -73,3 +73,18 @@ temporary directories, with diagnostic logs collected under test-results before
 cleanup. New filesystem tests first failed for the absent helper, then passed for
 deep checkout paths, uniqueness, log retention, cleanup and original-cause
 reporting. All native suites must pass before this head is published.
+
+Codex constraint-identity follow-up: the real-worker regression first failed
+because a transaction fixing missing layout and removing required title resolved
+as saved. Both diagnostics had schema-invalid at widgets.toolbar. Validation now
+distinguishes their primary constraints, normalizing source locations and line
+references and excluding recovery hints. Added tests also cover title-type versus
+empty-title violations and unchanged guidance/root constraints. Targeted and full
+combined gates are required before claiming this review finding resolved.
+
+All 41 validation-file cases pass after the constraint fix. The required-field
+regression's original failure was a saved result, not an assertion setup failure.
+The companion title-type fixture was canonicalized with the real formatter to
+remove an unrelated not-formatted diagnostic while keeping exact error-count and
+rejection/no-write assertions. The combined foundation gate and fresh review
+remain pending before resolution.
