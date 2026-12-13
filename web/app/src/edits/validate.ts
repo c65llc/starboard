@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Diagnostic, EditOp, EditResult, Files, Model, Region, StarboardCore } from "@c65llc/starboard-core";
+import type { Diagnostic, EditOp, EditResult, Files, Model, Region, StarboardCore, Theme } from "@c65llc/starboard-core";
 
 /** A definition edit introduced errors; no authoring files may be committed. */
 export class InvalidWidgetEdit extends Error {
@@ -27,7 +27,11 @@ export class InvalidSourceEdit extends Error {
 }
 
 /** The app adapter can validate in its authoritative host rather than on page-supplied models. */
-export type AuthoringCore = StarboardCore & { editValidated: StarboardCore["edit"] };
+export type AuthoringCore = StarboardCore & {
+  editValidated: StarboardCore["edit"];
+  /** Validate and render a candidate without granting permission to write it. */
+  previewWidget(files: Files, ops: EditOp[], widget: string, theme?: Theme): Promise<string>;
+};
 
 interface Location { path: string; key: string }
 
