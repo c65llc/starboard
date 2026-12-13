@@ -310,6 +310,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Trap | Why it bites | Issue | Date |
 |------|--------------|-------|------|
 | Example: run `make ci` from the repo root, not from a package directory | Sub-make targets resolve paths from the working directory and silently skip suites | #000 | YYYY-MM-DD |
+| Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |
 
 ## Solo engineer merge policy
 

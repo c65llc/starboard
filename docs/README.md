@@ -53,4 +53,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
-| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; focused review layers |
+| [Geometry and provenance ADR](adr/2026-12-12-neutral-scene-provenance.md) | Live; proposed |
