@@ -86,3 +86,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Source-edit decision](adr/2026-12-13-parameter-source-edits.md) | Proposed; safe source transport |
 | [Facade verification](verification/2026-12-13-parameter-source-facade.md) | Live; full gates pending |
 | [Source-edit verification](verification/2026-12-13-parameter-source-edits.md) | Live; editor acceptance pending |
+
+| [Parameter source editor](verification/2026-12-13-parameter-source-editor.md) | Live, in progress | #143 scalar-preserving structured edits |

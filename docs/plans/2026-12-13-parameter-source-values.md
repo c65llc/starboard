@@ -16,8 +16,10 @@
 4. Add worker types/tests, API documentation and qualified verification. Run the
    full local gate, workspace build/tests and relevant browser/native checks.
 5. Publish the facade and source-edit transport as two focused layers, obtain exact-head Codex review and all CI.
-6. In a third dependent branch, preserve source literals in subtree serialization and
-   add the region link-parameter Inspector controls with failing-first tests.
+6. In a third dependent branch, preserve source literals in subtree serialization
+   and source-valued structured properties, including authoritative no-write validation.
+7. Add the dedicated region link-parameter controls in a fourth focused layer
+   with failing-first tests; the combined UI work exceeds one reviewable change.
    Exercise preview/save/reopen/reset, invalid input without writes, override
    semantics and accessibility/CSP. Merge reviewed layers in dependency order.
 

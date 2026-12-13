@@ -54,7 +54,7 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
       <label for={id}>{label}</label>
       {simple ? <input id={id} value={text} onInput={(event) => setText(event.currentTarget.value)} />
         : <textarea id={id} rows={4} value={text} spellcheck={false} onInput={(event) => setText(event.currentTarget.value)} />}
-      {usesSource ? <small class="field__hint">YAML values preserve parameter types. The core validates changes before saving.</small> : null}
+      {usesSource ? <small class="field__hint">YAML values preserve parameter types. Changes are validated before saving.</small> : null}
       {problem ? <p role="alert">{problem}</p> : null}
       <button type="button" class="button button--small" disabled={text === initial} onClick={apply}>Apply {label}</button>
       {usesSource ? <button type="button" class="button button--small" disabled={text === initial} onClick={() => { setText(initial); setProblem(null); }}>Reset {label}</button> : null}

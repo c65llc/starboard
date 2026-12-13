@@ -19,3 +19,28 @@ Not verified yet: real WASM round trips, structured property editing, parameter
 Inspector controls, preview/save/reopen/reset, refusal without writes, browser
 accessibility/CSP, native propagation or complete full gates. This is an internal
 commit of the unfinished UI layer; the issue remains in progress.
+
+
+The public model/state round trip now preserves shared definitions, creates and
+resets an explicit screen override, and retains integer/boolean/text/float/date/
+non-finite literals through a real parent API WASM build. The fixture is formatted
+before its model is captured; widget source-line offsets are expected to move
+when an override is inserted and are compared separately from serialized content.
+An initial raw-fixture assertion failed on those offsets, not on scalar content.
+
+Five source-valued screen cases first returned saved for invalid keys, nested/null
+values, a non-mapping params value and removal of the required link. The existing
+authoritative authoring guard now rejects new source-property errors atomically,
+including host-side validation. All six parameter-layout cases pass. The combined
+73-case diagnostic run had four legacy widget identity failures because copied
+parent WASM artifacts predated merged partial-model repairs; they remain failures
+until a fresh complete build and gate verifies current source. No assertion was
+removed or weakened to address those artifact failures.
+
+Structured Inspector arrays/maps now use source-valued YAML, preserving untouched
+parameter literals. Two component regressions failed before implementation and
+pass after it, alongside 39 existing logic/Inspector tests. Reset is local and a
+cleared optional field removes it. Typecheck passes. The locked online install
+and parent artifact setup are diagnostic preparation, not a claimed full build.
+A fresh full gate and the dedicated controls/preview/browser/native acceptance
+remain pending.
