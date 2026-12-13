@@ -43,11 +43,15 @@ type RequestError struct {
 	safeCause  string
 }
 
-// Error describes the failed operation without response bodies or credentials.
+// Error describes the failed operation and supplied retry wait without response
+// bodies or credentials.
 func (e RequestError) Error() string {
 	detail := e.detail
 	if e.safeCause != "" {
 		detail += " (" + e.safeCause + ")"
+	}
+	if e.RetryAfter > 0 {
+		detail += " (retry after " + e.RetryAfter.String() + ")"
 	}
 	return "Figma metadata: " + detail
 }
