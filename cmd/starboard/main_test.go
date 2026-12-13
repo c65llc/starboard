@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,27 +25,61 @@ func TestMain(m *testing.M) {
 
 // TestScripts runs testdata/script/*.txtar against the real binary.
 func TestScripts(t *testing.T) {
-	testscript.Run(t, testscript.Params{
-		Dir:                 "testdata/script",
-		RequireExplicitExec: true,
-		Cmds: map[string]func(*testscript.TestScript, bool, []string){
-			"exits": exits, "crlf": crlf, "verifydocs": verifyDocs, "cpdir": cpdir,
-			"appendfile": appendFile,
-		},
-		Setup: func(env *testscript.Env) error {
-			// Under -race, a race-instrumented process sleeps for a second
-			// as it exits (the race runtime's atexit_sleep_ms, so other
-			// threads can report), and every starboard a script runs is
-			// this test binary: docs_examples alone runs one page's
-			// commands in sequence and took ~35 s on that sleep. Races are
-			// still detected and still fail the command (exit status 66).
-			env.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
-			// REPO is the repository root, for scripts that read docs/ or examples/.
-			repo, err := filepath.Abs(filepath.Join("..", ".."))
-			env.Setenv("REPO", repo)
-			return err
-		},
+	err := runScriptsWithCoverage(testing.CoverMode(), os.Getenv("GOCOVERDIR"), warmScriptCoverage, func() {
+		testscript.Run(t, testscript.Params{
+			Dir:                 "testdata/script",
+			RequireExplicitExec: true,
+			Cmds: map[string]func(*testscript.TestScript, bool, []string){
+				"exits": exits, "crlf": crlf, "verifydocs": verifyDocs, "cpdir": cpdir,
+				"appendfile": appendFile,
+			},
+			Setup: func(env *testscript.Env) error {
+				// Under -race, a race-instrumented process sleeps for a second
+				// as it exits (the race runtime's atexit_sleep_ms, so other
+				// threads can report), and every starboard a script runs is
+				// this test binary: docs_examples alone runs one page's
+				// commands in sequence and took ~35 s on that sleep. Races are
+				// still detected and still fail the command (exit status 66).
+				env.Setenv("GORACE", strings.TrimSpace(os.Getenv("GORACE")+" atexit_sleep_ms=0"))
+				// REPO is the repository root, for scripts that read docs/ or examples/.
+				repo, err := filepath.Abs(filepath.Join("..", ".."))
+				env.Setenv("REPO", repo)
+				return err
+			},
+		})
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// warmScriptCoverage runs one read-only command to completion so Go's exit hook
+// prepares metadata before parallel children start. WriteMetaDir cannot initialize
+// metadata in a test binary before that hook has run.
+func warmScriptCoverage(directory string) error {
+	command := exec.Command("starboard", "--help")
+	command.Env = append(os.Environ(), "GOCOVERDIR="+directory)
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	if err := command.Run(); err != nil {
+		return fmt.Errorf("coverage warm-up command failed (%s): %w", stderr.String(), err)
+	}
+	if stderr.Len() != 0 {
+		return fmt.Errorf("coverage warm-up command wrote unexpected stderr: %s", stderr.String())
+	}
+	return nil
+}
+
+// runScriptsWithCoverage prepares shared immutable metadata before child commands
+// can race to create the coverage runtime's timestamp-named temporary file.
+func runScriptsWithCoverage(mode, directory string, writeMeta func(string) error, run func()) error {
+	if mode != "" && directory != "" {
+		if err := writeMeta(directory); err != nil {
+			return fmt.Errorf("prepare CLI coverage metadata before scripts; check coverage output directory: %w", err)
+		}
+	}
+	run()
+	return nil
 }
 
 // exits runs a command, like exec, and requires its exit status to be the
