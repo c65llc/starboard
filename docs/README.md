@@ -151,3 +151,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
 | [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
 | [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
+
+## App command parity
+
+| Material | Status |
+|---|---|
+| [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
+| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
