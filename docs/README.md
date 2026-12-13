@@ -54,3 +54,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
 | [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
+
+## Penpot compatibility investigation
+
+| Material | Status |
+|---|---|
+| [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
