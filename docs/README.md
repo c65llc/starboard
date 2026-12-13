@@ -173,3 +173,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Batch contract](specs/2026-12-13-figma-comp-batches.md) | Proposed; complete preflight |
 | [Batch plan](plans/2026-12-13-figma-comp-batches.md) | Live |
 | [Batch verification](verification/2026-12-13-figma-comp-batches.md) | Live; pure consumer tests pass |
+
+| Figma use-case documents | Status |
+|---|---|
+| [Fetch/check contract](specs/2026-12-13-figma-comp-fetch.md) | Proposed; metadata and staged pulls |
+| [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
+| [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |

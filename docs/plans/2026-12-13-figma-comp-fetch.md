@@ -9,3 +9,7 @@
 2. Implement application interfaces for metadata, geometry, images and cache;
    depend only on pure comp planning and standard-library context/error types.
 3. Require complete coverage, lint and full local gates before publication.
+
+Review split: metadata-only Service.Check lands first. Cache-aware staged pulling
+follows as a dependent layer, keeping each implementation below the review-size
+target. Each source receives its own complete gate and Codex review.
