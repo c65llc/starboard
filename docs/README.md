@@ -78,6 +78,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Runtime contract](specs/2026-12-12-wasm-json-runtime.md) | Live |
 | [Delivery plan](plans/2026-12-12-wasm-json-runtime.md) | Live |
 | [Runtime decision](adr/2026-12-12-wasm-json-runtime.md) | Live |
+| [Runtime verification](verification/2026-12-12-wasm-json-runtime.md) | Live; integrated worker and CI pending |
 
 ## Scene content insets
 
