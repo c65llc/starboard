@@ -56,3 +56,11 @@ Authoritative API references (checked 2026-12-13):
 The images endpoint supports batched node IDs, a single scale and a version. File
 metadata exposes the opaque version separately. This distinction guides batching
 and stale-result protection; no fixed request allowance is promised.
+
+Capture protection compares replacement-slot identities as well as authored paths.
+An internal directory alias must not route planned cleanup, capture output or a
+comp copy into a Figma-managed PNG. Unreadable or escaping parents are refused with
+the original cause before planned screenshot mutations. Parent identities and
+case-equivalent remaining paths are conservative portable-output conflicts; existing inode aliases also conflict, including filesystem-normalized names and
+hardlinks. Final symlink contents are not followed. These checks make no
+filesystem lock or protection claim against an arbitrary capture command.

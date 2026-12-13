@@ -38,3 +38,13 @@ A further failing-first copied-value case confirmed ordinary formatting also
 needed the sanitized Error method on value receivers. That now passes with all
 metadata tests at 100% race coverage and complete lint, while Unwrap still retains
 the original cause. Pointer and copied-value ordinary/debug output are covered.
+
+## Human-readable retry duration
+
+A recorded-HTTP CLI test exposed that typed RetryAfter survived a 429 response
+while Error omitted the actual duration. The transport regression first failed
+because its supplied 17-second wait was absent from the message. Error now appends
+the positive duration in sanitized text; no retry, sleep or extra request occurs.
+The metadata race suite passes with 100% statement coverage and lint passes. The
+changed head still awaits its full gate after upstream release blocker #187 is
+repaired; the preceding 18c802 gate is evidence for that preceding head only.
