@@ -221,3 +221,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
 | [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
 | [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |
+
+| Figma primary write documents | Status |
+|---|---|
+| [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
+| [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
+| [Write verification](verification/2026-12-13-figma-comp-write.md) | Race suite passes; full gate blocked by #187 |

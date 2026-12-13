@@ -125,6 +125,10 @@ func (t *Transaction) Verify(ctx context.Context) error {
 		names = append(names, name)
 	}
 	slices.Sort(names)
+	return t.verifyPaths(ctx, names)
+}
+
+func (t *Transaction) verifyPaths(ctx context.Context, names []string) error {
 	for _, name := range names {
 		state, err := t.read(ctx, name)
 		if err != nil {

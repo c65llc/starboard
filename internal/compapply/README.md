@@ -23,3 +23,13 @@ Unknown/duplicate targets, conflicting shared outputs, inconsistent provider-fil
 versions and invalid captured metadata return `PlanError` with the original cause
 when available. Planning performs no filesystem access or writes. A later writer
 must verify snapshots and write all PNGs before recording registry versions.
+
+`transaction.Apply(ctx, writer, changes)` uses the pure plan and the same project's
+atomic writer. It verifies initial state, sources/current output before each PNG,
+all expected files before each registry write, and final expected state. PNGs
+precede recorded versions; byte-identical files are omitted. `WriteResult.Written`
+returns exact completed paths in write order even on errors. `ApplyError` retains
+planning, conflict, filesystem and cancellation causes and gives the completed
+count. No rollback or OS lock is implied; callers must serialize project writers.
+Reload after writes before starting another transaction. Cache updates belong
+after successful Apply and must use expected digests of immutable staged PNGs.
