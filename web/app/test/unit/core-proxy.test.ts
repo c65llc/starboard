@@ -82,3 +82,17 @@ describe("authoritative authoring validation", () => {
     expect(msgs).toEqual([{ type: "core", fn: "edit", args: [{ "screens.yaml": "page-supplied" }, ops] }]);
   });
 });
+
+it("forwards screen and widget scenes with exact optional-theme arguments", async () => {
+ const { core, msgs } = sent();
+ await core.scene({}, "a.b", "");
+ await core.scene({}, "a.b", "phone", dark);
+ await core.widgetScene({}, "badge");
+ await core.widgetScene({}, "badge", dark);
+ expect(msgs).toEqual([
+  {type: "core", fn: "scene", args: [{}, "a.b", ""]},
+  {type: "core", fn: "scene", args: [{}, "a.b", "phone", dark]},
+  {type: "core", fn: "widgetScene", args: [{}, "badge"]},
+  {type: "core", fn: "widgetScene", args: [{}, "badge", dark]},
+ ]);
+});

@@ -209,9 +209,9 @@ func TestCommandsTable(t *testing.T) {
 			check(c.Name+" "+sub.Name, sub)
 		}
 	}
-	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "widget", "extends", "schema", "mcp", "skills", "version", "hook"}, names)
+	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "widget", "extends", "schema", "mcp", "skills", "version", "export", "hook"}, names)
 	assert.Len(t, handlers, leaves)
-	assert.True(t, Commands[13].Hidden)
+	assert.True(t, Commands[14].Hidden)
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())

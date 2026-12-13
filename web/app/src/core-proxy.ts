@@ -9,7 +9,7 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, ScopeResult, Theme, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, SceneDocument, ScopeResult, Theme, Walk } from "@c65llc/starboard-core";
 
 import type { AuthoringCore } from "./edits/validate.ts";
 
@@ -52,6 +52,10 @@ export function proxyCore(channel: Channel): AuthoringCore {
       call<string>(channel, "renderWidget", theme === undefined ? [files, widget] : [files, widget, theme]),
     renderWidgetLayout: (files: Files, widget: string, theme?: Theme) =>
       call<RenderLayout>(channel, "renderWidgetLayout", theme === undefined ? [files, widget] : [files, widget, theme]),
+    scene: (files: Files, screen: string, formFactor: string, theme?: Theme) =>
+      call<SceneDocument>(channel, "scene", theme === undefined ? [files, screen, formFactor] : [files, screen, formFactor, theme]),
+    widgetScene: (files: Files, widget: string, theme?: Theme) =>
+      call<SceneDocument>(channel, "widgetScene", theme === undefined ? [files, widget] : [files, widget, theme]),
     format: () => unavailable("format"),
     generate: () => unavailable("generate"),
     agentTools: () => unavailable("agentTools"),

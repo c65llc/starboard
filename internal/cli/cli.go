@@ -234,6 +234,7 @@ var Commands = []Command{
 		Name:    "version",
 		Summary: "Print starboard's version.",
 	},
+	sceneExportCommand,
 	{
 		Name:    "hook",
 		Summary: "Run an agent hook.",
@@ -258,6 +259,7 @@ var handlers = map[string]func(*invocation) int{
 	"mcp":      runMCP,
 	"version":  runVersion,
 
+	"export scene":     runExportScene,
 	"widget link":      runWidgetLink,
 	"extends fetch":    runExtendsFetch,
 	"extends status":   runExtendsStatus,
