@@ -148,3 +148,12 @@ still required. No checksum policy was disabled and no unchanged failing gate
 was retried. Current-head integration CI, Windows/Linux queue execution and
 mixed-version rollout remain unverified. This layer must remain draft until the
 upstream release repairs the full local gate and all required checks pass.
+
+## Upstream packaging repair verified
+
+After owner-approved Airframe v0.24.0 was tagged at b9edfeee3895, its real public
+Go proxy download passed with checksum verification enabled. The previously
+blocked full `make ci` now passes at 1f89bfc, including the ordinary pinned
+Airframe v0.22.0 command. This retry followed the upstream fix; no checksum
+workaround or local assertion changes were used. Current-head CI and automated
+review remain required before merge.
