@@ -8,6 +8,16 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
 const stringMap = (value: unknown): boolean => isObject(value) && Object.values(value).every((item) => typeof item === "string");
 
+function figmaComp(value: unknown): boolean {
+  if (!isObject(value) || !Object.keys(value).every(key => ["figma", "file", "version"].includes(key))) return false;
+  const file = value["file"];
+  return typeof value["figma"] === "string" && value["figma"].length > 0 && typeof file === "string" &&
+    file.split("/").every(part => part !== "" && part !== "." && part !== "..") && !/[:\\\0]/.test(file) && /\.png$/i.test(file) &&
+    (!Object.hasOwn(value, "version") || (typeof value["version"] === "string" && value["version"].length > 0));
+}
+
+const comp = (value: unknown): boolean => typeof value === "string" || (isObject(value) && Object.values(value).every(item => typeof item === "string" || figmaComp(item)));
+
 /** Parse one supported property's form value before dispatching a source edit. */
 export function parseProperty(text: string, kind: PropertyKind): { value: unknown } | { problem: string } {
   const input = text.trim();
@@ -27,7 +37,7 @@ export function parseProperty(text: string, kind: PropertyKind): { value: unknow
       : kind === "stringMap" ? stringMap(value)
       : kind === "files" ? isObject(value) && Object.values(value).every(strings)
       : kind === "status" ? (typeof value === "string" && ["shipped", "proposed"].includes(value)) || (isObject(value) && Object.values(value).every((status) => status === "shipped" || status === "proposed"))
-      : kind === "comp" ? typeof value === "string" || stringMap(value)
+      : kind === "comp" ? comp(value)
       : kind === "array" ? Array.isArray(value)
       : isObject(value);
     return valid ? { value } : { problem: `The value has the wrong shape for ${kind}. Check the property and apply again.` };

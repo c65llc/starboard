@@ -52,7 +52,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
-| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. The catalog shows it. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a Figma frame and committed PNG; see [Figma comp sources](#figma-comp-sources). The catalog shows the local file. |
 | `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
 | `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
@@ -60,6 +60,30 @@ digits and hyphens starting with a letter: `trip.timeline`,
 
 A screen whose `presentation` is `sheet` or `dialog` is drawn over a dimmed
 generic screen, and a `window` gets window chrome.
+
+## Figma comp sources
+
+A per-form-factor comp can name its Figma frame alongside the committed PNG:
+
+```yaml
+comp:
+  phone:
+    figma: https://www.figma.com/design/ExampleKey/Plans?node-id=1-2
+    file: docs/design/comps/plans-phone.png
+    version: "123456789"
+  desktop: docs/design/comps/plans-desktop.png
+```
+
+`figma` and `file` are required nonempty strings. `file` is a project-relative
+PNG path without parent traversal or platform-specific separators. `version` is
+an optional opaque string. Extra fields are rejected. Plain paths and source
+objects can share one mapping; global paths and `pending` retain their meaning.
+
+Lint, the catalog and fidelity tools use the committed file without contacting
+Figma. Formatting and structured edits preserve the source metadata. Capture
+leaves Figma-managed comps alone; refresh their committed PNGs from their Figma
+frames. Automated pulling and remote-version checks are not available in this
+contract layer. Never store an access token in the comp source.
 
 ## Regions
 

@@ -136,6 +136,16 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery plan](plans/2026-12-12-scene-mcp.md) | Live |
 | [Verification](verification/2026-12-12-scene-mcp.md) | Live; full gates and review pending |
 
+
+## Figma comp sources
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-figma-comps.md) | Proposed; #108 remains open |
+| [Delivery plan](plans/2026-12-13-figma-comps.md) | Live; offline contract first |
+| [Metadata decision](adr/2026-12-13-figma-comp-metadata.md) | Proposed |
+| [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; repaired contract full gates pass, parent integration pending |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |

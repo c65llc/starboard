@@ -68,6 +68,16 @@ func runCapture(inv *invocation) int {
 	if err != nil {
 		return inv.captureError("%v", err)
 	}
+	managedFiles := collectFigmaManagedFiles(p)
+	for _, shot := range plan.Shots {
+		isManaged, err := isFigmaManagedDestination(d, managedFiles, shot.File)
+		if err != nil {
+			return inv.captureError("cannot verify Figma protection for screenshot %s: %v; check capture.dir and comp file paths, then retry", shot.File, err)
+		}
+		if isManaged {
+			return inv.captureError("planned screenshot %s is a Figma-managed comp; change capture.dir or the comp file path, then retry", shot.File)
+		}
+	}
 	if len(plan.Shots) == 0 {
 		_, _ = fmt.Fprintln(inv.stdout, "nothing to capture: no screen is shipped on a platform with form factors")
 		return ExitOK
@@ -163,6 +173,11 @@ func (inv *invocation) captureError(format string, args ...any) int {
 	return ExitUsage
 }
 
+type captureWriteFS interface {
+	project.WriteFS
+	DestinationConflicts(string, string) (bool, error)
+}
+
 // writeComps copies each captured shot (bad ones aside) to its screen's
 // comp for that form factor, and declares <content>/comps/<screen>.<ff>.png
 // in screens.yaml for a form factor with none. A comp that is not a PNG
@@ -170,9 +185,10 @@ func (inv *invocation) captureError(format string, args ...any) int {
 // factor is left alone, with a problem each: the capture cannot stand in
 // for it. It returns how many comps it wrote and for how many screens it
 // declared one.
-func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
+func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
+	managedFiles := collectFigmaManagedFiles(p)
 	// A comp is keyed by form factor, not platform: when two platforms share
 	// a form factor, which capture is the comp is ambiguous, so take neither.
 	platforms := map[[2]string][]string{}
@@ -194,7 +210,12 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		}
 		c := p.Registry.Screens[s.Screen].Comp
 		dest := c.Per[s.FormFactor]
+		shouldDeclare := dest == ""
+		_, fromFigma := c.Figma[s.FormFactor]
 		switch {
+		case fromFigma:
+			problems = append(problems, fmt.Sprintf("%s's %s comp is managed by Figma; left alone. Refresh the committed PNG from its Figma frame", s.Screen, s.FormFactor))
+			continue
 		case c.All != "":
 			problems = append(problems, fmt.Sprintf("%s has one comp, %s, for every form factor; give it one per form factor to capture comps (%s at %s left alone)", s.Screen, c.All, s.Platform, s.FormFactor))
 			continue
@@ -203,11 +224,18 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 			continue
 		case dest == "":
 			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
+		}
+		isManaged, err := isFigmaManagedDestination(d, managedFiles, dest)
+		if err != nil {
+			return written, 0, problems, fmt.Errorf("cannot verify Figma protection for comp %s; check its parent directory and retry: %w", dest, err)
+		}
+		if isManaged {
+			problems = append(problems, fmt.Sprintf("%s's %s capture cannot replace comp %s because it is managed by Figma; left alone. Choose a different comp path or refresh the PNG from its Figma frame", s.Screen, s.FormFactor, dest))
+			continue
+		}
+		if shouldDeclare {
 			if declare[s.Screen] == nil {
-				declare[s.Screen] = map[string]any{}
-				for ff, f := range c.Per {
-					declare[s.Screen][ff] = f
-				}
+				declare[s.Screen] = c.Values()
 			}
 			declare[s.Screen][s.FormFactor] = dest
 		}
@@ -241,4 +269,32 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		}
 	}
 	return written, len(declare), problems, nil
+}
+
+func collectFigmaManagedFiles(p *project.Project) map[string]bool {
+	managedFiles := map[string]bool{}
+	for _, screen := range p.Registry.Screens {
+		for formFactor := range screen.Comp.Figma {
+			managedFiles[screen.Comp.Per[formFactor]] = true
+		}
+	}
+	return managedFiles
+}
+
+func isFigmaManagedDestination(directory interface {
+	DestinationConflicts(string, string) (bool, error)
+}, managed map[string]bool, destination string) (bool, error) {
+	if managed[destination] {
+		return true, nil
+	}
+	for _, name := range slices.Sorted(maps.Keys(managed)) {
+		conflicts, err := directory.DestinationConflicts(destination, name)
+		if err != nil {
+			return false, err
+		}
+		if conflicts {
+			return true, nil
+		}
+	}
+	return false, nil
 }
