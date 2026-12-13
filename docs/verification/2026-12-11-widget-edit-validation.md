@@ -49,3 +49,27 @@ protection correctly discarded it. Move its existing refusal-notice assertion
 before the next edit and scope it to fresh reports. The embed publishes that
 notice only after reload resolves. Preserve dirty-buffer/disk and exact failure/
 save assertions; no production guards, timeout, retry or skip changes.
+
+## Picker focus handoff (#153)
+
+The full coordinator-integration run at `117cbb1` failed the Chromium library
+scrolling case: 482 correctness cases passed, one failed. Its retained trace
+contains only two ArrowDown presses; the active element is the screen picker
+button after its delayed refocus, so the driver broke out before scrolling.
+The shared picker driver now awaits the existing focus-restoration completion
+signal after navigation. Each library-arrow iteration requires a focused row
+instead of silently breaking. The original >=3 px ring clearance and positive
+scroll assertions remain unchanged. Targeted Chromium/WebKit and full/native
+results must be recorded with the tested commit before publishing this update.
+
+## Native profile path (#154)
+
+At `b2c613c`, the two targeted picker-focus cases, full Go/build/unit gates,
+483 correctness and eight performance cases passed. Native diagnostics passed
+four cases, then the next suite failed before its tests: its checkout-relative
+IPC socket exceeded macOS's 103-byte path limit (ENOTSOCK). This is failed native
+evidence, not a successful full gate. Native profiles now use unique short OS
+temporary directories, with diagnostic logs collected under test-results before
+cleanup. New filesystem tests first failed for the absent helper, then passed for
+deep checkout paths, uniqueness, log retention, cleanup and original-cause
+reporting. All native suites must pass before this head is published.

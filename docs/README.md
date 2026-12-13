@@ -51,3 +51,17 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Malformed-entry plan](plans/2026-12-12-malformed-region-removal.md) | Live |
 | [Malformed-entry verification](verification/2026-12-12-malformed-region-removal.md) | Live; local gates passed, native consumption remains open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
+
+## Penpot compatibility investigation
+
+| Material | Status |
+|---|---|
+| [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+
+## Shared test-driver completion
+
+| Material | Status |
+|---|---|
+| [Driver contract](specs/2026-12-12-test-driver-completion.md) | Live |
+| [Delivery plan](plans/2026-12-12-test-driver-completion.md) | Live |
+| [Verification](verification/2026-12-12-shared-driver-repairs.md) | Live; combined local and CI gates required |
