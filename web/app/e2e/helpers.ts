@@ -163,6 +163,8 @@ export async function pickScreen(page: Page, id: string): Promise<void> {
   await openScreenPicker(page);
   await pickerOption(page, id).click();
   await expect(page).toHaveURL(new RegExp(`#/screens/${id.replace(/\./g, "\\.")}$`));
+  // Navigation restores focus after the route changes; the next gesture waits for it (#153).
+  await expect(screenPicker(page)).toBeFocused();
 }
 
 /** expectScreenListed opens the screen picker, finds screen id in it, and closes it again. */

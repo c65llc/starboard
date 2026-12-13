@@ -8,7 +8,7 @@
 
 import type { Locator, Page } from "@playwright/test";
 
-import { expectNoAxeViolations, openExample, openExampleGallery } from "./helpers.ts";
+import { expectNoAxeViolations, hostFiles, openFilesGallery, openExample, openExampleGallery, REGISTRY } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 /** isGrey says a colour ("r,g,b,a" from colourOf) has no hue: its channels differ by at most 2 (rounding). */
@@ -122,6 +122,42 @@ test("About, from the project menu, shows the version, the license and the docs 
   await expectNoAxeViolations(page);
   await about.getByRole("button", { name: "OK" }).click();
   await expect(about).toBeHidden();
+});
+
+test("the project menu has the CLI's project commands: Fix Problems, Format Files and Generate Pages", async ({ page }) => {
+  await openExampleGallery(page);
+  const menu = await projectMenu(page);
+  const items = await menu.getByRole("menuitem").allInnerTexts();
+  const names = items.map((t) => t.replace(/\s+/g, " ").trim());
+  expect(names.slice(0, 2)).toEqual(["New Screen…", "Open Folder…"]);
+  for (const name of ["Fix Problems", "Format Files", "Generate Pages"]) expect(names).toContain(name);
+  expect(names.at(-1)).toMatch(/^Close Project/);
+  await expectNoAxeViolations(page);
+});
+
+test("project commands undo and redo from Gallery, Flows and App map", async ({ page }) => {
+  await page.goto("./");
+  await openFilesGallery(page, {
+    "starboard.yaml": "version: 1\nplatforms: {web: {formFactors: [phone]}}\nareas: [general]\n",
+    [REGISTRY]: "screens: {home: {title: Home, area: general, presentation: root, status: proposed, purpose: Start, layout: [{region: heading, kind: text, label: Hello}]}}\n",
+  }, "undo-project");
+  const original = (await hostFiles(page))[REGISTRY];
+  for (const view of ["gallery", "flows", "map"]) {
+    await page.evaluate((name) => { location.hash = `#/${name}`; }, view);
+    await page.getByRole("banner").getByRole("button", { name: /^undo-project/ }).click();
+    await page.getByRole("menuitem", { name: "Format Files", exact: true }).click();
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).not.toBe(original);
+    const formatted = (await hostFiles(page))[REGISTRY];
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(original);
+    await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(formatted);
+    await expect(page.getByText("Redone", { exact: true })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(original);
+  }
+  await expectNoAxeViolations(page);
 });
 
 test("Close Project, in the project menu, goes back to the start screen", async ({ page }) => {

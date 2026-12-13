@@ -1,22 +1,26 @@
-# Shared paint foundation
+# Shared paint foundation verification
 
-Part of #106. This layer extracts the existing box/text paint decision into
-`Style.PaintForRegion`, used by the SVG renderer and available to the scene
-exporter. It preserves neutral/themed finishes, proposed outlines and compact
-menu status. It adds no dependency, schema, new rendering behavior or baseline.
+- **Date:** 2026-12-12
+- **Related:** #106
 
-The tests failed to compile before the API existed. Focused regressions now
-compare helper output with actual widget SVG boxes for every current region kind,
-both themes and both proposed states. Explicit expectations cover action fills
-and text, cards/fields, media, chrome, popovers and header typography. Existing
-SVG goldens pass unchanged.
+This layer shares the renderer's existing box/text finish decision through
+`Style.PaintForRegion`. Failing-first tests preceded the helper; tests compare
+all current kinds, neutral/themed and proposed states against actual widget SVG
+boxes. Existing SVG goldens remain unchanged; the helper has 100% coverage.
 
-`make ci` passed at source `f35052a`: race tests, coverage, lint, formatting,
-actionlint, WASM vet, design and example checks. The new helper has 100%
-statement coverage. `make web-test` also passed: CLI/WASM builds, lint/type
-checks, production builds and 39 core + 768 app + 51 extension tests.
-No local browser suite or native desktop interaction was run for this
-behavior-preserving paint extraction. Current-head Codex review and CI are
-required before merging.
-Scene JSON, core/bridge/CLI/MCP export and external design-tool validation are
-subsequent layers; this refactor does not close #106.
+Source 274e0862e5a3c478f7b78dcbc118b0540946c5b8 passed the complete coordinated
+`CI=1 make ci web-e2e vscode-test site` gate: Go/race/coverage/lint/build/design/
+docs/WASM vet, workspace builds and 39 core + 803 app + 53 extension units,
+489 browser correctness + 6 serial performance cases, 43 native VS Code cases
+across eight suites, and all 90 website cases. The existing 24 browser capability
+skips remain. The subsequent merged-main integration has an identical tracked
+tree; only this verification update and removal of a superseded repair note
+follow the tested source.
+
+The old Firefox wheel failure at 78a752d remains failed evidence. Its driver
+repair is merged in #158, whose exact-head Codex and all CI, including Linux
+browsers, passed. This feature still requires its own fresh head review and CI.
+
+Scene JSON/core/bridge/CLI/MCP export are later layers. External design-tool
+imports, native desktop interaction and signing were not verified here. This
+paint extraction does not close #106 and adds no dependency or visual baseline.
