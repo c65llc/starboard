@@ -163,7 +163,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [PNG download contract](specs/2026-12-13-figma-png-download.md) | Proposed; public-network-only requests |
 | [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
-| [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; fake transport tests pass |
+| [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; full local gates pass, review pending |
 
 | CLI coverage preparation documents | Status |
 |---|---|
