@@ -197,3 +197,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Provider contract](specs/2026-12-13-figma-comp-provider.md) | Proposed; environment boundary only |
 | [Provider plan](plans/2026-12-13-figma-comp-provider.md) | Live |
 | [Provider verification](verification/2026-12-13-figma-comp-provider.md) | Live; recorded HTTP tests pass, full gate pending |
+
+| CLI coverage preparation documents | Status |
+|---|---|
+| [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
+| [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
+| [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
