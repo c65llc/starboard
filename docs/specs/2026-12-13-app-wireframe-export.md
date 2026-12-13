@@ -55,3 +55,12 @@ writes nothing. No panel-controlled URI or arbitrary SVG receives authorization.
 The fingerprint guard is a focused prerequisite; its unit tests do not prove
 message validation, dialog behavior, exact filesystem bytes or rendered VS Code UI.
 Those adapters and real extension acceptance remain required in following layers.
+
+The guarded `exportSvg` panel request contains exactly `type`, a nonnegative safe
+integer `id`, `filename` and `svg`. The filename is a bounded SVG basename with
+no directory, URI or control characters; SVG text is nonempty and bounded by the
+existing `MAX_CORE_CHARS` transport limit. Extra destination/path fields are
+refused. A successful reply is strictly boolean: saved or user-cancelled. Payload
+validation grants no filesystem authority; the extension must also consume the
+current renderer authorization before showing a dialog or writing. Do not expose
+the host's save capability until that backend is connected and verified.
