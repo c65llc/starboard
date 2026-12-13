@@ -116,6 +116,27 @@ func TestSceneSchemaShouldPreserveAuthoredJustification(t *testing.T) {
 	}
 }
 
+func TestSceneSchemaAcceptsLegacyInsetsAndRejectsMalformedPresentInsets(t *testing.T) {
+	compiled := compileSceneSchema(t)
+	document, err := Scene(withDesign(t, ""), "trip.timeline", "phone", nil)
+	require.NoError(t, err)
+	for name, insets := range map[string]any{
+		"negative":     map[string]any{"top": -1, "right": 0, "bottom": 0, "left": 0},
+		"missing edge": map[string]any{"top": 0, "right": 0, "bottom": 0},
+		"extra field":  map[string]any{"top": 0, "right": 0, "bottom": 0, "left": 0, "unknown": 0},
+		"null":         nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			value := sceneJSON(t, document)
+			value["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any)["insets"] = insets
+			assert.Error(t, compiled.Validate(value))
+		})
+	}
+	legacy := sceneJSON(t, document)
+	delete(legacy["regions"].([]any)[0].(map[string]any)["layout"].(map[string]any), "insets")
+	assert.NoError(t, compiled.Validate(legacy))
+}
+
 func TestSceneSchemaShouldExcludeEditorMetadataFromWidgetOverrides(t *testing.T) {
 	files := widgetProject()
 	files[screensFile] = strings.Replace(widgetScreens, "name: {label: Pro}", `name: {label: Pro}

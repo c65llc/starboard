@@ -147,6 +147,7 @@ func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[
 		Paint:  ScenePaint{Surface: st.Surface, Fill: paint.Fill, Stroke: paint.Stroke, Label: paint.Label, Name: paint.Name, Font: st.LabelFont, NameFont: st.NameFont, TextSize: st.LabelSize, NameSize: st.NameSize, Radius: st.Radius, Centered: paint.Centered, Weight: paint.Weight, Dashed: proposed},
 		Widget: region.Widget, Set: sceneSetOf(region.Set), Children: []SceneRegion{}, Items: make([]NavItem, 0, len(region.Items))}
 	if isCollapsed {
+		out.Layout.Insets = render.ContentInsets{}
 		out.Layout.Mode = "none"
 		out.Layout.Wrap = false
 		out.Layout.Clip = false
