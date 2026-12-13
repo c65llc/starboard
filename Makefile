@@ -315,4 +315,4 @@ figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOA
 
 .PHONY: comps-workflow-check
 comps-workflow-check: ## Validate comp patch path, mode and PNG boundaries
-	node --test scripts/comps-patch.test.mjs
+	node --test scripts/comps-patch.test.mjs scripts/comps-workflow.test.mjs

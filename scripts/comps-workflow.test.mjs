@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const script = fileURLToPath(new URL('./comps-workflow.mjs', import.meta.url));
+const workflow = () => readFileSync(new URL('../.github/workflows/comps.yml', import.meta.url), 'utf8');
+const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex');
+function fixture(run) {
+  const directory = mkdtempSync(join(tmpdir(), 'starboard-comp-workflow-'));
+  const repository = join(directory, 'repository');
+  mkdirSync(repository);
+  const git = (...args) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+  try {
+    git('init', '-q');
+    git('config', 'user.name', 'Comp workflow test');
+    git('config', 'user.email', 'test@example.invalid');
+    writeFileSync(join(repository, '.gitattributes'), '*.png binary\n');
+    mkdirSync(join(repository, 'docs/flows'), { recursive: true });
+    writeFileSync(join(repository, 'docs/flows/screens.yaml'), 'original\n');
+    git('add', '.');
+    git('-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'base');
+    const original = git('rev-parse', 'HEAD');
+    const artifact = join(directory, 'artifact');
+    const env = { ...process.env, COMPS_ARTIFACT: artifact, CONTENT: 'docs/flows',
+      COMPS_REPORT: join(directory, 'pull.json'), EXPECTED_SHA: original,
+      GIT_INDEX_FILE: join(directory, 'index'), GITHUB_OUTPUT: join(directory, 'output') };
+    writeFileSync(env.COMPS_REPORT, JSON.stringify({ version: 1, written: [] }));
+    const execute = (mode) => execFileSync(process.execPath, [script, mode], { cwd: repository, env, stdio: 'pipe' });
+    const write = (path, bytes) => { mkdirSync(dirname(join(repository, path)), { recursive: true }); writeFileSync(join(repository, path), bytes); };
+    run({ directory, repository, git, original, artifact, env, execute, write });
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+}
+
+test('prepares and validates a literal external PNG without modifying the privileged checkout', () => fixture((f) => {
+  const path = "design/it's [mobile] 雪.png";
+  f.write(path, png);
+  f.write('docs/flows/screens.yaml', 'version update\n');
+  f.write('unrelated.txt', 'never stage this\n');
+  writeFileSync(f.env.COMPS_REPORT, JSON.stringify({ version: 1, written: [path, 'docs/flows/screens.yaml'] }));
+  // Capture uses its own normal index; the write job later uses a scratch index.
+  delete f.env.GIT_INDEX_FILE;
+  f.execute('prepare');
+  assert.match(readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), /changed=true/);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.artifact, 'paths.json'))), {
+    version: 1, content: 'docs/flows', written: [path],
+  });
+  assert.deepEqual(readFileSync(join(f.artifact, 'png', path)), png);
+  f.git('reset', '--hard', f.original);
+  rmSync(join(f.repository, path), { force: true });
+  f.env.GIT_INDEX_FILE = join(f.directory, 'write-index');
+  f.execute('validate');
+  assert.equal(readFileSync(join(f.repository, 'docs/flows/screens.yaml'), 'utf8'), 'original\n');
+  assert.equal(existsSync(join(f.repository, path)), false);
+  assert.equal(f.git('diff', '--cached', '--name-only'), '');
+  const staged = execFileSync('git', ['diff', '--cached', '--name-only', '-z'], { cwd: f.repository, env: f.env });
+  assert.deepEqual(staged.toString().split('\0').filter(Boolean).sort(), [path, 'docs/flows/screens.yaml'].sort());
+}));
+
+test('validates empty no-token reports without inventing changes', () => fixture((f) => {
+  delete f.env.GIT_INDEX_FILE;
+  f.execute('prepare');
+  assert.match(readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), /changed=false/);
+  assert.equal(readFileSync(join(f.artifact, 'comps.patch'), 'utf8'), '');
+}));
+
+test('the write job refuses executable patches, invalid manifests and a moved checkout', () => fixture((f) => {
+  f.write('docs/flows/evil.png', png);
+  f.git('add', '.');
+  f.git('update-index', '--chmod=+x', 'docs/flows/evil.png');
+  mkdirSync(f.artifact);
+  writeFileSync(join(f.artifact, 'comps.patch'), execFileSync('git', ['diff', '--cached', '--binary'], { cwd: f.repository }));
+  writeFileSync(join(f.artifact, 'paths.json'), JSON.stringify({ version: 1, content: 'docs/flows', written: [] }));
+  f.git('reset', '--hard', f.original);
+  assert.throws(() => f.execute('validate'), /comp patch/);
+  assert.equal(existsSync(join(f.repository, 'docs/flows/evil.png')), false);
+  writeFileSync(join(f.artifact, 'paths.json'), JSON.stringify({ version: 1, content: '.', written: [] }));
+  assert.throws(() => f.execute('validate'), /comp patch/);
+  f.env.EXPECTED_SHA = 'a'.repeat(40);
+  assert.throws(() => f.execute('validate'), /original commit/);
+}));
+
+test('capture refuses an unreported external PNG, a symbolic PNG and text attributes', () => fixture((f) => {
+  delete f.env.GIT_INDEX_FILE;
+  f.write('outside/unreported.png', png);
+  // Unreported PNG outputs must not be silently dropped.
+  assert.throws(() => f.execute('prepare'), /comp patch/);
+  assert.equal(f.git('diff', '--cached', '--name-only'), '');
+  writeFileSync(f.env.COMPS_REPORT, JSON.stringify({ version: 1, written: ['outside/unreported.png'] }));
+  rmSync(join(f.repository, 'outside/unreported.png'), { force: true });
+  symlinkSync('../docs/flows/screens.yaml', join(f.repository, 'outside/unreported.png'));
+  assert.throws(() => f.execute('prepare'), /comp patch/);
+  f.git('reset', '--hard', f.original);
+  rmSync(join(f.repository, 'outside/unreported.png'), { force: true });
+  f.write('outside/unreported.png', png);
+  f.write('.gitattributes', '*.png text\n');
+  assert.throws(() => f.execute('prepare'), /comp patch/);
+}));
+
+test('workflow pins both helpers, scopes the Figma secret and uses an original-head lease', () => {
+  const source = workflow();
+  for (const name of ['comps-patch.mjs', 'comps-workflow.mjs']) {
+    const digest = createHash('sha256').update(readFileSync(new URL(name, import.meta.url))).digest('hex');
+    assert.ok(source.includes(`${digest}  scripts/${name}`), `missing trusted digest for ${name}`);
+  }
+  const pull = source.split('- name: Pull Figma comps')[1]?.split('- name: Make the patch')[0] ?? '';
+  assert.match(pull, /FIGMA_TOKEN: \$\{\{ secrets\.FIGMA_TOKEN \}\}/);
+  assert.equal((source.match(/secrets\.FIGMA_TOKEN/g) ?? []).length, 1);
+  assert.match(pull, /--screen/);
+  assert.equal((pull.match(/bin\/starboard comps pull/g) ?? []).length, 1);
+  assert.match(source, /--force-with-lease="refs\/heads\/\$BRANCH:\$EXPECTED_SHA"/);
+  assert.match(source, /core\.hooksPath=\/dev\/null/);
+  assert.match(source, /GIT_INDEX_FILE: \$\{\{ runner\.temp \}\}\/comps\.index/);
+});
+
+function stepCommands(name) {
+  const body = workflow().split(`- name: ${name}\n`)[1].split('        run: |\n')[1];
+  const lines = [];
+  for (const line of body.split('\n')) {
+    if (line && !line.startsWith('          ')) break;
+    lines.push(line.slice(10));
+  }
+  return lines.join('\n');
+}
+
+test('optional pull shell calls once with repeated selectors and never calls without a token', () => fixture((f) => {
+  mkdirSync(join(f.repository, 'bin'));
+  writeFileSync(join(f.repository, 'bin/starboard'), '#!/bin/bash\nprintf "%s\\0" "$@" > "$RUNNER_TEMP/argv"\nprintf "%s" "$FIGMA_TOKEN" > "$RUNNER_TEMP/token"\nprintf "%s\\n" \'{"version":1,"written":[]}\'\n', { mode: 0o755 });
+  const run = (token, screens) => execFileSync('bash', ['-euo', 'pipefail', '-c', stepCommands('Pull Figma comps')],
+    { cwd: f.repository, env: { ...process.env, RUNNER_TEMP: f.directory, FIGMA_TOKEN: token, SCREENS: screens } });
+  run('', 'site.home app.flow');
+  assert.equal(existsSync(join(f.directory, 'argv')), false);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.directory, 'figma-pull.json'))), { version: 1, written: [] });
+  run('fixture-token', 'site.home app.flow');
+  assert.deepEqual(readFileSync(join(f.directory, 'argv'), 'utf8').split('\0').filter(Boolean),
+    ['comps', 'pull', '--json', '--screen', 'site.home', '--screen', 'app.flow']);
+  assert.equal(readFileSync(join(f.directory, 'token'), 'utf8'), 'fixture-token');
+  rmSync(join(f.directory, 'argv'));
+  assert.throws(() => run('fixture-token', 'site.home;evil'));
+  assert.equal(existsSync(join(f.directory, 'argv')), false);
+}));
+
+for (const movement of ['unchanged', 'advanced', 'rewound', 'tampered']) {
+  test(`write shell ${movement === 'unchanged' ? 'commits and dispatches' : 'refuses ' + movement + ' branch'} using its original-head lease`, () => fixture((f) => {
+    for (const name of ['comps-patch.mjs', 'comps-workflow.mjs']) {
+      f.write(`scripts/${name}`, readFileSync(new URL(name, import.meta.url)));
+    }
+    f.git('add', '.');
+    f.git('-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'trusted helpers');
+    const expected = f.git('rev-parse', 'HEAD');
+    f.git('branch', '-M', 'codex/test');
+    const remote = join(f.directory, 'remote.git');
+    execFileSync('git', ['init', '--bare', '-q', remote]);
+    f.git('push', '-q', remote, 'HEAD:refs/heads/codex/test');
+    delete f.env.GIT_INDEX_FILE;
+    f.write('docs/flows/screens.yaml', 'captured\n');
+    f.execute('prepare');
+    f.git('reset', '--hard', expected);
+    if (movement === 'advanced') {
+      f.git('-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', 'concurrent update');
+      f.git('push', '-q', remote, 'HEAD:refs/heads/codex/test');
+      f.git('reset', '--hard', expected);
+    } else if (movement === 'rewound') {
+      f.git('push', '-q', '--force', remote, `${f.original}:refs/heads/codex/test`);
+    }
+    const before = f.git('ls-remote', remote, 'refs/heads/codex/test');
+    if (movement === 'tampered') f.write('scripts/comps-workflow.mjs', "throw new Error('Untrusted helper executed');\n");
+    const binaries = join(f.directory, 'tools');
+    mkdirSync(binaries);
+    const dispatched = join(f.directory, 'dispatch');
+    writeFileSync(join(binaries, 'gh'), '#!/bin/bash\nprintf "%s\\0" "$@" > "$DISPATCH_LOG"\n', { mode: 0o755 });
+    const hookMarker = join(f.directory, 'hook-ran');
+    writeFileSync(join(f.repository, '.git/hooks/pre-commit'), `#!/bin/bash\ntouch '${hookMarker}'\nexit 99\n`, { mode: 0o755 });
+    const env = { ...process.env, GH_TOKEN: 'fixture-not-a-real-token', EXPECTED_SHA: expected,
+      GIT_INDEX_FILE: join(f.directory, 'write-index'), COMPS_ARTIFACT: f.artifact,
+      SERVER: f.directory, REPO: 'remote', BRANCH: 'codex/test', GITHUB_RUN_ID: '123',
+      PATH: `${binaries}:${process.env.PATH}`, DISPATCH_LOG: dispatched, GITHUB_STEP_SUMMARY: join(f.directory, 'summary') };
+    const run = () => execFileSync('bash', ['-euo', 'pipefail', '-c', stepCommands('Commit the comps to the branch')],
+      { cwd: f.repository, env, stdio: 'pipe' });
+    if (movement === 'unchanged') {
+      run();
+      assert.equal(f.git('rev-parse', 'HEAD^'), expected);
+      assert.equal(f.git('show', 'HEAD:docs/flows/screens.yaml'), 'captured');
+      assert.equal(f.git('ls-remote', remote, 'refs/heads/codex/test').split('\t')[0], f.git('rev-parse', 'HEAD'));
+      assert.deepEqual(readFileSync(dispatched, 'utf8').split('\0').filter(Boolean),
+        ['api', '-X', 'POST', 'repos/remote/actions/workflows/ci.yml/dispatches', '-f', 'ref=codex/test']);
+    } else {
+      assert.throws(run, movement === 'tampered' ? /Comp policy helper changed/ : /stale info/);
+      assert.equal(f.git('ls-remote', remote, 'refs/heads/codex/test'), before);
+      assert.equal(existsSync(dispatched), false);
+    }
+    assert.equal(existsSync(hookMarker), false);
+    assert.equal(readFileSync(join(f.repository, 'docs/flows/screens.yaml'), 'utf8'), 'original\n');
+  }));
+}

@@ -12,8 +12,8 @@
 #     comps.patch, with the PNGs beside it.
 #   commit (contents: write; not on the default branch): apply the patch to
 #     the branch and push one commit. It runs no project code: it checks out
-#     nothing to run, refuses a patch that touches anything outside the
-#     content folder, and only applies and commits it.
+#     only digest-verified policy helpers, checks a scratch index for content
+#     files and explicitly reported PNGs, then commits without running hooks.
 #
 # On the default branch nothing is pushed: the run's summary gives the one
 # command that applies the patch locally, to commit on a branch. A push made
@@ -45,7 +45,6 @@ jobs:
       contents: read
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
-      content: ${{ steps.patch.outputs.content }}
     steps:
       # Full history and tags, as site.yml has: the site and the app show the
       # newest release tag, and without one they say "dev", which the comps
@@ -87,39 +86,33 @@ jobs:
             [[ "$id" =~ ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$ ]] || { echo "::error::$id is not a screen ID"; exit 1; }
           done
           bin/starboard capture --comps "${ids[@]}"
-          bin/starboard generate
+      - name: Pull Figma comps
+        env:
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+          SCREENS: ${{ inputs.screens }}
+        run: |
+          read -ra ids <<< "$SCREENS"
+          args=()
+          for id in "${ids[@]}"; do
+            [[ "$id" =~ ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$ ]] || { echo "::error::Invalid screen ID; check screens and retry"; exit 1; }
+            args+=(--screen "$id")
+          done
+          if [ -n "$FIGMA_TOKEN" ]; then
+            bin/starboard comps pull --json "${args[@]}" > "$RUNNER_TEMP/figma-pull.json"
+          else
+            printf '%s\n' '{"version":1,"written":[]}' > "$RUNNER_TEMP/figma-pull.json"
+          fi
+      - name: Generate updated registry
+        run: bin/starboard generate
       - name: Make the patch
         id: patch
+        env:
+          COMPS_ARTIFACT: ${{ runner.temp }}/comps
+          COMPS_REPORT: ${{ runner.temp }}/figma-pull.json
         run: |
           content=$(sed -n 's/^content:[[:space:]]*//p' starboard.yaml | tr -d "\"'")
-          content=${content:-docs/flows}
-          # The commit job only takes the content folder, so a comp declared
-          # anywhere else would be captured and then dropped: say so instead.
-          outside=$(git status --porcelain --untracked-files=all -- . ":(exclude)$content" | sed -n 's/^.. //p' | grep -i '\.png$' || true)
-          if [ -n "$outside" ]; then
-            echo "::error::these comps are outside $content, so this job cannot commit them; declare them under $content/comps:"
-            echo "$outside"
-            exit 1
-          fi
-          git add -A -- "$content"
-          # A PNG that git diffs as text has had its bytes converted: say
-          # which .gitattributes line keeps the comps binary.
-          if git diff --cached --numstat -- "$content/comps" | awk -F'\t' '$1 != "-" { bad = 1 } END { exit !bad }'; then
-            echo "::error::git treats the comps as text, which corrupts them; add '$content/comps/** binary' to .gitattributes, after the line for $content"
-            exit 1
-          fi
-          git diff --cached --binary > "$RUNNER_TEMP/comps.patch"
-          if [ -s "$RUNNER_TEMP/comps.patch" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --cached --stat
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::the comps already match this build; nothing to commit"
-          fi
-          echo "content=$content" >> "$GITHUB_OUTPUT"
-          mkdir -p "$RUNNER_TEMP/comps"
-          mv "$RUNNER_TEMP/comps.patch" "$RUNNER_TEMP/comps/"
-          if [ -d "$content/comps" ]; then cp -R "$content/comps" "$RUNNER_TEMP/comps/png"; fi
+          export CONTENT="${content:-docs/flows}"
+          node scripts/comps-workflow.mjs prepare
       - name: Upload the patch and the comps
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -160,31 +153,44 @@ jobs:
         with:
           name: comps
           path: ${{ runner.temp }}/comps
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
       - name: Commit the comps to the branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           SERVER: ${{ github.server_url }}
           BRANCH: ${{ github.ref_name }}
-          CONTENT: ${{ needs.capture.outputs.content }}
+          EXPECTED_SHA: ${{ github.sha }}
+          GIT_INDEX_FILE: ${{ runner.temp }}/comps.index
+          COMPS_ARTIFACT: ${{ runner.temp }}/comps
         run: |
-          patch="$RUNNER_TEMP/comps/comps.patch"
-          # Only the content folder: the patch came from a job that ran project code.
-          while IFS=$'\t' read -r _ _ file; do
-            case "$file" in
-              "$CONTENT"/*) ;;
-              *) echo "::error::the patch touches $file, outside $CONTENT; not committing"; exit 1 ;;
-            esac
-          done < <(git apply --numstat "$patch")
-          git apply --index "$patch"
-          git -c user.name='github-actions[bot]' \
+          # Only these fixed helper bytes may execute in the write job.
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          for (const record of [
+            'c4ea0cb9d8a278669e0fc49dc65f52df5c0b9ad80cb9fac76aef7f5d1a2ad582  scripts/comps-patch.mjs',
+            '73de1ab6473e7c0f0414dfa4615878325a871ab548542fc27e49b572ae64fa65  scripts/comps-workflow.mjs',
+          ]) {
+            const [expected, file] = record.split('  ');
+            if (createHash('sha256').update(readFileSync(file)).digest('hex') !== expected) {
+              throw new Error('Comp policy helper changed; review and update its workflow digest before retrying.');
+            }
+          }
+          NODE
+          node scripts/comps-workflow.mjs validate
+          git -c core.hooksPath=/dev/null -c commit.gpgsign=false \
+              -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -q -m "chore: capture comps in CI" -m "Run: $SERVER/$REPO/actions/runs/$GITHUB_RUN_ID"
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::$auth"
-          # Fails, rather than overwrites, if the branch moved since the run started.
+          # The commit's parent is EXPECTED_SHA. The lease also rejects rewinds.
           git -c "http.$SERVER/.extraheader=AUTHORIZATION: basic $auth" \
-              push "$SERVER/$REPO.git" "HEAD:refs/heads/$BRANCH"
+              push --force-with-lease="refs/heads/$BRANCH:$EXPECTED_SHA" \
+              "$SERVER/$REPO.git" "HEAD:refs/heads/$BRANCH"
           # A GITHUB_TOKEN push starts no workflow, but a dispatch does.
           gh api -X POST "repos/$REPO/actions/workflows/ci.yml/dispatches" -f ref="$BRANCH"
           echo "Pushed the comps to $BRANCH and started CI on it." >> "$GITHUB_STEP_SUMMARY"

@@ -454,7 +454,7 @@ jobs:
         with:
           node-version-file: web/.nvmrc
       - name: Verify comps patch boundary
-        run: node --test scripts/comps-patch.test.mjs
+        run: node --test scripts/comps-patch.test.mjs scripts/comps-workflow.test.mjs
       - name: Verify merge queue workflow contract
         run: node --test scripts/merge-queue.test.mjs
       - name: Fail unless every job succeeded

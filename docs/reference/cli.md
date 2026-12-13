@@ -679,3 +679,20 @@ after each edit. It reads the hook's input on stdin, and exits 2 with the
 findings when the edited file breaks the reference, which Claude Code hands
 back to the agent. See
 [Working with coding agents](../../guides/agents/#claude-code).
+
+### Refresh Figma comps in CI
+
+The manual **Comps** workflow captures build-managed baselines and optionally
+refreshes Figma-managed PNGs. Configure the repository's `FIGMA_TOKEN` Actions
+secret with access to the referenced Figma files, then dispatch the workflow on
+your feature branch. Its `screens` input accepts space-separated screen IDs;
+empty selects every shipped screen. One pull batches the selected frames.
+Without the secret, build capture continues and no Figma pull is attempted.
+
+The token is available only to the pull step. The artifact includes a binary
+patch, changed PNGs and a literal path manifest, allowing declared Figma PNGs
+outside the content directory. The separate write job verifies its policy
+helpers and patch, creates a commit without project hooks, and pushes only if
+the branch still has the dispatched SHA. If another update moved it, dispatch
+again from the new head. Default-branch runs only upload the patch and its apply
+command; they never push. A successful feature-branch push also dispatches CI.
