@@ -17,7 +17,7 @@ were corrected from actual responses before capturing evidence. Neither is a
 product regression or a successful test claim.
 
 Not verified: hosted compatibility, PAT-only rendering, MCP rendering, earlier
-versions, token activation/idempotence, visual equivalence or platform pixel
+versions, explicit activation changes/repeated token application, visual equivalence or platform pixel
 baselines. Existing plugin evidence remains separately documented. No running
 editor or personal browser profile was used for this follow-up. Full local gate
 and fixture consistency results are recorded when completed; not yet claimed.
