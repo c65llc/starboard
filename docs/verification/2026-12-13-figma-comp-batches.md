@@ -1,24 +1,24 @@
 # Comp batch planning verification
 
-- **Status:** In progress
+- **Status:** Live
 - **Date:** 2026-12-13
 - **Related:** #108
 
-Consumer tests failed before batch planning existed. All planner cases now pass
-with race detection and 100% package coverage; complete lint passes. Tests cover
-canonical file/node deduplication across cosmetic URL differences, stable file,
-screen and form-factor order, unchanged input, empty selections, invalid identity,
-dimensions and portable PNG paths, duplicate targets, conflicting output paths
-and retained URL-parser causes. Same-frame shared paths remain supported.
+Consumer tests failed before batch planning and fingerprinting existed. All cases
+pass with race detection and 100% package statement coverage; full lint passes.
+Coverage includes canonical file/node deduplication across cosmetic URL changes,
+stable ordering, unchanged inputs, empty selections, invalid identity/dimensions/
+portable PNG paths, duplicate targets, conflicting outputs and original parser
+causes. Same-frame shared paths remain supported.
 
-The complete gate is pending. No network, registry selector adapter, cache,
-filesystem write or CLI pull/check integration was verified. No dependency,
-lockfile, generated file or CI configuration changed. #108 remains open.
+Every semantic input invalidates the fingerprint; cosmetic source changes and
+digest hex casing preserve it. Invalid versions/digests/comp boundaries reject
+with typed causes. `make ci build wasm` passed at
+`bc70b6d8fdee30ce27b7b2908fe3c2862e8a3ae8`, after integrating the current scale
+parent and accepted metadata ancestry. The publication head records this evidence
+and must pass the same gate. No dependencies, locks, generated source or CI changes
+are introduced by this layer.
 
-While the childless full-browser waiter was deferred to prioritize existing UI
-merges, failing-first cache identity tests were added to this same pure layer.
-All planner/fingerprint tests now pass with race detection and 100% package
-coverage; complete lint passes. Every semantic input invalidates the fingerprint,
-while cosmetic source changes and digest hex casing retain it. Invalid comp,
-version and digest boundaries reject with typed causes. The deferred full gate
-has not validated this appended source and must run before publication.
+Not verified here: network calls, registry selection, cache/file writes, CLI
+pull/check, hosted workflow or Corten runtime. Those are separate application and
+host layers; #108 remains open.
