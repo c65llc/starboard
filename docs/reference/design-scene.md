@@ -16,8 +16,10 @@ JSON, rather than authored YAML. Browser and Node clients expose
 `core.scene(files, screen, formFactor, theme?)` and
 `core.widgetScene(files, widget, theme?)`. The VS Code panel uses the same calls
 against its editor-owned project. [CLI scene export](../cli/#starboard-export-scene)
-prints a stable neutral collection or writes individual documents. MCP exposure
-and complete acceptance remain tracked in [#106](https://github.com/c65llc/starboard/issues/106).
+prints a stable neutral collection or writes individual documents. The read-only
+[MCP scene tool](../mcp/#starboard_scene_get) returns one screen or widget with
+optional theme selection. Complete acceptance remains tracked in
+[#106](https://github.com/c65llc/starboard/issues/106).
 
 ## Document and source identity
 

@@ -109,3 +109,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Export contract](specs/2026-12-12-scene-cli-export.md) | Live |
 | [Delivery plan](plans/2026-12-12-scene-cli-export.md) | Live |
 | [Verification](verification/2026-12-12-scene-cli-export.md) | Live; full gates and review pending |
+
+## Read-only MCP scenes
+
+| Material | Status |
+|---|---|
+| [Tool contract](specs/2026-12-12-scene-mcp.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-mcp.md) | Live |
+| [Verification](verification/2026-12-12-scene-mcp.md) | Live; full gates and review pending |
