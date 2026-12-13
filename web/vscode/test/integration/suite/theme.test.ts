@@ -47,6 +47,31 @@ describe("theme", () => {
     assert.ok(svg?.includes("#121212"), "the dark surface is not in the svg");
   });
 
+  it("previews unsaved shared widget properties in base, dark and combined dark/compact contexts", async () => {
+    const project = starboard.projects.all()[0];
+    assert.ok(project, "no themed project");
+    const before = (await project.host.readAll()).files;
+    const ops = [{ op: "addWidget" as const, widget: "draft-theme", value: {
+      id: "draft-theme", title: "Themed draft", layout: [{ region: "content", kind: "row", style: { surface: "surface" },
+        children: [{ region: "label", kind: "text", label: "Themed draft", style: { text: "accent" } }],
+      }],
+    } }];
+    const candidate = await project.core.edit(before, ops);
+    let previous: string | undefined;
+    const contexts: Record<string, string>[] = [{}, { appearance: "dark" }, { appearance: "dark", density: "compact" }];
+    for (const modes of contexts) {
+      const theme = { modes };
+      const reply = await ask({ type: "core", fn: "previewWidget", args: [{}, ops, "draft-theme", theme] });
+      assert.equal(reply.ok, true, JSON.stringify(reply));
+      const svg = (reply as { value: string }).value;
+      const expected = await project.core.renderWidget({ ...before, ...candidate.files }, "draft-theme", theme);
+      assert.equal(svg, expected, `native preview dropped ${JSON.stringify(modes)}`);
+      if (previous !== undefined) assert.notEqual(svg, previous, "the fixture must distinguish each selected context");
+      previous = svg;
+      assert.deepEqual((await project.host.readAll()).files, before, "theme preview changed workspace source");
+    }
+  });
+
   it("refuses a theme with a field besides modes, and one that is not a theme", async () => {
     for (const bad of [{ modes: {}, extra: 1 }, { modes: { appearance: 1 } }, {}, "dark", null]) {
       const reply = await layout(bad);

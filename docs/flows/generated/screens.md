@@ -412,6 +412,7 @@ Reached from:
 
 Used in flows:
 
+- [Create a shared widget definition](../flows/create-widget.md)
 - [Edit a shared widget definition](../flows/edit-widget-definition.md)
 - [Explore the example project](../flows/explore-example.md)
 - [Place a widget from the library](../flows/place-from-library.md)
@@ -447,4 +448,5 @@ Reached from:
 
 Used in flows:
 
+- [Create a shared widget definition](../flows/create-widget.md)
 - [Edit a shared widget definition](../flows/edit-widget-definition.md)
