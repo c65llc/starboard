@@ -398,7 +398,7 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 		case "to":
 			r.To, _ = p.Str(f.V, f.Field)
 		case "params":
-			r.Params = p.params(f.V, f.Field)
+			r.Params, r.ParamsSource = p.params(f.V, f.Field)
 		case "requires":
 			r.Requires, _ = p.Str(f.V, f.Field)
 		case "platformNote":
@@ -543,7 +543,7 @@ func (p *parser) instance(fields []yamlx.Entry, set *yamlx.Entry, r *Region) {
 			case "to":
 				ws.To, ws.HasTo = p.Str(f.V, f.Field)
 			case "params":
-				ws.Params = p.params(f.V, f.Field)
+				ws.Params, ws.ParamsSource = p.params(f.V, f.Field)
 			}
 		}
 		r.Set[e.Key] = ws
@@ -575,16 +575,17 @@ func (p *parser) style(n *yaml.Node, path string) map[string]string {
 var ParamPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // params reads a link's params: a mapping of parameter name to a scalar,
-// kept as written (a number or true stays its text).
-func (p *parser) params(n *yaml.Node, path string) map[string]string {
+// kept as navigation text plus source literals that retain each scalar tag.
+func (p *parser) params(n *yaml.Node, path string) (map[string]string, map[string]string) {
 	entries, ok := p.Mapping(n, path, nil)
 	if !ok || len(entries) == 0 {
 		if ok {
 			p.Invalidf(n, path, "%s must name at least one parameter, or be left out", path)
 		}
-		return nil
+		return nil, nil
 	}
 	out := map[string]string{}
+	source := map[string]string{}
 	for _, e := range entries {
 		if !ParamPattern.MatchString(e.Key) {
 			p.Invalidf(e.K, e.Field, "parameter name %s must match %s", e.Key, ParamPattern)
@@ -595,8 +596,10 @@ func (p *parser) params(n *yaml.Node, path string) map[string]string {
 			continue
 		}
 		out[e.Key] = e.V.Value
+		// Explicit tags preserve large numbers and unusual accepted scalars across JSON.
+		source[e.Key] = parameterSourceLiteral(e.V)
 	}
-	return out
+	return out, source
 }
 
 // name checks a region name's form and its uniqueness within the tree.
@@ -779,7 +782,7 @@ func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 			case "to":
 				it.To, _ = p.Str(f.V, f.Field)
 			case "params":
-				it.Params = p.params(f.V, f.Field)
+				it.Params, it.ParamsSource = p.params(f.V, f.Field)
 			case "requires":
 				it.Requires, _ = p.Str(f.V, f.Field)
 			case "status":
