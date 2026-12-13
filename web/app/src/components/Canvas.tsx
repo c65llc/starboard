@@ -402,7 +402,7 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
           <div
             class="canvas__layer"
             role="listbox"
-            aria-label={`Regions of ${title} on ${formFactor}`}
+            aria-label={target.widget === undefined ? `Regions of ${title} on ${formFactor}` : `Regions of widget ${title}`}
             ref={layer}
             onClick={(e) => {
               if (e.target === e.currentTarget && !stale) onSelect(undefined);
@@ -484,7 +484,7 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
       ) : (
         <p class="canvas__note">Drawing the wireframe…</p>
       )}
-      <figcaption>{formFactor} · generated from screens.yaml</figcaption>
+      <figcaption>{target.widget === undefined ? formFactor : "Shared widget definition"} · generated from screens.yaml</figcaption>
       <div class="visually-hidden" role="status">
         {said}
       </div>

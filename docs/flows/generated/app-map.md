@@ -18,6 +18,7 @@ flowchart LR
     app_open["app.open"]
     app_project__window["app.project-window"]
     app_screens["app.screens"]
+    app_widgets["app.widgets"]
   end
   app_about --> app_project__window
   app_flow__edit --> app_flow__walk
@@ -40,5 +41,8 @@ flowchart LR
   app_screens --> app_map
   app_screens --> app_open
   app_screens --> app_screens
+  app_screens --> app_widgets
+  app_widgets --> app_screens
+  app_widgets --> app_widgets
   site_home --> app_open
 ```
