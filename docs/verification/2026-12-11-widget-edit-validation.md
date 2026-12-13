@@ -61,3 +61,15 @@ signal after navigation. Each library-arrow iteration requires a focused row
 instead of silently breaking. The original >=3 px ring clearance and positive
 scroll assertions remain unchanged. Targeted Chromium/WebKit and full/native
 results must be recorded with the tested commit before publishing this update.
+
+## Native profile path (#154)
+
+At `b2c613c`, the two targeted picker-focus cases, full Go/build/unit gates,
+483 correctness and eight performance cases passed. Native diagnostics passed
+four cases, then the next suite failed before its tests: its checkout-relative
+IPC socket exceeded macOS's 103-byte path limit (ENOTSOCK). This is failed native
+evidence, not a successful full gate. Native profiles now use unique short OS
+temporary directories, with diagnostic logs collected under test-results before
+cleanup. New filesystem tests first failed for the absent helper, then passed for
+deep checkout paths, uniqueness, log retention, cleanup and original-cause
+reporting. All native suites must pass before this head is published.
