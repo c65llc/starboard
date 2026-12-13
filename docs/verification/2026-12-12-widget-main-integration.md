@@ -22,3 +22,12 @@ skip, dependency version, lockfile, baseline or coverage floor changed.
 Definition forms, remaining validation layers and native Corten macOS/Android
 propagation are not established by this foundation. It does not close #96.
 Current-head Codex review, resolved threads and every CI check remain required.
+
+After #147 merged as main 26b63ea, source
+8b733d1b19719c3b3b7d93eed46079af914b1aaf passed fresh `CI=1 make ci web-test`:
+full Go/race/coverage/build/lint/design/docs/WASM vet, workspace builds and
+39 core + 826 app + 53 extension units. The web and website trees are byte-for-byte
+identical to f3e3fe6 and the full 93d1439 browser/native/site source; the newly
+inherited Go paint helper retains all SVG goldens. Those browser/native/site
+runs remain qualified by their original SHA. Fresh cloud CI and review on the
+updated head remain mandatory.
