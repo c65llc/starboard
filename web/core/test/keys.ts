@@ -153,3 +153,6 @@ export const SCENE_REGION: Fields<SceneRegion> = {
 export const SCENE_LAYOUT: Fields<SceneLayout> = { insets: true, mode: true, wrap: true, clip: true, columns: true, padding: true, gap: true, align: true, justify: true, width: true, note: true };
 export const SCENE_PAINT: Fields<ScenePaint> = { surface: true, fill: true, stroke: true, label: true, name: true, font: true, nameFont: true, textSize: true, nameSize: true, radius: true, centered: true, weight: true, dashed: true };
 export const SCENE_BINDING: Fields<SceneTokenBinding> = { sources: true, direct: true };
+
+export const SCENE_SET: Fields<SceneRegion["set"][string]> = { label: false, to: false, params: false };
+export const SCENE_ITEM: Fields<SceneRegion["items"][number]> = { label: true, to: true, params: false, requires: true, status: true, path: true, line: true };

@@ -144,7 +144,7 @@ and string `"20"` keep different source literals, and `9007199254740993` stays
 exact. Expanded instances, instance replacements, inherited definitions and
 explicit form-factor layouts retain the same metadata. An absent parameter map
 omits `paramsSource`; rejected keys or non-scalar/null parameter values never
-appear in it. Existing `params` callers retain their navigation behavior.
+appear in it. Existing `params` callers retain their navigation behavior. Scene v1 output keeps its narrower contract: region, navigation and widget-set records do not expose editor-only `paramsSource`.
 
 ### Source-valued edits
 
