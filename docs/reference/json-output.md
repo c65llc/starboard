@@ -166,6 +166,7 @@ starboard rules
 ```text
 RULE                       KIND         DEFAULT  SUMMARY
 comp-missing               quality      warn     A shipped screen has no comp while other screens in its area do.
+comp-source-invalid        correctness  error    A Figma comp source does not name a valid HTTPS frame URL.
 comp-unreadable            correctness  error    A comp named in screens.yaml does not exist or is not an image or HTML file.
 config-invalid             correctness  error    starboard.yaml breaks the config schema, such as a missing version, an unknown key or a value of the wrong type.
 deep-nesting               quality      warn     A layout nests regions deeper than the limit, 5 levels by default.
@@ -224,6 +225,7 @@ yaml-syntax                correctness  error    starboard.yaml or screens.yaml 
 
 The pages, by rule:
 [comp-missing](../../rules/comp-missing/),
+[comp-source-invalid](../../rules/comp-source-invalid/),
 [comp-unreadable](../../rules/comp-unreadable/),
 [config-invalid](../../rules/config-invalid/),
 [deep-nesting](../../rules/deep-nesting/),

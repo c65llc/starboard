@@ -94,7 +94,7 @@ P2 (Warning): Missing rate limiting. Verbose errors in production. Unpinned depe
 
 Secrets scanning: run `git-secrets`, `truffleHog`, or `detect-secrets` in CI. Suppress fixture false positives by shape (inline `trufflehog:ignore` / `gitleaks:allow`, or a shape regex in `.gitleaks.toml`), never by excluding `tests/`.
 Add `.env` to `.gitignore`. Provide `.env.example` with placeholder values only.
-Dependencies: bot updates are grouped per ecosystem (`.github/dependabot.yml` `groups:`); versions younger than 72 hours wait unless a listed approver comments `Dep-age approved: <head SHA>`, the `dep-age-override` label is set and the PR body carries a matching `Approved-by:` block, which opens a 24-hour follow-up issue at merge; every package patch is listed in `patches/README.md` with its reason, regression test and removal criterion.
+Dependencies: bot updates are grouped per ecosystem (`.github/dependabot.yml` `groups:`); versions younger than 72 hours wait (except the suite's own `@sagegrouse/*` and `@uijig/*` packages in `website/`, released in step with the site and exempted in `website/pnpm-workspace.yaml`) unless a listed approver comments `Dep-age approved: <head SHA>`, the `dep-age-override` label is set and the PR body carries a matching `Approved-by:` block, which opens a 24-hour follow-up issue at merge; every package patch is listed in `patches/README.md` with its reason, regression test and removal criterion.
 
 ## Naming Conventions
 
@@ -318,6 +318,8 @@ PWA; layout and conventions in `web/app/README.md`).
 | GitHub closing keywords ignore negation and future wording | Intermediate PR descriptions can finish an umbrella issue early; use Part of #N and progress wording until the final acceptance layer | #106 | 2026-12-12 |
 | After Undo, await canvas `aria-busy` clearing before another drag | Host-file acknowledgment precedes asynchronous drawing; a stale drawing correctly rejects gestures | #150 | 2026-12-12 |
 | Schema errors can share a rule and source path | Required layout/title and type/empty violations need distinct primary constraints; ignore recovery hints and normalized source positions when matching existing errors | #96 | 2026-12-12 |
+| Native stack admission can disappear when a lower PR merges and the dependent retargets | Check actual PR state and mergeQueueEntry after retargeting; an open PR with no entry needs a fresh review/check audit before re-admission | #192 | 2026-12-13 |
+| Squash retargeting can expose conflicts despite equivalent feature content | Append accepted-main integration, resolve real conflicts, compare the complete tree when claiming equivalence, and obtain new exact-head checks/review | #192 | 2026-12-13 |
 
 ## Solo engineer merge policy
 

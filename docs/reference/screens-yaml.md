@@ -74,7 +74,9 @@ comp:
   desktop: docs/design/comps/plans-desktop.png
 ```
 
-`figma` and `file` are required nonempty strings. `file` is a project-relative
+`figma` and `file` are required nonempty strings. The frame URL must be an HTTPS
+Figma design/file link with one `node-id`; [comp-source-invalid](../../rules/comp-source-invalid/)
+checks its identity offline. `file` is a project-relative
 PNG path without parent traversal or platform-specific separators. `version` is
 an optional opaque string. Extra fields are rejected. Plain paths and source
 objects can share one mapping; global paths and `pending` retain their meaning.
