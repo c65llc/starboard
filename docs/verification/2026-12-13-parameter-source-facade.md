@@ -33,3 +33,12 @@ the unchanged raw/compressed limits and exact-decompression assertion passed.
 The combined invocation then refused occupied localhost:4173 before starting
 browser cases. Remaining browser/native/site checks use the supported validated
 STARBOARD_E2E_PORT override; the existing server and refusal guard are preserved.
+
+
+Integration onto the final scene consumers preserves the strict scene v1 output.
+Exhaustive TypeScript DTO field checks first failed because scene set/navigation
+types inherited the editor-only paramsSource field. Their types now explicitly
+project the versioned scene fields; real-worker regressions also assert that
+model metadata remains present while scene override/navigation output omits it.
+The earlier combined Go/schema red-green proves the producer projection. Fresh
+full gates and exact-head review remain required for the integrated source.

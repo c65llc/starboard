@@ -299,7 +299,7 @@ func TestToolsList(t *testing.T) {
 		}
 		return out
 	}
-	reads := []string{"starboard_screen_get", "starboard_flow_get", "starboard_widget_get", "starboard_query", "starboard_refs", "starboard_lint", "starboard_render", "starboard_rules"}
+	reads := []string{"starboard_screen_get", "starboard_flow_get", "starboard_widget_get", "starboard_query", "starboard_refs", "starboard_lint", "starboard_render", "starboard_scene_get", "starboard_rules"}
 	assert.Equal(t, append(reads, "starboard_screen_set", "starboard_widget_set", "starboard_widget_link", "starboard_flow_set", "starboard_generate"), names(Options{}))
 	assert.Equal(t, reads, names(Options{ReadOnly: true}))
 }
