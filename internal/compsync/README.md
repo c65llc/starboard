@@ -9,3 +9,11 @@ OperationError preserves their causes and supplies an actionable next step.
 No extra installation or configuration is needed beyond the Go module. Run
 `go test -race ./internal/compsync` from the repository root. Pull staging and
 cache-aware image orchestration follow in a separate focused layer.
+
+For `Service.Pull`, also supply FrameReader and ImageRenderer; a nil Reuse is a
+cold cache. Pull validates every target first, pins geometry and image batches to
+the file metadata version and returns staged changes with independent PNG bytes.
+Reusable targets require the recorded version plus a verified source/dimension/
+PNG-digest match. Cache failures remain warnings with original causes and fetch
+fresh images. Any provider failure discards staged changes. The caller must
+recheck source/output snapshots before applying results; this layer writes nothing.

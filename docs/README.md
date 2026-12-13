@@ -179,3 +179,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Fetch/check contract](specs/2026-12-13-figma-comp-fetch.md) | Proposed; metadata and staged pulls |
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
 | [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
+| [Pull staging verification](verification/2026-12-13-figma-comp-pull.md) | Live; fake providers pass, full gate pending |
