@@ -1,40 +1,28 @@
 # Figma metadata transport verification
 
-- **Status:** In progress
+- **Status:** Full local gate passed; review pending
 - **Date:** 2026-12-13
 - **Related:** #108
 
-The fake-server suite first failed because the metadata client did not exist.
-It now passes with the race detector and 100% statement coverage. It checks the
-fixed API host/path, token header, opaque version, no automatic retries, 429 with
-Retry-After, expired/access-denied tokens, missing files, redirects, malformed and
-oversized bodies, cancelled/nil contexts and invalid source/credential refusal.
-Transport/read errors preserve errors.Is identity while their displayed causes
-redact the credential. HTTP response bodies and redirect locations are omitted.
-No live token or Figma file is used. No dependency or lockfile changed.
+Recorded-server regressions failed before the metadata client existed. They now
+verify the fixed HTTPS origin, token header, one metadata request, strict URL
+preflight, context cancellation, bounded JSON, redirects, malformed/read/HTTP
+errors and absent versions. HTTP 401/403/404/429 failures retain typed status;
+429 preserves RetryAfter and displays the actual wait without retrying or sleeping.
 
-Complete lint initially flagged a test variable shadowing the built-in copy;
-renaming that variable fixes lint without changing inputs or assertions.
-Full local gates and exact-head Codex/cloud CI remain required before merge.
+Failing-first credential-formatting tests cover pointer and copied-value normal,
+verbose and Go-syntax output. Client/error messages redact credentials, response
+bodies and redirect destinations; Unwrap retains the original cause for typed
+inspection. A later real-CLI 429 test exposed the absent human retry duration;
+the owning recorded-server regression failed until the supplied 17s was visible.
 
-Not verified: image export/batching, cache/version plans, source/PNG writes,
-CLI commands, fixture-PNG Gantry fidelity or the optional authenticated workflow.
-This focused infrastructure layer leaves #108 open.
+The metadata package reaches 100% statement coverage with the race detector;
+complete lint reports zero issues. At 62cc761, `make ci build wasm` passed after
+inheriting repaired source/capture guards, offline validation and accepted queue/
+coverage infrastructure. The previous bad Airframe module archive is repaired,
+with normal proxy/checksum resolution; no verification bypass was introduced.
 
-The initial full Go gate passed at a74622e; its browser phase was queued.
-That waiter was proved childless and not the active lease owner before stopping
-it for parent integration. No full-gate pass is claimed. The current source
-inherits the accepted widget base, current contract evidence and encoded-title
-parser regression. Fresh complete local gates remain required.
-
-Before publication, an expanded token-output regression showed ordinary/debug
-formatting could expand Client's private credential and a value-type retained
-error cause. Client now has safe String/GoString representations; RequestError's
-GoString uses its sanitized message while Unwrap retains the original cause.
-Pointer and value formatting cases pass alongside every metadata regression,
-with race detection, 100% package coverage and complete lint. These methods and
-the inherited capture repairs still require a fresh full gate before publication.
-A further failing-first copied-value case confirmed ordinary formatting also
-needed the sanitized Error method on value receivers. That now passes with all
-metadata tests at 100% race coverage and complete lint, while Unwrap still retains
-the original cause. Pointer and copied-value ordinary/debug output are covered.
+Not verified: hosted Figma access, geometry/render/download APIs, token environment
+composition, registry/cache writes, the CLI, optional workflow or Gantry fidelity.
+This layer adds only the metadata API, typed failures and tests. The current PR
+records its final tested head and fresh Codex/cloud CI evidence before merge.
