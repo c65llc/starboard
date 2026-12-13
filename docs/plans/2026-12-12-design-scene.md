@@ -27,5 +27,6 @@ those unreviewed changes into the earlier core API PR.
 
 Worker exposure adds strict scene/widgetScene calls to the existing bridge and
 shared typed client, with real-WASM result-shape, geometry, theme and error tests.
-The restricted VS Code message facade follows separately so its argument and
-native-panel coverage remain independently reviewable.
+The complete StarboardCore interface requires its VS Code proxy in the same
+buildable layer. Its read-only facade therefore ships with strict argument,
+forged-file and unsaved native-panel coverage alongside the typed worker calls.

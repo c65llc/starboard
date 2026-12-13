@@ -16,6 +16,11 @@ The Node entry exports the same result types as the browser entry. Full build,
 unit and site evidence must be recorded with its tested commit before publishing
 this layer. Go/fake-transport success alone is not real-WASM acceptance.
 
-Not verified here: VS Code's restricted message facade and native panel, CLI
-scene export, MCP access, or imports into external design tools. Those follow
-in focused layers; this one does not close #106.
+The workspace type check exposed the panel proxy's required StarboardCore
+implementation. New proxy and restricted-message tests then failed before its
+read-only scene routes were added; the full/native gate must verify them before
+publication. The native case reads unsaved editor content and rejects forged page
+content for both screen and widget scenes, without writing or saving the buffer.
+
+Not verified here: CLI scene export, MCP access, or imports into external design
+tools. Those follow in focused layers; this one does not close #106.
