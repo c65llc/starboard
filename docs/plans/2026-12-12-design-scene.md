@@ -11,7 +11,7 @@
 3. Add versioned core scene types and schema, with public API tests against
    actual example geometry and resolved styles.
 4. Add WASM/client/VS Code exposure, then CLI/MCP export and reference docs in
-   focused layers. Only the final layer closes #106.
+   focused layers. #106 remains in progress until every layer is merged.
 5. Run each layer's full gates and current-head Codex review, merge bottom-up,
    and record remaining external design-tool verification honestly.
 

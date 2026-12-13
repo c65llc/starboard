@@ -29,6 +29,7 @@ export const RELOADED_NOTICE = "Reloaded: changed on disk";
 /** What is selected; each view reads the parts it shows. */
 export interface Selection {
   screen?: string;
+  widget?: string;
   region?: string;
   flow?: string;
 }
