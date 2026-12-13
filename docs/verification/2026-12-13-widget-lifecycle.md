@@ -126,8 +126,8 @@ Production source 782a3f02943b67869c9b0c0a9db9a2c0f112ec8d passes complete
 make ci, workspace lint and production builds, 1,044 units (43 core, 943 app,
 58 extension), 537 functional browser cases, eight isolated performance cases
 and 49 native VS Code cases across eight suites. Existing 18 functional and six
-performance capability skips remain unchanged. No assertions, timeouts, retries,
-fixtures, dependencies, CI jobs or generated sources were relaxed or added.
+performance capability skips remain unchanged. Existing assertions, timeouts, retries, capability skips and fixtures were
+preserved. No dependencies, CI jobs or generated sources were added.
 
 Failing-first regressions cover source-preserving reference checks across shared
 screens, platform layouts, nested children/list items and other definitions;
