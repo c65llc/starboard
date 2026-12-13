@@ -5,6 +5,7 @@ package core
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -132,6 +133,25 @@ func TestModelShouldPreserveInheritedParameterSources(t *testing.T) {
 			assertParameterSource(t, record, "count", "!!int", "20")
 			assertParameterSource(t, record, "enabled", "!!bool", "true")
 			assertParameterSource(t, record, "literal", "!!str", "20")
+		})
+	}
+}
+
+func TestModelShouldPreserveVerbatimParameterTagSources(t *testing.T) {
+	for name, value := range map[string]struct{ source, tag string }{
+		"URI":                      {`!<tag:example.com,2026:kind> text`, "tag:example.com,2026:kind"},
+		"escaped URI":              {`!<tag:example.com,2026:a%20name%25%3E> text`, "tag:example.com,2026:a name%>"},
+		"Unicode URI":              {`!<tag:example.com,2026:caf%C3%A9> text`, "tag:example.com,2026:café"},
+		"local tag":                {`!custom text`, "!custom"},
+		"non-shorthand schema URI": {`!<tag:yaml.org,2002:custom%20kind> text`, "!!custom kind"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := parameterProject()
+			files[screensFile] = strings.Replace(files[screensFile], `literal: "20"`, "literal: "+value.source, 1)
+			model := modelJSON(t, files)
+			direct := model["screens"].([]any)[0].(map[string]any)["layout"].([]any)[0].(map[string]any)
+			assertParameterSource(t, direct, "literal", value.tag, "text")
+			assert.Equal(t, "text", direct["params"].(map[string]any)["literal"])
 		})
 	}
 }
