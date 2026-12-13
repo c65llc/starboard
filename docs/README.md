@@ -55,6 +55,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
 | [Delivery plan](plans/2026-12-12-design-scene.md) | Live; focused review layers |
 | [Geometry and provenance ADR](adr/2026-12-12-neutral-scene-provenance.md) | Live; proposed |
+| [Worker verification](verification/2026-12-12-scene-worker.md) | Live; complete local gate passed, Codex/CI pending |
 
 ## Penpot compatibility investigation
 
