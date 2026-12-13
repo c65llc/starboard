@@ -8,7 +8,7 @@
 // an Override layout edit. None of it decides anything about the project:
 // core does that, and these only shape what core returned for the view.
 
-import type { Diagnostic, Flow, Model, Region, Screen } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { childPath } from "./canvas.ts";
 
@@ -333,6 +333,7 @@ export function navigatesTo(s: Screen): string[] {
 /** Where a finding points: a screen and maybe a region path below it, a flow, the registry's source, or nowhere in particular. */
 export type Target =
   | { kind: "screen"; screen: string; region?: string; formFactor?: string }
+  | { kind: "widget"; widget: string; region?: string }
   | { kind: "flow"; flow: string }
   | { kind: "source"; line?: number }
   | { kind: "none" };
@@ -344,11 +345,17 @@ export type Target =
  * other finding on registry, the path of screens.yaml (a syntax error, a
  * screen no longer there), opens its source.
  */
-export function targetOf(d: Diagnostic, screens: Screen[], flows: Flow[], registry?: string): Target {
+export function targetOf(d: Diagnostic, screens: Screen[], flows: Flow[], registry?: string, widgets: Widget[] = []): Target {
   const flow = flows.find((f) => f.file === d.file);
   if (flow) return { kind: "flow", flow: flow.id };
   const found = screenTarget(d, screens);
   if (found) return found;
+  const widget = widgets.find(value => d.path === `widgets.${value.id}` || d.path.startsWith(`widgets.${value.id}.`));
+  if (widget) {
+    const below = d.path.slice(`widgets.${widget.id}.`.length);
+    const region = treeRows(widget.layout).filter(row => below === row.region.path || below.startsWith(`${row.region.path}.`)).sort((a, b) => b.region.path.length - a.region.path.length)[0]?.region.path;
+    return region === undefined ? { kind: "widget", widget: widget.id } : { kind: "widget", widget: widget.id, region };
+  }
   if (registry !== undefined && d.file === registry) return d.line ? { kind: "source", line: d.line } : { kind: "source" };
   return { kind: "none" };
 }

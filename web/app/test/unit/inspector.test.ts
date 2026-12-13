@@ -124,6 +124,36 @@ describe("the inspector on a widget instance", () => {
     expect(document.body.textContent).toContain("An instance of widget price-card");
   });
 
+  it("lets a list template acquire a name and restore its optional default", () => {
+    const sets: [string, string, unknown][] = [];
+    const mountName = (name: string) => {
+      render(null, document.body);
+      render(h(Inspector, { screen, region: { ...base, name, path: `${base.path}.item` }, kinds: ["section"], presentations: ["push"], screenIds: [], set: (path, key, value) => { sets.push([path, key, value]); } }), document.body);
+      return document.querySelector<HTMLInputElement>('input[aria-label="Name"]');
+    };
+    let input = mountName("");
+    expect(input).not.toBeNull();
+    if (!input) throw new Error("no Name field");
+    input.focus();
+    input.value = "details";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(sets).toEqual([[`${base.path}.item`, "region", "details"]]);
+    input = mountName("details");
+    if (!input) throw new Error("no Name field");
+    expect(input.required).toBe(false);
+    input.focus();
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(sets.at(-1)).toEqual([`${base.path}.item`, "region", null]);
+  });
+
+  it("keeps ordinary region names required", () => {
+    show(base);
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Name"]')?.required).toBe(true);
+  });
+
   it("shows a part of an instance read-only", () => {
     show({ ...base, name: "pro/choose", inWidget: "price-card" });
     const part = document.querySelector('[aria-label="Region · pro/choose"]');

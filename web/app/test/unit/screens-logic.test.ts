@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Diagnostic, Flow, Region, Screen } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Region, Screen, Widget } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -301,6 +301,13 @@ describe("lint findings", () => {
     path,
     message: "m",
     ...(fix ? { fix: { description: "run starboard fmt" } } : {}),
+  });
+
+  it("selects widget metadata and its deepest region without a synthetic screen", () => {
+    const widgets: Widget[] = [{ id: "toolbar", title: "Toolbar", purpose: "", tokens: "", base: "", line: 1, layout: [region("bar", "layout[0]", { kind: "bar", children: [region("title", "layout[0].children[0]")] })] }];
+    expect(targetOf(d("widgets.toolbar.layout[0].children[0].label"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar", region: "layout[0].children[0]" });
+    expect(targetOf(d("widgets.toolbar.tokens"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar" });
+    expect(targetOf(d("widgets.gone.layout[0]"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "source" });
   });
 
   it("selects the deepest region a registry path names, under the longest matching ID", () => {
