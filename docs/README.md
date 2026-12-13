@@ -49,11 +49,25 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
 
+
+## Active design-scene delivery
+
+| Material | Status |
+|---|---|
+| [Scene contract](specs/2026-12-12-design-scene.md) | Live; #106 remains open |
+| [Delivery plan](plans/2026-12-12-design-scene.md) | Live; renderer paint foundation first |
+
 ## Penpot compatibility investigation
 
 | Material | Status |
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+
+## Widget foundation integration
+
+| Material | Status |
+|---|---|
+| [Project commands and native test bootstrap](verification/2026-12-12-widget-main-integration.md) | Live; combined gates and current-head review required |
 
 ## Shared test-driver completion
 
