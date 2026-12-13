@@ -1,0 +1,1 @@
+{"request":{"method":"POST","route":"/api/rpc/command/get-file-info","accept":"application/json","body":{"id":"b7f7e9f1-26a0-81fd-8009-167f747632c0"}},"response":{"status":200,"contentType":"application/json","body":{"id":"b7f7e9f1-26a0-81fd-8009-167f747632c0"}}}
