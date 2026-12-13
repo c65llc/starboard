@@ -168,3 +168,25 @@ matrix, assistive-technology sessions or physical-keyboard/native-save-panel QA.
 The design pass and broader authoring issues remain open. This final evidence-only
 follow-up still requires fresh exact-head automated review and every remote CI job
 before protected merge.
+
+
+## Accepted creation/export parent integration
+
+After #205 and #201 merged, append-only source
+279bdc2aba5b1a95ac488122c95bd668ed5c06e7 passes the complete local gate again:
+make ci, workspace lint/production builds, 1,052 units (43 core, 951 app,
+58 extension), 537 functional browser cases, eight isolated performance cases
+and all 49 native cases across eight suites. Existing capability skips and all
+assertions/default deadlines remain unchanged. Each of the nine incoming conflict
+files was byte-identical to the tested creation parent 3005a61; resolving them
+preserved the tested removal superset while inheriting accepted main's newer Go
+transport and SVG export boundary.
+
+Actual Corten 6c93b7cb7cf49602ed7566352fd129c51d141509 was opened again in this
+production bundle. The complete preview/create/reopen, removal cancellation and
+confirmation, exact Undo/Redo, removal reopen and named outline-row reference
+refusal pass with zero runtime errors. Every unrelated source file is preserved
+in disposable memory, and the actual refusal passes the full existing WCAG axe
+tag set. All three new captures were inspected. No Corten project or user document
+was written, and no fresh Corten native propagation is claimed. This evidence-only
+follow-up still requires fresh exact-head review and all remote CI before merge.
