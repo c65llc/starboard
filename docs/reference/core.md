@@ -96,8 +96,12 @@ The versioned document includes identity, dimensions, surface, root and an
 ordered region tree with source paths, renderer bounds, resolved paint and
 layout intent. Hidden regions retain their authored metadata and positions.
 Widget instances retain their ID and `set` overrides instead of inline copies.
-This layer exposes resolved paint; token provenance, schema, CLI/MCP and
-TypeScript exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
+`modes` reports actual selected contract axes, including base fallback.
+Document `bindings.surface` and each region's `bindings` name usable token
+sources. A binding is `{sources, direct}`: direct paint bindings have one source;
+derived finishes and transformed/clamped sizes retain their resolved values.
+Neutral scenes have empty mode/binding maps. Schema, CLI/MCP and TypeScript
+exposure are tracked in [#106](https://github.com/c65llc/starboard/issues/106).
 
 ## moveRegionTo
 
