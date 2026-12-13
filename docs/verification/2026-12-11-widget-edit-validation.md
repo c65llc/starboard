@@ -73,3 +73,10 @@ temporary directories, with diagnostic logs collected under test-results before
 cleanup. New filesystem tests first failed for the absent helper, then passed for
 deep checkout paths, uniqueness, log retention, cleanup and original-cause
 reporting. All native suites must pass before this head is published.
+
+The combined menu/driver integration exposed a type-check failure in the widget
+validation fixture: StateCore now includes format/generate. The fixture explicitly
+rejects those unrelated commands; workspace lint/type checks pass. A direct
+focused Vitest invocation then stopped before tests because this fresh checkout
+had not built the node export. The full workspace build must precede consumer
+tests; the upcoming full gate includes it and the current-main paint foundation.
