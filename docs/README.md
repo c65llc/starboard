@@ -159,3 +159,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
 | [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
 | [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; application boundary, host/menu acceptance follows |
+| [Native SVG save ADR](adr/2026-12-13-native-svg-export.md) | Live; dialog-selected destination |
+| [Native SVG save verification](verification/2026-12-13-native-svg-export.md) | Live; headless boundary checks, dialog acceptance remains |

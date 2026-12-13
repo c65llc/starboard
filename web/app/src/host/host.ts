@@ -22,6 +22,12 @@ export interface Stamp {
 
 export interface Host {
   kind: "fsaccess" | "readonly" | "memory" | "vscode" | "tauri";
+  /**
+   * Save an exported SVG through the host's user-selected save dialog, outside
+   * project writes/history. True means saved; false means the user cancelled.
+   * The caller supplies a suggested basename, never a destination path.
+   */
+  exportSvg?(filename: string, svg: string): Promise<boolean>;
   /** The project folder's name, shown in the header. */
   name: string;
   /** Whether write changes the files themselves; false collects them for download. */

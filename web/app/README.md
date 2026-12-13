@@ -105,3 +105,11 @@ For concurrent local CI, choose an unused unprivileged port with
 validated before it reaches the server command; the default remains 4173. CI never
 reuses an existing server, so an occupied port fails rather than testing another
 checkout's build. Browser correctness uses two CI workers and performance one.
+
+## Wireframe SVG save boundary
+
+The desktop Host has an optional `exportSvg(filename, svg)` port. It accepts a
+suggested basename, asks the native save dialog for the destination, and returns
+true after an atomic save or false on cancellation. Project writes/history are
+separate. The menu/controller and other host save ports are tracked in #134; this
+boundary alone does not yet offer an Export menu command.
