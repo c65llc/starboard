@@ -76,6 +76,7 @@ var CorrectnessRules = map[string]bool{
 	"path-invalid":              true,
 	"file-missing":              true,
 	"screenshot-missing":        true,
+	"comp-source-invalid":       true,
 	"comp-unreadable":           true,
 	"unregistered-screen-file":  true,
 	"unmapped-and-claimed":      true,
