@@ -34,7 +34,7 @@ const SUITES: [string, keyof Fixtures][] = [
 // Bundled into dist-test/, so the package is one folder up.
 const extension = resolve(__dirname, "..");
 const examples = resolve(extension, "../../examples");
-// Diagnostic logs are retained here; native profiles use short OS temp paths (#154).
+// Full diagnostic profiles are retained here; native runs use short OS temp paths (#154).
 const results = join(extension, "test-results");
 
 async function main(): Promise<void> {
