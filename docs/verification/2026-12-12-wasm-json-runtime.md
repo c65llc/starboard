@@ -17,3 +17,13 @@ exposure, so its unit counts are distinct from the complete candidate's 40.
 
 Integrated worker browser/native/site checks, current-head Codex and all cloud
 CI remain required. No external design-tool runtime was exercised.
+
+Current-main/freeform-clipping integration passed at
+0723a5959beff2203f3973fa3cdd996b58b72730 on Node 24.18.0: full
+make ci web-test, including Go/race/coverage/lint/design checks, matching
+classic-profile WASM vet/build and dependency-closure guard, full production/
+workspace builds, 39 core + 826 app + 53 extension units. Raw WASM is
+7,372,206 bytes; both unchanged byte caps and exact decompression passed.
+Following parent/evidence updates change documentation only. New scene worker,
+CLI/MCP, browser/native and external design-tool acceptance remain separate;
+fresh exact-head review and all CI remain required.
