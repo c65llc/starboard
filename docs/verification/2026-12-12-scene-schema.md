@@ -36,3 +36,12 @@ omitted value alongside existing explicit modes; actual authored row scenes
 verify both omitted and start forms, and unknown justification remains rejected.
 The reference explains the associated width-sharing distinction. Fresh full
 gates and exact-head review are required for this schema update.
+
+
+A temporary integration merge with the scalar-source API reproduced a real
+schema failure: widget overrides leaked paramsSource. The scene producer now
+projects only label, to and params, preserving the v1 boundary while the editor
+model retains scalar metadata. A public Scene regression checks the normalized
+values, absence of editor metadata and compiled-schema acceptance. The temporary
+combined-source probe must pass before publication; full fresh schema/runtime
+gates and exact-head cloud review remain required.
