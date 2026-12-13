@@ -37,3 +37,8 @@ The first full gate stopped at lint: the invalid-URL fixture label triggered a
 hardcoded-credential heuristic, and staticcheck requested a Boolean rewrite.
 Renaming only the fixture labels and applying that equivalent predicate resolves
 the complete lint check; invalid URL inputs and assertions are unchanged.
+
+The next full gate correctly exposed the rule-table cardinality assertion: adding
+one correctness rule increases the total from 39 to 40. Its exact count now
+includes the new rule, with an explicit membership assertion; the other rule
+classifications remain checked. Complete diagnostic/parser/lint suites pass.
