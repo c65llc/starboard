@@ -62,3 +62,16 @@ count. The performance lane retains one worker. No tests, assertions, timeouts,
 retries, capability guards or coverage floors were changed. #139 continues tracking
 cross-project resource coordination. The PR evidence table records the final gate
 results on the published head; these earlier attempts are not counted as green.
+
+## Refreshed parent integration
+
+At 634684169946ba7418ab490d94b67f161e09ac25, full make ci passed with
+the current validation/removal parents and merged main. The history refactor
+retains both widget-scoped selections and Project-menu commands; all 63 focused
+history cases and lint/types passed before the full gate. Complete builds then
+passed 39 core + 877 app + 53 extension units, 509 browser correctness + eight
+serial performance cases (24 existing capability skips), and all 45 native cases
+in eight suites, including 18 panel cases. These native suites cover existing
+transaction/geometry behavior; standalone widget-form native interaction and
+Corten runtime propagation remain unverified as described above. The following
+evidence-only update does not change production or test sources.
