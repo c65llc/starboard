@@ -37,3 +37,13 @@ layout intent incorrectly said clip=false. Freeform now keeps mode=none and
 marks its interior clipped, with an absolute-placement fallback note. All-kind
 and renderer-composition tests cover the correction. A fresh full gate and
 current-head Codex review are required before resolving the finding.
+
+
+Justification-presence review correction: actual row geometry differs when
+justification is omitted versus explicitly start: auto-width action/primary-action/
+card leaves share remaining width in the first case and hug content in the second.
+The failing-first regression reproduced identical exported start intent despite
+those different widths. Layout intent now preserves omitted justification as an
+empty string. Explicit values are unchanged. Renderer alignment checks treat
+omitted and stretch identically, so that existing resolved default is retained.
+Fresh full gates, schema/type propagation and exact-head review remain required.
