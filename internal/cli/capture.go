@@ -68,6 +68,12 @@ func runCapture(inv *invocation) int {
 	if err != nil {
 		return inv.captureError("%v", err)
 	}
+	managedFiles := collectFigmaManagedFiles(p)
+	for _, shot := range plan.Shots {
+		if managedFiles[shot.File] {
+			return inv.captureError("planned screenshot %s is a Figma-managed comp; change capture.dir or the comp file path, then retry", shot.File)
+		}
+	}
 	if len(plan.Shots) == 0 {
 		_, _ = fmt.Fprintln(inv.stdout, "nothing to capture: no screen is shipped on a platform with form factors")
 		return ExitOK
@@ -173,12 +179,7 @@ func (inv *invocation) captureError(format string, args ...any) int {
 func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
-	managedFiles := map[string]bool{}
-	for _, screen := range p.Registry.Screens {
-		for formFactor := range screen.Comp.Figma {
-			managedFiles[screen.Comp.Per[formFactor]] = true
-		}
-	}
+	managedFiles := collectFigmaManagedFiles(p)
 	// A comp is keyed by form factor, not platform: when two platforms share
 	// a form factor, which capture is the comp is ambiguous, so take neither.
 	platforms := map[[2]string][]string{}
@@ -255,4 +256,14 @@ func writeComps(d project.WriteFS, p *project.Project, plan capture.Plan, bad ma
 		}
 	}
 	return written, len(declare), problems, nil
+}
+
+func collectFigmaManagedFiles(p *project.Project) map[string]bool {
+	managedFiles := map[string]bool{}
+	for _, screen := range p.Registry.Screens {
+		for formFactor := range screen.Comp.Figma {
+			managedFiles[screen.Comp.Per[formFactor]] = true
+		}
+	}
+	return managedFiles
 }
