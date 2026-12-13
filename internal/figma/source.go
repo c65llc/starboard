@@ -36,7 +36,7 @@ func ParseSource(address string) (Source, error) {
 	if u.Scheme != "https" || (u.Host != "www.figma.com" && u.Host != "figma.com") || u.User != nil || u.Fragment != "" {
 		return Source{}, &InvalidSourceError{Reason: "The Figma source must use its HTTPS host without credentials, port or fragment"}
 	}
-	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
+	parts := strings.Split(strings.TrimPrefix(u.EscapedPath(), "/"), "/")
 	if (len(parts) != 2 && len(parts) != 3) || (parts[0] != "design" && parts[0] != "file") || !alphanumeric(parts[1]) {
 		return Source{}, &InvalidSourceError{Reason: "The Figma source must name a design or file key"}
 	}

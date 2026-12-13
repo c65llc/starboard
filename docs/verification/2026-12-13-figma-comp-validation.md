@@ -46,3 +46,12 @@ classifications remain checked. Complete diagnostic/parser/lint suites pass.
 The complete CLI suite next reported the new rule missing from the published
 rule list and its exact-output example. Updating that documentation from the
 actual CLI output fixes both existing checks. Their assertions are unchanged.
+
+The earlier Go gate passed at eb9c0da; its browser phase was queued and was
+stopped only after proving the waiter was childless and not the lease owner.
+The current layer inherits accepted widget main through the updated contract.
+A new regression then rejected a valid percent-encoded slash in the cosmetic
+file title. Splitting escaped path segments preserves that title as one segment
+while the file key still requires its canonical alphanumeric form. The regression,
+complete parser/rule suites and race checks pass, with 100% parser coverage.
+Fresh complete gates remain required on this integrated source.
