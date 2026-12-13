@@ -154,3 +154,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Image export contract](specs/2026-12-13-figma-image-export.md) | Proposed; batched opaque references |
 | [Image export plan](plans/2026-12-13-figma-image-export.md) | Live |
 | [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; focused fake-server tests pass |
+
+| Figma PNG download documents | Status |
+|---|---|
+| [PNG download contract](specs/2026-12-13-figma-png-download.md) | Proposed; public-network-only requests |
+| [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
+| [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; fake transport tests pass |
