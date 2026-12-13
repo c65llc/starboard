@@ -106,7 +106,10 @@ func LayoutFor(r registry.Region, st render.Style) LayoutIntent {
 		out.Note = "Static form preview; preserve resolved field positions and authored children."
 	case "tabs", "nav", "menu":
 		out.Note = "Static navigation preview; retain item labels, targets and resolved presentation."
-	case "freeform", "spacer", "divider", "header", "text", "media", "map", "banner", "field", "action", "primary-action":
+	case "freeform":
+		out.Clip = true
+		out.Note = "Absolute placement within a clipped interior; preserve resolved positions and bounds."
+	case "spacer", "divider", "header", "text", "media", "map", "banner", "field", "action", "primary-action":
 	default:
 		out.Note = fmt.Sprintf("Unknown region kind %q; preserve absolute bounds and metadata.", r.Kind)
 	}
