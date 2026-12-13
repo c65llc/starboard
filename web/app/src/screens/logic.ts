@@ -252,6 +252,70 @@ export function layoutValue(layout: Region[]): Mapping[] {
   return layout.map(regionValue);
 }
 
+// A source scalar is emitted only from the core's canonical scalar metadata.
+// Ordinary identifiers stay plain; ambiguous strings remain JSON-quoted.
+class SourceScalar {
+  readonly source: string;
+  constructor(source: string) { this.source = source; }
+}
+
+function yamlString(value: string): string {
+  // YAML resolves reserved words as scalar types, so string values must keep quotes.
+  return /^[a-z][a-z0-9-]*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
+    ? value : JSON.stringify(value);
+}
+
+function yamlSource(value: unknown): string {
+  if (value instanceof SourceScalar) return value.source;
+  if (Array.isArray(value)) return `[${value.map(yamlSource).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.entries(value).map(([key, item]) => `${yamlString(key)}: ${yamlSource(item)}`).join(", ")}}`;
+  }
+  return typeof value === "string" ? yamlString(value) : JSON.stringify(value) ?? "null";
+}
+
+function parameterSourceValues(params: Record<string, string>, sources?: Record<string, string>): Mapping {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => {
+    const source = sources && Object.hasOwn(sources, key) ? sources[key] : undefined;
+    return [key, source === undefined ? value : new SourceScalar(source)];
+  }));
+}
+
+function sourceRegionValue(region: Region): Mapping {
+  const value = regionValue(region);
+  if (region.widget) {
+    const overrides = value["set"] as Record<string, Mapping> | undefined;
+    for (const [name, fields] of Object.entries(region.set)) {
+      if (overrides?.[name] && fields.params !== undefined) overrides[name]["params"] = parameterSourceValues(fields.params, fields.paramsSource);
+    }
+  } else {
+    if (region.params && Object.keys(region.params).length > 0) value["params"] = parameterSourceValues(region.params, region.paramsSource);
+    if (region.children.length > 0) value["children"] = region.children.map(sourceRegionValue);
+    if (region.item) value["item"] = sourceRegionValue(region.item);
+    const items = value["items"] as Mapping[] | undefined;
+    region.items.forEach((item, index) => {
+      if (items?.[index] && item.params && Object.keys(item.params).length > 0) items[index]["params"] = parameterSourceValues(item.params, item.paramsSource);
+    });
+  }
+  return value;
+}
+
+/** regionPropertySource serializes one structured field without losing parameter scalars. */
+export function regionPropertySource(region: Region, key: string): string {
+  const value = sourceRegionValue(region)[key];
+  return value === undefined ? "" : yamlSource(value);
+}
+
+/**
+ * layoutSourceValue serializes a copied layout for EditOp.valueSource. Canonical
+ * parameter literals retain scalar types and large integers; models without
+ * scalar metadata retain the existing string behavior. The input is unchanged.
+ * The receiving core validates the YAML and edit before any write.
+ */
+export function layoutSourceValue(layout: Region[]): string {
+  return yamlSource(layout.map(sourceRegionValue));
+}
+
 // --- references -----------------------------------------------------------
 
 /**

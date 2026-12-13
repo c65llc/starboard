@@ -11,7 +11,7 @@ import { focusLibrarySearch, Library } from "../components/Library.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
-import { getCore } from "../core.ts";
+import { dryEdit, getCore } from "../core.ts";
 import type { Route } from "../router.ts";
 import { canvasPort, documentShown, openWidgetDefinition, pickerOpen, returnToScreens, saveStatus } from "../screens/editor.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
@@ -121,6 +121,9 @@ export function Widgets({ route }: { route: Route }) {
           <legend class="visually-hidden">Widget properties</legend>
           <Inspector widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
             bases={new Map(model.widgets.filter(w => w.base).map(w => [w.id, w.base]))}
+            sourceVersion={files}
+            previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
+            setSource={(path, key, valueSource) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
             set={(path, key, value) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, value }]); }} />
         </fieldset>
       </aside>
