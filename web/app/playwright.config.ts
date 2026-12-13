@@ -18,6 +18,9 @@ const port = 4173;
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env["CI"],
+  // The shared lease isolates gates; bound the browsers inside each gate too.
+  // In particular, simultaneous Firefox/axe startup can exhaust its deadline.
+  workers: 2,
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${port}/app/`,
