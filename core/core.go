@@ -222,15 +222,22 @@ type Theme struct {
 // one has no usable token contract. A role the contract cannot give stays
 // neutral; lint reports why.
 func style(p *project.Project, theme *Theme) render.Style {
+	st, _ := resolvedStyle(p, theme)
+	return st
+}
+
+// resolvedStyle keeps scene provenance on the same parsed contract and mode
+// policy as the existing rendering API, without loading the design twice.
+func resolvedStyle(p *project.Project, theme *Theme) (render.Style, *design.Contract) {
 	if theme == nil || p.Config.Design == nil {
-		return render.NeutralStyle()
+		return render.NeutralStyle(), nil
 	}
 	d := p.Config.Design
 	// Unlike the CLI's --mode, a mode the contract lacks is an app's stale
 	// choice: it falls back to the axis's base, so the error is not used.
 	o, _ := openDesign(p.FS, *d)
 	st, _ := render.ForDesign(d, o.Contract, theme.Modes)
-	return st
+	return st, o.Contract
 }
 
 // Render returns the SVG wireframe of the screen screenID on formFactor,
