@@ -18,9 +18,16 @@ type FrameReader interface {
 	Bounds(context.Context, []string, string) (map[string]Size, error)
 }
 
-// ImageRenderer returns validated PNG bytes by node ID at a pinned version/scale.
+// RenderedPNG contains validated PNG bytes and their actual decoded pixel dimensions.
+// The infrastructure renderer must derive Width and Height from the image bytes.
+type RenderedPNG struct {
+	Bytes         []byte
+	Width, Height int
+}
+
+// ImageRenderer returns validated PNGs and actual dimensions at a pinned version/scale.
 type ImageRenderer interface {
-	Render(context.Context, []string, string, float64) (map[string][]byte, error)
+	Render(context.Context, []string, string, float64) (map[string]RenderedPNG, error)
 }
 
 // ReuseChecker verifies source identity, dimensions and committed PNG digest for
@@ -116,11 +123,14 @@ func (s Service) fetch(ctx context.Context, comps []compplan.PlannedComp, versio
 	}
 	changes := make([]Change, 0, len(comps))
 	for _, comp := range comps {
-		png := images[comp.Source.NodeID]
-		if len(png) == 0 {
+		image := images[comp.Source.NodeID]
+		if len(image.Bytes) == 0 {
 			return nil, &OperationError{detail: "The image provider omitted a selected frame PNG"}
 		}
-		changes = append(changes, Change{Comp: comp.Comp, Version: version, PNG: append([]byte(nil), png...)})
+		if image.Width < comp.Width || image.Height < comp.Height {
+			return nil, &OperationError{detail: fmt.Sprintf("The PNG for %s/%s is %dx%d; it needs at least %dx%d pixels", comp.Screen, comp.FormFactor, image.Width, image.Height, comp.Width, comp.Height)}
+		}
+		changes = append(changes, Change{Comp: comp.Comp, Version: version, PNG: append([]byte(nil), image.Bytes...)})
 	}
 	return changes, nil
 }

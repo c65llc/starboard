@@ -17,3 +17,9 @@ Reusable targets require the recorded version plus a verified source/dimension/
 PNG-digest match. Cache failures remain warnings with original causes and fetch
 fresh images. Any provider failure discards staged changes. The caller must
 recheck source/output snapshots before applying results; this layer writes nothing.
+
+ImageRenderer returns RenderedPNG values with actual decoded pixel dimensions.
+Pull checks those dimensions against every target, including targets sharing a
+frame, before staging anything. Insufficient resolution fails the entire result;
+bytes with adequate resolution remain unchanged. The infrastructure adapter owns
+PNG decoding and must never substitute requested dimensions for actual dimensions.
