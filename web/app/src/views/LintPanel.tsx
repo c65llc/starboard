@@ -11,7 +11,7 @@
 // until asked for the rest, so a large project's findings stay quick.
 
 import { useState } from "preact/hooks";
-import type { Diagnostic, Flow, Screen } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Screen, Widget } from "@c65llc/starboard-core";
 
 import { goTo, registryPath, run } from "../screens/editor.ts";
 import { fixable, targetOf } from "../screens/logic.ts";
@@ -24,8 +24,8 @@ function where(d: Diagnostic): string {
   return d.line ? `${d.file}:${d.line}` : d.file;
 }
 
-function Finding({ d, screens, flows, registry }: { d: Diagnostic; screens: Screen[]; flows: Flow[]; registry: string }) {
-  const target = targetOf(d, screens, flows, registry);
+function Finding({ d, screens, flows, widgets, registry }: { d: Diagnostic; screens: Screen[]; flows: Flow[]; widgets: Widget[]; registry: string }) {
+  const target = targetOf(d, screens, flows, registry, widgets);
   const body = (
     <>
       <span class={`finding__severity finding__severity--${d.severity}`}>{d.severity === "warn" ? "warning" : d.severity}</span>{" "}
@@ -85,6 +85,7 @@ export function LintPanel() {
               d={d}
               screens={model?.screens ?? []}
               flows={model?.flows ?? []}
+              widgets={model?.widgets ?? []}
               registry={registryPath.value}
             />
           ))}
