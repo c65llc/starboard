@@ -6,27 +6,32 @@
  * a 1200px container with 32px gutters (20px on phones), a 4–96px spacing
  * scale, 16–20px card radius and 10px buttons. Midnight text on mint; mint
  * text only on dark grounds; Deep teal for accents on light ones.
+ *
+ * The palette reads the site tokens (generated/tokens.css, from
+ * website/airframe.yaml, which extends ui-jig's site-design): the shared
+ * midnight, mist and greys and Starboard's sea-green accent. The colours
+ * left as literals are this page's own and have no token yet.
  */
 
 @import "./generated/tokens.css";
 
 :root {
-  --midnight: #101e30;
+  --midnight: var(--site-ground);
   --midnight-2: #16283d;
   --midnight-3: #1f3550;
-  --green: #68dbc6;
+  --green: var(--site-accent);
   --slate: #426479;
-  --mist: #f5f7f8;
-  --mint: #c1f5e8;
-  --teal: #087f70;
-  --ink: #101e30;
+  --mist: var(--site-section);
+  --mint: var(--site-accent-high);
+  --teal: var(--site-section-accent-text);
+  --ink: var(--site-section-ink);
   --ink-2: #33475b;
-  --on-dark: #ffffff;
-  --on-dark-2: #c9d3dc;
+  --on-dark: var(--site-ink);
+  --on-dark-2: var(--site-gray-2);
   --border: #d8e0e6;
 
   --font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono: var(--site-font-mono);
 
   --s1: 4px;
   --s2: 8px;

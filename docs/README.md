@@ -136,6 +136,14 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery plan](plans/2026-12-12-scene-mcp.md) | Live |
 | [Verification](verification/2026-12-12-scene-mcp.md) | Live; full gates and review pending |
 
+## Ordered browser admission
+
+| Material | Status |
+|---|---|
+| [Contract](specs/2026-12-13-fair-browser-gate.md) | Live; implementation under verification |
+| [Delivery](plans/2026-12-13-fair-browser-gate.md) | Live; two-layer stack |
+| [Decision](adr/2026-12-13-ordered-browser-admission.md) | Accepted; rollout pending |
+| [Verification](verification/2026-12-13-fair-browser-admission.md) | Live; full gates and rollout pending |
 
 ## Figma comp sources
 
