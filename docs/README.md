@@ -146,6 +146,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Metadata decision](adr/2026-12-13-figma-comp-metadata.md) | Proposed |
 | [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; repaired contract full gates pass, parent integration Go gate passes |
 | [Offline validation verification](verification/2026-12-13-figma-comp-validation.md) | Live; full local gates pass, review pending |
+| [Metadata transport contract](specs/2026-12-13-figma-metadata-client.md) | Proposed; bounded HTTP client |
+| [Metadata transport plan](plans/2026-12-13-figma-metadata-client.md) | Live |
+| [Metadata transport verification](verification/2026-12-13-figma-metadata-client.md) | Live; full local gate passes, review pending |
 
 | CLI coverage preparation documents | Status |
 |---|---|
