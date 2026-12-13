@@ -161,6 +161,18 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Frame geometry plan](plans/2026-12-13-figma-frame-geometry.md) | Live |
 | [Frame geometry verification](verification/2026-12-13-figma-frame-geometry.md) | Live; full local gates pass, review pending |
 
+| Figma image export documents | Status |
+|---|---|
+| [Image export contract](specs/2026-12-13-figma-image-export.md) | Proposed; batched opaque references |
+| [Image export plan](plans/2026-12-13-figma-image-export.md) | Live |
+| [Image export verification](verification/2026-12-13-figma-image-export.md) | Live; full local gates pass, review pending |
+
+| Figma PNG download documents | Status |
+|---|---|
+| [PNG download contract](specs/2026-12-13-figma-png-download.md) | Proposed; public-network-only requests |
+| [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
+| [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; full local gates pass, review pending |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
@@ -175,3 +187,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
 | [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
 | [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
+
+## App command parity
+
+| Material | Status |
+|---|---|
+| [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
+| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
+| [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; application boundary, host/menu acceptance follows |
