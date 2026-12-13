@@ -560,7 +560,7 @@ func (p *parser) params(n *yaml.Node, path string) (map[string]string, map[strin
 		}
 		out[e.Key] = e.V.Value
 		// Explicit tags preserve large numbers and unusual accepted scalars across JSON.
-		source[e.Key] = fmt.Sprintf("%s %q", e.V.ShortTag(), e.V.Value)
+		source[e.Key] = parameterSourceLiteral(e.V)
 	}
 	return out, source
 }

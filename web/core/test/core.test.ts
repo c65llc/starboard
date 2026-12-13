@@ -208,6 +208,23 @@ widgets:
     expect(scalarFiles).toEqual(before);
   });
 
+  it("exposes URI-tagged parameter values as valid verbatim source literals", async () => {
+    const source: Files = {
+      "starboard.yaml": "version: 1\nplatforms:\n  web: {formFactors: [web-wide]}\nareas: [plans]\n",
+      "docs/flows/screens.yaml": `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - {region: action, kind: action, to: plans.home, params: {value: !<tag:example.com,2026:a%20name%25%3E> text}}
+`,
+    };
+    const region = at(at((await core.model(source)).screens, 0).layout, 0);
+    expect(region.params).toEqual({ value: "text" });
+    expect(region.paramsSource).toEqual({ value: '!<tag:example.com,2026:a%20name%25%3E> "text"' });
+  });
+
   for (const strict of [false, true]) {
     it(`lint matches the CLI's JSON for the valid fixture (strict: ${strict})`, async () => {
       const { report, passed } = lintCLI(fixture, strict);

@@ -42,3 +42,12 @@ project the versioned scene fields; real-worker regressions also assert that
 model metadata remains present while scene override/navigation output omits it.
 The earlier combined Go/schema red-green proves the producer projection. Fresh
 full gates and exact-head review remain required for the integrated source.
+
+
+Codex found that URI tags were emitted as plain tag text. Public-model and
+registry regressions first failed for URI, escaped-percent/space/angle-bracket,
+Unicode and non-shorthand YAML-schema tags. Non-shorthand tags now use escaped
+verbatim syntax; compact built-in tags keep their existing form. A real-worker
+case checks the wire literal. This metadata repair does not change the existing
+formatter's refusal of unsupported custom tags during authoring. Fresh gates and
+exact-head review are required before resolving the finding.
