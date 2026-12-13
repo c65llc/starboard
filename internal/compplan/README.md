@@ -11,3 +11,9 @@ the settings to fix. Inputs remain unchanged; no image is resized or fetched.
 
 Run `go test -race ./internal/compplan` from the repository root. The package's
 consumer tests cover exact limits, mixed targets and invalid/overflowing geometry.
+
+`BuildBatches` validates all selected comps before network work and groups them
+by canonical file identity. It deduplicates node IDs, sorts files/targets, rejects
+ambiguous PNG destinations and preserves authored values and input order in the
+caller. Empty selections produce no requests. Parser causes remain available via
+`errors.As` on `PlanningError`.
