@@ -283,6 +283,23 @@ By default it is text content, which a model reads as SVG markup. With
 that display SVG; many pass images only as PNG, JPEG, GIF or WebP, and
 refuse SVG. Starboard has no PNG renderer.
 
+### `starboard_scene_get`
+
+| Argument | |
+| --- | --- |
+| `screen` | Nonempty screen ID; supply exactly one of screen or widget. |
+| `widget` | Nonempty shared widget ID; supply exactly one target. |
+| `formFactor` | Nonempty configured screen factor; omit for the first. Refused for widgets. |
+| `theme` | Omit or pass null for neutral paint; `{}` selects linked defaults. Optional `modes` maps axes to values, for example appearance to dark. |
+
+Returns one versioned [design scene](../design-scene/) with renderer geometry,
+layout/content insets, resolved paint and validated token provenance. Widget
+instances retain references and overrides. The tool reads authoritative project
+and linked design files, never caller-supplied files. Unknown fields, nested
+unknown theme fields and invalid target combinations are refused before reading.
+It stays available with `--read-only`, returns structured JSON plus the normal
+untrusted-data fence, writes nothing and records the normal audit line.
+
 ### `starboard_rules`
 
 No arguments. Returns `starboard rules --json`'s report: every rule's ID,
