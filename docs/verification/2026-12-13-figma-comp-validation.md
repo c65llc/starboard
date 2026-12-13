@@ -42,3 +42,7 @@ The next full gate correctly exposed the rule-table cardinality assertion: addin
 one correctness rule increases the total from 39 to 40. Its exact count now
 includes the new rule, with an explicit membership assertion; the other rule
 classifications remain checked. Complete diagnostic/parser/lint suites pass.
+
+The complete CLI suite next reported the new rule missing from the published
+rule list and its exact-output example. Updating that documentation from the
+actual CLI output fixes both existing checks. Their assertions are unchanged.
