@@ -67,9 +67,14 @@ actionlint: ## Lint .github/workflows/*.yml with actionlint (and shellcheck, whe
 	go run github.com/rhysd/actionlint/cmd/actionlint@$(ACTIONLINT_VERSION)
 
 # The js/wasm entry point builds only for GOOS=js, so the plain `go vet`
-# in golangci-lint never sees it.
+# in golangci-lint never sees it. Classic encoding/json keeps the complete
+# scene API within its unchanged size budget; test what the bundle links.
+WASM_ENV := GOOS=js GOARCH=wasm GOEXPERIMENT=nojsonv2
 wasm-vet: ## go vet the WebAssembly entry point for GOOS=js GOARCH=wasm
-	GOOS=js GOARCH=wasm go vet ./cmd/starboard-wasm/...
+	$(WASM_ENV) go vet ./cmd/starboard-wasm/...
+	@! $(WASM_ENV) go list -deps ./cmd/starboard-wasm | grep -E '^encoding/json/(v2|jsontext)$$' \
+		|| { echo "starboard.wasm links json/v2; use the budgeted WASM_ENV backend" >&2; exit 1; }
+	GOEXPERIMENT=nojsonv2 go test $$($(WASM_ENV) go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./cmd/starboard-wasm | grep -E '^github.com/c65llc/starboard/(core|internal/)')
 
 fmt-check: ## Fail if gofmt would change any file, or cannot read one
 	@set -euo pipefail; \
@@ -172,7 +177,7 @@ WASM_DIST := web/core/dist
 # from the very toolchain that builds starboard.wasm, never vendored.
 wasm: ## Build web/core/dist/starboard.wasm and copy the matching wasm_exec.js
 	@mkdir -p $(WASM_DIST)
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o $(WASM_DIST)/starboard.wasm ./cmd/starboard-wasm
+	$(WASM_ENV) go build -trimpath -ldflags="-s -w" -o $(WASM_DIST)/starboard.wasm ./cmd/starboard-wasm
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_DIST)/wasm_exec.js
 
 # pnpm runs from inside web/: corepack picks the pnpm version from the
