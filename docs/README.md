@@ -47,6 +47,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Design](specs/2026-12-11-widget-authoring-design.md) | Live |
 | [Plan](plans/2026-12-11-widget-authoring.md) | Live |
 | [Geometry verification](verification/2026-12-11-widget-geometry.md) | Live; UI and native acceptance remain open |
+| [Malformed-entry spec](specs/2026-12-12-malformed-region-removal.md) | Live |
+| [Malformed-entry plan](plans/2026-12-12-malformed-region-removal.md) | Live |
+| [Malformed-entry verification](verification/2026-12-12-malformed-region-removal.md) | Live; local gates passed, native consumption remains open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
 
 

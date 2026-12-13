@@ -53,3 +53,16 @@ typechecks pass; all 88 focused logic, Inspector, source-property, parameter/sta
 and existing widget-validation cases pass against the fresh current WASM build.
 This resolves the four copied-artifact failures without changing their assertions.
 The complete browser/native/site gate remains pending on the corrected head.
+
+The full gate at 3ab450c7bd32a8970d727ce99f30b8e6ae1e9fa8 passed
+Go and workspace checks but failed the existing Override layout browser case on
+Chromium and WebKit: copied ordinary identifiers acquired unnecessary quotes.
+The new exact-output regression failed first, then passed after preserving safe
+plain identifiers while quoting ambiguous string values. All 33 focused logic
+and real-core layout tests and application typecheck pass. Existing browser
+assertions are unchanged; this failure is not counted as a full-gate pass.
+
+The current editor now inherits the validated widget-definition parent and the
+URI-tag scalar repair. Merge resolution retains shared undo/navigation and
+source-valued structured edits for both screen and widget targets. Workspace
+lint passes. A fresh complete gate must verify the integrated head.

@@ -32,6 +32,12 @@ describe("parseRoute", () => {
     expect(parseRoute(hash)).toEqual(route);
   });
 
+  it("routes a widget definition without inventing a screen or form factor", () => {
+    expect(parseRoute("#/widgets/toolbar")).toEqual({ name: "widgets", widget: "toolbar" });
+    expect(hrefFor({ name: "widgets", widget: "a b" })).toBe("#/widgets/a%20b");
+    for (const hash of ["#/widgets", "#/widgets/a/b", "#/widgets/a?steps=1"]) expect(parseRoute(hash)).toEqual({ name: "notFound" });
+  });
+
   it("an unknown or malformed route is not found", () => {
     expect(parseRoute("#/nope")).toEqual({ name: "notFound" });
     expect(parseRoute("#/flows/x/fly")).toEqual({ name: "notFound" });

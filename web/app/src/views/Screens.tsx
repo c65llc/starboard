@@ -27,8 +27,9 @@ import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
-import { canvasFocus, chosen, formFactorOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, redo, undo, undoKey } from "../screens/history.ts";
+import { chosen, formFactorOf, openWidgetDefinition, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
+import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
+import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
@@ -39,32 +40,8 @@ import "./inspector.css";
 
 const PANEL = "screen-panel";
 
-/**
- * undoKeys runs Mod+Z and its redo keys for the view. From the canvas,
- * focus goes back to the canvas, on the selection the step restores, once
- * it is drawn: the option that held it may be gone (an undone insert) or
- * name another region.
- */
-function undoKeys(e: KeyboardEvent): void {
-  const what = undoKey(e);
-  if (!what || !(editsRunning() || (what === "undo" ? canUndo.value : canRedo.value))) return;
-  e.preventDefault();
-  const active = document.activeElement;
-  const fromCanvas = active instanceof Element && active.closest(".canvas__layer") !== null;
-  void (what === "undo" ? undo() : redo()).then((outcome) => {
-    if (!fromCanvas || (outcome !== "saved" && outcome !== "pending")) return;
-    const sel = app.selection.value;
-    if (sel.screen !== undefined) canvasFocus.value = sel.region !== undefined ? { screen: sel.screen, path: sel.region } : { screen: sel.screen };
-  });
-}
-
 /** isMod is the platform's command key alone with key: Cmd on macOS, Ctrl elsewhere (either is taken). */
 const isMod = (e: KeyboardEvent, key: string) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === key;
-
-/** undoKeysOnBody hears the undo keys when nothing has focus (the focused control went away): they still undo. */
-function undoKeysOnBody(e: KeyboardEvent): void {
-  if (e.target === document.body || e.target === document.documentElement) undoKeys(e);
-}
 
 /** The region tree, its buttons and the inspector, for one screen on one form factor. */
 function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: string; model: Model }) {
@@ -168,6 +145,8 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         kinds={model.kinds}
         presentations={model.presentations}
         screenIds={model.screens.map((s) => s.id)}
+        widgetIds={model.widgets.map(widget => widget.id)}
+        editWidget={openWidgetDefinition}
         bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
         setSource={(path, key, valueSource) => void edit([{ op: "set", screen: screen.id, path, key, valueSource }])}
         set={(path, key, value) => void edit([{ op: "set", screen: screen.id, path, key, value }])}
@@ -250,6 +229,7 @@ export function Screens({ route }: { route: Route }) {
       <InSidebar>
         {model && !broken ? (
           <Library
+            editWidget={openWidgetDefinition}
             kinds={model.kinds}
             widgets={model.widgets}
             contract={contract}
@@ -307,7 +287,7 @@ export function Screens({ route }: { route: Route }) {
                 <Canvas
                   files={files}
                   document={screen}
-                target={{ screen: screen.id }}
+                  target={{ screen: screen.id }}
                   formFactor={formFactor}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}

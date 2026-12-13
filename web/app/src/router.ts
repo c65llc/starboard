@@ -21,6 +21,7 @@ export type Route =
   | { name: "open" }
   | { name: "gallery" }
   | { name: "screens"; screen?: string }
+  | { name: "widgets"; widget: string }
   | { name: "flows" }
   | { name: "flowEdit"; flow: string }
   | { name: "flowWalk"; flow: string; step?: number }
@@ -53,6 +54,9 @@ export function parseRoute(hash: string): Route {
     case "screens":
       if (mode !== undefined) break;
       return id === undefined ? { name: "screens" } : { name: "screens", screen: id };
+    case "widgets":
+      if (id !== undefined && mode === undefined) return { name: "widgets", widget: id };
+      break;
     case "flows":
       if (id === undefined) return { name: "flows" };
       if (mode === undefined || mode === "edit") return { name: "flowEdit", flow: id };
@@ -87,6 +91,8 @@ export function hrefFor(route: Route): string {
       return "#/gallery";
     case "screens":
       return route.screen === undefined ? "#/screens" : `#/screens/${e(route.screen)}`;
+    case "widgets":
+      return `#/widgets/${e(route.widget)}`;
     case "flows":
       return "#/flows";
     case "flowEdit":
