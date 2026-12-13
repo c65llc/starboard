@@ -27,3 +27,14 @@ The full gate also exposed two drag budget scenarios missing the existing `@perf
 ## Not verified
 
 This layer does not yet expose the widget definition form or demonstrate an end-user definition save/reopen flow. Cross-route history, inherited-widget presentation, Corten dogfood and native macOS/Android runtime propagation remain open. It does not add widget environment axes or change existing screen edit policy.
+
+## Undo/drawing synchronization (#150)
+
+After merging the refreshed parent, the full correctness run failed one WebKit
+case at the second library drag after Undo (482 passed, one failed, 18 existing
+capability skips; performance/native lanes did not run after failure). The trace
+shows aria-busy=true immediately before pointerdown: observing saved host files
+had not observed the asynchronous drawing. The stale-drawing guard correctly
+refused the gesture. The test now awaits aria-busy clearing before the next drag,
+preserving both cancellation and following Enter assertions. No production guard,
+timeout, sleep, retry, skip or floor changes. Subsequent gate evidence is in the PR.
