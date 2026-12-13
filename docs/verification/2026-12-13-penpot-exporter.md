@@ -29,3 +29,11 @@ implementation. The specification retains the tested 2.20.0 local capability
 boundary and the unsupported PAT-only exporter result. No hosted request or
 signup was performed. The waiting full verifier was stopped before this scope
 update; the corrected commit still requires the full gate.
+
+
+Re-reading the already captured plugin file against pinned 2.20.0 source showed
+that token activation is stored in `data.tokensStatus.activeSetIds`; it contains
+the newly created set UUID. The earlier inference from empty legacy
+`tokensLib.$metadata.activeSets` was incomplete. The spec now distinguishes
+persisted activation from legacy export metadata without claiming that explicit
+activation changes or repeated application have been tested.
