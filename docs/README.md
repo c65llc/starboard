@@ -144,11 +144,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Contract](specs/2026-12-13-figma-comps.md) | Proposed; #108 remains open |
 | [Delivery plan](plans/2026-12-13-figma-comps.md) | Live; offline contract first |
 | [Metadata decision](adr/2026-12-13-figma-comp-metadata.md) | Proposed |
-| [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; full gates pending |
+| [Contract verification](verification/2026-12-13-figma-comp-contract.md) | Live; repaired contract full gates pass, parent integration Go gate passes |
 | [Offline validation verification](verification/2026-12-13-figma-comp-validation.md) | Live; full gates pending |
 | [Metadata transport contract](specs/2026-12-13-figma-metadata-client.md) | Proposed; bounded HTTP client |
 | [Metadata transport plan](plans/2026-12-13-figma-metadata-client.md) | Live |
-| [Metadata transport verification](verification/2026-12-13-figma-metadata-client.md) | Live; focused fake-server tests pass |
+| [Metadata transport verification](verification/2026-12-13-figma-metadata-client.md) | Live; full local gate passes, review pending |
 | [Frame geometry contract](specs/2026-12-13-figma-frame-geometry.md) | Proposed; version-pinned batches |
 | [Frame geometry plan](plans/2026-12-13-figma-frame-geometry.md) | Live |
 | [Frame geometry verification](verification/2026-12-13-figma-frame-geometry.md) | Live; focused fake-server tests pass |
@@ -185,3 +185,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
 | [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
 | [Pull staging verification](verification/2026-12-13-figma-comp-pull.md) | Live; fake providers pass, full gate pending |
+
+| CLI coverage preparation documents | Status |
+|---|---|
+| [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
+| [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
+| [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
