@@ -67,3 +67,10 @@ an arbitrary URL or reading a credential.
 Unknown members or unsupported versions fail this version's schema. Structural
 validation does not verify links, source existence, render equivalence or token
 availability in a separate design application.
+
+Content `layout.insets` gives top/right/bottom/left offsets in renderer units,
+including the caption strip and explicit region padding. `layout.padding` keeps
+the authored scalar spacing intent. Insets describe the content rectangle before
+kind-specific strips, dots or dividers; use resolved bounds and fallback notes
+for those static previews. Collapsed regions have zero insets. New documents
+include insets; schema v1 also accepts earlier documents without this field.

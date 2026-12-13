@@ -101,3 +101,35 @@ func TestFractionIntentMatchesMixedRowGeometryRatherThanGrowWeights(t *testing.T
 		assert.InDelta(t, available-boxes[1].W-boxes[2].W, boxes[3].W, 0.001, "auto children share the remainder after fractions and fixed widths")
 	}
 }
+
+func TestContentInsetsMatchRendererChildOffsets(t *testing.T) {
+	for _, kind := range []string{"column", "row", "grid"} {
+		for _, themed := range []bool{false, true} {
+			for _, padding := range []*int{nil, new(int), func() *int { n := 12; return &n }()} {
+				st := render.NeutralStyle()
+				if themed {
+					st.Pad = 11
+					st.Caption = 29
+					st.Gap = 17
+				}
+				region := registry.Region{Kind: kind, Columns: 2, Layout: registry.Layout{Padding: padding}, Children: []*registry.Region{{Kind: "text", Name: "first"}, {Kind: "text", Name: "second"}, {Kind: "text", Name: "third"}, {Kind: "text", Name: "fourth"}}}
+				_, _, boxes := render.WidgetBoxes(&registry.Widget{ID: "insets", Layout: []*registry.Region{&region}}, render.WidgetWidth, st)
+				require.Len(t, boxes, 5)
+				got := scene.LayoutFor(region, st).Insets
+				wantPad, wantTop := st.Pad, st.Caption
+				if padding != nil {
+					wantPad = float64(*padding)
+					wantTop += wantPad
+				}
+				assert.Equal(t, wantPad, got.Left)
+				assert.Equal(t, wantPad, got.Right)
+				assert.Equal(t, wantPad, got.Bottom)
+				assert.Equal(t, wantTop, got.Top)
+				assert.InDelta(t, boxes[1].X-boxes[0].X, got.Left, 0.001, kind)
+				assert.InDelta(t, boxes[1].Y-boxes[0].Y, got.Top, 0.001, kind)
+				assert.InDelta(t, boxes[0].X+boxes[0].W-(boxes[4].X+boxes[4].W), got.Right, 0.001, kind)
+				assert.InDelta(t, boxes[0].Y+boxes[0].H-(boxes[4].Y+boxes[4].H), got.Bottom, 0.001, kind)
+			}
+		}
+	}
+}

@@ -77,3 +77,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Runtime contract](specs/2026-12-12-wasm-json-runtime.md) | Live |
 | [Delivery plan](plans/2026-12-12-wasm-json-runtime.md) | Live |
 | [Runtime decision](adr/2026-12-12-wasm-json-runtime.md) | Live |
+
+## Scene content insets
+
+| Material | Status |
+|---|---|
+| [Content contract](specs/2026-12-12-scene-content-insets.md) | Live |
+| [Delivery plan](plans/2026-12-12-scene-content-insets.md) | Live |
+| [Verification](verification/2026-12-12-scene-content-insets.md) | Live; full gates and review pending |
