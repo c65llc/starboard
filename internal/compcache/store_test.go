@@ -6,10 +6,13 @@ package compcache_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"hash/crc32"
 	"image"
+	"image/color"
 	"image/png"
 	"io"
 	"io/fs"
@@ -41,7 +44,7 @@ func TestStoreShouldRecordOnlyFingerprintsAndReuseUnchangedCommittedImages(t *te
 	if hit, err := store.Reusable(ctx, comp, "v2"); hit || err != nil {
 		t.Fatalf("cold hit=%v error=%v", hit, err)
 	}
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err != nil {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err != nil {
 		t.Fatal(err)
 	}
 	data := files[".starboard/figma-comps.json"]
@@ -81,7 +84,7 @@ func TestStoreShouldPreserveOtherTargetsAndTreatMissingOutputAsAMiss(t *testing.
 	store := compcache.Store{Files: files}
 	ctx := context.Background()
 	for _, comp := range []compplan.Comp{first, second} {
-		if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err != nil {
+		if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -114,7 +117,7 @@ func TestStoreShouldRetainCacheReadAndWriteFailureCauses(t *testing.T) {
 	}
 	files := project.MemFS{comp.File: fixturePNG(t)}
 	store := compcache.Store{Files: files}
-	if err := store.Record(ctx, failingWriter{cause}, []compcache.Entry{{Comp: comp, Version: "v2"}}); !errors.Is(err, cause) {
+	if err := store.Record(ctx, failingWriter{cause}, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); !errors.Is(err, cause) {
 		t.Fatalf("write error=%v", err)
 	}
 	for _, data := range []string{`{`, `{"version":2,"entries":{}}`, `{"version":1,"entries":{}} trailing`, strings.Repeat(" ", 1048577)} {
@@ -135,7 +138,7 @@ func TestStoreShouldPreflightInputsAndCancellationBeforeReading(t *testing.T) {
 	if hit, err := store.Reusable(context.Background(), comp, "v2"); hit || err == nil || errors.Is(err, cause) {
 		t.Fatalf("invalid input hit=%v error=%v", hit, err)
 	}
-	if err := store.Record(context.Background(), failingWriter{cause}, []compcache.Entry{{Comp: comp, Version: "v2"}}); err == nil || errors.Is(err, cause) {
+	if err := store.Record(context.Background(), failingWriter{cause}, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil || errors.Is(err, cause) {
 		t.Fatalf("invalid record=%v", err)
 	}
 	canceled, cancel := context.WithCancel(context.Background())
@@ -155,7 +158,7 @@ func TestStoreShouldPreflightInputsAndCancellationBeforeReading(t *testing.T) {
 	if err := store.Record(context.Background(), failingWriter{cause}, nil); err != nil {
 		t.Fatalf("empty record=%v", err)
 	}
-	if err := store.Record(context.Background(), failingWriter{cause}, []compcache.Entry{{Comp: fixtureComp(), Version: "v2"}}); !errors.Is(err, cause) {
+	if err := store.Record(context.Background(), failingWriter{cause}, []compcache.Entry{{Comp: fixtureComp(), Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); !errors.Is(err, cause) {
 		t.Fatalf("record cache read=%v", err)
 	}
 }
@@ -166,7 +169,7 @@ func TestStoreShouldRejectMalformedFingerprintsAndUnsupportedCacheShapes(t *test
 	store := compcache.Store{Files: files}
 	for _, data := range []string{`{"version":1,"entries":null}`, `{"version":1,"entries":{},"unknown":true}`, `{"version":1,"entries":{}} {}`, `{"version":1,"entries":{"a":"short"}}`, `{"version":1,"entries":{"a":"` + strings.Repeat("z", 64) + `"}}`} {
 		files[".starboard/figma-comps.json"] = []byte(data)
-		if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err == nil {
+		if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil {
 			t.Fatalf("malformed cache accepted %s", data)
 		}
 	}
@@ -177,7 +180,7 @@ func TestStoreShouldBoundImagesAndRejectInsufficientDecodedDimensions(t *testing
 	files := project.MemFS{comp.File: fixturePNG(t)}
 	store := compcache.Store{Files: files}
 	ctx := context.Background()
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err != nil {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err != nil {
 		t.Fatal(err)
 	}
 	original := append([]byte(nil), files[comp.File]...)
@@ -188,7 +191,7 @@ func TestStoreShouldBoundImagesAndRejectInsufficientDecodedDimensions(t *testing
 	files[comp.File] = original
 	larger := comp
 	larger.Width++
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: larger, Version: "v2"}}); err == nil {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: larger, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil {
 		t.Fatal("undersized PNG recorded")
 	}
 	oversized := append([]byte(nil), original...)
@@ -196,15 +199,15 @@ func TestStoreShouldBoundImagesAndRejectInsufficientDecodedDimensions(t *testing
 	binary.BigEndian.PutUint32(oversized[20:24], 6000)
 	binary.BigEndian.PutUint32(oversized[29:33], crc32.ChecksumIEEE(oversized[12:29]))
 	files[comp.File] = oversized
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err == nil || !strings.Contains(err.Error(), "dimensions") {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil || !strings.Contains(err.Error(), "dimensions") {
 		t.Fatalf("pixel limit=%v", err)
 	}
 	files[comp.File] = bytes.Repeat([]byte("x"), (32<<20)+1)
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err == nil || !strings.Contains(err.Error(), "size limit") {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil || !strings.Contains(err.Error(), "size limit") {
 		t.Fatalf("byte limit=%v", err)
 	}
 	delete(files, comp.File)
-	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); !errors.Is(err, fs.ErrNotExist) {
+	if err := store.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("missing PNG=%v", err)
 	}
 }
@@ -248,11 +251,11 @@ func TestStoreShouldPreserveReadCloseFailuresAndLateCancellation(t *testing.T) {
 	defer cancel()
 	cause := io.ErrUnexpectedEOF
 	broken := compcache.Store{Files: faultFS{FS: files, name: comp.File, cause: cause}}
-	if err := broken.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2"}}); !errors.Is(err, cause) {
+	if err := broken.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); !errors.Is(err, cause) {
 		t.Fatalf("read/close cause=%v", err)
 	}
 	late := compcache.Store{Files: faultFS{FS: files, name: comp.File, onRead: cancel}}
-	if err := late.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2"}}); !errors.Is(err, context.Canceled) {
+	if err := late.Record(ctx, files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("late cancellation=%v", err)
 	}
 	if _, exists := files[".starboard/figma-comps.json"]; exists {
@@ -265,7 +268,7 @@ func TestStoreShouldRefuseAnOversizedEncodedCache(t *testing.T) {
 	comp.Screen = strings.Repeat("a", 1048576)
 	files := project.MemFS{comp.File: fixturePNG(t)}
 	store := compcache.Store{Files: files}
-	if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err == nil || !strings.Contains(err.Error(), "size limit") {
+	if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err == nil || !strings.Contains(err.Error(), "size limit") {
 		t.Fatalf("encoded size=%v", err)
 	}
 	if _, exists := files[".starboard/figma-comps.json"]; exists {
@@ -277,7 +280,7 @@ func TestStoreShouldRejectAReuseCompletedAfterCancellation(t *testing.T) {
 	comp := fixtureComp()
 	files := project.MemFS{comp.File: fixturePNG(t)}
 	store := compcache.Store{Files: files}
-	if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2"}}); err != nil {
+	if err := store.Record(context.Background(), files, []compcache.Entry{{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}}); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -285,5 +288,53 @@ func TestStoreShouldRejectAReuseCompletedAfterCancellation(t *testing.T) {
 	late := compcache.Store{Files: faultFS{FS: files, name: comp.File, onRead: cancel}}
 	if hit, err := late.Reusable(ctx, comp, "v2"); hit || !errors.Is(err, context.Canceled) {
 		t.Fatalf("late reuse hit=%v error=%v", hit, err)
+	}
+}
+
+func fixtureImageDigest(t *testing.T) string {
+	t.Helper()
+	digest := sha256.Sum256(fixturePNG(t))
+	return hex.EncodeToString(digest[:])
+}
+
+func TestStoreShouldRefuseToCacheAnImageChangedAfterThePrimaryWrite(t *testing.T) {
+	comp := fixtureComp()
+	files := project.MemFS{comp.File: fixturePNG(t)}
+	store := compcache.Store{Files: files}
+	ctx := context.Background()
+	entry := compcache.Entry{Comp: comp, Version: "v2", ExpectedImageDigest: fixtureImageDigest(t)}
+	if err := store.Record(ctx, files, []compcache.Entry{entry}); err != nil {
+		t.Fatal(err)
+	}
+	originalCache := append([]byte(nil), files[".starboard/figma-comps.json"]...)
+	edited := image.NewNRGBA(image.Rect(0, 0, 20, 10))
+	edited.SetNRGBA(0, 0, color.NRGBA{R: 1, A: 255})
+	var imageBytes bytes.Buffer
+	if err := png.Encode(&imageBytes, edited); err != nil {
+		t.Fatal(err)
+	}
+	files[comp.File] = imageBytes.Bytes()
+	err := store.Record(ctx, files, []compcache.Entry{entry})
+	var cacheError *compcache.CacheError
+	if !errors.As(err, &cacheError) || !strings.Contains(err.Error(), "staged") {
+		t.Fatalf("changed PNG recorded as provider output: %v", err)
+	}
+	if !bytes.Equal(files[comp.File], imageBytes.Bytes()) || !bytes.Equal(files[".starboard/figma-comps.json"], originalCache) {
+		t.Fatal("cache mismatch changed the human image or earlier cache")
+	}
+	if hit, err := store.Reusable(ctx, comp, "v2"); hit || err != nil {
+		t.Fatalf("human edit cache hit=%v error=%v", hit, err)
+	}
+}
+
+func TestStoreShouldValidateTheStagedDigestBeforeFilesystemAccess(t *testing.T) {
+	cause := errors.New("filesystem must not be read")
+	store := compcache.Store{Files: failingFS{cause}}
+	for _, digest := range []string{"", "short", strings.Repeat("z", 64)} {
+		entry := compcache.Entry{Comp: fixtureComp(), Version: "v2", ExpectedImageDigest: digest}
+		err := store.Record(context.Background(), failingWriter{cause}, []compcache.Entry{entry})
+		if err == nil || errors.Is(err, cause) || !strings.Contains(err.Error(), "staged PNG digest") {
+			t.Fatalf("invalid staged digest=%v", err)
+		}
 	}
 }
