@@ -1,6 +1,6 @@
 # Ordered local browser admission
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
 - **Related:** #171
 - **Extends:** 2026-12-12-cooperative-browser-gates.md
@@ -31,3 +31,8 @@ OS monotonic clock and same-user cooperating processes; it is not an adversarial
 scheduler or process supervisor. Mixed versions remain exclusive, but fairness
 requires updated gates in every participating repository. SIGKILL can still
 orphan workload children; ordinary interruption remains required.
+
+Accepted for the implemented integration; full platform verification and rollout
+remain pending. Owned accepted probe/resource connections close on release so an
+idle observer cannot retain a completed job. Existing OS CI jobs exercise the
+process suite without adding runner jobs, as explicitly approved by the user.

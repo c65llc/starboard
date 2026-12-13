@@ -95,3 +95,28 @@ separate full browser or native editor suites. No new product runtime UI behavio
 is claimed for this unused admission module. Fresh current-head CI and automated
 review remain required; Windows queue-process coverage belongs to the approved
 existing-job checks in the active-admission integration layer.
+
+## Active-admission integration
+
+The foundation at 6b65d194caff3030e2df55f87645d95cbda237ca passed the complete local
+Go/design and web build/unit gates: 20 process controls and 977 units (43 core, 880 app, 54 extension).
+Those results precede this active-admission change.
+
+The integrated shared source passes all 23 process cases in the Gantry worktree
+and disposable fixtures. Original-source controls reproduce later-waiter
+overtaking, inherited-peer reset terminating the owner, and an idle resource
+connection retaining a completed job. The approved CI change runs the actual
+root web process command and 95% module line floor in existing OS jobs; its
+governance regression fails first, then passes with the matching local target.
+No new runner jobs, dependencies, deadlines, capability or baseline changes.
+
+Fresh full local/build/browser/native checks and current-head CI/review remain
+pending for this integration. Windows behavior is not yet claimed verified.
+Fair order covers updated registrations; mixed legacy gates stay exclusive.
+
+The first Starboard integration run passed 22 process cases and failed the
+older-waiter control with read ECONNRESET as the older peer finished. That is a
+real queue-observation race, not a retryable test failure. A deterministic
+foundation regression now reproduces it and is being fixed in the API layer.
+The existing FIFO assertion and timeout remain unchanged. Integration remains
+under verification; no full pass is claimed for this intermediate commit.
