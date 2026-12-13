@@ -131,3 +131,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Tool contract](specs/2026-12-12-scene-mcp.md) | Live |
 | [Delivery plan](plans/2026-12-12-scene-mcp.md) | Live |
 | [Verification](verification/2026-12-12-scene-mcp.md) | Live; full gates and review pending |
+
+| CLI coverage preparation documents | Status |
+|---|---|
+| [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
+| [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
+| [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
