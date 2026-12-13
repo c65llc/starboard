@@ -528,10 +528,10 @@ export interface SceneRegion {
   position?: Position;
   paint: ScenePaint;
   widget: string;
-  set: Record<string, SetFields>;
+  set: Record<string, Pick<SetFields, "label" | "to" | "params">>;
   children: SceneRegion[];
   item: SceneRegion | null;
-  items: NavItem[];
+  items: Pick<NavItem, "label" | "to" | "params" | "requires" | "status" | "path" | "line">[];
   empty: EmptyState | null;
 }
 

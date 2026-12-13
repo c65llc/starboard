@@ -20,7 +20,7 @@ import { createClient, StarboardCrashError, StarboardError } from "../src/client
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
-import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -166,6 +166,14 @@ widgets:
     expect(instance.params).toEqual({ count: "21", enabled: "false", literal: "21" });
     expect(instance.paramsSource).not.toEqual(widget.paramsSource);
     expect(keysMatch(direct, REGION)).toEqual({ unknown: [], missing: [] });
+    const scene = await core.scene(scalarFiles, "plans.home", "web-wide");
+    const sceneOverride = at(scene.regions, 2).set["choose"];
+    const sceneItem = at(at(scene.regions, 1).items, 0);
+    if (!sceneOverride) throw new Error("The scene must retain the widget instance override");
+    expect(keysMatch(sceneOverride, SCENE_SET)).toEqual({ unknown: [], missing: [] });
+    expect(keysMatch(sceneItem, SCENE_ITEM)).toEqual({ unknown: [], missing: [] });
+    expect(sceneOverride).not.toHaveProperty("paramsSource");
+    expect(sceneItem).not.toHaveProperty("paramsSource");
     expect(scalarFiles).toEqual(before);
   });
 
