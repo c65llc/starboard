@@ -1,6 +1,6 @@
 # Comp export scale verification
 
-- **Status:** In progress
+- **Status:** Live
 - **Date:** 2026-12-13
 - **Related:** #108
 
@@ -11,6 +11,9 @@ pixel caps, invalid/non-finite geometry, overflow and shared-scale pixel overflo
 are covered. No external dependency, lockfile, generated file or CI changed.
 
 The ADR explains why original provider PNGs replace the initial downsampling
-plan: Gantry already normalizes dimensions. The complete local gate is pending.
+plan: Gantry already normalizes dimensions. `make ci build wasm` passed at
+`c51f612b67210777c8807a502ab7fed12730e264`. The later parent integration
+changes only five documentation files; source, manifests and build inputs are
+unchanged. The final published head must pass the same complete gate.
 No live render, planner/download integration, filesystem cache, CLI pull/check
 or complete cross-tool workflow is verified here. #108 remains open.
