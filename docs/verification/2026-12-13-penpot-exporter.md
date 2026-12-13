@@ -21,3 +21,11 @@ versions, token activation/idempotence, visual equivalence or platform pixel
 baselines. Existing plugin evidence remains separately documented. No running
 editor or personal browser profile was used for this follow-up. Full local gate
 and fixture consistency results are recorded when completed; not yet claimed.
+
+
+On 2026-12-13 the user explicitly limited Penpot testing to local Docker for now.
+Hosted compatibility is therefore deferred, not a blocker for local provider
+implementation. The specification retains the tested 2.20.0 local capability
+boundary and the unsupported PAT-only exporter result. No hosted request or
+signup was performed. The waiting full verifier was stopped before this scope
+update; the corrected commit still requires the full gate.
