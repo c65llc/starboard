@@ -31,3 +31,9 @@ Gantry's end-to-end consumption, optional-token workflow, or native Corten runti
 The trusted local fixture transport/downloader is test composition, not a public
 endpoint override. Existing browser capability guards and production assertions
 are unchanged.
+
+The inherited Go synopsis regression failed for `comps pull` until the authored
+website summary gained its complete command/flag row. Both check and pull rows
+are now exercised by the normal Go reference gate. Full site, link, CSP, unit and
+Chromium acceptance for this corrected route head must pass before publication;
+record the exact commit in the PR evidence. No generated site files are committed.

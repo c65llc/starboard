@@ -19,4 +19,6 @@ network access.
 Keep public Run unchanged. A private per-invocation service factory supports real
 recorded HTTP tests without global mutable transports or user endpoint overrides.
 The next focused layer adds `comps pull` and reuses the same complete preflight.
-Full gate acceptance remains pending upstream release repair #187.
+The upstream module repair #187 is accepted. The authored website command
+summary must match the complete public synopsis; the Go documentation gate
+checks this alongside the normal CLI reference before any push.
