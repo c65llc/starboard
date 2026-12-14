@@ -24,3 +24,8 @@ mode, malformed/missing original SHA, oversized manifest and missing scratch
 index before changing a privileged index. Empty no-token patches and ordinary
 content captures remain valid. Authored policy/runner source coverage must meet
 95% lines, branches and functions through the same local/CI check.
+
+Local capture uses `capture --local-comps-only`: existing Figma PNGs and their
+source/version remain intact whether the optional token is present or absent.
+A real CLI plus the actual workflow shell must verify mixed local/Figma factors
+before the optional pull; a permissive capture stub is insufficient.

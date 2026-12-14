@@ -17,3 +17,7 @@
 6. Capture the authored branch-coverage failure, add real Git refusal/empty-patch
    and no-token capture consumers, and enforce95% on both helper sources in the
    shared local/CI command before the final workflow layer enters review.
+
+- Reproduce the default-capture refusal with the actual CLI and workflow shell,
+  then use provider-preserving local capture. Verify token-free capture and one
+  optional pull, unchanged provider bytes/metadata and a refreshed local PNG.

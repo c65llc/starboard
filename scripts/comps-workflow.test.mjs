@@ -271,3 +271,62 @@ test('preserves an ordinary content PNG capture without a Figma token report', (
   assert.equal(f.git('diff', '--cached', '--name-only'), '');
   assert.equal(execFileSync('git', ['diff', '--cached', '--name-only'], { cwd: f.repository, env: f.env, encoding: 'utf8' }).trim(), path);
 }));
+
+
+for (const token of ['', 'fixture-token']) {
+  test(`actual capture shell preserves provider comps before ${token ? 'one optional pull' : 'token-free continuation'}`, () => fixture((projectFixture) => {
+    const originalProviderPNG = Buffer.concat([png, Buffer.from('provider-original')]);
+    const screenSource = `screens:
+  site.home:
+    title: Home
+    area: site
+    presentation: root
+    comp:
+      phone: {figma: "https://www.figma.com/design/KeyA/Home?node-id=1-2", file: design/provider.png, version: "v1"}
+  site.local:
+    title: Local
+    area: site
+    presentation: sheet
+    comp: {phone: docs/flows/generated/local.png}
+`;
+    projectFixture.write('starboard.yaml', `version: 1
+content: docs/flows
+platforms:
+  web: {formFactors: [phone]}
+formFactors:
+  phone: {width: 1, height: 1}
+areas: [site]
+capture:
+  command: node capture-fixture.mjs
+`);
+    projectFixture.write('docs/flows/screens.yaml', screenSource);
+    projectFixture.write('design/provider.png', originalProviderPNG);
+    projectFixture.write('capture-fixture.mjs', `import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {dirname} from 'node:path';
+const plan = JSON.parse(readFileSync(process.env.STARBOARD_CAPTURE_PLAN, 'utf8'));
+for (const shot of plan.shots) {
+  mkdirSync(dirname(shot.file), {recursive: true});
+  writeFileSync(shot.file, Buffer.from('${png.toString('hex')}', 'hex'));
+}
+`);
+    mkdirSync(join(projectFixture.repository, 'bin'));
+    // A capture stub hides the provider refusal; exercise the cold-built CLI.
+    writeFileSync(join(projectFixture.repository, 'bin/starboard'), readFileSync(new URL('../bin/starboard', import.meta.url)), {mode: 0o755});
+    const captureEnvironment = {...process.env, RUNNER_TEMP: projectFixture.directory, SCREENS: 'site.home site.local'};
+    delete captureEnvironment.FIGMA_TOKEN;
+    execFileSync('bash', ['-euo', 'pipefail', '-c', stepCommands('Capture the comps')], {cwd: projectFixture.repository, env: captureEnvironment, stdio: 'pipe'});
+    assert.deepEqual(readFileSync(join(projectFixture.repository, 'design/provider.png')), originalProviderPNG);
+    assert.equal(readFileSync(join(projectFixture.repository, 'docs/flows/screens.yaml'), 'utf8'), screenSource);
+    assert.deepEqual(readFileSync(join(projectFixture.repository, 'docs/flows/generated/local.png')), png);
+    writeFileSync(join(projectFixture.repository, 'bin/starboard'), '#!/bin/bash\nprintf "%s\\0" "$@" > "$RUNNER_TEMP/actual-pull-argv"\nprintf "%s" "$FIGMA_TOKEN" > "$RUNNER_TEMP/token"\nprintf "%s\\n" \'{"version":1,"written":[]}\'\n', { mode: 0o755 });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', stepCommands('Pull Figma comps')], {cwd: projectFixture.repository, env: {...captureEnvironment, FIGMA_TOKEN: token}, stdio: 'pipe'});
+    const pullArgumentsPath = join(projectFixture.directory, 'actual-pull-argv');
+    if (token) {
+      assert.deepEqual(readFileSync(pullArgumentsPath, 'utf8').split('\0').filter(Boolean), ['comps', 'pull', '--json', '--screen', 'site.home', '--screen', 'site.local']);
+    } else {
+      assert.equal(existsSync(pullArgumentsPath), false);
+    }
+    assert.deepEqual(JSON.parse(readFileSync(join(projectFixture.directory, 'figma-pull.json'))), {version: 1, written: []});
+    assert.deepEqual(readFileSync(join(projectFixture.repository, 'design/provider.png')), originalProviderPNG);
+  }));
+}

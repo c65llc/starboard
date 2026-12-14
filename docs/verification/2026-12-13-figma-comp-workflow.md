@@ -49,3 +49,23 @@ All20 helper cases pass; workflow source is100% lines/branches/functions and the
 pure policy is100% lines/functions with98.33% branches. Both default local and CI
 gates use the same authored-source95% line/branch/function command. No production
 helper or pinned-helper digest changed to obtain this coverage.
+
+
+## Mixed local and Figma capture regression
+
+The actual workflow capture shell first failed against the real CLI: ordinary
+`capture --comps` refused the Figma-owned factor and stopped before the optional
+pull. The corrected shell uses `capture --local-comps-only`. A cold-built actual
+CLI now runs a fixed fixture screenshot command for mixed local/provider factors;
+the local PNG is refreshed while provider bytes and authored source/version stay
+byte-identical. The token-free path continues without a provider invocation; the
+optional pull path calls once with both validated selectors. The pull remains a
+recorded stub in this test; no authenticated account or real screenshot is used.
+
+`comps-workflow-check` depends on the existing CLI build so local and CI checks
+exercise this behavior from a cold checkout. All 22 real-Git/workflow cases pass.
+The unchanged helper modules retain 100% lines/functions and 98.61% combined branch
+coverage (policy 98.33%, runner 100%), with the same 95% floors. Token scope, pinned
+helper digests, literal authorized paths, original-head lease and hook disabling
+remain enforced by the existing cases. Full integration gates and fresh exact-head
+review/CI remain required before publishing and merging.

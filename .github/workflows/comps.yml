@@ -7,7 +7,7 @@
 # comps are for; `screens` limits it to some screen IDs.
 #
 #   capture (contents: read): build the CLI and the site as site.yml does,
-#     run `starboard capture --comps` (scripts/capture.mjs takes each shot),
+#     run `starboard capture --local-comps-only` (scripts/capture.mjs takes each shot),
 #     `starboard generate`, and upload the changed comps as a binary patch,
 #     comps.patch, with the PNGs beside it.
 #   commit (contents: write; not on the default branch): apply the patch to
@@ -85,7 +85,7 @@ jobs:
           for id in "${ids[@]}"; do
             [[ "$id" =~ ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$ ]] || { echo "::error::$id is not a screen ID"; exit 1; }
           done
-          bin/starboard capture --comps "${ids[@]}"
+          bin/starboard capture --local-comps-only "${ids[@]}"
       - name: Pull Figma comps
         env:
           FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
