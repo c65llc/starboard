@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/c65llc/starboard/internal/osfs"
 	"image"
 	"image/color"
 	"image/png"
@@ -19,6 +18,7 @@ import (
 	"github.com/c65llc/starboard/internal/compapply"
 	"github.com/c65llc/starboard/internal/compplan"
 	"github.com/c65llc/starboard/internal/compsync"
+	"github.com/c65llc/starboard/internal/osfs"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 )
