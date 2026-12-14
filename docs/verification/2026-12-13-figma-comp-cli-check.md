@@ -24,6 +24,6 @@ metadata layer was fixed failing-first and inherited while retaining operation
 context, typed fields, original causes and redaction.
 
 Not verified: live Figma access, image rendering/downloads, primary/cache writes,
-pull orchestration, workflow integration or pull-to-Gantry acceptance. The full
-default gate remains blocked by #187 until Airframe's module repair #263 is
-released. Build/focused checks are not reported as a full gate pass.
+pull orchestration, workflow integration or pull-to-Gantry acceptance. The upstream module repair is accepted. The full local gate passes on the
+publishable source; PR evidence records its exact tested SHA and command.
+Build/focused checks alone do not establish that result.

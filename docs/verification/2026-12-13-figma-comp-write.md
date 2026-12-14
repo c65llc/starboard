@@ -17,6 +17,6 @@ Tests assert no version recording after earlier conflicts and preserve human edi
 
 Not verified: OS atomic replacement (the existing osfs adapter owns it), locks
 against arbitrary concurrent processes, CLI/workflow integration, live provider
-accounts, browser/native behavior or pull-to-Gantry acceptance. The full local
-gate is pending upstream module repair #187 (Airframe #261); focused checks do
-not count as full-gate acceptance and checksum verification remains enabled.
+accounts, browser/native behavior or pull-to-Gantry acceptance. The upstream packaging repair is accepted. The full local gate passes on the
+publishable source; PR evidence records its exact tested SHA and command. Focused
+checks alone do not establish that result; checksum verification remains enabled.
