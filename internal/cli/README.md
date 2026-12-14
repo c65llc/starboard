@@ -30,6 +30,12 @@ completed primary paths; serialize writers and reload after failure. Derived
 fingerprint cache errors remain warnings. Machine reports omit source URLs,
 credentials and signed references. Empty selections need no provider or token.
 
+Comp pull preflight compares both replacement slots and current readable-file
+identity against loaded sources. A final source symlink can read from a selected
+PNG slot even though replacing the symlink itself would be independent. Reject
+that overlap before provider construction; unrelated internal symlinks retain
+the existing atomic replacement semantics.
+
 The separate real-consumer lane is `make figma-fidelity-test` from the repository
 root with `STARBOARD_GANTRY_ACCEPTANCE_BINARY` set to an absolute trusted Gantry
 executable path. It compiles the `gantryintegration` tagged test and fails with

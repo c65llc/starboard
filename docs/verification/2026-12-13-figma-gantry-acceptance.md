@@ -35,3 +35,10 @@ Gantry consumer's non-empty scan, drift/recovery, original-PNG, registry and
 credential-isolation assertions remain unchanged. Pending workflow edits are
 preserved separately by exact stash object and a binary patch while this layer
 is validated. Source inclusion does not imply acceptance of open parents.
+
+The final candidate also inherits public-route source2503ee0, whose real
+symlink regression prevents replacement of a loaded registry's backing file
+before provider construction. The sole package README append conflict retains
+both readable-identity preflight and real-Gantry instructions. The whole expected
+tree is asserted again. Repeat full gates and unchanged real-Gantry/tagged-lint
+acceptance on this final candidate; earlier49cb437 evidence is not final proof.
