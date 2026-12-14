@@ -66,15 +66,35 @@ type destinationMetadataReader interface {
 	Lstat(string) (fs.FileInfo, error)
 }
 
+// SameFile reports whether first and second currently read the same physical
+// file within the project. Missing files return false. Invalid paths and metadata
+// failures retain their original error; confined internal symlinks are followed
+// as reads are. Compare again after an atomic write: a replaced hardlink can now
+// identify a different file. For example, use this to advance snapshot aliases
+// after writing a PNG, without folding distinct case-sensitive file names.
+func (d *Dir) SameFile(first, second string) (bool, error) {
+	if err := check("compare file", first); err != nil {
+		return false, err
+	}
+	if err := check("compare file", second); err != nil {
+		return false, err
+	}
+	return sameFile(d.root.Stat, first, second)
+}
+
 func existingDestinationConflicts(reader destinationMetadataReader, first, second string) (bool, error) {
-	firstInfo, err := reader.Lstat(first)
+	return sameFile(reader.Lstat, first, second)
+}
+
+func sameFile(stat func(string) (fs.FileInfo, error), first, second string) (bool, error) {
+	firstInfo, err := stat(first)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	secondInfo, err := reader.Lstat(second)
+	secondInfo, err := stat(second)
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}

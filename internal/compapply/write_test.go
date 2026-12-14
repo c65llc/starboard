@@ -7,9 +7,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/c65llc/starboard/internal/osfs"
 	"image"
 	"image/color"
 	"image/png"
+	"io/fs"
 	"reflect"
 	"strings"
 	"testing"
@@ -331,5 +333,178 @@ func TestApplyShouldRetainCompletedWritesWhenCancellationFollowsRegistryCommit(t
 	parsed, diagnostics := registry.Parse(files["docs/screens.yaml"])
 	if len(diagnostics) != 0 || parsed.Screens["plans.first"].Comp.Figma["phone.large"].Version != change.Version {
 		t.Fatal("completed registry write was incorrectly rolled back")
+	}
+}
+
+// caseInsensitiveProject uses real atomic replacements with deterministic case
+// folding, so the regression also runs on case-sensitive Linux CI filesystems.
+type caseInsensitiveProject struct {
+	*osfs.Dir
+	written    []string
+	afterWrite func(string)
+	aliasCause error
+}
+
+func (files *caseInsensitiveProject) Open(name string) (fs.File, error) {
+	return files.Dir.Open(strings.ToLower(name))
+}
+
+func (files *caseInsensitiveProject) WriteFile(name string, data []byte) error {
+	if err := files.Dir.WriteFile(strings.ToLower(name), data); err != nil {
+		return err
+	}
+	files.written = append(files.written, name)
+	if files.afterWrite != nil {
+		files.afterWrite(name)
+	}
+	return nil
+}
+
+func (files *caseInsensitiveProject) SameFile(first, second string) (bool, error) {
+	if files.aliasCause != nil {
+		return false, files.aliasCause
+	}
+	return files.Dir.SameFile(strings.ToLower(first), strings.ToLower(second))
+}
+
+func caseAliasFixture(t *testing.T) (*compapply.Transaction, *caseInsensitiveProject, []compsync.Change) {
+	t.Helper()
+	_, original, first := writeFixture(t)
+	first.Comp.File = "Design/First.PNG"
+	second := first
+	second.Comp.Screen = "plans.second"
+	second.Comp.File = "design/first.png"
+	source := strings.Replace(string(original["docs/screens.yaml"]), "file: design/first.png", "file: Design/First.PNG", 1)
+	source += "  plans.second:\n    title: Second\n    area: plans\n    presentation: root\n    comp:\n      phone.large:\n        figma: \"" + second.Comp.URL + "\"\n        file: design/first.png\n        version: \"1\"\n"
+	sources := map[string]string{"starboard.yaml": string(original["starboard.yaml"]), "docs/screens.yaml": source}
+	directory, err := osfs.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := directory.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	files := &caseInsensitiveProject{Dir: directory}
+	for name, data := range sources {
+		if err := directory.WriteFile(name, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := directory.WriteFile("design/first.png", []byte("old PNG")); err != nil {
+		t.Fatal(err)
+	}
+	transaction, err := compapply.Prepare(context.Background(), files, sources, []compplan.Comp{first.Comp, second.Comp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return transaction, files, []compsync.Change{first, second}
+}
+
+func TestApplyShouldAdvanceAliasedOutputStateWithoutInventingCompletedWrites(t *testing.T) {
+	transaction, files, changes := caseAliasFixture(t)
+	result, err := transaction.Apply(context.Background(), files, changes)
+	expected := []string{"Design/First.PNG", "docs/screens.yaml"}
+	if err != nil || !reflect.DeepEqual(result.Written, expected) || !reflect.DeepEqual(files.written, expected) {
+		t.Fatalf("result=%v writes=%v error=%v", result, files.written, err)
+	}
+	data, err := fs.ReadFile(files, "docs/screens.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, diagnostics := registry.Parse(data)
+	if len(diagnostics) != 0 {
+		t.Fatal(diagnostics)
+	}
+	for _, change := range changes {
+		comp := parsed.Screens[change.Comp.Screen].Comp.Figma[change.Comp.FormFactor]
+		if comp.Version != change.Version || comp.File != change.Comp.File {
+			t.Fatalf("authored source lost: %+v", comp)
+		}
+		data, err := fs.ReadFile(files, change.Comp.File)
+		if err != nil || !bytes.Equal(data, change.PNG) {
+			t.Fatalf("PNG=%x error=%v", data, err)
+		}
+	}
+}
+
+func TestApplyShouldPreserveHumanAliasEditsAndOriginalAliasErrors(t *testing.T) {
+	for _, scenario := range []string{"newer edit", "identity failure"} {
+		t.Run(scenario, func(t *testing.T) {
+			transaction, files, changes := caseAliasFixture(t)
+			before, err := fs.ReadFile(files, "docs/screens.yaml")
+			if err != nil {
+				t.Fatal(err)
+			}
+			cause := errors.New("fixture identity metadata unavailable")
+			files.afterWrite = func(name string) {
+				if name == "docs/screens.yaml" {
+					return
+				}
+				if scenario == "newer edit" {
+					if err := files.Dir.WriteFile("design/first.png", []byte("human edit")); err != nil {
+						t.Fatal(err)
+					}
+				} else {
+					files.aliasCause = cause
+				}
+			}
+			result, err := transaction.Apply(context.Background(), files, changes)
+			if err == nil || !reflect.DeepEqual(result.Written, []string{"Design/First.PNG"}) || !reflect.DeepEqual(result.Written, files.written) {
+				t.Fatalf("result=%v error=%v", result, err)
+			}
+			if scenario == "identity failure" && !errors.Is(err, cause) {
+				t.Fatalf("lost cause: %v", err)
+			}
+			if scenario == "newer edit" {
+				data, readErr := fs.ReadFile(files, "design/first.png")
+				if readErr != nil || string(data) != "human edit" {
+					t.Fatalf("human edit=%q error=%v", data, readErr)
+				}
+			}
+			after, readErr := fs.ReadFile(files, "docs/screens.yaml")
+			if readErr != nil || !bytes.Equal(before, after) {
+				t.Fatalf("registry advanced: %q error=%v", after, readErr)
+			}
+		})
+	}
+}
+
+type caseSensitiveProject struct{ project.MemFS }
+
+func (files caseSensitiveProject) SameFile(first, second string) (bool, error) {
+	return first == second, nil
+}
+
+func TestApplyShouldWriteDistinctCaseSensitiveOutputsIndependently(t *testing.T) {
+	_, insensitive, changes := caseAliasFixture(t)
+	sources := map[string]string{}
+	files := caseSensitiveProject{MemFS: project.MemFS{}}
+	for _, name := range []string{"starboard.yaml", "docs/screens.yaml"} {
+		data, err := fs.ReadFile(insensitive, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sources[name] = string(data)
+		files.MemFS[name] = data
+	}
+	for index, change := range changes {
+		files.MemFS[change.Comp.File] = []byte{byte(index)}
+	}
+	transaction, err := compapply.Prepare(context.Background(), files, sources, []compplan.Comp{changes[0].Comp, changes[1].Comp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := &recordingWriter{files: files.MemFS}
+	result, err := transaction.Apply(context.Background(), writer, changes)
+	expected := []string{"Design/First.PNG", "design/first.png", "docs/screens.yaml"}
+	if err != nil || !reflect.DeepEqual(result.Written, expected) || !reflect.DeepEqual(writer.written, expected) {
+		t.Fatalf("result=%v writes=%v error=%v", result, writer.written, err)
+	}
+	for _, change := range changes {
+		if !bytes.Equal(files.MemFS[change.Comp.File], change.PNG) {
+			t.Fatalf("independent PNG not written: %s", change.Comp.File)
+		}
 	}
 }

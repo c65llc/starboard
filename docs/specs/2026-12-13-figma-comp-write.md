@@ -24,3 +24,10 @@ changed. A newer image/source or cancellation at this boundary returns its cause
 with all completed paths intact. This does not undo committed writes or claim a
 lock after verification. Cache recording must independently bind to staged PNG
 digests, because a human may edit a file after Apply returns.
+
+After each atomic PNG replacement, advance expected state for other captured PNG paths
+only when the project filesystem reports that they currently identify the same
+file. Loaded source snapshots stay protected. Preserve authored paths and report only writes actually made. Conservative
+case-fold conflict detection is insufficient: distinct case-sensitive files and
+hardlinks separated by atomic replacement must retain independent snapshots.
+Metadata failures retain their original cause and accurate completed-write paths.

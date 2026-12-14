@@ -28,3 +28,18 @@ logical merge base; the only main-integration conflict was the package README.
 Accepted main's complete planner package was first proved identical to the
 reviewed planner. Unrelated SVG/Penpot/theme additions remain present. Current
 head gates and review are required again; PR evidence carries their result.
+
+Codex finding4909341668 reproduced: on a case-insensitive filesystem, the
+second authored spelling conflicted with the transaction's first successful PNG
+write, leaving versions unchanged. A real atomic filesystem adapter with
+deterministic case folding reproduces this on Linux too. The regression requires
+one actual PNG replacement, both registry versions and authored paths preserved,
+plus retained human edits and original identity-error causes. The OS identity port
+is checked against real hardlinks before/after atomic replacement, missing files,
+invalid paths, metadata failures and actual case-sensitive/insensitive semantics.
+These tests do not weaken stale-edit detection or imply arbitrary-process locks.
+
+The new alias race regressions pass: compapply remains100% statements, osfs98.2%,
+and the new current-file identity boundary is100%. A distinct case-sensitive
+filesystem still requires both authored PNG replacements. Exact-head full gates
+and fresh Codex review remain required after publication of this fix.
