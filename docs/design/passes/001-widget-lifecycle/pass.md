@@ -15,6 +15,8 @@ the selected appearance/density context. Native candidate preview is the prerequ
 
 ## Remaining review
 
-Full browser/native gates, actual-Corten create/place/edit/reopen preservation,
-removal/reference refusal and native runtime propagation remain unverified. This
+Preview and creation pass the full browser/native gates. Actual-Corten memory-only
+preview/create/save/reopen preserves unrelated source; generic browser fixtures also
+prove placement and shared text edits. Removal/reference refusal and Corten native
+runtime propagation remain unverified. This
 pass stays open and the new create-widget flow remains proposed.
