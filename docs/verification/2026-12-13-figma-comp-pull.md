@@ -19,3 +19,17 @@ publication. No statement coverage floor or test assertion was relaxed.
 Not verified by these contracts: provider behavior, PNG staging/cache orchestration,
 filesystem writes, CLI, real accounts, Gantry or Corten. Those remain required
 subsequent layers; #108 stays open.
+
+## Contract layer accepted-main integration
+
+Source `38f18b9b50ceedbe262dde609a5d2ee8805170c7` appends accepted main
+`c1a95b4877e7c3d153be03b4966fe92d5374a6b8` to the reviewed contract layer.
+The only manual conflict was two adjacent AGENTS.md trap rows; both existing
+rows are retained. All code merged automatically. The exact source passed
+`make ci build wasm`, including the complete Go race/coverage/lint, CLI/WASM,
+design/example and documentation checks. No test assertion, timeout, dependency,
+write grant, generated source or CI configuration changed.
+
+PNG orchestration remains in dependent #215. Live providers, filesystem writes
+and native application UI were not verified by this contract-only integration.
+Fresh exact-head review and all original CI remain required before merge.
