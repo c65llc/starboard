@@ -231,3 +231,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
 | [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
 | [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |
+
+## Themed scene export
+
+| Document | Status |
+|---|---|
+| [Contract](specs/2026-12-14-scene-theme-export.md) | Live; #107 and #113 input prerequisite |
+| [Delivery plan](plans/2026-12-14-scene-theme-export.md) | Live; regression tests first |
+| [Verification](verification/2026-12-14-scene-theme-export.md) | Live; Go/web gates pass, review and CI pending |
