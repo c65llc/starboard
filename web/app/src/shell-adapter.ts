@@ -7,15 +7,22 @@
 // Airframe, whose adapters say the same things of them.
 
 import { h } from "preact";
+import { getCore } from "./core.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
-import { newScreenOpen } from "./screens/editor.ts";
+import { chosen, newScreenOpen } from "./screens/editor.ts";
+import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
+import { wireframeTheme } from "./state/theme.ts";
 import { projectCommand } from "./screens/history.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost } from "./shell-host.ts";
 import { app, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, openNativeFolder, openNativeRecent } from "./store.ts";
+
+// The menu source owns one app's controller; its getters remain lazy until a project opens.
+const wireframeExport = createWireframeExportMenu({ state: () => app, core: getCore, route: () => route.value, choice: () => chosen.value, theme: () => wireframeTheme.theme.value });
+if (import.meta.hot) import.meta.hot.dispose(() => wireframeExport.dispose());
 
 /** subtitleFor is what the toolbar says under the project's name: the selection, or the view. */
 export function subtitleFor(r: Route, readonly: boolean): string {
@@ -54,6 +61,7 @@ export function starboardCommands(): MenuCommand[] {
         newScreenOpen.value = true;
       },
     },
+    wireframeExport.command(),
   ];
   if (host.kind === "vscode") return commands;
   return [
