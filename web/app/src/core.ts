@@ -11,6 +11,7 @@
 import { createCore } from "@c65llc/starboard-core";
 import type { EditOp, EditResult, Files } from "@c65llc/starboard-core";
 
+import { previewWidget } from "./edits/preview-widget.ts";
 import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
 import type { AuthoringCore } from "./edits/validate.ts";
 
@@ -19,7 +20,11 @@ let core: AuthoringCore | undefined;
 export function getCore(): AuthoringCore {
   if (!core) {
     const client = createCore({ wasmUrl: new URL(`${import.meta.env.BASE_URL}core/starboard.wasm`, location.href) });
-    core = { ...client, editValidated: (files, ops) => editWithoutNewWidgetErrors(client, files, ops) };
+    core = {
+      ...client,
+      editValidated: (files, ops) => editWithoutNewWidgetErrors(client, files, ops),
+      previewWidget: (files, ops, widget, theme) => previewWidget(client, files, ops, widget, theme),
+    };
   }
   return core;
 }

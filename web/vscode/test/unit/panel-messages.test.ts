@@ -85,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -201,6 +201,19 @@ describe("checkToExtension", () => {
 });
 
 describe("checkFromExtension", () => {
+  it("accepts bounded removal dialog actions without admitting arbitrary commands", () => {
+    for (const action of ["remove-open", "remove", "remove-cancel"]) {
+      const message = { type: "test-widget", action, fields: { id: "note", title: "Note", purpose: "" } };
+      expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
+    }
+  });
+
+  it("accepts only fixed widget dialog actions and bounded named fields", () => {
+    const message = { type: "test-widget", action: "open", fields: { id: "note", title: "Note", purpose: "" } };
+    expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
+    for (const wrong of [{ ...message, action: "execute" }, { ...message, fields: {} }, { ...message, fields: { ...message.fields, title: "x".repeat(4097) } }, { ...message, fields: { ...message.fields, id: 42 } }]) refused(checkFromExtension(wrong));
+  });
+
   it("accepts a reply, a reload, a reread, a test-apply and a test-fix", () => {
     expect(checkFromExtension({ type: "reply", id: 1, ok: true, value: null }).ok).toBe(true);
     expect(checkFromExtension({ type: "reply", id: 1, ok: false, error: "no", name: "PanelRefusal" }).ok).toBe(true);
@@ -419,4 +432,20 @@ it("validates scene screen/widget argument shapes without expanding write capabi
   ["scene", [{}, "a.b"]], ["scene", [{}, 2, "phone"]], ["scene", [{}, "a.b", "phone", {modes: {}, extra: true}]],
   ["widgetScene", [{}]], ["widgetScene", [{}, 2]], ["widgetScene", [{}, "badge", {modes: {}}, "extra"]],
  ]) expect(checkToExtension({type: "core", id: 1, fn, args}).ok).toBe(false);
+});
+
+describe("unsaved widget preview protocol", () => {
+  const ops = [{ op: "addWidget", value: { id: "draft-widget" } }];
+  it("accepts explicit candidate ops, widget identity and the existing optional theme", () => {
+    for (const args of [[{}, ops, "draft-widget"], [{}, ops, "draft-widget", { modes: { appearance: "dark", density: "compact" } }]]) {
+      const request = { type: "core", id: 91, fn: "previewWidget", args };
+      expect(checkToExtension(request)).toEqual({ ok: true, value: request });
+    }
+  });
+  it("refuses malformed files, operations, identity and theme before calling core", () => {
+    for (const args of [
+      [{ "../outside": "text" }, ops, "draft-widget"], [{}, {}, "draft-widget"], [{}, [null], "draft-widget"],
+      [{}, ops, 7], [{}, ops, ""], [{}, ops, "draft-widget", { modes: { appearance: 7 } }], [{}, ops, "draft-widget", {}, "extra"],
+    ]) expect(checkToExtension({ type: "core", id: 92, fn: "previewWidget", args }).ok).toBe(false);
+  });
 });
