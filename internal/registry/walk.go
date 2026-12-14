@@ -6,6 +6,7 @@ package registry
 import (
 	"cmp"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 )
@@ -46,8 +47,29 @@ type Edge struct {
 	Line                   int
 }
 
-// Edges returns every to in s's layout for formFactor, including those in
-// list items and nav items, sorted by To, then Path.
+// IsExternal reports whether to names a page outside the app rather than a
+// screen: a well-formed http:// or https:// URL with a host, or a mailto:
+// address. An external target is a link, not an edge: it is in no flow or
+// app map, and lint does not look it up among the screens. A malformed one
+// (no host, spaces, no @) is not external, so edge-unresolved reports it.
+func IsExternal(to string) bool {
+	if strings.ContainsAny(to, " \t\r\n") {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(to, "mailto:"); ok {
+		local, domain, found := strings.Cut(rest, "@")
+		return found && local != "" && domain != ""
+	}
+	if !strings.HasPrefix(to, "https://") && !strings.HasPrefix(to, "http://") {
+		return false
+	}
+	u, err := url.Parse(to)
+	return err == nil && u.Hostname() != ""
+}
+
+// Edges returns every to in s's layout for formFactor that names a screen
+// (IsExternal ones left out), including those in list items and nav items,
+// sorted by To, then Path.
 func Edges(s *Screen, formFactor string) []Edge {
 	var out []Edge
 	owner := map[*Region]string{} // a nameless item's nearest named ancestor
@@ -59,11 +81,11 @@ func Edges(s *Screen, formFactor string) []Edge {
 		if r.Item != nil {
 			owner[r.Item] = name
 		}
-		if r.To != "" {
+		if r.To != "" && !IsExternal(r.To) {
 			out = append(out, Edge{From: s.ID, To: r.To, Region: name, Path: path, Line: r.Line})
 		}
 		for i, it := range r.Items {
-			if it.To != "" {
+			if it.To != "" && !IsExternal(it.To) {
 				out = append(out, Edge{From: s.ID, To: it.To, Region: name, Path: fmt.Sprintf("%s.items[%d]", path, i), Line: it.Line})
 			}
 		}
