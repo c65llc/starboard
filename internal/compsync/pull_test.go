@@ -244,3 +244,50 @@ func TestPullDiscardsStagedChangesAfterLaterFileFailureAndKeepsCacheWarnings(t *
 		t.Fatalf("two files findings=%+v calls=%d error=%v", findings, calls, err)
 	}
 }
+
+func TestPullRefreshesEverySelectedTargetSharingARewrittenCachedOutput(t *testing.T) {
+	for _, pendingFile := range []string{"docs/comps/shared.png", "Docs/Comps/SHARED.PNG"} {
+		t.Run(pendingFile, func(t *testing.T) {
+			large := selected()[0]
+			large.File = "docs/comps/shared.png"
+			large.Width, large.Height = 400, 200
+			small := large
+			small.Screen = "plans.other"
+			small.File, small.Version = pendingFile, "v1"
+			small.Width, small.Height = 100, 50
+			unrelated := large
+			unrelated.Screen, unrelated.File = "plans.unrelated", "docs/comps/unrelated.png"
+			input := []compplan.Comp{large, small, unrelated}
+			before := append([]compplan.Comp(nil), input...)
+			metadataCalls, imageCalls := 0, 0
+			service := compsync.Service{
+				Versions: fakeVersions(func(context.Context, string) (string, error) { metadataCalls++; return "v2", nil }),
+				Reuse:    fakeReuse(func(context.Context, compplan.Comp, string) (bool, error) { return true, nil }),
+				Frames: fakeFrames(func(_ context.Context, addresses []string, version string) (map[string]compsync.Size, error) {
+					if len(addresses) != 1 || version != "v2" {
+						t.Fatalf("geometry=%v version=%s", addresses, version)
+					}
+					return map[string]compsync.Size{"1:2": {Width: 100, Height: 50}}, nil
+				}),
+				Images: fakeImages(func(_ context.Context, addresses []string, version string, scale float64) (map[string][]byte, error) {
+					imageCalls++
+					if scale != 4 || len(addresses) != 1 || version != "v2" {
+						t.Fatalf("rewriting a shared output must still satisfy its cached large target: scale=%v nodes=%v version=%s", scale, addresses, version)
+					}
+					return map[string][]byte{"1:2": []byte("shared PNG")}, nil
+				}),
+			}
+			result, err := service.Pull(context.Background(), input)
+			if err != nil || metadataCalls != 1 || imageCalls != 1 || len(result.Changes) != 2 || len(result.Reused) != 1 {
+				t.Fatalf("result=%+v metadata=%d images=%d error=%v", result, metadataCalls, imageCalls, err)
+			}
+			if result.Changes[0].Comp != large || result.Changes[1].Comp != small || result.Reused[0] != unrelated || !reflect.DeepEqual(input, before) {
+				t.Fatalf("selection order, authored values or unrelated cache hit changed: %+v", result)
+			}
+			result.Changes[0].PNG[0] = 'x'
+			if result.Changes[1].PNG[0] != 's' {
+				t.Fatal("shared-output staged buffers alias")
+			}
+		})
+	}
+}

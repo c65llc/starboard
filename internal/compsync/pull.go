@@ -6,6 +6,8 @@ package compsync
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/c65llc/starboard/internal/compplan"
 )
@@ -47,6 +49,7 @@ type Result struct {
 
 // Pull validates every target, reads one version per file and stages one image
 // batch per file with cache misses, pinned to that version and a sufficient scale.
+// Rewriting a shared output refreshes all its selected targets, even cache hits.
 // Cache failures are retained warnings and cause fresh fetching. No changes are
 // returned on any provider/planning failure; no file or cache is written here.
 func (s Service) Pull(ctx context.Context, comps []compplan.Comp) (Result, error) {
@@ -64,15 +67,27 @@ func (s Service) Pull(ctx context.Context, comps []compplan.Comp) (Result, error
 			return Result{Warnings: result.Warnings}, err
 		}
 		var pending []compplan.PlannedComp
-		for _, comp := range batch.Comps {
+		cached := make([]bool, len(batch.Comps))
+		var refreshing []string
+		for index, comp := range batch.Comps {
 			if s.Reuse != nil && comp.Version == version {
 				hit, err := s.Reuse.Reusable(ctx, comp.Comp, version)
 				if err != nil {
 					result.Warnings = append(result.Warnings, fmt.Errorf("comp cache %s/%s could not be read; fetching a fresh PNG: %w", comp.Screen, comp.FormFactor, err))
 				} else if hit {
-					result.Reused = append(result.Reused, comp.Comp)
+					cached[index] = true
 					continue
 				}
+			}
+			refreshing = append(refreshing, comp.File)
+		}
+		for index, comp := range batch.Comps {
+			// Replacing a shared PNG must still satisfy every selected user of it.
+			if cached[index] && !slices.ContainsFunc(refreshing, func(file string) bool {
+				return strings.EqualFold(file, comp.File)
+			}) {
+				result.Reused = append(result.Reused, comp.Comp)
+				continue
 			}
 			pending = append(pending, comp)
 		}

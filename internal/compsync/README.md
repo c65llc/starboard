@@ -16,3 +16,8 @@ Reusable targets require the recorded version plus a verified source/dimension/
 PNG-digest match. Cache failures remain warnings with original causes and fetch
 fresh images. Any provider failure discards staged changes. The caller must
 recheck source/output snapshots before applying results; this layer writes nothing.
+
+When a cache miss rewrites a shared PNG slot, every selected target using that
+case-equivalent path participates in rendering/scale planning, including prior
+cache hits. Unrelated verified outputs remain reused. This prevents a smaller
+miss from replacing an image still needed by a larger cached target.
