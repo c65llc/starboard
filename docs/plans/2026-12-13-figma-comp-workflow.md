@@ -13,3 +13,7 @@
    branch movement. Run the full local gate/build and matching workflow tests.
 4. Publish focused layers, receive current-head Codex review, complete all CI,
    then use the required merge queue. Record hosted/account checks not performed.
+
+6. Capture the authored branch-coverage failure, add real Git refusal/empty-patch
+   and no-token capture consumers, and enforce95% on both helper sources in the
+   shared local/CI command before the final workflow layer enters review.

@@ -38,3 +38,14 @@ merged in [Gantry #137](https://github.com/c65llc/gantry/pull/137) at
 82eca972ec22f87381c5dedd567c08be648c462c. It explains the committed PNG path,
 provider/version metadata and token-free existing fidelity behavior. No duplicate
 guide section or Gantry provider path is required.
+
+The authored helper coverage check initially failed the95% branch floor: the
+workflow runner had70.59% branches despite100% lines. Five real Git boundary
+cases now cover missing artifact/unknown mode, oversized capture/write manifests,
+absent or malformed original revisions, preserving an existing privileged staged
+edit when the scratch index is missing, and ordinary content captures without a
+Figma report. Empty no-token patches also run through scratch-index validation.
+All20 helper cases pass; workflow source is100% lines/branches/functions and the
+pure policy is100% lines/functions with98.33% branches. Both default local and CI
+gates use the same authored-source95% line/branch/function command. No production
+helper or pinned-helper digest changed to obtain this coverage.

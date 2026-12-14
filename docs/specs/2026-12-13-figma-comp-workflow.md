@@ -18,3 +18,9 @@ committing it; compare-and-swap the dispatched branch's original SHA so either
 a concurrent advance or rewind refuses the push. The default branch never pushes.
 
 No dependencies, live-account tests or locally rendered baseline commits.
+
+The artifact boundary also refuses a missing artifact directory, unsupported
+mode, malformed/missing original SHA, oversized manifest and missing scratch
+index before changing a privileged index. Empty no-token patches and ordinary
+content captures remain valid. Authored policy/runner source coverage must meet
+95% lines, branches and functions through the same local/CI check.

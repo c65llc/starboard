@@ -69,6 +69,10 @@ test('validates empty no-token reports without inventing changes', () => fixture
   f.execute('prepare');
   assert.match(readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), /changed=false/);
   assert.equal(readFileSync(join(f.artifact, 'comps.patch'), 'utf8'), '');
+  f.env.GIT_INDEX_FILE = join(f.directory, 'empty-write-index');
+  f.execute('validate');
+  assert.equal(f.git('diff', '--cached', '--name-only'), '');
+  assert.equal(execFileSync('git', ['diff', '--cached', '--name-only'], { cwd: f.repository, env: f.env, encoding: 'utf8' }), '');
 }));
 
 test('the write job refuses executable patches, invalid manifests and a moved checkout', () => fixture((f) => {
@@ -201,3 +205,69 @@ for (const movement of ['unchanged', 'advanced', 'rewound', 'tampered']) {
     assert.equal(readFileSync(join(f.repository, 'docs/flows/screens.yaml'), 'utf8'), 'original\n');
   }));
 }
+
+
+test('refuses missing artifact configuration and unknown modes before creating an index', () => fixture((f) => {
+  const before = f.git('write-tree');
+  const artifact = f.env.COMPS_ARTIFACT;
+  delete f.env.COMPS_ARTIFACT;
+  assert.throws(() => f.execute('prepare'), /Missing comp patch artifact directory/);
+  f.env.COMPS_ARTIFACT = artifact;
+  assert.throws(() => f.execute('unsupported-mode'), /Unknown comp patch workflow mode/);
+  assert.equal(existsSync(f.artifact), false);
+  assert.equal(existsSync(f.env.GIT_INDEX_FILE), false);
+  assert.equal(f.git('write-tree'), before);
+}));
+
+test('refuses oversized capture and write manifests before staging', () => fixture((f) => {
+  const before = f.git('write-tree');
+  const oversized = Buffer.alloc(1024 * 1024 + 1, 32);
+  writeFileSync(f.env.COMPS_REPORT, oversized);
+  assert.throws(() => f.execute('prepare'), /Oversized comp patch manifest/);
+  mkdirSync(f.artifact);
+  writeFileSync(join(f.artifact, 'paths.json'), oversized);
+  writeFileSync(join(f.artifact, 'comps.patch'), '');
+  assert.throws(() => f.execute('validate'), /Oversized comp patch manifest/);
+  assert.equal(existsSync(f.env.GIT_INDEX_FILE), false);
+  assert.equal(f.git('write-tree'), before);
+}));
+
+test('refuses absent or malformed original revisions before reading a patch', () => fixture((f) => {
+  const before = f.git('write-tree');
+  for (const value of [undefined, '', '1'.repeat(39), 'G'.repeat(40), 'A'.repeat(40), 'a'.repeat(64)]) {
+    if (value === undefined) delete f.env.EXPECTED_SHA;
+    else f.env.EXPECTED_SHA = value;
+    assert.throws(() => f.execute('validate'), /Checkout no longer matches the original commit/);
+    assert.equal(existsSync(f.env.GIT_INDEX_FILE), false);
+  }
+  assert.equal(f.git('write-tree'), before);
+}));
+
+test('requires a scratch index without overwriting a privileged staged edit', () => fixture((f) => {
+  f.write('docs/flows/screens.yaml', 'designer staged edit\n');
+  f.git('add', 'docs/flows/screens.yaml');
+  const before = f.git('write-tree');
+  mkdirSync(f.artifact);
+  writeFileSync(join(f.artifact, 'paths.json'), JSON.stringify({ version: 1, content: 'docs/flows', written: [] }));
+  writeFileSync(join(f.artifact, 'comps.patch'), '');
+  delete f.env.GIT_INDEX_FILE;
+  assert.throws(() => f.execute('validate'), /Missing scratch index for comp patch/);
+  assert.equal(f.git('write-tree'), before);
+  assert.equal(readFileSync(join(f.repository, 'docs/flows/screens.yaml'), 'utf8'), 'designer staged edit\n');
+}));
+
+test('preserves an ordinary content PNG capture without a Figma token report', () => fixture((f) => {
+  const path = 'docs/flows/generated/capture.png';
+  f.write(path, png);
+  delete f.env.GIT_INDEX_FILE;
+  f.execute('prepare');
+  assert.match(readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), /changed=true/);
+  assert.deepEqual(readFileSync(join(f.artifact, 'png', path)), png);
+  assert.deepEqual(JSON.parse(readFileSync(join(f.artifact, 'paths.json'))).written, []);
+  f.git('reset', '--hard', f.original);
+  f.env.GIT_INDEX_FILE = join(f.directory, 'capture-write-index');
+  f.execute('validate');
+  assert.equal(existsSync(join(f.repository, path)), false);
+  assert.equal(f.git('diff', '--cached', '--name-only'), '');
+  assert.equal(execFileSync('git', ['diff', '--cached', '--name-only'], { cwd: f.repository, env: f.env, encoding: 'utf8' }).trim(), path);
+}));
