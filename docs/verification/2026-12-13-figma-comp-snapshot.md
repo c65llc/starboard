@@ -13,5 +13,6 @@ colon and NUL source names were rejected before filesystem access.
 
 Not verified: primary writes, cache mutation, CLI/provider composition, actual OS
 concurrent writers, live accounts, browser/native behavior or Gantry acceptance.
-Full local gates remain pending. Snapshot checks do not claim a filesystem lock
+The full local gate passes on the publishable source; PR evidence records the
+exact tested SHA and command. Snapshot checks do not claim a filesystem lock
 or eliminate the interval between a verification read and a subsequent write.
