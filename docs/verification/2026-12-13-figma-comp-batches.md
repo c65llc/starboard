@@ -22,3 +22,14 @@ are introduced by this layer.
 Not verified here: network calls, registry selection, cache/file writes, CLI
 pull/check, hosted workflow or Corten runtime. Those are separate application and
 host layers; #108 remains open.
+
+## Portable output collision review correction
+
+Codex found that differently cased paths could designate one output slot on
+macOS/Windows while referencing different frames. Eight ASCII/directory/extension/
+Unicode case-fold regression cases failed before the fix. `BuildBatches` now uses
+the same Unicode `strings.EqualFold` comparison as filesystem destination preflight,
+while keeping each authored path unchanged. Same-frame shared outputs remain valid.
+The full race suite passes with 100% compplan package statement coverage. The
+exact-head full `make ci build wasm` evidence is recorded in the PR before pushing;
+no IO, dependency, timeout, retry, capability or coverage-floor change was made.
