@@ -1,3 +1,10 @@
+---
+id: "002"
+title: Editor SVG export entry
+date: "2026-12-13"
+status: open
+---
+
 # Editor SVG export entry
 
 - **Status:** Live
