@@ -1,0 +1,28 @@
+{
+  "name": "@c65llc/starboard-penpot-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Penpot scene input and drawing adapters for Starboard",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/input.ts",
+      "types": "./dist/input.d.ts",
+      "default": "./dist/input.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-validator.mjs",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=dist/input.js --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 test/*.test.mjs"
+  },
+  "dependencies": {
+    "@c65llc/starboard-core": "workspace:*"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}
