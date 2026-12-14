@@ -19,3 +19,15 @@
 
 The other #134 commands (New Project, Capture Screens, Link to Tokens, Base and
 Set Up Agent Skills) remain required independent work.
+
+## VS Code save layers
+
+1. Add failing-first consumer tests for bounded, per-panel exact-byte/source
+   authorization, one-use claims and invalidated in-flight render receipts.
+   Implement the fingerprint log using Node's existing crypto library.
+2. Add guarded panel messages, record only authoritative screen/widget render
+   responses, invalidate on reread/change/dispose, and use the extension save
+   dialog with current-source and dirty-buffer checks before exact UTF-8 writes.
+3. Verify forged messages, cancellation, stale renders/dialogs and real editor
+   buffers in the existing extension harness; expose the menu through VscodeHost.
+   Run full builds/gates and current-head review/CI for each focused layer.
