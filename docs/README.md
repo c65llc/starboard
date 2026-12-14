@@ -255,7 +255,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
 | [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
-| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | CLI race/build checks pass; full gate blocked by #187 |
+| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | Live; integrated source requires current gates and review |
 
 ## Reusable widget lifecycle
 
