@@ -15,7 +15,10 @@ import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/landing.css';
 import { getEntry } from 'astro:content';
+import AgentHead from '@uijig/site-kit/components/AgentHead.astro';
 import C65Credit from '@uijig/site-kit/components/C65Credit.astro';
+import LlmsLink from '@uijig/site-kit/components/LlmsLink.astro';
+import { toolStructuredData } from '@uijig/site-kit/discovery';
 import HomeVisual from '../components/HomeVisual.astro';
 import RelatedTools from '@uijig/site-kit/components/RelatedTools.astro';
 import SocialMeta from '@uijig/site-kit/components/SocialMeta.astro';
@@ -85,6 +88,7 @@ const platforms = [
     <meta name="theme-color" content="#101E30" />
     <meta name="color-scheme" content="light" />
     <SocialMeta title={title} description={description} url={`${site}/`} />
+    <AgentHead structuredData={toolStructuredData('starboard', { version: built.version })} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -455,6 +459,7 @@ const platforms = [
             <li><a href={github}>Repository</a></li>
             <li><a href={releases}>Releases</a></li>
             <li><a href="/agpl/">License: AGPL-3.0-only</a></li>
+            <li><LlmsLink /></li>
           </ul>
         </nav>
         <div class="footer-legal">
