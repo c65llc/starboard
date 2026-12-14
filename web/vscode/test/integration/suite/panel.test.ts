@@ -18,7 +18,9 @@
 // message as if its page had sent it.
 
 import * as assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import * as vscode from "vscode";
 import type { EditOp } from "@c65llc/starboard-core";
@@ -28,6 +30,7 @@ import { splitFlow } from "@c65llc/starboard-app/src/flows/body.ts";
 import { SCREENS } from "../../fixtures/fixtures.ts";
 import type { StarboardApi } from "../../../src/extension.ts";
 import type { PanelReport } from "../../../src/panel.ts";
+import { applyCoreResult } from "../../../src/write.ts";
 import { api, fileIn, waitFor } from "./helpers.ts";
 
 const root = process.env["STARBOARD_WORKSPACE"] ?? "";
@@ -100,6 +103,227 @@ describe("panel", () => {
     assert.ok(flow, "no panel for the flow");
     assert.equal(flow.title, "Starboard: add-activity");
     await seen("the flow's title", (r) => r.view === "flow" && r.heading === "Add an activity");
+  });
+
+  describe("SVG export authorization", () => {
+    let next = 8_000_000;
+    const ask = (raw: Record<string, unknown>) => starboard.panels.testRequest("screen", SCREEN, { ...raw, id: next++ });
+
+    beforeEach(async () => {
+      starboard.panels.find("screen", SCREEN)?.dispose();
+      const from = reports.length;
+      await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+      await seen("the current screen before export", r => r.view === "screen" && r.id === SCREEN && r.heading === "Sign in", from);
+      await ask({ type: "readAll" });
+    });
+
+    async function rendered(): Promise<string> {
+      const result = await ask({ type: "core", fn: "render", args: [{}, SCREEN, "phone"] });
+      assert.ok(result.ok);
+      assert.equal(typeof result.value, "string");
+      return result.value as string;
+    }
+
+    it("refuses arbitrary SVG that the extension never rendered", async () => {
+      const result = await ask({ type: "exportSvg", filename: "forged.svg", svg: "<svg>forged panel bytes</svg>" });
+      assert.equal(result.ok, false, "an untrusted panel's arbitrary text must never become a save");
+    });
+
+    it("saves only exact authoritative renderer bytes to the dialog's selected file", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-panel-svg-"));
+      const destination = vscode.Uri.file(join(folder, "chosen.svg"));
+      const previous = starboard.commands.ui;
+      const sources = readFileSync(screens.fsPath);
+      let choices = 0;
+      const scripted = { ...previous, saveSvg: async () => { choices++; return destination; } };
+      starboard.commands.ui = scripted;
+      try {
+        const svg = await rendered();
+        const result = await ask({ type: "exportSvg", filename: "hint.svg", svg });
+        assert.deepEqual(result, { type: "reply", id: next - 1, ok: true, value: true });
+        assert.equal(choices, 1);
+        assert.deepEqual(readFileSync(destination.fsPath), Buffer.from(svg, "utf8"));
+        assert.deepEqual(readFileSync(screens.fsPath), sources);
+      } finally {
+        starboard.commands.ui = previous;
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it("exports a complete widget through the authoritative widget renderer", async () => {
+      const project = starboard.projects.projectFor(screens);
+      assert.ok(project);
+      const doc = await vscode.workspace.openTextDocument(screens);
+      const original = doc.getText();
+      const wasDirty = doc.isDirty;
+      const previous = starboard.commands.ui;
+      const folder = mkdtempSync(join(tmpdir(), "starboard-widget-svg-"));
+      const destination = vscode.Uri.file(join(folder, "widget.svg"));
+      const widget = "svg-export-native";
+      starboard.commands.ui = { ...previous, ...{ saveSvg: async () => destination } };
+      try {
+        const read = await project.host.readAll();
+        const edit = await project.core.edit(read.files, [{ op: "addWidget", widget, value: {
+          id: widget, title: "Exported widget", purpose: "SVG fixture",
+          layout: [{ region: "content", kind: "row", children: [{ region: "text", kind: "text", label: "Complete widget content" }] }],
+        } }]);
+        const from = reports.length;
+        await applyCoreResult(project, edit.files, read.files);
+        await seen("the panel's refreshed widget sources", r => r.view === "screen" && r.id === SCREEN && r.notice.includes("Reloaded"), from);
+        await ask({ type: "readAll" });
+        const rendered = await ask({ type: "core", fn: "renderWidget", args: [{}, widget] });
+        assert.ok(rendered.ok);
+        assert.equal(typeof rendered.value, "string");
+        const beforeExport = doc.getText();
+        const result = await ask({ type: "exportSvg", filename: "widget.svg", svg: rendered.value });
+        assert.ok(result.ok);
+        assert.equal(result.value, true);
+        assert.deepEqual(readFileSync(destination.fsPath), Buffer.from(rendered.value as string, "utf8"));
+        assert.equal(doc.getText(), beforeExport);
+      } finally {
+        starboard.commands.ui = previous;
+        const restore = new vscode.WorkspaceEdit();
+        restore.replace(screens, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), original);
+        assert.ok(await vscode.workspace.applyEdit(restore));
+        if (!wasDirty) assert.ok(await doc.save());
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it("preserves a real dirty destination buffer and its original disk bytes", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-dirty-svg-"));
+      const destination = vscode.Uri.file(join(folder, "dirty.svg"));
+      const original = '<svg xmlns="http://www.w3.org/2000/svg">original</svg>\n';
+      writeFileSync(destination.fsPath, original);
+      const doc = await vscode.workspace.openTextDocument(destination);
+      const previous = starboard.commands.ui;
+      starboard.commands.ui = { ...previous, ...{ saveSvg: async () => destination } };
+      try {
+        const edit = new vscode.WorkspaceEdit();
+        edit.insert(destination, doc.positionAt(doc.getText().length), "unsaved destination changes");
+        assert.ok(await vscode.workspace.applyEdit(edit));
+        assert.equal(doc.isDirty, true);
+        const dirty = doc.getText();
+        const svg = await rendered();
+        const result = await ask({ type: "exportSvg", filename: "hint.svg", svg });
+        assert.equal(result.ok, false);
+        if (!result.ok) assert.match(result.error, /unsaved editor changes/);
+        assert.equal(doc.getText(), dirty);
+        assert.equal(doc.isDirty, true);
+        assert.equal(readFileSync(destination.fsPath, "utf8"), original);
+      } finally {
+        starboard.commands.ui = previous;
+        const restore = new vscode.WorkspaceEdit();
+        restore.replace(destination, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), original);
+        assert.ok(await vscode.workspace.applyEdit(restore));
+        assert.ok(await doc.save());
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it("preserves a dirty buffer when the chosen file differs only in path casing", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-case-dirty-svg-"));
+      const opened = vscode.Uri.file(join(folder, "Unsaved.svg"));
+      const destination = vscode.Uri.file(join(folder, "unsaved.svg"));
+      const original = '<svg xmlns="http://www.w3.org/2000/svg">original</svg>\n';
+      writeFileSync(opened.fsPath, original);
+      // Both spellings identify one file on case-insensitive systems; a hard
+      // link provides the same case-equivalent alias on case-sensitive runners.
+      if (!existsSync(destination.fsPath)) linkSync(opened.fsPath, destination.fsPath);
+      const doc = await vscode.workspace.openTextDocument(opened);
+      const previous = starboard.commands.ui;
+      starboard.commands.ui = { ...previous, saveSvg: async () => destination };
+      try {
+        const edit = new vscode.WorkspaceEdit();
+        edit.insert(opened, doc.positionAt(doc.getText().length), "unsaved destination changes");
+        assert.ok(await vscode.workspace.applyEdit(edit));
+        assert.equal(doc.isDirty, true);
+        const dirty = doc.getText();
+        const result = await ask({ type: "exportSvg", filename: "hint.svg", svg: await rendered() });
+        assert.equal(result.ok, false, `case-equivalent save wrote original disk bytes: ${readFileSync(opened.fsPath, "utf8") !== original}`);
+        if (!result.ok) assert.match(result.error, /unsaved editor changes/);
+        assert.equal(doc.getText(), dirty);
+        assert.equal(doc.isDirty, true);
+        assert.equal(readFileSync(opened.fsPath, "utf8"), original);
+        assert.equal(readFileSync(destination.fsPath, "utf8"), original);
+      } finally {
+        starboard.commands.ui = previous;
+        // Revert this disposable editor without saving over a disk conflict;
+        // cleanup must not replace the assertion that exposed the original write.
+        await vscode.window.showTextDocument(doc);
+        await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it("rereading invalidates a rendered SVG before any dialog opens", async () => {
+      const previous = starboard.commands.ui;
+      let choices = 0;
+      starboard.commands.ui = { ...previous, ...{ saveSvg: async () => { choices++; return undefined; } } };
+      try {
+        const svg = await rendered();
+        await ask({ type: "readAll" });
+        const result = await ask({ type: "exportSvg", filename: "stale.svg", svg });
+        assert.equal(result.ok, false);
+        assert.equal(choices, 0);
+      } finally {
+        starboard.commands.ui = previous;
+      }
+    });
+
+    it("an invalidation during the authoritative read cannot authorize its late result", async () => {
+      const project = starboard.projects.projectFor(screens);
+      assert.ok(project);
+      const other = (await project.model()).screens.find(screen => screen.id !== SCREEN);
+      assert.ok(other);
+      const previous = starboard.commands.ui;
+      const originalRead = project.host.readAll;
+      let choices = 0;
+      let invalidated = false;
+      starboard.commands.ui = { ...previous, ...{ saveSvg: async () => { choices++; return undefined; } } };
+      project.host.readAll = async () => {
+        const result = await originalRead.call(project.host);
+        if (!invalidated) { invalidated = true; starboard.projects.invalidate(project); }
+        return result;
+      };
+      try {
+        const rendered = await ask({ type: "core", fn: "render", args: [{}, other.id, "phone"] });
+        assert.ok(rendered.ok);
+        assert.equal(typeof rendered.value, "string");
+        project.host.readAll = originalRead;
+        const result = await ask({ type: "exportSvg", filename: "late.svg", svg: rendered.value });
+        assert.equal(result.ok, false);
+        assert.equal(choices, 0);
+      } finally {
+        project.host.readAll = originalRead;
+        starboard.commands.ui = previous;
+      }
+    });
+
+    it("a project invalidation during the dialog prevents writing even with identical files", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-panel-stale-svg-"));
+      const destination = vscode.Uri.file(join(folder, "stale.svg"));
+      const previous = starboard.commands.ui;
+      let choices = 0;
+      const scripted = { ...previous, saveSvg: async () => {
+        choices++;
+        const project = starboard.projects.projectFor(screens);
+        assert.ok(project);
+        starboard.projects.invalidate(project);
+        return destination;
+      } };
+      starboard.commands.ui = scripted;
+      try {
+        const svg = await rendered();
+        const result = await ask({ type: "exportSvg", filename: "hint.svg", svg });
+        assert.equal(result.ok, false);
+        assert.equal(choices, 1);
+        assert.equal(existsSync(destination.fsPath), false);
+      } finally {
+        starboard.commands.ui = previous;
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
   });
 
   it("an edit made through the page's state lands in the screens.yaml buffer, and on disk", async () => {
