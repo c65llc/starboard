@@ -125,3 +125,11 @@ coordination, not supervision of SIGKILL-orphaned children.
 Windows CI jobs without building the GUI or installing web dependencies.
 
 A preview server port such as `STARBOARD_E2E_PORT` does not change the shared resource gate.
+
+## Wireframe SVG save boundary
+
+The desktop Host has an optional `exportSvg(filename, svg)` port. It accepts a
+suggested basename, asks the native save dialog for the destination, and returns
+true after an atomic save or false on cancellation. Project writes/history are
+separate. The menu/controller and other host save ports are tracked in #134; this
+boundary alone does not yet offer an Export menu command.

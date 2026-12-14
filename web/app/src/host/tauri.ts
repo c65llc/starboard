@@ -80,6 +80,7 @@ type Check<T> = (v: unknown) => v is T;
 
 const isNull = (v: unknown): v is null => v === null;
 const isString = (v: unknown): v is string => typeof v === "string";
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 const isOpened = (v: unknown): v is Opened =>
   isRecord(v) && Number.isInteger(v["rootId"]) && (v["rootId"] as number) >= 0 && isString(v["name"]);
@@ -131,6 +132,17 @@ export class TauriHost implements Host {
     this.rootId = opened.rootId;
     this.name = opened.name;
     this.scope = scope;
+  }
+
+  /**
+   * exportSvg asks the native dialog for a destination outside project writes.
+   * @param filename Suggested .svg basename; no caller-provided destination path.
+   * @param svg Original renderer output, saved as UTF-8.
+   * @returns True after saving, false when the dialog is cancelled.
+   * @throws DesktopError when the dialog/write fails or the reply is malformed.
+   */
+  exportSvg(filename: string, svg: string): Promise<boolean> {
+    return this.call("export_svg", { filename, svg }, isBoolean);
   }
 
   private call<T>(cmd: string, args: Record<string, unknown>, check: Check<T>): Promise<T> {
