@@ -38,6 +38,8 @@ export interface Ui {
   input(o: { title: string; prompt: string; placeHolder?: string; validate?: (v: string) => string | undefined }): Promise<string | undefined>;
   /** A quick pick of one item; undefined when dismissed. */
   pickOne<T>(items: Choice<T>[], o: { title: string; placeHolder: string }): Promise<Choice<T> | undefined>;
+  /** SVG export destination chosen by the editor; the panel cannot supply a URI. */
+  saveSvg?(options: vscode.SaveDialogOptions): Thenable<vscode.Uri | undefined>;
   info(message: string): void;
   error(message: string): void;
 }
@@ -55,6 +57,7 @@ export const windowUi: Ui = {
       }),
     ),
   pickOne: (items, o) => Promise.resolve(vscode.window.showQuickPick(items, { title: o.title, placeHolder: o.placeHolder, ignoreFocusOut: true })),
+  saveSvg: options => vscode.window.showSaveDialog(options),
   info: (message) => void vscode.window.showInformationMessage(message),
   error: (message) => void vscode.window.showErrorMessage(message),
 };

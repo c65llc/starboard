@@ -22,6 +22,16 @@ operation. Validate against the existing scene schema without reimplementing it.
 Build-time compilation produces static validation code; no runtime compilation,
 network schema loading, credential or SDK dependency is needed.
 
+The pure `planSceneInput(text)` API validates the complete input before returning
+ordered document plans. Document and region identities use source IDs and named
+ancestry, never sibling indices. Plans retain renderer bounds, parent-relative
+coordinates, hidden/collapsed descendants, template items, paint, token provenance
+and widget references. Flex direction, grid columns and resolved content insets
+are mapped without rounding or recomputing renderer layout. Duplicate named
+identities, missing container insets and unrepresentable relative coordinates
+fail with a recovery step before any host
+operation; older scenes can be re-exported with the current CLI.
+
 Redraw matches only this plugin's stored source identities. The preview lists
 creates, updates and removals before applying. Preserve unrelated designer layers;
 never delete them through a parent replacement. In-flight previews carry request
