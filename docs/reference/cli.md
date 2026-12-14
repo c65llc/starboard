@@ -28,6 +28,7 @@ Commands:
   generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                              Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  comps check [--screen ID]... [--json]                                                                            Check recorded Figma file versions without rendering or changing files.
   widget link [--dry-run] <widget-id>                                                                              Point a widget's style picks at the tokens airframe widget declare made for it.
   extends fetch                                                                                                    Fetch the base's repository at the pinned commit into the cache.
   extends status                                                                                                   Print the pin, the cache and the state of the vendored copy.
@@ -354,6 +355,40 @@ something other than a PNG, is reported on stderr and exits 1; so does a
 frame Gantry refuses. A failing command, `--comps` with `--pass`, a missing `capture.command`
 without `--no-run`, an unknown screen, or a `gantry` that cannot be
 started is exit 2.
+
+## `starboard comps check`
+
+```text
+starboard [--dir D] comps check [--screen ID]... [--json]
+```
+
+Checks the recorded file versions of Figma-backed screen comps with one metadata
+request per Figma file. Set `FIGMA_TOKEN` in the process environment for a nonempty
+Figma selection. Empty or legacy-only selections need no token. Repeating a screen
+selector does not repeat its metadata request. Unknown screens and invalid selected
+source URLs, paths or dimensions fail before a provider is constructed.
+
+| Flag | Meaning |
+| --- | --- |
+| `--screen ID` | Check only screen ID; repeat for more. Default: every Figma-backed comp. |
+| `--json` | Print checked count and stale target identity, path and version fields as JSON. |
+
+Exits 0 when current or empty, 1 for stale or unpulled metadata, and 2 for input,
+authentication or provider failure. A rate-limit error includes the server's
+Retry-After wait; the command does not retry automatically. The command reads no
+PNG cache, renders or downloads no images, and writes no project files. Reports
+exclude source URLs and credentials. Loading a project that extends a base may
+still fetch that configured base before checking Figma metadata.
+
+<!-- verified: examples/travel-app -->
+```bash
+starboard comps check --json
+```
+
+<!-- output -->
+```text
+{"checked":0,"stale":[]}
+```
 
 ## `starboard widget link`
 

@@ -251,6 +251,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
 
 
+| Figma metadata CLI documents | Status |
+|---|---|
+| [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
+| [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
+| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | Live; integrated source requires current gates and review |
+
 ## Reusable widget lifecycle
 
 | Material | Status |
