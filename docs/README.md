@@ -287,3 +287,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 
 | [Editor SVG menu design](design/passes/002-editor-svg-export/pass.md) | Live; editor-specific entry and keyboard behavior |
 | [Editor SVG menu acceptance](verification/2026-12-13-vscode-svg-menu.md) | Live; actual native menu click and exact saved bytes verified |
+
+## Active selective capture delivery
+
+| Material | Status |
+|---|---|
+| [Capture spec](specs/2026-12-14-local-comp-capture.md) | Live; #108 |
+| [Capture plan](plans/2026-12-14-local-comp-capture.md) | Live |
+| [Capture verification](verification/2026-12-14-local-comp-capture.md) | Live; hosted workflow remains unverified |

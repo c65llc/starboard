@@ -43,3 +43,11 @@ the documentation index; every link from both parents remains present. Complete
 CLI/reference tests pass after integration. Parent acceptance and new exact-head
 full gates, automated review and CI remain required; this is not a claim that the
 writer parent or the full Figma issue is merged.
+
+The fully reviewed capture prerequisite is also inherited while its protected
+queue build runs. Strict CLI synopsis, verified help and authored llms checks
+first failed against the combined command table; the references now include
+selective capture without dropping metadata-check or themed-export commands.
+Only those three conflicted reference/test files were reconciled, and the whole
+expected tree is asserted. Do not queue this CLI layer before both independent
+capture and writer parents are actually accepted.
