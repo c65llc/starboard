@@ -203,3 +203,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
 | [VS Code SVG authorization](verification/2026-12-13-vscode-svg-authorization.md) | Live; fingerprint guard locally verified, save adapters follow |
 | [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
+| [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
+| [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |

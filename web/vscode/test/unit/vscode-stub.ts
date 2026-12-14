@@ -67,8 +67,13 @@ function entries(dir: string): [string, FileType][] {
   return [...out];
 }
 
+/** Editor buffers used by save-boundary tests; no file contents are mutated here. */
+export const openDocuments: { uri: { toString(): string }; isDirty: boolean }[] = [];
+
 export const workspace = {
+  textDocuments: openDocuments,
   fs: {
+    writeFile: async (uri: Uri, data: Uint8Array) => { disk.set(uri.path, data.slice()); },
     readDirectory: async (uri: Uri) => entries(uri.path),
     readFile: async (uri: Uri) => {
       const data = disk.get(uri.path);
@@ -91,4 +96,9 @@ export const workspace = {
     await new Promise((r) => setTimeout(r, findFilesDelays.shift() ?? 0));
     return found;
   },
+};
+
+/** Dialog stand-in for testing the production default save-port call. */
+export const window = {
+  showSaveDialog: async (): Promise<Uri | undefined> => undefined,
 };
