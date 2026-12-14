@@ -201,6 +201,13 @@ describe("checkToExtension", () => {
 });
 
 describe("checkFromExtension", () => {
+  it("accepts bounded removal dialog actions without admitting arbitrary commands", () => {
+    for (const action of ["remove-open", "remove", "remove-cancel"]) {
+      const message = { type: "test-widget", action, fields: { id: "note", title: "Note", purpose: "" } };
+      expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
+    }
+  });
+
   it("accepts only fixed widget dialog actions and bounded named fields", () => {
     const message = { type: "test-widget", action: "open", fields: { id: "note", title: "Note", purpose: "" } };
     expect(checkFromExtension(message)).toEqual({ ok: true, value: message });

@@ -370,6 +370,43 @@ describe("panel", () => {
     assert.equal(readFileSync(screens.fsPath, "utf8"), before);
   });
 
+  it("removes through the native confirmation dialog without changing unrelated source, with exact history", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const project = starboard.projects.all()[0];
+    assert.ok(project);
+    const before = (await project.host.readAll()).files;
+    assert.doesNotMatch(before[SCREENS] ?? "", /^widgets:/m);
+    // Deleting the final entry keeps core's canonical empty widgets mapping.
+    const empty = { ...before, [SCREENS]: `${before[SCREENS]}widgets: {}\n` };
+    const fields = { id: "native-removable", title: "Native removal · 漢字", purpose: "Native removal round trip" };
+    const step = async (action: "open" | "create" | "remove-open" | "remove" | "remove-cancel") => JSON.parse(await starboard.panels.testWidget("screen", SCREEN, action, fields)) as { open: boolean; problem: string; route: string };
+    await step("open");
+    assert.equal((await step("create")).problem, "");
+    const created = (await project.host.readAll()).files;
+    assert.match(created[SCREENS] ?? "", /Native removal · 漢字/);
+    const confirmation = await step("remove-open");
+    assert.equal(confirmation.open, true);
+    assert.equal(confirmation.problem, "");
+    assert.equal((await step("remove-cancel")).open, false);
+    assert.deepEqual((await project.host.readAll()).files, created);
+    await step("remove-open");
+    const removed = await step("remove");
+    assert.equal(removed.open, false);
+    assert.equal(removed.problem, "");
+    assert.match(removed.route, /#\/screens/);
+    assert.deepEqual((await project.host.readAll()).files, empty);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, created);
+    assert.equal((await step("remove-open")).open, true);
+    await step("remove-cancel");
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "redo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, empty);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, created);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, before);
+  });
+
   it("previews an unsaved widget from authoritative source without granting its candidate a write", async () => {
     await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
     const project = starboard.projects.all()[0];

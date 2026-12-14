@@ -17,7 +17,10 @@ type Target struct {
 }
 
 // PlanningError describes an unsupported batch and the settings to fix.
-type PlanningError struct{ detail string }
+type PlanningError struct {
+	detail string
+	cause  error
+}
 
 // Error returns the actionable export planning diagnostic.
 func (e *PlanningError) Error() string { return "Comp export: " + e.detail }
@@ -53,3 +56,6 @@ func ExportScale(targets []Target) (float64, error) {
 func positiveFinite(value float64) bool {
 	return value > 0 && !math.IsNaN(value) && !math.IsInf(value, 0)
 }
+
+// Unwrap retains the original source-validation cause where present.
+func (e *PlanningError) Unwrap() error { return e.cause }

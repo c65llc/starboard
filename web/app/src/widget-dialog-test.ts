@@ -31,9 +31,10 @@ function settle(dialog: HTMLDialogElement, preview: boolean, click: () => void):
  * @throws If an expected control is absent; the owning harness bounds completion.
  */
 export async function exerciseWidgetDialog(
-  action: "open" | "preview" | "create" | "cancel",
+  action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel",
   fields: { id: string; title: string; purpose: string },
 ): Promise<string> {
+  if (action === "remove-open" || action === "remove" || action === "remove-cancel") return exerciseRemovalDialog(action, fields.id);
   if (action === "open") {
     button(document, "New widget").click();
     await paint();
@@ -53,5 +54,21 @@ export async function exerciseWidgetDialog(
   await paint();
   return JSON.stringify({ open: dialog.isConnected && dialog.open,
     preview: dialog.querySelector("img")?.getAttribute("src") ?? "",
+    problem: dialog.querySelector('[role="alert"]')?.textContent ?? "", route: location.hash });
+}
+
+
+async function exerciseRemovalDialog(action: "remove-open" | "remove" | "remove-cancel", id: string): Promise<string> {
+  if (location.hash !== `#/widgets/${encodeURIComponent(id)}`) throw new Error("Open the named definition before exercising its removal dialog");
+  if (action === "remove-open") {
+    button(document, "Remove definition").click();
+    await paint();
+  }
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="remove-widget-title"]');
+  if (!dialog?.open || dialog.querySelector("#remove-widget-title")?.textContent !== `Remove ${id}?`) throw new Error("The named removal dialog is not open");
+  if (action === "remove-cancel") button(dialog, "Cancel").click();
+  else if (action === "remove") await settle(dialog, false, () => button(dialog, "Remove definition").click());
+  await paint();
+  return JSON.stringify({ open: dialog.isConnected && dialog.open, preview: "",
     problem: dialog.querySelector('[role="alert"]')?.textContent ?? "", route: location.hash });
 }
