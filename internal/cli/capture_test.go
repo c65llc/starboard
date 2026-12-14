@@ -350,9 +350,11 @@ func TestCaptureCompsNotWithPass(t *testing.T) {
 		t.Error("nothing is captured")
 		return nil
 	}, noProgram(t))
-	code, _, errOut := run("--dir", captureProject(t, captureConfig), "capture", "--comps", "--pass", "001")
-	assert.Equal(t, ExitUsage, code)
-	assert.Contains(t, errOut, "--comps and --pass do not go together")
+	for _, option := range []string{"--comps", "--local-comps-only"} {
+		code, _, errOut := run("--dir", captureProject(t, captureConfig), "capture", option, "--pass", "001")
+		assert.Equal(t, ExitUsage, code)
+		assert.Contains(t, errOut, "--comps and --pass do not go together")
+	}
 }
 
 func TestCaptureCompsSharedFormFactor(t *testing.T) {
@@ -389,4 +391,66 @@ func TestCaptureCompsShouldPreserveFigmaSourceWhileDeclaringAnotherFactor(t *tes
 	assert.Contains(t, got, "figma:")
 	assert.Contains(t, got, "file: designs/phone.png")
 	assert.Contains(t, got, "version: \"123\"")
+}
+
+func TestCaptureLocalCompsShouldPreserveFigmaAndWriteIndependentFactors(t *testing.T) {
+	for _, options := range [][]string{{"--local-comps-only"}, {"--comps", "--local-comps-only"}, {"--local-comps-only", "--no-run"}} {
+		t.Run(strings.Join(options, " "), func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			directory := t.TempDir()
+			source := "    comp:\n      phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: designs/phone.png, version: '123'}\n"
+			screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n"+source, 1)
+			write(t, directory, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, "designs/phone.png": "designer image", ".starboard/captures/web/trip.timeline.phone.png": png, ".starboard/captures/web/trip.timeline.web-wide.png": png})
+			code, output, errors := run(append([]string{"--dir", directory, "capture"}, options...)...)
+			assert.Equal(t, ExitOK, code, errors)
+			assert.Contains(t, output, "wrote 1 comps")
+			assert.Equal(t, "designer image", read(t, directory, "designs/phone.png"))
+			assert.Equal(t, png, read(t, directory, "docs/flows/comps/trip.timeline.web-wide.png"))
+			registry := read(t, directory, "docs/flows/screens.yaml")
+			assert.Contains(t, registry, "figma:")
+			assert.Contains(t, registry, "file: designs/phone.png")
+			assert.Contains(t, registry, "version: \"123\"")
+		})
+	}
+}
+
+func TestCaptureLocalCompsShouldStillFailMissingProviderScreenshots(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, map[string]bool{".starboard/captures/web/trip.timeline.phone.png": true}, &ran), noProgram(t))
+	directory := captureProject(t, captureConfig)
+	screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: designs/phone.png}}\n", 1)
+	write(t, directory, map[string]string{"docs/flows/screens.yaml": screens, "designs/phone.png": "designer image"})
+	code, output, errors := run("--dir", directory, "capture", "--local-comps-only")
+	assert.Equal(t, ExitFindings, code)
+	assert.Contains(t, errors, "was not written")
+	assert.Contains(t, output, "wrote 1 comps")
+	assert.Equal(t, "designer image", read(t, directory, "designs/phone.png"))
+}
+
+func TestCaptureLocalCompsShouldSkipOnlyExplicitProviderOwnership(t *testing.T) {
+	for name, testCase := range map[string]struct {
+		config, comp, problem string
+		code                  int
+	}{
+		"shared provider factor": {config: strings.Replace(captureConfig, "areas:", "  ios:\n    formFactors: [phone]\nareas:", 1), comp: "    comp: {phone: {figma: 'https://figma.com/design/ExampleKey/X?node-id=1-2', file: designs/phone.png}}\n", code: ExitOK},
+		"ambiguous local factor": {config: strings.Replace(captureConfig, "areas:", "  ios:\n    formFactors: [phone]\nareas:", 1), problem: "ambiguous", code: ExitFindings},
+		"HTML comp":              {config: captureConfig, comp: "    comp: {phone: designs/phone.html}\n", problem: "not a PNG", code: ExitFindings},
+		"shared local comp":      {config: captureConfig, comp: "    comp: designs/phone.png\n", problem: "one comp", code: ExitFindings},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var ran []string
+			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+			directory := t.TempDir()
+			screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n"+testCase.comp, 1)
+			write(t, directory, map[string]string{"starboard.yaml": testCase.config, "docs/flows/screens.yaml": screens, "designs/phone.png": "original PNG", "designs/phone.html": "original HTML"})
+			code, _, errors := run("--dir", directory, "capture", "--local-comps-only")
+			assert.Equal(t, testCase.code, code, errors)
+			if testCase.problem != "" {
+				assert.Contains(t, errors, testCase.problem)
+			}
+			assert.Equal(t, "original PNG", read(t, directory, "designs/phone.png"))
+			assert.Equal(t, "original HTML", read(t, directory, "designs/phone.html"))
+		})
+	}
 }
