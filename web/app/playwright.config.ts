@@ -43,6 +43,7 @@ export default defineConfig({
         "map-zoom.spec.ts",
         "firefox-aria-reflection.spec.ts",
         "gallery.spec.ts",
+        "wireframe-export.spec.ts",
       ],
     },
   ],
