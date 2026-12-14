@@ -73,6 +73,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+| [Penpot plugin contract](specs/2026-12-13-penpot-plugin.md) | Live; #113 delivery in progress |
+| [Penpot plugin plan](plans/2026-12-13-penpot-plugin.md) | Live; bounded input, mapping, host, reconciliation and UI |
+| [Penpot input validation decision](adr/2026-12-13-penpot-scene-validation.md) | Accepted; static schema validation |
+| [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
 
 ## Scene content insets
 
@@ -193,6 +197,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
 | [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
 | [Comp PNG provider contracts](verification/2026-12-13-figma-comp-pull.md) | Live; contracts compiled, orchestration follows |
+| [Comp PNG staging](verification/2026-12-13-figma-comp-staging.md) | Live; pinned batches and shared-cache regression verified, full gate before publication |
 
 | CLI coverage preparation documents | Status |
 |---|---|
