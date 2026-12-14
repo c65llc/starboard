@@ -1,6 +1,6 @@
 # Applying staged Figma comp updates
 
-- **Status:** Proposed
+- **Status:** Live
 - **Date:** 2026-12-13
 - **Related:** #108, #187
 
@@ -16,9 +16,8 @@ These verification boundaries do not claim an OS lock against arbitrary writers.
 
 Use the existing atomic WriteFile port. Plan owns independent staged bytes; no
 cache write belongs in this primary transaction. Cache updates follow successful
-primary writes and remain best-effort in the later CLI orchestration. Full gates
-are explicitly blocked by #187 until the upstream module release is valid; targeted
-regressions and lint can proceed without bypassing checksum verification.
+primary writes and remain best-effort in the later CLI orchestration. The upstream packaging repair #187 is accepted. Run the full local gate and
+record its tested head in the PR; checksum verification remains enabled.
 
 After the final write, verify every expected file again even if no registry version
 changed. A newer image/source or cancellation at this boundary returns its cause

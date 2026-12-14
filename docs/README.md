@@ -95,9 +95,9 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 
 | Figma primary write documents | Status |
 |---|---|
-| [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
+| [Write contract](specs/2026-12-13-figma-comp-write.md) | Live; snapshots and exact partial results |
 | [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
-| [Write verification](verification/2026-12-13-figma-comp-write.md) | Race suite passes; full gate blocked by #187 |
+| [Write verification](verification/2026-12-13-figma-comp-write.md) | Live; accepted-parent integration requires current gates and review |
 
 ## WASM JSON runtime
 

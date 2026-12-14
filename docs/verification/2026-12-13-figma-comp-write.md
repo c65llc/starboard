@@ -20,3 +20,11 @@ against arbitrary concurrent processes, CLI/workflow integration, live provider
 accounts, browser/native behavior or pull-to-Gantry acceptance. The upstream packaging repair is accepted. The full local gate passes on the
 publishable source; PR evidence records its exact tested SHA and command. Focused
 checks alone do not establish that result; checksum verification remains enabled.
+
+The accepted planner squash is integrated append-only. Both existing local
+document placement and the current remote writer history are ancestors. The
+complete expected tree was asserted using the reviewed planner source as the
+logical merge base; the only main-integration conflict was the package README.
+Accepted main's complete planner package was first proved identical to the
+reviewed planner. Unrelated SVG/Penpot/theme additions remain present. Current
+head gates and review are required again; PR evidence carries their result.
