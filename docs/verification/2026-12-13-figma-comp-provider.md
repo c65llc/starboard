@@ -1,6 +1,8 @@
 # Figma provider verification
 
-Related: #108
+- **Status:** Locally verified; current-head review and CI required
+- **Date:** 2026-12-13
+- **Related:** #108
 
 Recorded fake HTTP integration passes with race detection and 100% adapter
 statement coverage. Two frames in one file produce one metadata, geometry and
@@ -14,6 +16,7 @@ returning no earlier partial images. Go lint passes.
 
 Not verified: live Figma accounts, real signed CDN downloads in this layer,
 project/cache writes, CLI integration, workflow integration, or pull-to-Gantry
-acceptance. The full local gate remains pending on the CLI harness repair #183;
-its preceding resolution layer exposed that coverage race. No retry is counted
-as success and no assertion or coverage floor is relaxed.
+acceptance. The complete local gate, CLI and WebAssembly builds now pass on
+the accepted-parent adapter. The earlier CLI harness repair is merged and
+included. The exact tested commit is recorded in PR evidence. No dependency,
+assertion, retry, limit or coverage floor was changed by this adapter.
