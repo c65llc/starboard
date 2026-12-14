@@ -30,6 +30,8 @@ import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExten
 import type { Commands } from "./commands.ts";
 import type { Project, Projects } from "./projects.ts";
 import { OPEN_FLOW_COMMAND, OPEN_GALLERY_COMMAND, OPEN_MAP_COMMAND, OPEN_SCREEN_COMMAND } from "./refs.ts";
+import { SvgExportLog } from "./svg-export-log.ts";
+import { saveSvgExport } from "./svg-save.ts";
 import { applyCoreResult, currentText } from "./write.ts";
 
 export const PANEL_VIEW_TYPE = "starboard.panel";
@@ -298,6 +300,9 @@ class Panel {
   private applied: ((outcome: string) => void)[] = [];
   /** The edit and fix results given to this page, which alone it may write. */
   private readonly edits = new EditLog();
+  private readonly svgExports = new SvgExportLog();
+  /** Covers invalidation while an authoritative read is still in flight. */
+  private svgExportRevision = 0;
   /** The paths the page's last readAll gave it: what it may read and stat, with those its results change. */
   private known = new Set<string>();
   /** The project's files as the page holds them: its last readAll's, with its writes since; null before its first. */
@@ -312,7 +317,10 @@ class Panel {
     this.subscriptions.push(
       panel.webview.onDidReceiveMessage((msg: unknown) => void this.receive(msg)),
       owner.projects.onDidInvalidate((p) => {
-        if (p === project) this.reloadSoon();
+        if (p === project) {
+          this.invalidateSvgExports();
+          this.reloadSoon();
+        }
       }),
     );
   }
@@ -359,6 +367,11 @@ class Panel {
     return this.testRun({ type: "test-apply", ops });
   }
 
+  /** testExportSvg clicks the actual File export item in integration-test panels. */
+  testExportSvg(): Promise<string> {
+    return this.testRun({ type: "test-export-svg" });
+  }
+
   /** testWidget exercises the actual dialog only in integration-test panels. */
   testWidget(action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
     return this.testRun({ type: "test-widget", action, fields });
@@ -380,7 +393,7 @@ class Panel {
   }
 
   /** testRun posts a test-only message and resolves with the outcome the page answers. */
-  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" | "test-history" | "test-widget" }>): Promise<string> {
+  private testRun(msg: Extract<FromExtension, { type: "test-apply" | "test-fix" | "test-lint" | "test-history" | "test-widget" | "test-export-svg" }>): Promise<string> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.applied = this.applied.filter((r) => r !== settle);
@@ -440,6 +453,11 @@ class Panel {
     }
   }
 
+  private invalidateSvgExports(): void {
+    this.svgExportRevision++;
+    this.svgExports.clear();
+  }
+
   private uri(path: string): vscode.Uri {
     return vscode.Uri.joinPath(this.project.root, ...path.split("/"));
   }
@@ -456,6 +474,7 @@ class Panel {
       case "readAll": {
         // A fresh read: the changes worked out from the old one are stale.
         this.edits.clear();
+        this.invalidateSvgExports();
         const read = await this.project.host.readAll();
         this.known = new Set(Object.keys(read.files));
         this.held = new Set(this.known);
@@ -478,6 +497,7 @@ class Panel {
         for (const path of paths) now.set(path, await currentText(this.uri(path)));
         const holds = (b: Files) => paths.every((p) => (Object.hasOwn(b, p) ? b[p] : undefined) === now.get(p));
         const base = this.edits.find(req.changes, holds) ?? (this.edits.find(req.changes) as Files);
+        this.invalidateSvgExports();
         await applyCoreResult(this.project, req.changes, base);
         this.edits.wrote(req.changes, base);
         for (const [path, text] of Object.entries(req.changes)) {
@@ -486,6 +506,17 @@ class Panel {
           else this.held?.add(path);
         }
         return null;
+      }
+      case "exportSvg": {
+        const read = await this.project.host.readAll();
+        const grant = this.svgExports.claim(req.svg, read.files);
+        if (!grant) {
+          throw new PanelRefusal("The SVG export is not a current renderer result for this panel. Select the current document and retry Export Wireframe SVG.");
+        }
+        return saveSvgExport({
+          root: this.project.root,
+          readSources: async () => (await this.project.host.readAll()).files,
+        }, req.filename, req.svg, grant, options => this.owner.chooseSvgDestination(options));
       }
       case "core":
         return this.core(req);
@@ -503,6 +534,7 @@ class Panel {
    * that read, as a change the page may write; a dryEdit's never is.
    */
   private async core(req: Request & { type: "core" }): Promise<unknown> {
+    const revision = this.svgExportRevision;
     const read = (await this.project.host.readAll()).files;
     const args = [read, ...req.args.slice(1)];
     const core = this.project.core;
@@ -531,8 +563,12 @@ class Panel {
         const files = withFlowDrafts(read, req.args[0] as Files, await this.flowFiles());
         return args.length > 1 ? core.lint(files, args[1] as boolean) : core.lint(files);
       }
-      case "render":
-        return core.render(read, args[1] as string, args[2] as string, (args[3] as string | undefined) || undefined, args[4] as Theme | undefined);
+      case "render": {
+        const receipt = revision === this.svgExportRevision ? this.svgExports.begin(read) : undefined;
+        const svg = await core.render(read, args[1] as string, args[2] as string, (args[3] as string | undefined) || undefined, args[4] as Theme | undefined);
+        receipt?.record(svg);
+        return svg;
+      }
       case "renderMany":
         return core.renderMany(read, args[1] as RenderReq[], args[2] as Theme | undefined);
       case "renderLayout":
@@ -541,8 +577,12 @@ class Panel {
         return core.scene(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "widgetScene":
         return core.widgetScene(read, args[1] as string, args[2] as Theme | undefined);
-      case "renderWidget":
-        return core.renderWidget(read, args[1] as string, args[2] as Theme | undefined);
+      case "renderWidget": {
+        const receipt = revision === this.svgExportRevision ? this.svgExports.begin(read) : undefined;
+        const svg = await core.renderWidget(read, args[1] as string, args[2] as Theme | undefined);
+        receipt?.record(svg);
+        return svg;
+      }
       case "renderWidgetLayout":
         return core.renderWidgetLayout(read, args[1] as string, args[2] as Theme | undefined);
       case "walkthrough":
@@ -562,6 +602,7 @@ class Panel {
   }
 
   dispose(): void {
+    this.invalidateSvgExports();
     clearTimeout(this.reloadTimer);
     for (const d of this.subscriptions) d.dispose();
     for (const resolve of this.applied) resolve("disposed");
@@ -607,6 +648,17 @@ export class Panels implements vscode.Disposable {
         for (const p of [...this.open.values()]) if (!live.has(p.project)) p.panel.dispose();
       }),
     );
+  }
+
+  /**
+   * chooseSvgDestination uses the trusted editor UI port, never a webview URI.
+   * @param options Suggested name and SVG filter for the editor dialog.
+   * @returns The user's destination, or undefined after cancellation.
+   * @throws The UI port's original failure; the save boundary wraps its cause.
+   */
+  chooseSvgDestination(options: vscode.SaveDialogOptions): Thenable<vscode.Uri | undefined> {
+    const ui = this.commands.ui;
+    return ui.saveSvg ? ui.saveSvg(options) : vscode.window.showSaveDialog(options);
   }
 
   report(r: PanelReport): void {
@@ -704,6 +756,13 @@ export class Panels implements vscode.Disposable {
     const p = this.entry(view, id);
     if (!this.testing || !p) return Promise.reject(new Error(`no panel of ${view} ${id} to apply to`));
     return p.testApply(ops);
+  }
+
+  /** testExportSvg drives the actual File menu under integration tests alone. */
+  testExportSvg(view: PanelView, id: string): Promise<string> {
+    const p = this.entry(view, id);
+    if (!this.testing || !p) return Promise.reject(new Error(`no test panel of ${view} ${id}`));
+    return p.testExportSvg();
   }
 
   /** testWidget exercises real dialog controls under integration tests alone. */

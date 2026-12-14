@@ -56,7 +56,7 @@ func TestCaptureCompsShouldProtectManagedFilesAcrossRegistryAliases(t *testing.T
 }
 
 func TestCaptureShouldRefuseManagedScreenshotCollisionsBeforeAnyWriteOrCommand(t *testing.T) {
-	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}} {
+	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}, {"--local-comps-only"}, {"--local-comps-only", "--no-run"}} {
 		t.Run(strings.Join(options, " "), func(t *testing.T) {
 			var ran []string
 			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
@@ -82,7 +82,7 @@ func TestCaptureShouldRefuseManagedScreenshotCollisionsBeforeAnyWriteOrCommand(t
 }
 
 func TestCaptureShouldRefuseDirectoryAliasCollisionsBeforeAnyWrite(t *testing.T) {
-	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}} {
+	for _, options := range [][]string{nil, {"--comps"}, {"--no-run"}, {"--comps", "--no-run"}, {"--local-comps-only"}, {"--local-comps-only", "--no-run"}} {
 		t.Run(strings.Join(options, " "), func(t *testing.T) {
 			var ran []string
 			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
@@ -129,7 +129,7 @@ func createCaptureDirectoryAlias(t *testing.T, link, target string) {
 }
 
 func TestCaptureCompsShouldPreserveManagedPNGAcrossDirectoryAliases(t *testing.T) {
-	for _, options := range [][]string{{"--comps"}, {"--comps", "--no-run"}} {
+	for _, options := range [][]string{{"--comps"}, {"--comps", "--no-run"}, {"--local-comps-only"}, {"--local-comps-only", "--no-run"}} {
 		t.Run(strings.Join(options, " "), func(t *testing.T) {
 			var ran []string
 			stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
