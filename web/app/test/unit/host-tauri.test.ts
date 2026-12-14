@@ -895,3 +895,28 @@ describe("the start screen's offer of the CLI in the desktop app", () => {
     expect([a, b]).toEqual([1, 2]);
   });
 });
+
+
+describe("native SVG export", () => {
+  it("passes an SVG and basename to the native save dialog and preserves cancellation", async () => {
+    const calls: Call[] = [];
+    let answer: unknown = true;
+    const bridge: Bridge = { invoke: async (cmd, args) => { calls.push({ cmd, args }); return answer; } };
+    const host = new TauriHost(bridge, { rootId: 7, name: "Export fixture" }, scope);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg">雪</svg>';
+    expect(await host.exportSvg("demo.phone.svg", svg)).toBe(true);
+    answer = false;
+    expect(await host.exportSvg("demo.phone.svg", svg)).toBe(false);
+    expect(calls).toEqual([
+      { cmd: "export_svg", args: { rootId: 7, filename: "demo.phone.svg", svg } },
+      { cmd: "export_svg", args: { rootId: 7, filename: "demo.phone.svg", svg } },
+    ]);
+  });
+
+  it("refuses malformed replies and keeps the native save error", async () => {
+    const host = new TauriHost({ invoke: async () => "saved" }, { rootId: 0, name: "Export fixture" }, scope);
+    await expect(host.exportSvg("demo.svg", "<svg/>" )).rejects.toMatchObject({ name: "InvalidAnswer" });
+    const refused = new TauriHost({ invoke: async () => { throw { name: "SvgExportError", message: "Could not save: disk full. Choose another folder and retry." }; } }, { rootId: 0, name: "Export fixture" }, scope);
+    await expect(refused.exportSvg("demo.svg", "<svg/>" )).rejects.toMatchObject({ name: "SvgExportError", message: "Could not save: disk full. Choose another folder and retry." });
+  });
+});
