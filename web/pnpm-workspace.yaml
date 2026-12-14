@@ -13,6 +13,7 @@ packages:
   - app
   - vscode
   - desktop
+  - penpot-plugin
 
 # The dependency age rule (AGENTS.md): pnpm resolves no version, direct or
 # transitive, published less than 3 days (4320 minutes) ago.
