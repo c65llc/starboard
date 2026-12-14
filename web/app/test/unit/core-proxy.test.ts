@@ -107,3 +107,11 @@ it("sends candidate widget preview operations with the exact optional theme to t
     { type: "core", fn: "previewWidget", args: [{}, ops, "draft-widget", dark] },
   ]);
 });
+
+it("forwards a widget token link to the authoritative extension without changing the supplied snapshot", async () => {
+  const { core, msgs } = sent();
+  const files = Object.freeze({"screens.yaml": "untrusted panel snapshot"});
+  await core.linkWidget(files, "price-card");
+  expect(msgs).toEqual([{type: "core", fn: "linkWidget", args: [files, "price-card"]}]);
+  expect(files["screens.yaml"]).toBe("untrusted panel snapshot");
+});

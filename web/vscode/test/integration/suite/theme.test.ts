@@ -12,6 +12,7 @@ import * as vscode from "vscode";
 
 import type { StarboardApi } from "../../../src/extension.ts";
 import { api } from "./helpers.ts";
+import { applyCoreResult } from "../../../src/write.ts";
 
 const SCREEN = "auth.sign-in";
 
@@ -69,6 +70,52 @@ describe("theme", () => {
       if (previous !== undefined) assert.notEqual(svg, previous, "the fixture must distinguish each selected context");
       previous = svg;
       assert.deepEqual((await project.host.readAll()).files, before, "theme preview changed workspace source");
+    }
+  });
+
+  it("links tokens from authoritative source and grants only the exact computed write", async () => {
+    const project = starboard.projects.all()[0];
+    assert.ok(project);
+    const before = (await project.host.readAll()).files;
+    const source = "docs/flows/screens.yaml";
+    const contract = "brand/design-system/generated/json/tokens.json";
+    assert.ok(before[contract]);
+    const contractURI = vscode.Uri.joinPath(project.root, ...contract.split("/"));
+    const sourceURI = vscode.Uri.joinPath(project.root, ...source.split("/"));
+    try {
+      const candidate = await project.core.edit(before, [{op: "addWidget", widget: "native-link", value: {
+        id: "native-link", title: "Native link", layout: [{region: "content", kind: "row", style: {surface: "surface"}}],
+      }}]);
+      await applyCoreResult(project, candidate.files, before);
+      const declared = JSON.parse(before[contract] as string);
+      declared.tokens["native-link-content-surface"] = {...declared.tokens.surface, widget: "native-link"};
+      await vscode.workspace.fs.writeFile(contractURI, Buffer.from(JSON.stringify(declared)));
+      const read = (await project.host.readAll()).files;
+      const doc = await vscode.workspace.openTextDocument(sourceURI);
+      const disk = doc.getText();
+      await ask({type: "readAll"});
+      const forged = {...read, [source]: "forged and invalid", [contract]: "forged contract"};
+      const linked = await ask({type: "core", fn: "linkWidget", args: [forged, "native-link"]});
+      assert.equal(linked.ok, true, JSON.stringify(linked));
+      const changes = (linked as {value: {files: Record<string, string>}}).value.files;
+      assert.match(changes[source] ?? "", /tokens: native-link/);
+      assert.match(changes[source] ?? "", /surface: native-link-content-surface/);
+      assert.equal(doc.getText(), disk, "computing a link must not write");
+      const refused = await ask({type: "write", changes: {...changes, [source]: `${changes[source]}\n# forged\n`}});
+      assert.equal(refused.ok, false, "an altered link result must never be admitted");
+      assert.equal(doc.getText(), disk);
+      // The refusal tells the real page to reread; obtain a fresh exact grant.
+      const fresh = await ask({type: "core", fn: "linkWidget", args: [{}, "native-link"]});
+      assert.equal(fresh.ok, true, JSON.stringify(fresh));
+      const written = await ask({type: "write", changes: (fresh as {value: {files: Record<string, string>}}).value.files});
+      assert.equal(written.ok, true, JSON.stringify(written));
+      assert.match(doc.getText(), /surface: native-link-content-surface/);
+      const again = await ask({type: "core", fn: "linkWidget", args: [{}, "native-link"]});
+      assert.equal(again.ok, true, JSON.stringify(again));
+      assert.deepEqual((again as {value: {files: Record<string, string>}}).value.files, {});
+    } finally {
+      await vscode.workspace.fs.writeFile(contractURI, Buffer.from(before[contract] as string));
+      await applyCoreResult(project, {[source]: before[source] as string}, (await project.host.readAll()).files);
     }
   });
 

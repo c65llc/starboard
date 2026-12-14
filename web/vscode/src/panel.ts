@@ -544,6 +544,11 @@ class Panel {
         this.edits.add(result.files, read);
         return result;
       }
+      case "linkWidget": {
+        const result = await core.linkWidget(read, args[1] as string);
+        this.edits.add(result.files, read);
+        return result;
+      }
       case "dryEdit":
         // Only asked whether core allows it: never kept, so never written.
         return editWithoutNewWidgetErrors(core, read, args[1] as Parameters<typeof core.edit>[1]);
