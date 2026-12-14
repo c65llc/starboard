@@ -442,3 +442,13 @@ describe("unsaved widget preview protocol", () => {
     ]) expect(checkToExtension({ type: "core", id: 92, fn: "previewWidget", args }).ok).toBe(false);
   });
 });
+
+// Both fixed probes must survive the independently merged editor features.
+it("keeps the export and widget-removal test probes bounded and distinct", () => {
+  const exportProbe = { type: "test-export-svg" };
+  const removalProbe = { type: "test-widget", action: "remove", fields: { id: "note", title: "Note", purpose: "" } };
+  expect(checkFromExtension(exportProbe)).toEqual({ ok: true, value: exportProbe });
+  expect(checkFromExtension(removalProbe)).toEqual({ ok: true, value: removalProbe });
+  expect(checkFromExtension({ ...exportProbe, filename: "caller.svg" }).ok).toBe(false);
+  expect(checkFromExtension({ ...removalProbe, action: "execute-script" }).ok).toBe(false);
+});
