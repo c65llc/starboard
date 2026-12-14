@@ -31,13 +31,17 @@ cannot overwrite newer fields/project state; a late create cannot navigate a new
 project. Escape closes an idle dialog, focus returns to its opener, and active writes
 retain ownership until completion. No CSS overlay or replacement focus trap.
 
-Removal is a separate layer: the project-owned definition offers Remove widget.
+Removal is a separate layer: the project-owned definition offers Remove definition.
 Use a native confirmation naming the definition and its consequences. Never silently
 remove screen/widget references or break inherited definitions. Referenced widgets
 are refused with guidance to remove their instances first. Core diagnostics remain
 the final guard if source changes during confirmation. Undo/redo restores the correct
 widget/document selection. Existing instance overrides, imported bases, unrelated
-sources, screen form-factor variants and history remain intact.
+sources, screen form-factor variants and history remain intact. Definition rows stay
+inspectable when no canvas exists; region placement still requires a target. History
+stores origin/destination routes independently of selection for screenless projects.
+Deleting the last definition keeps the canonical empty widgets mapping; undoing its
+creation restores the original source, including an originally absent mapping.
 
 This extends chrome-library's explicit actions and existing inspector/dialog forms.
 It introduces no widget-specific variation vocabulary, shadowing, dependency or core
