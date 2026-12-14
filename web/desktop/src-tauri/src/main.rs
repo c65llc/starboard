@@ -7,7 +7,8 @@
 //! only as project-relative slash paths under a root the user opened, by
 //! its root_id: a root is added only through the folder dialog
 //! (open_dialog), a recent project (open_recent) or the folder the app was
-//! started with (open_arg), and every path goes through confine. Core runs
+//! started with (open_arg), and project paths go through confine. SVG exports
+//! name only a basename: the native save dialog alone selects their destination. Core runs
 //! in the page, as in the browser; Rust does file I/O (and the agent
 //! panel's provider requests, agent.rs) and nothing else, and
 //! runs no process but the update's installer and, when the user installs
@@ -39,6 +40,7 @@ mod menu;
 mod navigation;
 mod recents;
 mod roots;
+mod svg_export;
 mod update;
 mod watch;
 
@@ -405,6 +407,32 @@ async fn open_dialog<R: tauri::Runtime>(
     opened(&app, desktop.open(&path)?).map(Some)
 }
 
+/// export_svg saves a rendered wireframe to a user-selected SVG file, or returns false on cancellation.
+#[tauri::command]
+async fn export_svg<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    desktop: tauri::State<'_, Desktop>,
+    root_id: u32,
+    filename: String,
+    svg: String,
+) -> Reply<bool> {
+    use tauri_plugin_dialog::DialogExt;
+    let root = desktop.root(root_id)?;
+    svg_export::validate_export_filename(&filename)?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Export Wireframe SVG")
+        .set_directory(root)
+        .set_file_name(filename)
+        .add_filter("SVG wireframe", &["svg"])
+        .blocking_save_file();
+    let destination = picked.map(|picked| picked.into_path().map_err(|cause| {
+        Refusal::new("SvgExportError", format!("Could not use the SVG destination: {cause}. Choose a local .svg file and retry."))
+    })).transpose()?;
+    svg_export::finish_svg_export(destination, &svg)
+}
+
 #[tauri::command]
 async fn open_recent<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -685,6 +713,7 @@ fn main() {
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             open_dialog,
+            export_svg,
             open_recent,
             open_arg,
             follow,

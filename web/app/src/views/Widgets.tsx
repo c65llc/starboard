@@ -8,6 +8,7 @@ import { Canvas } from "../components/Canvas.tsx";
 import { Icon } from "../components/icons.tsx";
 import { Inspector } from "../components/Inspector.tsx";
 import { focusLibrarySearch, Library } from "../components/Library.tsx";
+import { RemoveWidget } from "../components/RemoveWidget.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
@@ -117,6 +118,7 @@ export function Widgets({ route }: { route: Route }) {
           const to = moveTarget(moving, by);
           return to ? saveAt(to.path, [{ op: "moveRegion", widget: wanted, path: moving.region.path, index: to.index }]) : false;
         }} />
+        <RemoveWidget id={wanted} />
         <fieldset class="widget-inspector" disabled={inherited}>
           <legend class="visually-hidden">Widget properties</legend>
           <Inspector widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}

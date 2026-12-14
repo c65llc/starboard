@@ -321,6 +321,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Native stack admission can disappear when a lower PR merges and the dependent retargets | Check actual PR state and mergeQueueEntry after retargeting; an open PR with no entry needs a fresh review/check audit before re-admission | #192 | 2026-12-13 |
 | Squash retargeting can expose conflicts despite equivalent feature content | Append accepted-main integration, resolve real conflicts, compare the complete tree when claiming equivalence, and obtain new exact-head checks/review | #192 | 2026-12-13 |
 | GitHub PR base SHA is not the Git common ancestor | For a root PR, compute `git merge-base` or normal `merge-tree`; for a squashed stack layer, use its exact reviewed parent when auditing the expected integration | #108 | 2026-12-13 |
+| Tauri custom commands need the build manifest and main-window capability grant as well as invoke_handler | Mocked bridge/helper tests bypass IPC ACL; verify the generated manifest with Tauri RuntimeAuthority before claiming the command is callable | #134 | 2026-12-13 |
 
 ## Solo engineer merge policy
 
