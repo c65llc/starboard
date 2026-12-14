@@ -187,6 +187,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Batch verification](verification/2026-12-13-figma-comp-batches.md) | Live; pure consumer tests pass |
 | [Cache identity decision](adr/2026-12-13-figma-comp-cache.md) | Proposed; derived fingerprints only |
 
+| Figma use-case documents | Status |
+|---|---|
+| [Fetch/check contract](specs/2026-12-13-figma-comp-fetch.md) | Proposed; metadata and staged pulls |
+| [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
+| [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
