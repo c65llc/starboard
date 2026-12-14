@@ -217,6 +217,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
 | [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
 
+| Figma derived cache documents | Status |
+|---|---|
+| [Cache store contract](specs/2026-12-13-figma-comp-cache-store.md) | Proposed; fingerprint-only derived state |
+| [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
+| [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
+
 ## Reusable widget lifecycle
 
 | Material | Status |
