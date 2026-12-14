@@ -78,3 +78,23 @@ write failures preserve their original causes in `SvgSaveError` and name the nex
 step. Inject only the dialog function in headless tests; real editor acceptance
 must exercise actual buffers/files. These checks do not claim an OS lock against
 external writers or a guaranteed atomic remote-filesystem replacement.
+
+### Panel activation
+
+Keep one authorization log and invalidation generation per live panel. Capture
+the generation before any async authoritative read; record only current screen
+or whole-widget renderer results. Clear immediately on project invalidation,
+reread, authorized project-write attempts and disposal. A stale read/render cannot
+repopulate the log after invalidation. Consume an exact result before calling the
+save boundary. The trusted `Commands.ui` dialog port can choose the destination;
+webview messages never can. Enable `VscodeHost.exportSvg` only in the same coherent
+layer as this backend enforcement. Verify forged/stale requests and exact files
+through the real extension host, in addition to producer protocol unit tests.
+
+## Editor panel entry point
+
+The VS Code embed owns a smaller header than the shared application shell. It
+must expose a File button with Export Wireframe SVG, using the same reactive
+command source and capability checks. Opening with keyboard focuses the item;
+Escape returns focus to File; clicking outside closes it. Unsupported routes and
+in-flight exports keep the item disabled. The shared shell stays unchanged.

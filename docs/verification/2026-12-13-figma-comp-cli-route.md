@@ -37,3 +37,12 @@ website summary gained its complete command/flag row. Both check and pull rows
 are now exercised by the normal Go reference gate. Full site, link, CSP, unit and
 Chromium acceptance for this corrected route head must pass before publication;
 record the exact commit in the PR evidence. No generated site files are committed.
+
+Current controller inheritance preserves concurrent route history5a533c0 and
+parentd91530a, including current metadata/writer/capture sources. The only
+ordinary merge conflict was the authored CLI reference. Strict reference/example
+tests failed when the parent text lacked the public pull section; the exact
+existing pull section and example are retained, with help generated from the
+combined binary. Full CLI/reference tests now pass, and the complete expected
+tree is asserted. Parent acceptance, current full gates, review and CI are still
+required; no hosted-provider or workflow success is claimed.
