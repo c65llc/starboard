@@ -126,3 +126,13 @@ test("refuses ambiguous region identities and unresolved layout insets before re
   assert.throws(() => planSceneInput(JSON.stringify(scene)), error => error instanceof ScenePlanError && /insets.*export/i.test(error.message));
   assert.throws(() => planSceneInput("{broken"), error => error instanceof SceneInputError && error.cause instanceof SyntaxError);
 });
+
+test("refuses finite coordinates whose relative differences overflow", () => {
+  const scene = exported()[0];
+  for (const axis of ["x", "y"]) {
+    const value = JSON.parse(JSON.stringify(scene));
+    value.root[axis] = -1e308;
+    value.regions[0].bounds[axis] = 1e308;
+    assert.throws(() => planSceneInput(JSON.stringify(value)), error => error instanceof ScenePlanError && /coordinates.*range.*export/i.test(error.message));
+  }
+});

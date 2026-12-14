@@ -28,7 +28,8 @@ ancestry, never sibling indices. Plans retain renderer bounds, parent-relative
 coordinates, hidden/collapsed descendants, template items, paint, token provenance
 and widget references. Flex direction, grid columns and resolved content insets
 are mapped without rounding or recomputing renderer layout. Duplicate named
-identities and missing container insets fail with a recovery step before any host
+identities, missing container insets and unrepresentable relative coordinates
+fail with a recovery step before any host
 operation; older scenes can be re-exported with the current CLI.
 
 Redraw matches only this plugin's stored source identities. The preview lists

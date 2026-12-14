@@ -5,7 +5,7 @@
 - **Related:** #113
 
 The public consumer suite first failed because the planner API did not exist.
-All thirteen input/planning cases now pass, with 100% authored lines, branches
+All fourteen input/planning cases now pass, with 100% authored lines, branches
 and functions in both modules. Static generated schema code is excluded from
 that percentage but exercised through the public API.
 
@@ -27,3 +27,9 @@ The exact full build/workspace gate and tested SHA belong in PR evidence before
 publication. Not verified: Penpot SDK writes, actual editor bounds/screenshots,
 token/component persistence, redraw/removal, UI or hosted compatibility. Those
 remain required subsequent layers; this pure plan does not complete #113.
+
+A finite-input regression first returned an infinite relative coordinate when
+opposite-sign values near the numeric limit were subtracted. Both axes now fail
+with an actionable ScenePlanError instead of producing an invalid drawing plan.
+The schema and valid renderer geometry remain unchanged; all fourteen consumers
+retain 100% authored-module lines, branches and functions.

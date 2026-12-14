@@ -59,7 +59,7 @@ function planLayout(intent: ImportedSceneRegion["layout"]): PenpotLayoutPlan {
  * @param text One scene or the CLI scene array; the existing input limits apply.
  * @returns Newly owned plans with stable named identities and exact resolved geometry.
  * @throws SceneInputError for invalid input, preserving the original JSON syntax cause.
- * @throws ScenePlanError for duplicate named regions or missing container insets.
+ * @throws ScenePlanError for ambiguous names, missing insets or coordinate overflow.
  * @example const plans = planSceneInput(await file.text())
  */
 export function planSceneInput(text: string): PenpotDocumentPlan[] {
@@ -81,11 +81,15 @@ export function planSceneInput(text: string): PenpotDocumentPlan[] {
       }
       identities.add(identity);
       const { bounds, layout, children, item, ...source } = region;
+      const relativeBounds = { x: bounds.x - parent.x, y: bounds.y - parent.y, width: bounds.w, height: bounds.h };
+      if (!Number.isFinite(relativeBounds.x) || !Number.isFinite(relativeBounds.y)) {
+        throw new ScenePlanError("Relative scene coordinates exceed the finite numeric range. Re-export a smaller scene and retry.");
+      }
       const isVisible = isParentVisible && bounds.shown;
       const canShowChildren = isVisible && !source.isCollapsed;
       return {
         identity,
-        bounds: { x: bounds.x - parent.x, y: bounds.y - parent.y, width: bounds.w, height: bounds.h },
+        bounds: relativeBounds,
         rendererBounds: bounds,
         isVisible,
         isAbsolute: !hasParentLayout || source.position !== undefined,

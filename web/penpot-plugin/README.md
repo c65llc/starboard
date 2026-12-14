@@ -38,7 +38,8 @@ No configuration, account or credential is needed for this input layer.
 metadata, root geometry, paint, modes and token provenance. Regions retain all
 original renderer bounds and parent-relative coordinates without rounding. Named
 ancestry supplies stable identities when siblings are inserted or reordered;
-ambiguous identities fail with `ScenePlanError` and a recovery step.
+ambiguous identities or overflowing relative coordinates fail with
+`ScenePlanError` and a recovery step.
 
 Flex direction, wrapping, clipping, grid columns, widths and resolved caption
 insets remain explicit. An unset grid column count uses the renderer's default
