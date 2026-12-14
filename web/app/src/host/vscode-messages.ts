@@ -109,6 +109,7 @@ export type FromExtension =
   /** Test-only: apply these ops through the app's state, as a form's change would. */
   | { type: "test-apply"; ops: Record<string, unknown>[] }
   /** Test-only: exercise the actual widget dialog, with fixed actions and named fields. */
+  | { type: "test-export-svg" }
   | { type: "test-widget"; action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel"; fields: { id: string; title: string; purpose: string } }
   /** Test-only: run Fix through the app's state, as the lint panel's Fix button does. */
   | { type: "test-fix" }
@@ -332,6 +333,8 @@ export function checkFromExtension(msg: unknown): Checked<FromExtension> {
       return { ok: true, value: msg["fileSetChanged"] === true ? { type: "reload", fileSetChanged: true } : { type: "reload" } };
     case "reread":
       return typeof msg["reason"] === "string" ? { ok: true, value: { type: "reread", reason: msg["reason"] } } : refuse("reread carries a reason");
+    case "test-export-svg":
+      return Object.keys(msg).length === 1 ? { ok: true, value: { type: "test-export-svg" } } : refuse("test-export-svg has no arguments");
     case "test-widget": {
       const action = msg["action"];
       const fields = msg["fields"];

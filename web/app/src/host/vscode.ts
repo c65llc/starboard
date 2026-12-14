@@ -12,7 +12,7 @@ import type { Files } from "@c65llc/starboard-core";
 
 import { checkChanges, checkPath, DEFAULT_CONTENT } from "./host.ts";
 import type { Host, Stamp } from "./host.ts";
-import { checkFromExtension, checkValue } from "./vscode-messages.ts";
+import { checkFromExtension, checkToExtension, checkValue } from "./vscode-messages.ts";
 import type { FromExtension, ReadAllResult, Request, RequestType, ToExtension } from "./vscode-messages.ts";
 
 /**
@@ -140,6 +140,22 @@ export class VscodeHost implements Host {
   constructor(channel: Channel, name: string) {
     this.channel = channel;
     this.name = name;
+  }
+
+  /**
+   * Export exact renderer text through the extension's guarded save dialog.
+   * @param filename Safe suggested SVG basename, never a destination path.
+   * @param svg Exact renderer output to authorize in the extension.
+   * @returns True after saving, false after cancellation.
+   * @throws PanelError with the extension's original refusal/failure detail.
+   * @example await host.exportSvg("screen-phone.svg", svg)
+   */
+  async exportSvg(filename: string, svg: string): Promise<boolean> {
+    const checked = checkToExtension({ type: "exportSvg", id: 0, filename, svg });
+    if (!checked.ok) {
+      throw new PanelError(`Could not export the SVG: ${checked.error}. Select the current document and retry Export Wireframe SVG.`);
+    }
+    return this.channel.request<boolean>({ type: "exportSvg", filename, svg });
   }
 
   async readAll(): Promise<Files> {

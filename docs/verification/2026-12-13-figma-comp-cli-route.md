@@ -37,3 +37,24 @@ website summary gained its complete command/flag row. Both check and pull rows
 are now exercised by the normal Go reference gate. Full site, link, CSP, unit and
 Chromium acceptance for this corrected route head must pass before publication;
 record the exact commit in the PR evidence. No generated site files are committed.
+
+Current controller inheritance preserves concurrent route history5a533c0 and
+parentd91530a, including current metadata/writer/capture sources. The only
+ordinary merge conflict was the authored CLI reference. Strict reference/example
+tests failed when the parent text lacked the public pull section; the exact
+existing pull section and example are retained, with help generated from the
+combined binary. Full CLI/reference tests now pass, and the complete expected
+tree is asserted. Parent acceptance, current full gates, review and CI are still
+required; no hosted-provider or workflow success is claimed.
+
+Codex finding4909657330 is reproduced through the real public command: a loaded
+registry final symlink targets the selected PNG slot. Before the fix the provider
+was constructed, downloaded a PNG and replaced the registry's backing bytes
+before snapshot verification could refuse version recording. Plain/JSON
+regressions require zero provider construction/requests and unchanged source,
+backing target, link and unrelated bytes. Positive cases retain unrelated final
+source/output symlinks and verify original target bytes, new PNG and versions.
+No platform skip, retry or disabled assertion is added. Native symlink creation
+is required; the configured Windows hosted runners provide administrator rights
+([runner privileges](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#administrative-privileges)).
+Local native regressions do not substitute for the current three-OS CI lane.

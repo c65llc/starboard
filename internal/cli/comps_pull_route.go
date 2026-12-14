@@ -65,8 +65,12 @@ func validateCompPullDestinations(directory *osfs.Dir, p *project.Project, selec
 	for _, comp := range selected {
 		for _, name := range slices.Sorted(maps.Keys(p.Sources)) {
 			conflict, err := directory.DestinationConflicts(comp.File, name)
+			if err == nil && !conflict {
+				// Loading follows a final source symlink; replacement-slot checks do not.
+				conflict, err = directory.SameFile(comp.File, name)
+			}
 			if err != nil {
-				return fmt.Errorf("cannot verify comp %q against loaded source %q; check their parent directories and retry: %w", comp.File, name, err)
+				return fmt.Errorf("cannot verify comp %q against loaded source %q; check their paths and symlink targets, then retry: %w", comp.File, name, err)
 			}
 			if conflict {
 				return fmt.Errorf("comp %q aliases loaded source %q; choose a separate PNG path and retry", comp.File, name)

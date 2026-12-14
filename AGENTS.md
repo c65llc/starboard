@@ -316,6 +316,8 @@ PWA; layout and conventions in `web/app/README.md`).
 | YAML formatting retains explicit quoting and scalar tags | Parameter authoring tests must compare core tag/value metadata; JSON-style input is not rewritten into an assumed plain spelling | #143 | 2026-12-13 |
 | Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |
 | HostFiles omits lazy linked-design reads | A themed core call made from only registry/flows/base sources becomes neutral; record the validated design reader's actual config/contract reads in the host snapshot | #106 | 2026-12-12 |
+| Scoped plugin builds need the core package first | From web/, use pnpm --filter "@c65llc/starboard-penpot-plugin..." build; a target-only filter omits core declarations in a fresh checkout | #113 | 2026-12-13 |
+| Finite operands can overflow during drawing-coordinate arithmetic | Validate computed relative coordinates and placement offsets after arithmetic; schema-valid finite operands alone do not guarantee finite results | #113 | 2026-12-13 |
 | GitHub closing keywords ignore negation and future wording | Intermediate PR descriptions can finish an umbrella issue early; use Part of #N and progress wording until the final acceptance layer | #106 | 2026-12-12 |
 | After Undo, await canvas `aria-busy` clearing before another drag | Host-file acknowledgment precedes asynchronous drawing; a stale drawing correctly rejects gestures | #150 | 2026-12-12 |
 | Schema errors can share a rule and source path | Required layout/title and type/empty violations need distinct primary constraints; ignore recovery hints and normalized source positions when matching existing errors | #96 | 2026-12-12 |
@@ -325,6 +327,8 @@ PWA; layout and conventions in `web/app/README.md`).
 | Tauri custom commands need the build manifest and main-window capability grant as well as invoke_handler | Mocked bridge/helper tests bypass IPC ACL; verify the generated manifest with Tauri RuntimeAuthority before claiming the command is callable | #134 | 2026-12-13 |
 | Playwright WebKit screenshots inject an animation-sync stylesheet even with `caret: "initial"` | That artifact helper itself triggers the deployed CSP; capture visual artifacts in Chromium while retaining every functional WebKit test and zero-CSP assertion | #134 | 2026-12-13 |
 | VS Code URI strings retain path casing and Unicode spelling | A case-equivalent destination can bypass exact-string dirty-buffer checks; preserve provider identity and use the portable path guard before writing | #134 | 2026-12-13 |
+| Snapshot aliases require current readable-file identity | Conservative replacement conflicts can fold distinct case-sensitive names, and atomic replacement separates hardlinks; advance PNG snapshots only through exact current identity while preserving source snapshots and authored paths | #108 | 2026-12-14 |
+| A loaded source's final symlink and its replacement slot have different identities | Compare readable-file identity as well as replacement-slot conflicts before provider work; otherwise writing a PNG can destroy the source loaded through its link | #108 | 2026-12-14 |
 
 
 ## Solo engineer merge policy

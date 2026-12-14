@@ -49,7 +49,8 @@ func runCapture(inv *invocation) int {
 		return ExitFindings
 	}
 	noRun := *inv.bools["no-run"]
-	comps := *inv.bools["comps"]
+	localCompsOnly := *inv.bools["local-comps-only"]
+	comps := *inv.bools["comps"] || localCompsOnly
 	if comps && inv.value("pass") != "" {
 		return inv.captureError("--comps and --pass do not go together: a comp is what the build is compared with, a frame is what the build showed")
 	}
@@ -128,7 +129,7 @@ func runCapture(inv *invocation) int {
 
 	failed := 0
 	if comps {
-		n, declared, compProblems, err := writeComps(d, p, plan, bad)
+		n, declared, compProblems, err := writeComps(d, p, plan, bad, localCompsOnly)
 		if err != nil {
 			return inv.fail(err)
 		}
@@ -184,8 +185,9 @@ type captureWriteFS interface {
 // (an HTML board, a JPEG from a designer) or one comp for every form
 // factor is left alone, with a problem each: the capture cannot stand in
 // for it. It returns how many comps it wrote and for how many screens it
-// declared one.
-func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map[string]bool) (written, declared int, problems []string, err error) {
+// declared one. With localCompsOnly, explicitly Figma-owned factors are
+// intentionally skipped; filesystem aliases and capture failures still fail.
+func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map[string]bool, localCompsOnly bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
 	managedFiles := collectFigmaManagedFiles(p)
@@ -202,16 +204,20 @@ func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map
 		if bad[s.File] {
 			continue
 		}
+		c := p.Registry.Screens[s.Screen].Comp
+		_, fromFigma := c.Figma[s.FormFactor]
+		// Provider-owned factors have no local baseline to choose between platforms.
+		if localCompsOnly && fromFigma {
+			continue
+		}
 		if ps := platforms[[2]string{s.Screen, s.FormFactor}]; len(ps) > 1 {
 			if ps[0] == s.Platform {
 				problems = append(problems, fmt.Sprintf("%s ships on %s, which share the %s form factor, so which capture is its %s comp is ambiguous; left alone", s.Screen, strings.Join(ps, " and "), s.FormFactor, s.FormFactor))
 			}
 			continue
 		}
-		c := p.Registry.Screens[s.Screen].Comp
 		dest := c.Per[s.FormFactor]
 		shouldDeclare := dest == ""
-		_, fromFigma := c.Figma[s.FormFactor]
 		switch {
 		case fromFigma:
 			problems = append(problems, fmt.Sprintf("%s's %s comp is managed by Figma; left alone. Refresh the committed PNG from its Figma frame", s.Screen, s.FormFactor))
