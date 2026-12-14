@@ -27,3 +27,11 @@ Not verified: hosted Figma, the production CDN downloader in this cross-tool lan
 (it has separate bounded transport regressions), cloud execution of this tagged
 lane, or the optional authenticated comps workflow. #108 remains open pending
 those separate delivery/review/merge steps.
+
+The current public route49cb437 is inherited by a conflict-free ordinary merge,
+with the complete expected tree asserted. It includes the reviewed writer alias
+fix, metadata/current public references and accepted selective capture. The real
+Gantry consumer's non-empty scan, drift/recovery, original-PNG, registry and
+credential-isolation assertions remain unchanged. Pending workflow edits are
+preserved separately by exact stash object and a binary patch while this layer
+is validated. Source inclusion does not imply acceptance of open parents.
