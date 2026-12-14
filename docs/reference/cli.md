@@ -377,7 +377,8 @@ export scale, and the actual PNG must meet those dimensions.
 
 The command snapshots loaded source files and selected PNGs before HTTP, and
 refuses intervening changes before writing. It rejects physical aliases between
-managed destinations or loaded sources before constructing a provider. It writes
+managed destinations or loaded sources, including a loaded source final symlink
+that reads from a PNG destination, before constructing a provider. It writes
 PNGs before registry versions. An I/O failure may leave completed primary files;
 JSON reports their exact paths with exit 2. No rollback or operating-system lock
 is implied; serialize project writers and reload files after a partial failure.

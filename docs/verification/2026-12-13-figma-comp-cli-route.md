@@ -46,3 +46,15 @@ existing pull section and example are retained, with help generated from the
 combined binary. Full CLI/reference tests now pass, and the complete expected
 tree is asserted. Parent acceptance, current full gates, review and CI are still
 required; no hosted-provider or workflow success is claimed.
+
+Codex finding4909657330 is reproduced through the real public command: a loaded
+registry final symlink targets the selected PNG slot. Before the fix the provider
+was constructed, downloaded a PNG and replaced the registry's backing bytes
+before snapshot verification could refuse version recording. Plain/JSON
+regressions require zero provider construction/requests and unchanged source,
+backing target, link and unrelated bytes. Positive cases retain unrelated final
+source/output symlinks and verify original target bytes, new PNG and versions.
+No platform skip, retry or disabled assertion is added. Native symlink creation
+is required; the configured Windows hosted runners provide administrator rights
+([runner privileges](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#administrative-privileges)).
+Local native regressions do not substitute for the current three-OS CI lane.

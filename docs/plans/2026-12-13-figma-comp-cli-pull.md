@@ -10,3 +10,10 @@ Related: #108, #187
 3. Verify CLI/affected package race coverage, lint and full builds; run default
    gates after #187 resolves, then exact-head Codex/CI/queue. Finish the reproducible
    Gantry chain and optional-token workflow as subsequent acceptance layers.
+
+Reproduce review finding4909657330 through the public command with a loaded
+registry's final symlink targeting the selected PNG path. Require zero provider
+construction, zero requests and preserved registry/target bytes in plain/JSON
+modes. Supplement replacement-slot preflight with the existing readable-file
+identity port, preserve original metadata failures, and retain positive cases
+for unrelated source/output symlinks. No platform skip or retry is introduced.

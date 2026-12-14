@@ -29,3 +29,9 @@ destination/source aliases and newer edits are refused. Partial failures report
 completed primary paths; serialize writers and reload after failure. Derived
 fingerprint cache errors remain warnings. Machine reports omit source URLs,
 credentials and signed references. Empty selections need no provider or token.
+
+Comp pull preflight compares both replacement slots and current readable-file
+identity against loaded sources. A final source symlink can read from a selected
+PNG slot even though replacing the symlink itself would be independent. Reject
+that overlap before provider construction; unrelated internal symlinks retain
+the existing atomic replacement semantics.
