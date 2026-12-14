@@ -223,3 +223,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [SVG rendered acceptance](verification/2026-12-13-svg-export-rendered.md) | Live; all 15 browser cases locally pass |
 | [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
 | [VS Code SVG authorization](verification/2026-12-13-vscode-svg-authorization.md) | Live; fingerprint guard locally verified, save adapters follow |
+| [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
