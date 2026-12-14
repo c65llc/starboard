@@ -56,6 +56,16 @@ saved gets the write in its buffer and stays unsaved, for you to save.
 | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `starboard.lint.debounceMs` | `300`   | How long, in milliseconds, to wait after the last keystroke to lint. |
 
+## Development
+
+Panel SVG export authorization lives in `src/svg-export-log.ts`. Begin a render
+receipt from the extension's authoritative sources, record the core result, then
+consume a matching grant before a save dialog. Clear on project invalidation,
+reread and disposal; recheck the grant immediately before writing. The bounded
+log retains hashes rather than source/SVG text. Its consumer tests are in
+`test/unit/svg-export-log.test.ts`; run them with the package's test command.
+The dialog/protocol adapter remains separate work.
+
 ## Licence
 
 AGPL-3.0-only. See `LICENSE`.
