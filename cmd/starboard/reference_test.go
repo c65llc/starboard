@@ -91,6 +91,7 @@ type documented struct {
 // commands are named in the page's internal note instead.
 func TestCLIReferenceComplete(t *testing.T) {
 	page := readDoc(t, filepath.Join(referenceDir, "cli.md"))
+	llms := readDoc(t, filepath.Join("..", "..", "website", "src", "llms.txt"))
 	secs := sections(page)
 
 	var want []documented
@@ -118,6 +119,7 @@ func TestCLIReferenceComplete(t *testing.T) {
 	}
 	for _, d := range want {
 		t.Run(d.name, func(t *testing.T) {
+			assert.Contains(t, llms, "\n- `starboard "+d.synopsis+"`: ", "the authored website summary must match the public CLI synopsis")
 			sec, ok := secs["`starboard "+d.name+"`"]
 			require.True(t, ok, "cli.md has no section ## `starboard %s`", d.name)
 			assert.Contains(t, sec, "starboard [--dir D] "+d.synopsis+"\n", "the usage line")

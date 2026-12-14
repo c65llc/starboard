@@ -27,3 +27,11 @@ Not verified: live Figma access, image rendering/downloads, primary/cache writes
 pull orchestration, workflow integration or pull-to-Gantry acceptance. The upstream module repair is accepted. The full local gate passes on the
 publishable source; PR evidence records its exact tested SHA and command.
 Build/focused checks alone do not establish that result.
+
+The public-command reference test now also compares every visible command's
+complete synopsis with the authored website `llms.txt` source. The existing test
+first failed for the new `comps check` synopsis, then passed after its source row
+was added. This brings the site's command-parity check into the fast Go gate
+without requiring a rendered site. Full site/link/CSP/Chromium validation remains
+separate and its exact tested commit is recorded in PR evidence. No assertions,
+coverage floors, CI settings or generated artifacts were relaxed.
