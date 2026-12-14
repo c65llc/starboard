@@ -41,7 +41,7 @@ Commands:
   skills hooks <agent|pre-commit>                                                             Print configuration that runs fmt and lint after edits; edits nothing.
   skills mcp [--read-only] <agent>                                                            Print MCP client configuration that starts starboard mcp; edits nothing.
   version                                                                                     Print starboard's version.
-  export scene [--screen ID] [--form-factor F] [--out DIR]                                    Print screen/form-factor and shared widget scenes as a JSON array.
+  export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...   Print screen/form-factor and shared widget scenes as a JSON array.
 
 Flags:
   --dir D  work in directory D (default: the working directory)
@@ -259,7 +259,7 @@ usage error.
 ## `starboard export scene`
 
 ```text
-starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR]
+starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...
 ```
 
 | Flag | Meaning |
@@ -267,11 +267,19 @@ starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR]
 | `--screen ID` | Export this screen, plus shared widgets; default: all screens. |
 | `--form-factor F` | Use configured factor F for every selected screen; default: each screen's declared factors. |
 | `--out DIR` | Write one JSON per scene into existing DIR instead of printing the array. |
+| `--theme` | Export resolved values and token provenance from the linked design system, using its base modes. |
+| `--mode AXIS=VALUE` | Override a design mode; repeat for more axes. Implies `--theme`. |
 
-Without `--out`, prints a deterministic array of neutral design scenes, ordered
+Without `--out`, prints a deterministic array of design scenes, ordered
 by screen ID and form factor, then widget ID. Widget instances retain references;
 shared widgets are included even when one screen is selected. See
 [Design scene JSON](../design-scene/) for the versioned document schema.
+
+The default palette stays neutral even when a design system is linked. With
+`--theme` or `--mode`, both screens and shared widgets use the same resolved
+modes and preserve token names alongside values. As with `render`, a missing or
+unusable design contract, malformed mode, unknown axis or unknown value is an
+error before any destination write. Omitted axes use their contract defaults.
 
 With `--out`, create the destination first. Each file has a screen/widget prefix,
 a SHA-256 identity and `.json` suffix; source IDs never become unchecked path

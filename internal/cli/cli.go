@@ -813,9 +813,9 @@ func (inv *invocation) value(name string) string {
 	return ""
 }
 
-// renderError reports a render argument that names nothing usable.
+// renderError reports an unusable rendering argument for the invoking command.
 func (inv *invocation) renderError(format string, args ...any) int {
-	_, _ = fmt.Fprintf(inv.stderr, "starboard render: %s\n", fmt.Sprintf(format, args...))
+	_, _ = fmt.Fprintf(inv.stderr, "starboard %s: %s\n", inv.cmd.Name, fmt.Sprintf(format, args...))
 	return ExitUsage
 }
 
