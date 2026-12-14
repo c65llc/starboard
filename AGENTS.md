@@ -322,6 +322,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Squash retargeting can expose conflicts despite equivalent feature content | Append accepted-main integration, resolve real conflicts, compare the complete tree when claiming equivalence, and obtain new exact-head checks/review | #192 | 2026-12-13 |
 | Tauri custom commands need the build manifest and main-window capability grant as well as invoke_handler | Mocked bridge/helper tests bypass IPC ACL; verify the generated manifest with Tauri RuntimeAuthority before claiming the command is callable | #134 | 2026-12-13 |
 | Playwright WebKit screenshots inject an animation-sync stylesheet even with `caret: "initial"` | That artifact helper itself triggers the deployed CSP; capture visual artifacts in Chromium while retaining every functional WebKit test and zero-CSP assertion | #134 | 2026-12-13 |
+| VS Code URI strings retain path casing and Unicode spelling | A case-equivalent destination can bypass exact-string dirty-buffer checks; preserve provider identity and use the portable path guard before writing | #134 | 2026-12-13 |
 
 
 ## Solo engineer merge policy

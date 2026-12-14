@@ -16,7 +16,9 @@ export const findFilesCalls: [string, string | undefined][] = [];
 export const findFilesDelays: number[] = [];
 
 export class Uri {
-  readonly authority = "";
+  readonly authority: string = "";
+  readonly query: string = "";
+  readonly fragment: string = "";
   readonly scheme: string;
   readonly path: string;
   private constructor(scheme: string, path: string) {
@@ -33,7 +35,7 @@ export class Uri {
     return this.path;
   }
   toString(): string {
-    return `${this.scheme}://${this.path}`;
+    return `${this.scheme}://${this.authority}${this.path}${this.query ? `?${this.query}` : ""}${this.fragment ? `#${this.fragment}` : ""}`;
   }
 }
 
@@ -68,7 +70,7 @@ function entries(dir: string): [string, FileType][] {
 }
 
 /** Editor buffers used by save-boundary tests; no file contents are mutated here. */
-export const openDocuments: { uri: { toString(): string }; isDirty: boolean }[] = [];
+export const openDocuments: { uri: Pick<Uri, "scheme" | "authority" | "path" | "query" | "fragment" | "toString">; isDirty: boolean }[] = [];
 
 export const workspace = {
   textDocuments: openDocuments,
