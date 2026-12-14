@@ -311,6 +311,7 @@ PWA; layout and conventions in `web/app/README.md`).
 
 | Trap | Why it bites | Issue | Date |
 |------|--------------|-------|------|
+| A native stack can be clean against a merged feature branch but conflict with main | Read the queue removal reason and integrate accepted main using the reviewed logical parent; gh pr edit cannot change native stack bases | #108 | 2026-12-13 |
 | Example: run `make ci` from the repo root, not from a package directory | Sub-make targets resolve paths from the working directory and silently skip suites | #000 | YYYY-MM-DD |
 | YAML formatting retains explicit quoting and scalar tags | Parameter authoring tests must compare core tag/value metadata; JSON-style input is not rewritten into an assumed plain spelling | #143 | 2026-12-13 |
 | Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |
@@ -323,6 +324,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | GitHub PR base SHA is not the Git common ancestor | For a root PR, compute `git merge-base` or normal `merge-tree`; for a squashed stack layer, use its exact reviewed parent when auditing the expected integration | #108 | 2026-12-13 |
 | Tauri custom commands need the build manifest and main-window capability grant as well as invoke_handler | Mocked bridge/helper tests bypass IPC ACL; verify the generated manifest with Tauri RuntimeAuthority before claiming the command is callable | #134 | 2026-12-13 |
 | Playwright WebKit screenshots inject an animation-sync stylesheet even with `caret: "initial"` | That artifact helper itself triggers the deployed CSP; capture visual artifacts in Chromium while retaining every functional WebKit test and zero-CSP assertion | #134 | 2026-12-13 |
+| VS Code URI strings retain path casing and Unicode spelling | A case-equivalent destination can bypass exact-string dirty-buffer checks; preserve provider identity and use the portable path guard before writing | #134 | 2026-12-13 |
 
 
 ## Solo engineer merge policy
