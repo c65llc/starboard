@@ -87,7 +87,7 @@
 }
 
 .finding__severity--warn {
-  color: var(--status-warn);
+  color: var(--status-warn-text);
 }
 
 .finding__rule {
