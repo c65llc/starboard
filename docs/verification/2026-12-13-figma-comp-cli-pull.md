@@ -25,3 +25,11 @@ The complete local gate is required at the committed head before publication;
 its SHA and result belong in the PR evidence table. Not verified here: command
 routing, real hosted Figma, the Gantry consumer chain, optional-token CI workflow,
 or native Corten acceptance. No retry, skip, checksum or capability changes.
+
+Current parent inheritance preserves the separately published controller
+integration980fc25 and metadata parentcb4f574, including reviewed writer02303cc
+and capture4e7b8d1. The ordinary merge is conflict-free and its complete expected
+tree is asserted. The controller implementation and its consumers are unchanged.
+The inherited filesystem trap row is joined to its Markdown table. All parents
+still require actual acceptance; current-head gates, review and CI remain required
+before queueing this layer. No live provider or hosted-workflow claim is added.
