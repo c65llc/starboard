@@ -131,6 +131,14 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Parameter controls](verification/2026-12-13-parameter-controls.md) | Live; browser/native and shared-editor acceptance pending |
 
 
+## Themed scene export
+
+| Document | Status |
+|---|---|
+| [Contract](specs/2026-12-14-scene-theme-export.md) | Live; #107 and #113 input prerequisite |
+| [Delivery plan](plans/2026-12-14-scene-theme-export.md) | Live; regression tests first |
+| [Verification](verification/2026-12-14-scene-theme-export.md) | Live; Go/web gates pass, review and CI pending |
+
 ## CLI scene export
 
 | Material | Status |
