@@ -64,3 +64,17 @@ refused. A successful reply is strictly boolean: saved or user-cancelled. Payloa
 validation grants no filesystem authority; the extension must also consume the
 current renderer authorization before showing a dialog or writing. Do not expose
 the host's save capability until that backend is connected and verified.
+
+### VS Code save-dialog adapter
+
+`saveSvgExport(context, filename, svg, grant, chooseDestination?)` is the extension
+boundary. The context supplies the project root and a fresh authoritative source
+reader. Validate the guarded request and grant before showing VS Code's SVG save
+dialog; cancellation returns false. Only its selected SVG URI is writable. Recheck
+fresh source identity after the dialog, then reject a dirty destination buffer
+immediately before `workspace.fs.writeFile` writes exact UTF-8 renderer bytes.
+Use the workspace filesystem API so remote providers keep working. Read/dialog/
+write failures preserve their original causes in `SvgSaveError` and name the next
+step. Inject only the dialog function in headless tests; real editor acceptance
+must exercise actual buffers/files. These checks do not claim an OS lock against
+external writers or a guaranteed atomic remote-filesystem replacement.
