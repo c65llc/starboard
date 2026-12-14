@@ -205,7 +205,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Provider contract](specs/2026-12-13-figma-comp-provider.md) | Proposed; environment boundary only |
 | [Provider plan](plans/2026-12-13-figma-comp-provider.md) | Live |
-| [Provider verification](verification/2026-12-13-figma-comp-provider.md) | Live; recorded HTTP tests pass, full gate pending |
+| [Provider verification](verification/2026-12-13-figma-comp-provider.md) | Live; recorded HTTP consumers and full local build gate pass |
 
 | CLI coverage preparation documents | Status |
 |---|---|
