@@ -201,6 +201,12 @@ describe("checkToExtension", () => {
 });
 
 describe("checkFromExtension", () => {
+  it("accepts only fixed widget dialog actions and bounded named fields", () => {
+    const message = { type: "test-widget", action: "open", fields: { id: "note", title: "Note", purpose: "" } };
+    expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
+    for (const wrong of [{ ...message, action: "execute" }, { ...message, fields: {} }, { ...message, fields: { ...message.fields, title: "x".repeat(4097) } }, { ...message, fields: { ...message.fields, id: 42 } }]) refused(checkFromExtension(wrong));
+  });
+
   it("accepts a reply, a reload, a reread, a test-apply and a test-fix", () => {
     expect(checkFromExtension({ type: "reply", id: 1, ok: true, value: null }).ok).toBe(true);
     expect(checkFromExtension({ type: "reply", id: 1, ok: false, error: "no", name: "PanelRefusal" }).ok).toBe(true);

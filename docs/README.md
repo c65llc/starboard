@@ -201,3 +201,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
 | [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
 | [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
+
+## App command parity
+
+| Material | Status |
+|---|---|
+| [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
+| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
+| [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; application boundary, host/menu acceptance follows |

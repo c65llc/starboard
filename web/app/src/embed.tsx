@@ -186,6 +186,16 @@ function start(): void {
           },
         );
         return;
+      case "test-widget":
+        if (!config.test) return;
+        void opened.then(async () => {
+          const { exerciseWidgetDialog } = await import("./widget-dialog-test.ts");
+          return exerciseWidgetDialog(msg.action, msg.fields);
+        }).then(
+          outcome => channel.send({ type: "applied", outcome }),
+          (err: unknown) => channel.send({ type: "applied", outcome: `error: ${String(err)}` }),
+        );
+        return;
       case "test-apply":
         if (!config.test) return;
         // Asked as soon as the page loads, it waits for the project to open.
