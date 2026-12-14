@@ -109,3 +109,49 @@ func TestBuildBatchesOrdersFormFactorsWithinOneScreen(t *testing.T) {
 		t.Fatalf("batches=%+v", batches)
 	}
 }
+
+func TestBuildBatchesRejectsCaseEquivalentDestinationsForDifferentFrames(t *testing.T) {
+	for _, paths := range [][2]string{
+		{"docs/comps/Home.png", "docs/comps/home.png"},
+		{"Docs/Comps/home.png", "docs/comps/home.png"},
+		{"docs/comps/home.PNG", "docs/comps/home.png"},
+		{"docs/comps/Σ.png", "docs/comps/ς.png"},
+	} {
+		for _, url := range []string{"https://figma.com/design/KeyA/X?node-id=9-1", "https://figma.com/design/OtherKey/X?node-id=1-2"} {
+			t.Run(paths[0]+"/"+url, func(t *testing.T) {
+				first := sampleComp()
+				first.File = paths[0]
+				second := first
+				second.Screen = "plans.other"
+				second.File = paths[1]
+				second.URL = url
+				input := []compplan.Comp{first, second}
+				before := append([]compplan.Comp(nil), input...)
+				batches, err := compplan.BuildBatches(input)
+				var failure *compplan.PlanningError
+				if !errors.As(err, &failure) || batches != nil {
+					t.Fatalf("case-equivalent output slots accepted: batches=%+v error=%v", batches, err)
+				}
+				if !reflect.DeepEqual(input, before) {
+					t.Fatal("authored paths or input changed during refusal")
+				}
+			})
+		}
+	}
+}
+
+func TestBuildBatchesPreservesCaseEquivalentPathsForOneCanonicalFrame(t *testing.T) {
+	first := sampleComp()
+	first.File = "Docs/Comps/Home.PNG"
+	second := first
+	second.Screen = "plans.other"
+	second.File = "docs/comps/home.png"
+	second.URL = "https://figma.com/file/KeyA/Cosmetic?node-id=1:2"
+	batches, err := compplan.BuildBatches([]compplan.Comp{first, second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) != 1 || len(batches[0].Comps) != 2 || batches[0].Comps[0].File != first.File || batches[0].Comps[1].File != second.File {
+		t.Fatalf("authored paths changed: %+v", batches)
+	}
+}

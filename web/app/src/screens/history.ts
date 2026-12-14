@@ -16,6 +16,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { EditOp } from "@c65llc/starboard-core";
 
 import { navigate, route } from "../router.ts";
+import type { Route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
@@ -26,6 +27,10 @@ interface Step {
   change: FileChange;
   selectBefore: Selection;
   selectAfter: Selection;
+  /** The originating route when an empty selection cannot identify a document. */
+  beforeRoute?: Route;
+  /** The destination route when a lifecycle change leaves no selected document. */
+  afterRoute?: Route;
   /** The screen and form factor showing when the edit was made. */
   view: { screen?: string; widget?: string; formFactor?: string };
 }
@@ -106,7 +111,7 @@ function selectionFor(view: Step["view"], selection: Selection): Selection {
  */
 export async function edit(
   ops: EditOp[],
-  sel?: { before?: Selection; after?: Selection },
+  sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
 ): Promise<EditOutcome> {
   return (await record((onChange) => app.applyEdit(ops, onChange), sel, ops)).outcome;
 }
@@ -125,7 +130,7 @@ interface Recorded {
  */
 async function record(
   start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
-  sel?: { before?: Selection; after?: Selection },
+  sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
   ops: EditOp[] = [],
 ): Promise<Recorded> {
   // The change was asked of this project. Waiting out an undo or redo is a wait
@@ -137,12 +142,13 @@ async function record(
   const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
-    const selectBefore = selectionFor(view, requestedSelection);
+    const changesWidgetLifecycle = ops.some(op => op.op === "addWidget" || op.op === "removeWidget");
+    const selectBefore = changesWidgetLifecycle ? requestedSelection : selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
       start((change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
-        if (differs) recorded = { change, selectBefore, selectAfter: selectionFor(view, sel?.after ?? app.selection.value), view };
+        if (differs) recorded = { change, selectBefore, selectAfter: changesWidgetLifecycle ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view, ...(sel?.beforeRoute ? { beforeRoute: sel.beforeRoute } : {}), ...(sel?.afterRoute ? { afterRoute: sel.afterRoute } : {}) };
       }),
       () => reads === app.reads.value,
     );
@@ -220,11 +226,16 @@ export function undoKeysElsewhere(e: KeyboardEvent): void {
  * (another screen, form factor or tab), it says where to: "Undone on
  * trip.timeline · web-wide", so a screen-reader user hears where they now are.
  */
-function goBack(top: Step, sel: Selection, said: string, also?: string): void {
+function goBack(top: Step, sel: Selection, said: string, also?: string, origin?: Route): void {
   const screen = sel.screen ?? top.view.screen;
   const tail = also ? `. ${also}` : "";
   app.selection.value = sel;
-  const widget = top.view.screen === undefined ? top.view.widget ?? sel.widget : undefined;
+  if (origin?.name === "screens" && origin.screen === undefined && sel.screen === undefined) {
+    saveStatus.value = `${said}${tail}`;
+    navigate(origin);
+    return;
+  }
+  const widget = sel.widget ?? (sel.screen === undefined && app.model.peek()?.widgets.some(value => value.id === top.view.widget) ? top.view.widget : undefined);
   if (widget !== undefined) {
     const current = route.value;
     const here = current.name === "widgets" && current.widget === widget;
@@ -298,8 +309,9 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
     // The save-failure notice stays in the status line; "Undone" would hide it.
     // On a view-only host it says the change was kept for download too: one must not hide the other.
     const sel = dir === "undo" ? top.selectBefore : top.selectAfter;
-    if (kept) goBack(top, sel, saveStatus.value ?? words(outcome));
-    else goBack(top, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined);
+    const origin = dir === "undo" ? top.beforeRoute : top.afterRoute;
+    if (kept) goBack(top, sel, saveStatus.value ?? words(outcome), undefined, origin);
+    else goBack(top, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined, origin);
   }
   return outcome;
 }

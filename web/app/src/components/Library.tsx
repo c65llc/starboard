@@ -30,6 +30,7 @@ import type { WidgetThumbs } from "../screens/widget-thumbs.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { Icon } from "./icons.tsx";
 import { RegionGlyph } from "./RegionGlyph.tsx";
+import { NewWidget } from "./NewWidget.tsx";
 import { DRAG_PX } from "./useMove.ts";
 
 /** The search field's id: Mod+F in the editor focuses it. */
@@ -276,7 +277,7 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
         aria-level={row.level}
         {...place(i)}
         aria-selected={isActive ? "true" : "false"}
-        aria-disabled={port ? undefined : "true"}
+        aria-disabled={port || (editWidget && item.place.widget !== undefined) ? undefined : "true"}
         aria-describedby={`${rowId(row.id)}-desc`}
         tabIndex={isActive ? 0 : -1}
         data-key={item.key}
@@ -365,6 +366,7 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
           }}
         />
       </div>
+      {editWidget ? <NewWidget /> : null}
       <p class="visually-hidden" role="status">
         {said || (searching ? `${matches} item${matches === 1 ? "" : "s"} match` : "")}
       </p>

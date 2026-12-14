@@ -192,7 +192,8 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Fetch/check contract](specs/2026-12-13-figma-comp-fetch.md) | Proposed; metadata and staged pulls |
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
 | [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
-| [Pull staging verification](verification/2026-12-13-figma-comp-pull.md) | Live; fake providers pass, full gate pending |
+| [Comp PNG provider contracts](verification/2026-12-13-figma-comp-pull.md) | Live; contracts compiled, orchestration follows |
+| [Comp PNG staging](verification/2026-12-13-figma-comp-staging.md) | Live; pinned batches and shared-cache regression verified, full gate before publication |
 
 | Figma resolution documents | Status |
 |---|---|
@@ -244,3 +245,15 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery](plans/2026-12-13-widget-lifecycle.md) | Live; native preview, creation, then safe removal |
 | [Decision](adr/2026-12-13-readonly-widget-preview.md) | Proposed |
 | [Verification](verification/2026-12-13-widget-lifecycle.md) | Live; reproduced, implementation pending |
+
+## App command parity
+
+| Material | Status |
+|---|---|
+| [SVG export spec](specs/2026-12-13-app-wireframe-export.md) | Live; #134 |
+| [SVG export plan](plans/2026-12-13-app-wireframe-export.md) | Live; rendering boundary first |
+| [SVG render verification](verification/2026-12-13-app-wireframe-export.md) | Live; application boundary, host/menu acceptance follows |
+| [Native SVG save ADR](adr/2026-12-13-native-svg-export.md) | Live; dialog-selected destination |
+| [Native SVG save verification](verification/2026-12-13-native-svg-export.md) | Live; headless boundary checks, dialog acceptance remains |
+| [SVG request controller verification](verification/2026-12-13-svg-export-controller.md) | Live; request boundary, current-view/menu acceptance follows |
+| [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
