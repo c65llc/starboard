@@ -360,7 +360,7 @@ class Panel {
   }
 
   /** testWidget exercises the actual dialog only in integration-test panels. */
-  testWidget(action: "open" | "preview" | "create" | "cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
+  testWidget(action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
     return this.testRun({ type: "test-widget", action, fields });
   }
 
@@ -707,7 +707,7 @@ export class Panels implements vscode.Disposable {
   }
 
   /** testWidget exercises real dialog controls under integration tests alone. */
-  testWidget(view: PanelView, id: string, action: "open" | "preview" | "create" | "cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
+  testWidget(view: PanelView, id: string, action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel", fields: { id: string; title: string; purpose: string }): Promise<string> {
     const p = this.entry(view, id);
     if (!this.testing || !p) return Promise.reject(new Error(`no test panel of ${view} ${id}`));
     return p.testWidget(action, fields);
