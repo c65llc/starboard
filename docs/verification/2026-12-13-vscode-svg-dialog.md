@@ -30,3 +30,11 @@ filesystem refresh, interactive local/remote dialogs, cross-platform filesystem
 aliases, external-writer races or Corten. No OS lock or atomic remote replacement
 is claimed. This adapter alone exposes no app command; real editor acceptance
 remains required before completing the SVG group or #134.
+
+A case-equivalent path regression first saved over an existing dirty destination
+in the consumer fixture. The portable guard now retains scheme/authority/query/
+fragment identity and checks NFC-normalized path casing. ASCII, Greek sigma and
+Unicode normalization cases refuse writes; distinct provider identities still
+save. The real editor reproduction and final exact-head results are recorded in
+the dependent native bridge layer and PR evidence. General aliases remain
+unverified.
