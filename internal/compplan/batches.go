@@ -36,7 +36,7 @@ type Batch struct {
 
 // BuildBatches validates the complete selection before producing any request
 // plan. It rejects invalid identities/dimensions/paths/URLs, duplicate targets and
-// different frames sharing a destination with PlanningError. Parser causes remain
+// different frames sharing a case-equivalent destination with PlanningError. Parser causes remain
 // available through errors.As. Empty input returns no batches. Input is unchanged.
 func BuildBatches(comps []Comp) ([]Batch, error) {
 	files := map[string]*Batch{}
@@ -58,8 +58,10 @@ func BuildBatches(comps []Comp) ([]Batch, error) {
 			return nil, &PlanningError{detail: fmt.Sprintf("Comp %s/%s is selected twice. Remove the duplicate target and retry", comp.Screen, comp.FormFactor)}
 		}
 		targets[target] = true
-		if previous, ok := destinations[comp.File]; ok && previous != source {
-			return nil, &PlanningError{detail: fmt.Sprintf("PNG %s is shared by different Figma frames. Give each frame its own output path and retry", comp.File)}
+		for destination, previous := range destinations {
+			if strings.EqualFold(destination, comp.File) && previous != source {
+				return nil, &PlanningError{detail: fmt.Sprintf("PNG %s is shared by different Figma frames. Give each frame its own output path and retry", comp.File)}
+			}
 		}
 		destinations[comp.File] = source
 		batch := files[source.FileKey]
