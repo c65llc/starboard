@@ -13,6 +13,7 @@ fail with actionable, credential-safe causes. No render request or write occurs.
 Reuse the bounded, authenticated, fixed-origin JSON transport for metadata and
 geometry. Keep redirect refusal, cancellation, timeout, payload limit and rate
 limit handling identical. Geometry informs a later image-export layer's one
-file-wide render scale and bounded per-target downsampling. Source layout and
+file-wide render scale and unchanged provider PNGs (the scale ADR replaces
+the initial per-target downsampling plan). Source layout and
 frame aspect ratio are preserved; unsupported scale or image limits must produce
 an explicit refusal rather than silently changing the design.

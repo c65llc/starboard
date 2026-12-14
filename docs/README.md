@@ -173,6 +173,13 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [PNG download plan](plans/2026-12-13-figma-png-download.md) | Live |
 | [PNG download verification](verification/2026-12-13-figma-png-download.md) | Live; full local gates pass, review pending |
 
+| Figma scale documents | Status |
+|---|---|
+| [Scale decision](adr/2026-12-13-figma-comp-scale.md) | Proposed; preserve provider bytes |
+| [Scale contract](specs/2026-12-13-figma-comp-scale.md) | Proposed; pure file-wide sizing |
+| [Scale plan](plans/2026-12-13-figma-comp-scale.md) | Live |
+| [Scale verification](verification/2026-12-13-figma-comp-scale.md) | Live; pure consumer tests pass |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
