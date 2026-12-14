@@ -33,3 +33,20 @@ write grant, generated source or CI configuration changed.
 PNG orchestration remains in dependent #215. Live providers, filesystem writes
 and native application UI were not verified by this contract-only integration.
 Fresh exact-head review and all original CI remain required before merge.
+
+Protected queue follow-up: GitHub still reported a conflict for 6847839, but
+its exact parent a1830c1 and accepted main c1a95b4 were both verified ancestors.
+Merging either produced the unchanged complete tree
+`d22fd409fbcafb869ae64bf304174158b9843aba`. Queue admission refused the
+stack; no merge was claimed. This evidence-only continuation refreshes the
+public head for another exact-head review/check cycle; it changes no product
+code or test assertion.
+
+After #200/#208/#212 actually merged, source
+`1b3833edc431961a64eb180c66f8ac16ea62f2f2` appends the advanced accepted
+main. The docs index and provider README retain their contract additions;
+Service retains Versions and the reviewed FrameReader/ImageRenderer/ReuseChecker
+ports. All other accepted code merges automatically. The exact source passed
+`make ci build wasm` again. No orchestration was moved into this contract layer
+and no assertion, dependency, deadline or coverage floor changed. Fresh
+current-head review and all original CI remain required.
