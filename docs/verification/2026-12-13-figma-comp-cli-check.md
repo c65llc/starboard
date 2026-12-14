@@ -35,3 +35,19 @@ was added. This brings the site's command-parity check into the fast Go gate
 without requiring a rendered site. Full site/link/CSP/Chromium validation remains
 separate and its exact tested commit is recorded in PR evidence. No assertions,
 coverage floors, CI settings or generated artifacts were relaxed.
+
+Append-only writer integration preserves the current remote metadata-check
+history and validated writer source02303cc, including its filesystem-alias
+regressions. The complete natural merge tree was asserted after resolving only
+the documentation index; every link from both parents remains present. Complete
+CLI/reference tests pass after integration. Parent acceptance and new exact-head
+full gates, automated review and CI remain required; this is not a claim that the
+writer parent or the full Figma issue is merged.
+
+The fully reviewed capture prerequisite is also inherited while its protected
+queue build runs. Strict CLI synopsis, verified help and authored llms checks
+first failed against the combined command table; the references now include
+selective capture without dropping metadata-check or themed-export commands.
+Only those three conflicted reference/test files were reconciled, and the whole
+expected tree is asserted. Do not queue this CLI layer before both independent
+capture and writer parents are actually accepted.

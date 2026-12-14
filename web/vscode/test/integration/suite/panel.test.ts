@@ -129,6 +129,26 @@ describe("panel", () => {
       assert.equal(result.ok, false, "an untrusted panel's arbitrary text must never become a save");
     });
 
+    it("exports through the actual webview File menu and reports the saved SVG", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-panel-menu-svg-"));
+      const destination = vscode.Uri.file(join(folder, "menu.svg"));
+      const previous = starboard.commands.ui;
+      const sources = readFileSync(screens.fsPath);
+      let choices = 0;
+      starboard.commands.ui = { ...previous, saveSvg: async () => { choices++; return destination; } };
+      try {
+        const expected = await rendered();
+        const outcome = await starboard.panels.testExportSvg("screen", SCREEN);
+        assert.match(outcome, /^Saved .*\.svg\.$/);
+        assert.equal(choices, 1);
+        assert.deepEqual(readFileSync(destination.fsPath), Buffer.from(expected, "utf8"));
+        assert.deepEqual(readFileSync(screens.fsPath), sources);
+      } finally {
+        starboard.commands.ui = previous;
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
     it("saves only exact authoritative renderer bytes to the dialog's selected file", async () => {
       const folder = mkdtempSync(join(tmpdir(), "starboard-panel-svg-"));
       const destination = vscode.Uri.file(join(folder, "chosen.svg"));
