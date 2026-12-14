@@ -924,3 +924,37 @@ describe("widget document history", () => {
     expect(app.selection.value).toEqual({ screen: "shared", region: "layout[0]" });
   });
 });
+
+
+describe("empty-registry widget creation history", () => {
+  it("restores the originating Screens route independently of an empty selection", async () => {
+    navigate({ name: "screens" });
+    app.selection.value = {};
+    await edit([{ ...setOp(A, "first widget\n"), op: "addWidget", widget: "first" }], {
+      before: {}, after: { widget: "first" }, beforeRoute: { name: "screens" },
+    });
+    navigate({ name: "widgets", widget: "first" });
+    await undo();
+    expect(route.value).toEqual({ name: "screens" });
+    expect(app.selection.value).toEqual({});
+    await redo();
+    expect(route.value).toEqual({ name: "widgets", widget: "first" });
+  });
+});
+
+
+describe("screenless definition removal history", () => {
+  it("restores the empty Screens route on redo after restoring the last widget on undo", async () => {
+    navigate({ name: "widgets", widget: "last" });
+    app.selection.value = { widget: "last" };
+    await edit([{ ...setOp(A, "removed\n"), op: "removeWidget", widget: "last" }], {
+      before: { widget: "last" }, after: {}, beforeRoute: { name: "widgets", widget: "last" }, afterRoute: { name: "screens" },
+    });
+    navigate({ name: "screens" });
+    await undo();
+    expect(route.value).toEqual({ name: "widgets", widget: "last" });
+    await redo();
+    expect(route.value).toEqual({ name: "screens" });
+    expect(app.selection.value).toEqual({});
+  });
+});

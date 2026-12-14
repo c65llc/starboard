@@ -33,6 +33,8 @@ export function proxyCore(channel: Channel): AuthoringCore {
     edit: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
     // The host validates its candidate before granting a write; the page must not re-model it using an untrusted snapshot.
     editValidated: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
+    previewWidget: (files: Files, ops: EditOp[], widget: string, theme?: Theme) =>
+      call<string>(channel, "previewWidget", theme === undefined ? [files, ops, widget] : [files, ops, widget, theme]),
     fix: (files: Files) => call<FixResult>(channel, "fix", [files]),
     // The theme is last, so a render with one and no region sends "" for the region (core reads "" as none).
     render: (files: Files, screen: string, formFactor: string, region?: string, theme?: Theme) =>

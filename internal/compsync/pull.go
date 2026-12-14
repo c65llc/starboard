@@ -6,54 +6,15 @@ package compsync
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/c65llc/starboard/internal/compplan"
 )
 
-// Size contains a frame's positive finite design-coordinate dimensions.
-type Size struct{ Width, Height float64 }
-
-// FrameReader reads version-pinned bounds, keyed by canonical node ID.
-type FrameReader interface {
-	Bounds(context.Context, []string, string) (map[string]Size, error)
-}
-
-// RenderedPNG contains validated PNG bytes and their actual decoded pixel dimensions.
-// The infrastructure renderer must derive Width and Height from the image bytes.
-type RenderedPNG struct {
-	Bytes         []byte
-	Width, Height int
-}
-
-// ImageRenderer returns validated PNGs and actual dimensions at a pinned version/scale.
-type ImageRenderer interface {
-	Render(context.Context, []string, string, float64) (map[string]RenderedPNG, error)
-}
-
-// ReuseChecker verifies source identity, dimensions and committed PNG digest for
-// a version. Failure is best-effort: Pull reports it and fetches a fresh image.
-type ReuseChecker interface {
-	Reusable(context.Context, compplan.Comp, string) (bool, error)
-}
-
-// Change is a staged PNG and version for one selected comp. PNG bytes are owned
-// by the result; callers must recheck source/output snapshots before any writes.
-type Change struct {
-	Comp    compplan.Comp
-	Version string
-	PNG     []byte
-}
-
-// Result contains complete staged changes, verified reused targets and cache warnings.
-// A failed Pull returns no Changes, and never writes files.
-type Result struct {
-	Changes  []Change
-	Reused   []compplan.Comp
-	Warnings []error
-}
-
 // Pull validates every target, reads one version per file and stages one image
 // batch per file with cache misses, pinned to that version and a sufficient scale.
+// Rewriting a shared output refreshes all its selected targets, even cache hits.
 // Cache failures are retained warnings and cause fresh fetching. No changes are
 // returned on any provider/planning failure; no file or cache is written here.
 func (s Service) Pull(ctx context.Context, comps []compplan.Comp) (Result, error) {
@@ -71,15 +32,27 @@ func (s Service) Pull(ctx context.Context, comps []compplan.Comp) (Result, error
 			return Result{Warnings: result.Warnings}, err
 		}
 		var pending []compplan.PlannedComp
-		for _, comp := range batch.Comps {
+		cached := make([]bool, len(batch.Comps))
+		var refreshing []string
+		for index, comp := range batch.Comps {
 			if s.Reuse != nil && comp.Version == version {
 				hit, err := s.Reuse.Reusable(ctx, comp.Comp, version)
 				if err != nil {
 					result.Warnings = append(result.Warnings, fmt.Errorf("comp cache %s/%s could not be read; fetching a fresh PNG: %w", comp.Screen, comp.FormFactor, err))
 				} else if hit {
-					result.Reused = append(result.Reused, comp.Comp)
+					cached[index] = true
 					continue
 				}
+			}
+			refreshing = append(refreshing, comp.File)
+		}
+		for index, comp := range batch.Comps {
+			// Replacing a shared PNG must still satisfy every selected user of it.
+			if cached[index] && !slices.ContainsFunc(refreshing, func(file string) bool {
+				return strings.EqualFold(file, comp.File)
+			}) {
+				result.Reused = append(result.Reused, comp.Comp)
+				continue
 			}
 			pending = append(pending, comp)
 		}
