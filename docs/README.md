@@ -197,6 +197,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
 | [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
 | [Comp PNG provider contracts](verification/2026-12-13-figma-comp-pull.md) | Live; contracts compiled, orchestration follows |
+| [Comp PNG staging](verification/2026-12-13-figma-comp-staging.md) | Live; pinned batches and shared-cache regression verified, full gate before publication |
 
 | CLI coverage preparation documents | Status |
 |---|---|
