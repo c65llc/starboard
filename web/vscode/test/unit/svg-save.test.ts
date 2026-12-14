@@ -101,6 +101,37 @@ describe("the extension's SVG save boundary", () => {
     expect(document.isDirty).toBe(true);
   });
 
+  it("refuses case-equivalent and normalized destination paths with dirty buffers", async () => {
+    for (const [opened, chosen] of [
+      ["/exports/Wireframe.svg", "/exports/wireframe.svg"],
+      ["/exports/Σ.svg", "/exports/ς.svg"],
+      ["/exports/cafe\u0301.svg", "/exports/café.svg"],
+    ] as const) {
+      const f = fixture();
+      f.choose.mockResolvedValueOnce(vscode.Uri.file(chosen));
+      openDocuments.push({ uri: vscode.Uri.file(opened), isDirty: true });
+      await expect(saveSvgExport(f.context, filename, svg, f.grant, f.choose)).rejects.toThrow(/unsaved.*save.*choose/i);
+      expect(disk.size).toBe(0);
+      openDocuments.length = 0;
+    }
+  });
+
+  it("preserves distinct provider identities while checking dirty paths", async () => {
+    const parts = { scheme: "memfs", authority: "provider", path: "/exports/wireframe.svg", query: "version=1", fragment: "selected" };
+    for (const changed of [{ scheme: "other" }, { authority: "other" }, { query: "version=2" }, { fragment: "other" }, { path: "/other.svg" }]) {
+      disk.clear();
+      openDocuments.length = 0;
+      const f = fixture();
+      const chosen = Object.assign(vscode.Uri.file(parts.path), parts);
+      const opened = Object.assign(vscode.Uri.file(parts.path), parts, changed);
+      f.choose.mockResolvedValueOnce(chosen);
+      openDocuments.push({ uri: opened, isDirty: true });
+      expect(await saveSvgExport(f.context, filename, svg, f.grant, f.choose)).toBe(true);
+      expect(disk.get(chosen.fsPath)).toEqual(new TextEncoder().encode(svg));
+      expect(openDocuments[0]?.isDirty).toBe(true);
+    }
+  });
+
   it("checks dirty buffers after the final source read has completed", async () => {
     const f = fixture();
     f.context.readSources.mockImplementationOnce(async () => files).mockImplementationOnce(async () => {

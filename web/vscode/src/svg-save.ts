@@ -26,6 +26,14 @@ const changed = (): SvgSaveError => new SvgSaveError(
   "Could not export the SVG because the project changed. Select the current document and retry Export Wireframe SVG.",
 );
 
+function isPotentialDestination(opened: vscode.Uri, destination: vscode.Uri): boolean {
+  // Filesystem casing and Unicode normalization can give one dirty file more
+  // than one URI spelling. Preserve provider identity and guard portable aliases.
+  return opened.scheme === destination.scheme && opened.authority === destination.authority &&
+    opened.query === destination.query && opened.fragment === destination.fragment &&
+    opened.path.normalize("NFC").toUpperCase() === destination.path.normalize("NFC").toUpperCase();
+}
+
 /**
  * Save exact renderer UTF-8 through VS Code's user-selected SVG destination.
  * @param context Project root and a fresh authoritative source reader.
@@ -60,8 +68,8 @@ export async function saveSvgExport(
       throw new SvgSaveError("Could not export the SVG: the destination must end in .svg. Choose an SVG file and retry Export Wireframe SVG.");
     }
     if (!grant.isCurrent(await context.readSources())) throw changed();
-    if (vscode.workspace.textDocuments.some(document => document.uri.toString() === destination.toString() && document.isDirty)) {
-      throw new SvgSaveError("Could not export the SVG because its destination has unsaved editor changes. Save that buffer or choose another destination, then retry Export Wireframe SVG.");
+    if (vscode.workspace.textDocuments.some(document => document.isDirty && isPotentialDestination(document.uri, destination))) {
+      throw new SvgSaveError("Could not export the SVG because the destination or a case-equivalent path has unsaved editor changes. Save that buffer or choose another destination, then retry Export Wireframe SVG.");
     }
     await vscode.workspace.fs.writeFile(destination, new TextEncoder().encode(svg));
     return true;

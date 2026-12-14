@@ -28,3 +28,10 @@ required. A save does not enter the project edit transaction or undo history.
 This does not add an OS lock or promise an atomic remote replacement. Real editor
 buffers/files and interactive dialog behavior require the separate integration
 acceptance layer; memory-backed unit ports alone do not prove those behaviors.
+
+Dirty destination checks conservatively compare NFC-normalized case-equivalent
+paths within the same scheme, authority, query and fragment. This protects a
+dirty file whose dialog URI uses another spelling. A case-sensitive provider can
+therefore refuse a distinct case-equivalent path; save the dirty buffer or choose
+another destination. General filesystem aliases and external writer locks remain
+outside this guarantee.
