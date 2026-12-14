@@ -93,6 +93,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery plan](plans/2026-12-12-scene-content-insets.md) | Live |
 | [Verification](verification/2026-12-12-scene-content-insets.md) | Live; full gates and review pending |
 
+| Figma primary write documents | Status |
+|---|---|
+| [Write contract](specs/2026-12-13-figma-comp-write.md) | Live; snapshots and exact partial results |
+| [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
+| [Write verification](verification/2026-12-13-figma-comp-write.md) | Live; accepted-parent integration requires current gates and review |
+
 ## WASM JSON runtime
 
 | Material | Status |
@@ -243,6 +249,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Cache store contract](specs/2026-12-13-figma-comp-cache-store.md) | Proposed; fingerprint-only derived state |
 | [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
 | [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
+
 
 ## Reusable widget lifecycle
 

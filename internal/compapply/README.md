@@ -23,3 +23,22 @@ Unknown/duplicate targets, conflicting shared outputs, inconsistent provider-fil
 versions and invalid captured metadata return `PlanError` with the original cause
 when available. Planning performs no filesystem access or writes. A later writer
 must verify snapshots and write all PNGs before recording registry versions.
+
+`transaction.Apply(ctx, writer, changes)` uses the pure plan and the same project's
+atomic writer. It verifies initial state, sources/current output before each PNG,
+all expected files before each registry write, and final expected state. PNGs
+precede recorded versions; byte-identical files are omitted. `WriteResult.Written`
+returns exact completed paths in write order even on errors. `ApplyError` retains
+planning, conflict, filesystem and cancellation causes and gives the completed
+count. No rollback or OS lock is implied; callers must serialize project writers.
+Reload after writes before starting another transaction. Cache updates belong
+after successful Apply and must use expected digests of immutable staged PNGs.
+
+Filesystems that permit authored PNG paths to alias can expose
+`SameFile(first, second string) (bool, error)`. This optional read-identity port
+reports whether the paths currently read the same physical file; missing files
+are distinct and metadata failures remain errors. `osfs.Dir` implements it. After
+an own PNG replacement, Apply advances only confirmed output aliases, preserving
+loaded source snapshots and reporting only actual replacements. A hardlink
+separated by atomic replacement or a distinct case-sensitive name stays
+independent. Custom case-sensitive filesystems need no identity port.
