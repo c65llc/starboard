@@ -90,3 +90,11 @@ save boundary. The trusted `Commands.ui` dialog port can choose the destination;
 webview messages never can. Enable `VscodeHost.exportSvg` only in the same coherent
 layer as this backend enforcement. Verify forged/stale requests and exact files
 through the real extension host, in addition to producer protocol unit tests.
+
+## Editor panel entry point
+
+The VS Code embed owns a smaller header than the shared application shell. It
+must expose a File button with Export Wireframe SVG, using the same reactive
+command source and capability checks. Opening with keyboard focuses the item;
+Escape returns focus to File; clicking outside closes it. Unsupported routes and
+in-flight exports keep the item disabled. The shared shell stays unchanged.
