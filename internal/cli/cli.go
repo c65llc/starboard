@@ -179,6 +179,7 @@ var Commands = []Command{
 			{Name: "no-run", Summary: "do not run capture.command; check and record the captures already written"},
 			{Name: "gantry", Arg: "PATH", Summary: "the gantry program to record frames with (default: gantry on PATH)"},
 			{Name: "comps", Summary: "make each capture its screen's comp: write it to the comp path, declaring <content>/comps/<screen>.<form-factor>.png for a screen with none; for a CI job, not a local run"},
+			{Name: "local-comps-only", Summary: "write local comps while leaving explicitly Figma-owned factors for a later provider refresh; implies --comps"},
 		},
 	},
 	{
@@ -820,9 +821,9 @@ func (inv *invocation) value(name string) string {
 	return ""
 }
 
-// renderError reports a render argument that names nothing usable.
+// renderError reports an unusable rendering argument for the invoking command.
 func (inv *invocation) renderError(format string, args ...any) int {
-	_, _ = fmt.Fprintf(inv.stderr, "starboard render: %s\n", fmt.Sprintf(format, args...))
+	_, _ = fmt.Fprintf(inv.stderr, "starboard %s: %s\n", inv.cmd.Name, fmt.Sprintf(format, args...))
 	return ExitUsage
 }
 

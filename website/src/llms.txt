@@ -22,7 +22,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard rules [--json]`: List every lint rule: its ID, kind, default severity and summary.
 - `starboard generate [--check]`: Write <content>/generated: the app map, the screen catalog and the wireframes.
 - `starboard render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>`: Print one screen's, or with --widget one widget's, wireframe SVG.
-- `starboard capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]`: Screenshot every shipped screen with capture.command; record them as Gantry frames.
+- `starboard capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]`: Screenshot every shipped screen with capture.command; record them as Gantry frames.
 - `starboard comps check [--screen ID]... [--json]`: Check recorded Figma file versions without rendering or changing files.
 - `starboard comps pull [--screen ID]... [--json]`: Pull Figma comp PNGs and update their recorded versions.
 - `starboard widget link [--dry-run] <widget-id>`: Point a widget's style picks at the tokens airframe widget declare made for it.
@@ -37,7 +37,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard skills hooks <agent|pre-commit>`: Print configuration that runs fmt and lint after edits; edits nothing.
 - `starboard skills mcp [--read-only] <agent>`: Print MCP client configuration that starts starboard mcp; edits nothing.
 - `starboard version`: Print starboard's version.
-- `starboard export scene [--screen ID] [--form-factor F] [--out DIR]`: Print screen/form-factor and shared widget scenes as a JSON array.
+- `starboard export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...`: Print screen/form-factor and shared widget scenes as a JSON array.
 
 ## MCP server
 

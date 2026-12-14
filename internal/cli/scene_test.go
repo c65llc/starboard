@@ -150,3 +150,137 @@ func TestSceneExportEmptyProjectWritesAnEmptyArray(t *testing.T) {
 	assert.Equal(t, 0, code, errOut)
 	assert.Equal(t, "[]\n", out)
 }
+
+func TestSceneExportThemeMatchesCoreScreensAndWidgets(t *testing.T) {
+	dir := themedProject(t)
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": themedScreens + themedWidget})
+	files := core.Files{}
+	for _, name := range []string{"starboard.yaml", "docs/flows/screens.yaml", "brand/airframe.yaml", "brand/design-system/generated/json/tokens.json"} {
+		files[name] = read(t, dir, name)
+	}
+	for _, args := range [][]string{nil, {"--theme"}, {"--mode", "appearance=dark"}, {"--mode", "appearance=dark", "--mode", "density=compact"}} {
+		code, output, errOut := run(append([]string{"--dir", dir, "export", "scene"}, args...)...)
+		require.Equal(t, ExitOK, code, errOut)
+		assert.Empty(t, errOut)
+		var actual []core.SceneDocument
+		require.NoError(t, json.Unmarshal([]byte(output), &actual))
+		var theme *core.Theme
+		if len(args) > 0 {
+			theme = &core.Theme{Modes: map[string]string{}}
+			for i := 0; i < len(args); i++ {
+				if args[i] == "--mode" {
+					axis, value, _ := strings.Cut(args[i+1], "=")
+					theme.Modes[axis] = value
+					i++
+				}
+			}
+		}
+		screen, err := core.Scene(files, "home.main", "phone", theme)
+		require.NoError(t, err)
+		widget, err := core.WidgetScene(files, "plan-card", theme)
+		require.NoError(t, err)
+		assert.Equal(t, []core.SceneDocument{screen, widget}, actual)
+		if theme == nil {
+			assert.Equal(t, "#ffffff", actual[0].Surface)
+			assert.Empty(t, actual[0].Bindings)
+		} else {
+			assert.NotEmpty(t, actual[0].Bindings)
+			assert.NotEmpty(t, actual[1].Bindings)
+			assert.Equal(t, screen.Modes, actual[0].Modes)
+		}
+	}
+}
+
+func TestSceneExportThemeModesAreDeterministicAcrossFilesAndFlagOrder(t *testing.T) {
+	dir := themedProject(t)
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": themedScreens + themedWidget})
+	args := []string{"--dir", dir, "export", "scene", "--mode", "appearance=dark", "--mode", "density=compact"}
+	code, output, errOut := run(args...)
+	require.Equal(t, ExitOK, code, errOut)
+	code, reordered, errOut := run("--dir", dir, "export", "scene", "--theme", "--mode", "density=compact", "--mode", "appearance=dark")
+	require.Equal(t, ExitOK, code, errOut)
+	assert.Equal(t, output, reordered)
+	var expected []core.SceneDocument
+	require.NoError(t, json.Unmarshal([]byte(output), &expected))
+	destination := t.TempDir()
+	code, listed, errOut := run(append(args, "--out", destination)...)
+	require.Equal(t, ExitOK, code, errOut)
+	var actual []core.SceneDocument
+	for _, name := range strings.Fields(listed) {
+		var document core.SceneDocument
+		require.NoError(t, json.Unmarshal([]byte(read(t, destination, name)), &document))
+		actual = append(actual, document)
+	}
+	assert.ElementsMatch(t, expected, actual)
+	for _, document := range actual {
+		assert.Equal(t, map[string]string{"appearance": "dark", "density": "compact"}, document.Modes)
+	}
+}
+
+func TestSceneExportThemeRefusesInvalidRequestsBeforeAnyWrite(t *testing.T) {
+	dir := themedProject(t)
+	for _, test := range []struct {
+		args    []string
+		message string
+	}{
+		{[]string{"--mode", "dark"}, "AXIS=VALUE"},
+		{[]string{"--mode", "appearance="}, "AXIS=VALUE"},
+		{[]string{"--mode", "=dark"}, "AXIS=VALUE"},
+		{[]string{"--mode", "appearance=sepia"}, "use light or dark"},
+		{[]string{"--mode", "contrast=high"}, "use appearance or density"},
+	} {
+		destination := t.TempDir()
+		write(t, destination, map[string]string{"designer.json": "preserve me"})
+		args := append([]string{"--dir", dir, "export", "scene", "--out", destination}, test.args...)
+		code, output, errOut := run(args...)
+		assert.Equal(t, ExitUsage, code)
+		assert.Empty(t, output)
+		assert.Contains(t, errOut, "starboard export scene:")
+		assert.Contains(t, errOut, test.message)
+		assert.Equal(t, "preserve me", read(t, destination, "designer.json"))
+		entries, err := os.ReadDir(destination)
+		require.NoError(t, err)
+		assert.Len(t, entries, 1)
+	}
+}
+
+func TestSceneExportThemeRequiresAUsableDesignContract(t *testing.T) {
+	bare := sceneExportProject(t)
+	broken := themedProject(t)
+	require.NoError(t, os.Remove(filepath.Join(broken, "brand/design-system/generated/json/tokens.json")))
+	for _, test := range []struct{ dir, message string }{
+		{bare, "add design.path to starboard.yaml"},
+		{broken, "no usable token contract; run starboard lint"},
+	} {
+		for _, args := range [][]string{{"--theme"}, {"--mode", "appearance=dark"}} {
+			destination := t.TempDir()
+			code, output, errOut := run(append([]string{"--dir", test.dir, "export", "scene", "--out", destination}, args...)...)
+			assert.Equal(t, ExitUsage, code)
+			assert.Empty(t, output)
+			assert.Contains(t, errOut, "starboard export scene:")
+			assert.Contains(t, errOut, test.message)
+			entries, err := os.ReadDir(destination)
+			require.NoError(t, err)
+			assert.Empty(t, entries)
+		}
+		code, _, errOut := run("--dir", test.dir, "export", "scene")
+		assert.Equal(t, ExitOK, code, errOut)
+	}
+}
+
+func TestSceneExportThemeHonorsAnExplicitContractWithoutAirframeManifest(t *testing.T) {
+	dir := themedProject(t)
+	code, original, errOut := run("--dir", dir, "export", "scene", "--mode", "appearance=dark")
+	require.Equal(t, ExitOK, code, errOut)
+	config := strings.Replace(read(t, dir, "starboard.yaml"), "path: brand", "path: brand\n  contract: custom/tokens.json", 1)
+	contract := read(t, dir, "brand/design-system/generated/json/tokens.json")
+	write(t, dir, map[string]string{"starboard.yaml": config, "brand/custom/tokens.json": contract})
+	require.NoError(t, os.Remove(filepath.Join(dir, "brand/airframe.yaml")))
+	require.NoError(t, os.Remove(filepath.Join(dir, "brand/design-system/generated/json/tokens.json")))
+	code, actual, errOut := run("--dir", dir, "export", "scene", "--mode", "appearance=dark")
+	require.Equal(t, ExitOK, code, errOut)
+	assert.Empty(t, errOut)
+	assert.Equal(t, original, actual)
+	assert.Equal(t, config, read(t, dir, "starboard.yaml"))
+	assert.Equal(t, contract, read(t, dir, "brand/custom/tokens.json"))
+}

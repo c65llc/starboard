@@ -22,6 +22,7 @@ import type { EditOp } from "@c65llc/starboard-core";
 
 import "./generated/chrome.css";
 import "./app.css";
+import { EmbedFileMenu } from "./components/EmbedFileMenu.tsx";
 import { lintSummary } from "./components/lint-summary.ts";
 import { Toasts } from "./components/Toasts.tsx";
 import { FlowSession } from "./flows/session.ts";
@@ -109,6 +110,7 @@ function Header({ name }: { name: string }) {
   return (
     <header class="app-header">
       <div class="app-header__start">
+        <EmbedFileMenu />
         <span class="app-header__project">{name}</span>
       </div>
       <div class="app-header__end">
@@ -184,6 +186,16 @@ function start(): void {
           (err: unknown) => {
             app.notice.value = checkFailedNotice(err);
           },
+        );
+        return;
+      case "test-export-svg":
+        if (!config.test) return;
+        void opened.then(async () => {
+          const { exerciseSvgExportMenu } = await import("./svg-export-menu-test.ts");
+          return exerciseSvgExportMenu();
+        }).then(
+          outcome => channel.send({ type: "applied", outcome }),
+          (err: unknown) => channel.send({ type: "applied", outcome: `error: ${String(err)}` }),
         );
         return;
       case "test-widget":

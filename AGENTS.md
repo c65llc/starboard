@@ -327,6 +327,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Tauri custom commands need the build manifest and main-window capability grant as well as invoke_handler | Mocked bridge/helper tests bypass IPC ACL; verify the generated manifest with Tauri RuntimeAuthority before claiming the command is callable | #134 | 2026-12-13 |
 | Playwright WebKit screenshots inject an animation-sync stylesheet even with `caret: "initial"` | That artifact helper itself triggers the deployed CSP; capture visual artifacts in Chromium while retaining every functional WebKit test and zero-CSP assertion | #134 | 2026-12-13 |
 | VS Code URI strings retain path casing and Unicode spelling | A case-equivalent destination can bypass exact-string dirty-buffer checks; preserve provider identity and use the portable path guard before writing | #134 | 2026-12-13 |
+| Snapshot aliases require current readable-file identity | Conservative replacement conflicts can fold distinct case-sensitive names, and atomic replacement separates hardlinks; advance PNG snapshots only through exact current identity while preserving source snapshots and authored paths | #108 | 2026-12-14 |
 
 
 ## Solo engineer merge policy

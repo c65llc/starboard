@@ -17,6 +17,12 @@ import (
 // Prepare. A failed WriteFile must not commit a replacement or mutate input bytes.
 type Writer interface{ WriteFile(string, []byte) error }
 
+// fileIdentity is optional for filesystems whose authored paths can alias. It
+// compares current readable files, not conservative possible replacement slots.
+type fileIdentity interface {
+	SameFile(string, string) (bool, error)
+}
+
 // WriteResult lists exact completed file replacements in write order. On error,
 // earlier writes remain committed; no rollback is implied.
 type WriteResult struct{ Written []string }
@@ -102,6 +108,21 @@ func (t *Transaction) Apply(ctx context.Context, writer Writer, changes []compsy
 		}
 		result.Written = append(result.Written, step.name)
 		expected.original[step.name] = fileState{data: bytes.Clone(step.data)}
+		if identity, ok := t.files.(fileIdentity); ok && !step.registry {
+			for _, name := range allNames {
+				_, isSource := t.sources[name]
+				if name == step.name || isSource {
+					continue
+				}
+				isAlias, err := identity.SameFile(step.name, name)
+				if err != nil {
+					return failed("alias verification", name, err)
+				}
+				if isAlias {
+					expected.original[name] = expected.original[step.name]
+				}
+			}
+		}
 	}
 	if err := expected.Verify(ctx); err != nil {
 		return failed("final verification", "", err)

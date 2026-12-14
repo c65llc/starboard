@@ -93,6 +93,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Delivery plan](plans/2026-12-12-scene-content-insets.md) | Live |
 | [Verification](verification/2026-12-12-scene-content-insets.md) | Live; full gates and review pending |
 
+| Figma primary write documents | Status |
+|---|---|
+| [Write contract](specs/2026-12-13-figma-comp-write.md) | Live; snapshots and exact partial results |
+| [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
+| [Write verification](verification/2026-12-13-figma-comp-write.md) | Live; accepted-parent integration requires current gates and review |
+
 ## WASM JSON runtime
 
 | Material | Status |
@@ -136,6 +142,14 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Parameter drafts](verification/2026-12-13-parameter-drafts.md) | Live; focused model verification, full gates pending |
 | [Parameter controls](verification/2026-12-13-parameter-controls.md) | Live; browser/native and shared-editor acceptance pending |
 
+
+## Themed scene export
+
+| Document | Status |
+|---|---|
+| [Contract](specs/2026-12-14-scene-theme-export.md) | Live; #107 and #113 input prerequisite |
+| [Delivery plan](plans/2026-12-14-scene-theme-export.md) | Live; regression tests first |
+| [Verification](verification/2026-12-14-scene-theme-export.md) | Live; Go/web gates pass, review and CI pending |
 
 ## CLI scene export
 
@@ -236,17 +250,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
 | [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
 
-| Figma primary write documents | Status |
-|---|---|
-| [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
-| [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
-| [Write verification](verification/2026-12-13-figma-comp-write.md) | Race suite passes; full gate blocked by #187 |
 
 | Figma metadata CLI documents | Status |
 |---|---|
 | [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
 | [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
-| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | CLI race/build checks pass; full gate blocked by #187 |
+| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | Live; integrated source requires current gates and review |
 
 | Figma pull orchestration documents | Status |
 |---|---|
@@ -285,3 +294,14 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
 | [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |
 | [Live VS Code SVG bridge](verification/2026-12-13-vscode-svg-panel.md) | Live; native IPC/files/buffers verified, full final gates before publication |
+
+| [Editor SVG menu design](design/passes/002-editor-svg-export/pass.md) | Live; editor-specific entry and keyboard behavior |
+| [Editor SVG menu acceptance](verification/2026-12-13-vscode-svg-menu.md) | Live; actual native menu click and exact saved bytes verified |
+
+## Active selective capture delivery
+
+| Material | Status |
+|---|---|
+| [Capture spec](specs/2026-12-14-local-comp-capture.md) | Live; #108 |
+| [Capture plan](plans/2026-12-14-local-comp-capture.md) | Live |
+| [Capture verification](verification/2026-12-14-local-comp-capture.md) | Live; hosted workflow remains unverified |

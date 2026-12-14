@@ -31,3 +31,8 @@ Set Up Agent Skills) remain required independent work.
 3. Verify forged messages, cancellation, stale renders/dialogs and real editor
    buffers in the existing extension harness; expose the menu through VscodeHost.
    Run full builds/gates and current-head review/CI for each focused layer.
+
+4. Cover the actual embed header separately: a native regression first failed
+   because File did not exist. Add a small embed-only File menu backed by the
+   existing export command; verify keyboard/focus and disabled state, then click
+   it in the real VS Code webview and compare saved bytes and unchanged sources.

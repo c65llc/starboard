@@ -21,28 +21,28 @@ starboard --help
 Usage: starboard [--dir D] <command> [flags]
 
 Commands:
-  init [--platform P]...                                                                      Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
-  fmt [--check]                                                                               Rewrite the project's files in canonical form, listing each one.
-  lint [--json] [--fix] [--strict]                                                            Check the project and report its errors and warnings.
-  rules [--json]                                                                              List every lint rule: its ID, kind, default severity and summary.
-  generate [--check]                                                                          Write <content>/generated: the app map, the screen catalog and the wireframes.
-  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>         Print one screen's, or with --widget one widget's, wireframe SVG.
-  capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
-  comps pull [--screen ID]... [--json]                                                        Pull original Figma PNGs and record their file versions without overwriting newer edits.
-  comps check [--screen ID]... [--json]                                                       Check recorded Figma file versions without rendering or changing files.
-  widget link [--dry-run] <widget-id>                                                         Point a widget's style picks at the tokens airframe widget declare made for it.
-  extends fetch                                                                               Fetch the base's repository at the pinned commit into the cache.
-  extends status                                                                              Print the pin, the cache and the state of the vendored copy.
-  extends vendor                                                                              Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
-  extends update [--to R] [--dry-run]                                                         Move the pin to another commit and report what changes in the base's widgets.
-  schema <config|scene|screens>                                                               Print a JSON Schema: project config, design scene or screens.
-  mcp [--read-only]                                                                           Serve the project to coding agents over MCP on stdin and stdout.
-  skills install [--agent A]... [--dry-run]                                                   Install the skills for each agent the project uses, or each --agent.
-  skills list                                                                                 List the skills this release carries.
-  skills hooks <agent|pre-commit>                                                             Print configuration that runs fmt and lint after edits; edits nothing.
-  skills mcp [--read-only] <agent>                                                            Print MCP client configuration that starts starboard mcp; edits nothing.
-  version                                                                                     Print starboard's version.
-  export scene [--screen ID] [--form-factor F] [--out DIR]                                    Print screen/form-factor and shared widget scenes as a JSON array.
+  init [--platform P]...                                                                                           Write a new project: starboard.yaml, docs/flows and .gitattributes lines.
+  fmt [--check]                                                                                                    Rewrite the project's files in canonical form, listing each one.
+  lint [--json] [--fix] [--strict]                                                                                 Check the project and report its errors and warnings.
+  rules [--json]                                                                                                   List every lint rule: its ID, kind, default severity and summary.
+  generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
+  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                              Print one screen's, or with --widget one widget's, wireframe SVG.
+  capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  comps pull [--screen ID]... [--json]                                                                             Pull original Figma PNGs and record their file versions without overwriting newer edits.
+  comps check [--screen ID]... [--json]                                                                            Check recorded Figma file versions without rendering or changing files.
+  widget link [--dry-run] <widget-id>                                                                              Point a widget's style picks at the tokens airframe widget declare made for it.
+  extends fetch                                                                                                    Fetch the base's repository at the pinned commit into the cache.
+  extends status                                                                                                   Print the pin, the cache and the state of the vendored copy.
+  extends vendor                                                                                                   Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
+  extends update [--to R] [--dry-run]                                                                              Move the pin to another commit and report what changes in the base's widgets.
+  schema <config|scene|screens>                                                                                    Print a JSON Schema: project config, design scene or screens.
+  mcp [--read-only]                                                                                                Serve the project to coding agents over MCP on stdin and stdout.
+  skills install [--agent A]... [--dry-run]                                                                        Install the skills for each agent the project uses, or each --agent.
+  skills list                                                                                                      List the skills this release carries.
+  skills hooks <agent|pre-commit>                                                                                  Print configuration that runs fmt and lint after edits; edits nothing.
+  skills mcp [--read-only] <agent>                                                                                 Print MCP client configuration that starts starboard mcp; edits nothing.
+  version                                                                                                          Print starboard's version.
+  export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...                        Print screen/form-factor and shared widget scenes as a JSON array.
 
 Flags:
   --dir D  work in directory D (default: the working directory)
@@ -260,7 +260,7 @@ usage error.
 ## `starboard export scene`
 
 ```text
-starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR]
+starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...
 ```
 
 | Flag | Meaning |
@@ -268,11 +268,19 @@ starboard [--dir D] export scene [--screen ID] [--form-factor F] [--out DIR]
 | `--screen ID` | Export this screen, plus shared widgets; default: all screens. |
 | `--form-factor F` | Use configured factor F for every selected screen; default: each screen's declared factors. |
 | `--out DIR` | Write one JSON per scene into existing DIR instead of printing the array. |
+| `--theme` | Export resolved values and token provenance from the linked design system, using its base modes. |
+| `--mode AXIS=VALUE` | Override a design mode; repeat for more axes. Implies `--theme`. |
 
-Without `--out`, prints a deterministic array of neutral design scenes, ordered
+Without `--out`, prints a deterministic array of design scenes, ordered
 by screen ID and form factor, then widget ID. Widget instances retain references;
 shared widgets are included even when one screen is selected. See
 [Design scene JSON](../design-scene/) for the versioned document schema.
+
+The default palette stays neutral even when a design system is linked. With
+`--theme` or `--mode`, both screens and shared widgets use the same resolved
+modes and preserve token names alongside values. As with `render`, a missing or
+unusable design contract, malformed mode, unknown axis or unknown value is an
+error before any destination write. Omitted axes use their contract defaults.
 
 With `--out`, create the destination first. Each file has a screen/widget prefix,
 a SHA-256 identity and `.json` suffix; source IDs never become unchecked path
@@ -288,7 +296,7 @@ starboard export scene --screen trip.timeline --form-factor phone
 ## `starboard capture`
 
 ```text
-starboard [--dir D] capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [<screen-id>...]
+starboard [--dir D] capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]
 ```
 
 Takes a screenshot of every shipped screen, on each of its platforms, at
@@ -311,6 +319,7 @@ iOS) runs `capture` once per platform, each with its own command.
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
 | `--comps` | Make each capture its screen's comp: write it over the screen's PNG comp for that form factor, or, for a form factor with no comp (or a `comp: pending`), to `<content>/comps/<screen>.<form-factor>.png`, declared in `screens.yaml` (run `starboard generate` after). A comp that is not a PNG, or one comp for every form factor, is left alone and reported. Not with `--pass`. Comps are baselines: capture them in CI (`.github/workflows/comps.yml` here), never from a local run, whose pixels differ. |
+| `--local-comps-only` | Imply `--comps`, but intentionally leave explicitly Figma-owned factors for a later provider refresh. Missing or invalid screenshots, local comp ambiguities and paths aliasing any Figma-managed PNG still fail. Not with `--pass`. Use in CI before the separate Figma refresh; this command does not contact Figma. |
 
 The plan is `<capture.dir>/plan.json`. The command runs through the shell
 (`sh -c`, or `cmd /C` on Windows) in the project root, with
