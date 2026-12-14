@@ -18,7 +18,7 @@
 // message as if its page had sent it.
 
 import * as assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -217,6 +217,41 @@ describe("panel", () => {
         restore.replace(destination, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), original);
         assert.ok(await vscode.workspace.applyEdit(restore));
         assert.ok(await doc.save());
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
+    it("preserves a dirty buffer when the chosen file differs only in path casing", async () => {
+      const folder = mkdtempSync(join(tmpdir(), "starboard-case-dirty-svg-"));
+      const opened = vscode.Uri.file(join(folder, "Unsaved.svg"));
+      const destination = vscode.Uri.file(join(folder, "unsaved.svg"));
+      const original = '<svg xmlns="http://www.w3.org/2000/svg">original</svg>\n';
+      writeFileSync(opened.fsPath, original);
+      // Both spellings identify one file on case-insensitive systems; a hard
+      // link provides the same case-equivalent alias on case-sensitive runners.
+      if (!existsSync(destination.fsPath)) linkSync(opened.fsPath, destination.fsPath);
+      const doc = await vscode.workspace.openTextDocument(opened);
+      const previous = starboard.commands.ui;
+      starboard.commands.ui = { ...previous, saveSvg: async () => destination };
+      try {
+        const edit = new vscode.WorkspaceEdit();
+        edit.insert(opened, doc.positionAt(doc.getText().length), "unsaved destination changes");
+        assert.ok(await vscode.workspace.applyEdit(edit));
+        assert.equal(doc.isDirty, true);
+        const dirty = doc.getText();
+        const result = await ask({ type: "exportSvg", filename: "hint.svg", svg: await rendered() });
+        assert.equal(result.ok, false, `case-equivalent save wrote original disk bytes: ${readFileSync(opened.fsPath, "utf8") !== original}`);
+        if (!result.ok) assert.match(result.error, /unsaved editor changes/);
+        assert.equal(doc.getText(), dirty);
+        assert.equal(doc.isDirty, true);
+        assert.equal(readFileSync(opened.fsPath, "utf8"), original);
+        assert.equal(readFileSync(destination.fsPath, "utf8"), original);
+      } finally {
+        starboard.commands.ui = previous;
+        // Revert this disposable editor without saving over a disk conflict;
+        // cleanup must not replace the assertion that exposed the original write.
+        await vscode.window.showTextDocument(doc);
+        await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
         rmSync(folder, { recursive: true, force: true });
       }
     });
