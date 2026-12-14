@@ -16,8 +16,8 @@ integers and string maps, so encoding has no invented failure path.
 
 Not verified: live provider traffic, operating-system atomic writes (owned by the
 existing OS filesystem adapter), project write orchestration, CLI/workflow
-integration, browser/native behavior or pull-to-Gantry acceptance. The complete
-local gate is pending; focused tests do not claim that gate has passed.
+integration, browser/native behavior or pull-to-Gantry acceptance. The full local gate result and exact tested source SHA are recorded in PR evidence
+before publication; focused coverage alone does not establish that result.
 
 ## Staged image proof
 
@@ -30,7 +30,8 @@ fingerprint before updating derived state. A mismatch leaves the human PNG and
 prior cache byte-for-byte unchanged; reuse remains false for the edited PNG.
 
 The updated cache suite passes with race detection and 100% statement coverage;
-lint passes. Full gate acceptance for this changed head is pending upstream
-module packaging repair #187 (Airframe #261). No checksum bypass, assertion
-relaxation or unchanged failed-gate retry is used. The original 6851 gate does not
-validate the changed recording API.
+lint passes. The upstream packaging repair is accepted. The changed recording API and current
+parent integration have passed the full local gate, with exact source SHAs
+recorded in PR evidence before publication. No checksum bypass, assertion
+relaxation or unchanged failed-gate retry is used. The original 6851 gate alone
+does not validate the changed recording API.

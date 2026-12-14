@@ -16,5 +16,5 @@ preserve their original causes. A further failing-first test proved that an inva
 numeric captured version could be silently replaced; the planner now rejects it.
 
 Not verified: project writes, atomic filesystem operations, write failure ordering,
-CLI/workflow integration, live accounts or pull-to-Gantry acceptance. Full local
-gates remain pending, and no OS locking guarantee is claimed.
+CLI/workflow integration, live accounts or pull-to-Gantry acceptance. The full local gate passes on the publishable source; PR evidence records the
+exact tested SHA and command. No OS locking guarantee is claimed.
