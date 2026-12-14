@@ -12,6 +12,9 @@ run `make build wasm`, then `cd web && pnpm install --frozen-lockfile && pnpm li
 && pnpm build && CI=1 pnpm test`. The normal recursive build/test includes this
 package. Its tests use actual `starboard export scene` output from every example.
 Run the full local `make ci` before publication.
+For a focused build from a fresh checkout, run `pnpm --filter
+"@c65llc/starboard-penpot-plugin..." build` from `web/`; the trailing ellipsis
+builds core declarations before the plugin.
 
 ## Input API
 
