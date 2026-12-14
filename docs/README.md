@@ -310,3 +310,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Widget token-link plan](plans/2026-12-14-widget-token-link.md) | Live; host then Library layers |
 | [Widget token-link design](design/passes/003-widget-token-link/pass.md) | Live; selected-widget action |
 | [Widget token-link host verification](verification/2026-12-14-widget-link-host.md) | Live; exact-head final gate evidence in PR |
+| [Widget token-link Library verification](verification/2026-12-14-widget-link-library.md) | Live; browser/state evidence, native button click remains unverified |

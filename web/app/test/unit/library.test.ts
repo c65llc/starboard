@@ -8,6 +8,7 @@ import type { Region, Widget } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import {
+  canLinkWidgetTokens,
   countRegions,
   declaredWidgets,
   filterLibrary,
@@ -157,7 +158,7 @@ describe("librarySections", () => {
     const price = widgets?.groups[1]?.items[0];
     expect(price?.badge).toBe("Not linked");
     expect(price?.source).toBe("Project");
-    expect(price?.description).toContain("starboard widget link price-card");
+    expect(price?.description).toContain("Choose Link to Tokens");
     expect(widgets?.note).toBe("The design system also declares tokens for avatar, chip, with no widget in screens.yaml to place.");
   });
 });
@@ -225,4 +226,12 @@ describe("what an item places", () => {
     expect(countRegions(region("list", { item: region("card") }))).toBe(2);
     expect(countRegions(region("column", { children: [region("row", { children: [region("text"), region("text")] })] }))).toBe(4);
   });
+});
+
+it("offers token linking only for owned unlinked definitions with declared tokens", () => {
+  expect(canLinkWidgetTokens(widget("card"), contract(["card"]))).toBe(true);
+  expect(canLinkWidgetTokens(widget("card", {base: "base"}), contract(["card"]))).toBe(false);
+  expect(canLinkWidgetTokens(widget("card", {tokens: "card"}), contract(["card"]))).toBe(false);
+  expect(canLinkWidgetTokens(widget("card"), contract(["other"]))).toBe(false);
+  expect(canLinkWidgetTokens(widget("card"))).toBe(false);
 });

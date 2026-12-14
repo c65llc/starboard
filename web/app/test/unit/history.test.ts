@@ -42,6 +42,7 @@ vi.mock("../../src/store.ts", async () => {
     lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
     model: (): Promise<Model> =>
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
+    linkWidget: async () => ({files: {}, diagnostics: []}),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
     // format upper-cases a.md; generate refuses, as core does a project with load errors.
     format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),

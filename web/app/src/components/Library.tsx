@@ -23,7 +23,7 @@ import type { Files, Widget } from "@c65llc/starboard-core";
 import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
 import { canvasPort } from "../screens/editor.ts";
-import { filterLibrary, librarySections, sectionCount } from "../screens/library.ts";
+import { canLinkWidgetTokens, filterLibrary, librarySections, sectionCount } from "../screens/library.ts";
 import type { LibraryItem, LibrarySection } from "../screens/library.ts";
 import { createWidgetThumbs, thumbSrc, widgetThumbKeys } from "../screens/widget-thumbs.ts";
 import type { WidgetThumbs } from "../screens/widget-thumbs.ts";
@@ -31,6 +31,7 @@ import { wireframeTheme } from "../state/theme.ts";
 import { Icon } from "./icons.tsx";
 import { RegionGlyph } from "./RegionGlyph.tsx";
 import { NewWidget } from "./NewWidget.tsx";
+import { LinkWidgetTokens } from "./LinkWidgetTokens.tsx";
 import { DRAG_PX } from "./useMove.ts";
 
 /** The search field's id: Mod+F in the editor focuses it. */
@@ -379,6 +380,7 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
         </ul>
       )}
       {editWidget && selectedWidget ? <button type="button" class="button button--small" onClick={() => editWidget(selectedWidget.id)}>{selectedWidget.base ? "Inspect" : "Edit"} {selectedWidget.id} definition</button> : null}
+      {selectedWidget && canLinkWidgetTokens(selectedWidget, contract) ? <LinkWidgetTokens widget={selectedWidget.id} /> : null}
       {note ? <p class="library__note">{note}</p> : null}
       <p class="library__hint">{port ? "Drag onto the canvas, or press Enter to add after the selection." : "Show a layout tab to add to its canvas."}</p>
       {ghost ? (

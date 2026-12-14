@@ -378,6 +378,7 @@ const stateCore: StateCore = {
   lint: (): Promise<LintResult> => Promise.resolve({ diagnostics: [], errors: 0, warnings: 0, passed: true }),
   model: (): Promise<Model> =>
     Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
+  linkWidget: async () => ({files: {}, diagnostics: []}),
   fix: () => Promise.resolve({ write: {}, remove: [] }),
     format: () => Promise.resolve({}),
     generate: () => Promise.resolve({}),

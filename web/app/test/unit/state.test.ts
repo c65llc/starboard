@@ -2,7 +2,7 @@
 // Copyright 2026 C65 LLC
 
 import type { EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Host } from "../../src/host/host.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
@@ -39,6 +39,7 @@ function fakeCore(log: string[] = []): StateCore {
       log.push("model");
       return Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] });
     },
+    linkWidget: async () => ({files: {}, diagnostics: []}),
     fix(files: Files) {
       log.push("fix");
       // Formats screens.yaml (appends "# fixed") and removes a generated page.
@@ -721,4 +722,55 @@ describe("onChange", () => {
     expect(await pending).toBe("discarded");
     expect(heard).toEqual([]);
   });
+});
+
+describe("widget token linking", () => {
+  it("links through the queued source and records exact before/after files", async () => {
+    const source = "docs/flows/screens.yaml";
+    const linkWidget = vi.fn(async (files: Files, widget: string) => ({files: {[source]: `${files[source]}# linked ${widget}\n`}, diagnostics: []}));
+    const state = createState({...fakeCore(), linkWidget});
+    const host = createMemoryHost(project, {name: "token link"});
+    await state.open(host);
+    const changes: FileChange[] = [];
+    expect(await state.applyLinkWidget("price-card", change => changes.push(change))).toBe("saved");
+    expect(linkWidget).toHaveBeenCalledWith(project, "price-card");
+    expect(changes).toEqual([{before: {[source]: project[source]}, after: {[source]: `${project[source]}# linked price-card\n`}}]);
+    expect((await host.readAll())[source]).toContain("# linked price-card");
+  });
+
+  it("preserves the original refusal without writing source", async () => {
+    const cause = new Error("No declared tokens for price-card; declare them and rebuild the design system.");
+    const state = createState({...fakeCore(), linkWidget: vi.fn().mockRejectedValue(cause)});
+    const host = createMemoryHost(project, {name: "token link"});
+    await state.open(host);
+    await expect(state.applyLinkWidget("price-card")).rejects.toBe(cause);
+    expect((await host.readAll())).toEqual(project);
+  });
+
+  it("discards a link completed after another project opens", async () => {
+    let resolve!: (value: {files: Files; diagnostics: []}) => void;
+    const result = new Promise<{files: Files; diagnostics: []}>(done => {resolve = done;});
+    const state = createState({...fakeCore(), linkWidget: vi.fn(() => result)});
+    const first = createMemoryHost(project, {name: "token link"});
+    await state.open(first);
+    const link = state.applyLinkWidget("price-card");
+    await settle();
+    const newer = {...project, "docs/flows/screens.yaml": "screens: {newer: {}}\n"};
+    await state.open(createMemoryHost(newer, {name: "newer"}));
+    resolve({files: {"docs/flows/screens.yaml": "late link"}, diagnostics: []});
+    expect(await link).toBe("discarded");
+    expect(state.files.value).toEqual(newer);
+    expect((await first.readAll())).toEqual(project);
+  });
+});
+
+it("keeps linked tokens for download on a view-only host without changing its source", async () => {
+  const source = "docs/flows/screens.yaml";
+  const state = createState({...fakeCore(), linkWidget: vi.fn(async () => ({files: {[source]: "linked for download"}, diagnostics: []}))});
+  const host = createMemoryHost(project, {name: "view only", canWrite: false});
+  await state.open(host);
+  expect(await state.applyLinkWidget("price-card")).toBe("pending");
+  expect(state.files.value[source]).toBe("linked for download");
+  expect(state.dirty.value.has(source)).toBe(true);
+  expect(await host.readAll()).toEqual(project);
 });

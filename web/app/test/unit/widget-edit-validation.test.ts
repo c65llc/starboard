@@ -20,6 +20,7 @@ function coreWith(before: Diagnostic[] = [], after: Diagnostic[] = []): StateCor
     edit: vi.fn(async (source: Files) => ({ files: { [registry]: `${source[registry]}# edited\n` }, diagnostics: after })),
     lint: vi.fn(async () => lint(before)),
     model: vi.fn(async (): Promise<Model> => ({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] })),
+    linkWidget: vi.fn(async () => ({files: {}, diagnostics: []})),
     fix: vi.fn(async () => ({ write: {}, remove: [] })),
     format: vi.fn(async () => { throw new Error("Unexpected format call during widget edit validation"); }),
     generate: vi.fn(async () => { throw new Error("Unexpected generate call during widget edit validation"); }),
