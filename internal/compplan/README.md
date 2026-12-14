@@ -14,7 +14,8 @@ consumer tests cover exact limits, mixed targets and invalid/overflowing geometr
 
 `BuildBatches` validates all selected comps before network work and groups them
 by canonical file identity. It deduplicates node IDs, sorts files/targets, rejects
-ambiguous PNG destinations and preserves authored values and input order in the
+ambiguous PNG destinations (including Unicode case-equivalent paths on portable
+filesystems) and preserves authored values and input order in the
 caller. Empty selections produce no requests. Parser causes remain available via
 `errors.As` on `PlanningError`.
 
