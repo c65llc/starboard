@@ -79,6 +79,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
 | [Penpot layout verification](verification/2026-12-13-penpot-layout.md) | Live; pure renderer geometry and layout consumers verified |
 
+| Figma registry planning documents | Status |
+|---|---|
+| [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
+| [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
+| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |
+
 ## Scene content insets
 
 | Material | Status |
