@@ -1,21 +1,35 @@
-# Staged comp pull verification
+# Comp PNG provider contracts verification
 
-- **Status:** In progress
+- **Status:** Contracts compiled; orchestration follows in a dependent layer
 - **Date:** 2026-12-13
 - **Related:** #108
 
-Original combined consumer tests failed before orchestration existed. The check
-and pull layers were split before publication. The separated pull now passes all
-consumer tests with race detection and 100% package coverage, and complete lint.
-A mechanical split initially omitted provider fields; they were restored before
-this pass. Existing metadata-only tests remain unchanged in the parent layer.
+Provider interfaces describe pinned frame bounds, validated rendered PNG bytes
+and optional verified cache reuse. Change/Result carry owned staged buffers and
+retained warnings. Consumer function adapters compile against all three minimal
+interfaces; existing metadata-only use-case tests remain unchanged.
 
-Tests cover one metadata/geometry/image batch per file, deduplicated frames,
-version/scale pinning, owned PNG buffers, cache hits/misses/stale versions, cache
-failure warnings with original causes, invalid complete preflight, missing
-providers, empty versions/geometry/images, render failure and discarding prior
-staged changes after a later file fails. Cache warnings survive that failure.
+The original orchestration grew beyond the focused review size when regressions
+exposed shared-output cache invalidation. Its implementation, full consumer suite
+and fix are retained in a dependent layer. This layer defines no Pull operation,
+performs no IO and introduces no dependency, lock, generated file or CI change.
+The exact-head full `make ci build wasm` result is recorded in PR evidence before
+publication. No statement coverage floor or test assertion was relaxed.
 
-The full local gate is pending. No live Figma, cache persistence, file application,
-CLI adapter or complete cross-tool workflow is verified. No dependency, lockfile,
-generated file or CI configuration changed. #108 remains open.
+Not verified by these contracts: provider behavior, PNG staging/cache orchestration,
+filesystem writes, CLI, real accounts, Gantry or Corten. Those remain required
+subsequent layers; #108 stays open.
+
+## Contract layer accepted-main integration
+
+Source `38f18b9b50ceedbe262dde609a5d2ee8805170c7` appends accepted main
+`c1a95b4877e7c3d153be03b4966fe92d5374a6b8` to the reviewed contract layer.
+The only manual conflict was two adjacent AGENTS.md trap rows; both existing
+rows are retained. All code merged automatically. The exact source passed
+`make ci build wasm`, including the complete Go race/coverage/lint, CLI/WASM,
+design/example and documentation checks. No test assertion, timeout, dependency,
+write grant, generated source or CI configuration changed.
+
+PNG orchestration remains in dependent #215. Live providers, filesystem writes
+and native application UI were not verified by this contract-only integration.
+Fresh exact-head review and all original CI remain required before merge.

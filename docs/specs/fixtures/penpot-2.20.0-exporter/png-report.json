@@ -1,0 +1,9 @@
+{
+  "width": 128,
+  "height": 96,
+  "bytes": 334,
+  "sha256": "e8f3185cd97faee3641540e69e52f1608c90e9c384d714914dbde767a9453a49",
+  "signatureHex": "89504e470d0a1a0a",
+  "ihdrHex": "0000008000000060",
+  "visualInspection": "Solid blue board, matching #3366CC; functional artifact, no pixel baseline comparison."
+}

@@ -146,6 +146,108 @@ describe("panel", () => {
     assert.equal(doc.isDirty, false);
   });
 
+  it("creates through the actual native widget dialog, with read-only preview, cancellation and history", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const doc = await vscode.workspace.openTextDocument(screens);
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true });
+    const before = readFileSync(screens.fsPath, "utf8");
+    const fields = { id: "native-note", title: "Native note · 漢字", purpose: "Reusable native note" };
+    const step = async (action: "open" | "preview" | "create" | "cancel") => JSON.parse(await starboard.panels.testWidget("screen", SCREEN, action, fields)) as { open: boolean; preview: string; problem: string; route: string };
+    assert.equal((await step("open")).open, true);
+    const preview = await step("preview");
+    assert.equal(preview.open, true);
+    assert.equal(preview.problem, "");
+    assert.match(decodeURIComponent(preview.preview), /Native note · 漢字/);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    assert.equal(doc.getText(), before);
+    assert.equal((await step("cancel")).open, false);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    await step("open");
+    assert.match(decodeURIComponent((await step("preview")).preview), /Native note · 漢字/);
+    const created = await step("create");
+    assert.equal(created.problem, "");
+    assert.equal(created.open, false);
+    assert.match(created.route, /#\/widgets\/native-note$/);
+    const saved = readFileSync(screens.fsPath, "utf8");
+    assert.match(saved, /Reusable native note/);
+    assert.match(saved, /Native note · 漢字/);
+    assert.equal(doc.getText(), saved);
+    assert.equal(doc.isDirty, false);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "redo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), saved);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), before);
+  });
+
+  it("removes through the native confirmation dialog without changing unrelated source, with exact history", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const project = starboard.projects.all()[0];
+    assert.ok(project);
+    const before = (await project.host.readAll()).files;
+    assert.doesNotMatch(before[SCREENS] ?? "", /^widgets:/m);
+    // Deleting the final entry keeps core's canonical empty widgets mapping.
+    const empty = { ...before, [SCREENS]: `${before[SCREENS]}widgets: {}\n` };
+    const fields = { id: "native-removable", title: "Native removal · 漢字", purpose: "Native removal round trip" };
+    const step = async (action: "open" | "create" | "remove-open" | "remove" | "remove-cancel") => JSON.parse(await starboard.panels.testWidget("screen", SCREEN, action, fields)) as { open: boolean; problem: string; route: string };
+    await step("open");
+    assert.equal((await step("create")).problem, "");
+    const created = (await project.host.readAll()).files;
+    assert.match(created[SCREENS] ?? "", /Native removal · 漢字/);
+    const confirmation = await step("remove-open");
+    assert.equal(confirmation.open, true);
+    assert.equal(confirmation.problem, "");
+    assert.equal((await step("remove-cancel")).open, false);
+    assert.deepEqual((await project.host.readAll()).files, created);
+    await step("remove-open");
+    const removed = await step("remove");
+    assert.equal(removed.open, false);
+    assert.equal(removed.problem, "");
+    assert.match(removed.route, /#\/screens/);
+    assert.deepEqual((await project.host.readAll()).files, empty);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, created);
+    assert.equal((await step("remove-open")).open, true);
+    await step("remove-cancel");
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "redo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, empty);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, created);
+    assert.equal(await starboard.panels.testHistory("screen", SCREEN, "undo"), "saved");
+    assert.deepEqual((await project.host.readAll()).files, before);
+  });
+
+  it("previews an unsaved widget from authoritative source without granting its candidate a write", async () => {
+    await vscode.commands.executeCommand("starboard.openScreen", SCREEN);
+    const project = starboard.projects.all()[0];
+    assert.ok(project, "no open project");
+    const real = (await project.host.readAll()).files;
+    const disk = readFileSync(screens.fsPath, "utf8");
+    const doc = await vscode.workspace.openTextDocument(screens);
+    const buffer = doc.getText();
+    const ops: EditOp[] = [{ op: "addWidget", widget: "draft-widget", value: {
+      id: "draft-widget", title: "Draft widget", layout: [{ region: "draft", kind: "text", label: "Native draft preview" }],
+    } }];
+    let next = 8_000_000;
+    const ask = (raw: Record<string, unknown>) => starboard.panels.testRequest("screen", SCREEN, { ...raw, id: next++ });
+    const forged = { ...real, [SCREENS]: "screens: [forged and invalid\n" };
+    const reply = await ask({ type: "core", fn: "previewWidget", args: [forged, ops, "draft-widget", { modes: {} }] });
+    assert.equal(reply.ok, true, JSON.stringify(reply));
+    const svg = (reply as { value: string }).value;
+    assert.match(svg, /<svg/);
+    assert.match(svg, /Native draft preview/);
+    assert.equal(doc.getText(), buffer, "preview changed the editor buffer");
+    assert.equal(readFileSync(screens.fsPath, "utf8"), disk, "preview changed the saved source");
+    const candidate = await project.core.edit(real, ops);
+    assert.ok(candidate.files[SCREENS]?.includes("draft-widget"));
+    const write = await ask({ type: "write", changes: candidate.files });
+    assert.equal(write.ok, false, JSON.stringify(write));
+    assert.match(write.ok ? "" : write.error, /not a change core worked out/);
+    assert.equal(doc.getText(), buffer);
+    assert.equal(readFileSync(screens.fsPath, "utf8"), disk);
+  });
+
   describe("a page that forges a write", () => {
     let next = 1_000_000;
     /** ask sends raw as the page would, and is the reply. */

@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -106,6 +106,8 @@ export type FromExtension =
   | { type: "reread"; reason: string }
   /** Test-only: apply these ops through the app's state, as a form's change would. */
   | { type: "test-apply"; ops: Record<string, unknown>[] }
+  /** Test-only: exercise the actual widget dialog, with fixed actions and named fields. */
+  | { type: "test-widget"; action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel"; fields: { id: string; title: string; purpose: string } }
   /** Test-only: run Fix through the app's state, as the lint panel's Fix button does. */
   | { type: "test-fix" }
   /** Test-only: lint flow's editor holding body, unsaved, as the flow editor does as it is typed in. */
@@ -202,6 +204,11 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
     case "edit":
     case "dryEdit":
       return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : `${fn} takes the files and a list of ops`;
+    case "previewWidget":
+      return (rest.length === 2 || (rest.length === 3 && isTheme(rest[2]))) &&
+        Array.isArray(rest[0]) && rest[0].every(isObject) && isString(rest[1]) && rest[1] !== ""
+        ? undefined
+        : "previewWidget takes the files, a list of ops, a widget and an optional theme";
     case "render":
       return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
         ? undefined
@@ -303,6 +310,14 @@ export function checkFromExtension(msg: unknown): Checked<FromExtension> {
       return { ok: true, value: msg["fileSetChanged"] === true ? { type: "reload", fileSetChanged: true } : { type: "reload" } };
     case "reread":
       return typeof msg["reason"] === "string" ? { ok: true, value: { type: "reread", reason: msg["reason"] } } : refuse("reread carries a reason");
+    case "test-widget": {
+      const action = msg["action"];
+      const fields = msg["fields"];
+      return typeof action === "string" && ["open", "preview", "create", "cancel", "remove-open", "remove", "remove-cancel"].includes(action) && isObject(fields) &&
+        ["id", "title", "purpose"].every(key => typeof fields[key] === "string" && fields[key].length <= 4096)
+        ? { ok: true, value: msg as unknown as FromExtension }
+        : refuse("test-widget carries a fixed action and bounded string fields");
+    }
     case "test-fix":
       return { ok: true, value: { type: "test-fix" } };
     case "test-lint":
