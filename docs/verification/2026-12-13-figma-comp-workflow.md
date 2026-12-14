@@ -26,3 +26,15 @@ portable; the unchanged push/lease assertions pass after that repair.
 No live Figma credential/CDN, hosted workflow dispatch, or production screenshot
 was used. These local checks do not prove account permissions or a hosted run.
 The entire #108 stack and its CI/review/merge acceptance remain required.
+
+The current complete chain passes `make ci build wasm figma-fidelity-test`,
+using the trusted real Gantry v0.17.0 consumer, plus tagged Go lint. PR evidence
+records each final tested source SHA. The docs index now reflects the completed
+local gates; it does not claim pending cloud review/CI or merges have completed.
+
+The Gantry evidence-guide requirement is already satisfied by its accepted
+[Figma-backed comps section](https://github.com/c65llc/gantry/blob/main/docs/guides/evidence.md#figma-backed-comps),
+merged in [Gantry #137](https://github.com/c65llc/gantry/pull/137) at
+82eca972ec22f87381c5dedd567c08be648c462c. It explains the committed PNG path,
+provider/version metadata and token-free existing fidelity behavior. No duplicate
+guide section or Gantry provider path is required.

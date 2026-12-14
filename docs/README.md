@@ -191,7 +191,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Fetch/check contract](specs/2026-12-13-figma-comp-fetch.md) | Proposed; metadata and staged pulls |
 | [Fetch/check plan](plans/2026-12-13-figma-comp-fetch.md) | Live; check then pull review layers |
-| [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; separated source pending full gate |
+| [Check verification](verification/2026-12-13-figma-comp-check.md) | Live; metadata consumers and full local gate pass |
 | [Comp PNG provider contracts](verification/2026-12-13-figma-comp-pull.md) | Live; contracts compiled, orchestration follows |
 | [Comp PNG staging](verification/2026-12-13-figma-comp-staging.md) | Live; pinned batches and shared-cache regression verified, full gate before publication |
 
@@ -217,47 +217,47 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Cache store contract](specs/2026-12-13-figma-comp-cache-store.md) | Proposed; fingerprint-only derived state |
 | [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
-| [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
+| [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Live; race coverage and full local gate pass |
 
 | Figma project snapshot documents | Status |
 |---|---|
 | [Snapshot contract](specs/2026-12-13-figma-comp-snapshot.md) | Proposed; immutable pre-network state |
 | [Snapshot plan](plans/2026-12-13-figma-comp-snapshot.md) | Live; writes remain a separate layer |
-| [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Focused race suite passes; full gate pending |
+| [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Live; race coverage and full local gate pass |
 
 | Figma registry planning documents | Status |
 |---|---|
 | [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
 | [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
-| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |
+| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Live; race coverage and full local gate pass |
 
 | Figma primary write documents | Status |
 |---|---|
 | [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
 | [Write plan](plans/2026-12-13-figma-comp-write.md) | Live |
-| [Write verification](verification/2026-12-13-figma-comp-write.md) | Race suite passes; full gate blocked by #187 |
+| [Write verification](verification/2026-12-13-figma-comp-write.md) | Live; race coverage and full local gate pass |
 
 | Figma metadata CLI documents | Status |
 |---|---|
 | [Check CLI contract](specs/2026-12-13-figma-comp-cli-check.md) | Proposed; metadata only |
 | [Check CLI plan](plans/2026-12-13-figma-comp-cli-check.md) | Live; pull remains a separate layer |
-| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | CLI race/build checks pass; full gate blocked by #187 |
+| [Check CLI verification](verification/2026-12-13-figma-comp-cli-check.md) | Live; CLI race coverage and full local gate pass |
 
 | Figma pull orchestration documents | Status |
 |---|---|
 | [Pull contract](specs/2026-12-13-figma-comp-cli-pull.md) | Proposed; #108 remains open |
 | [Pull plan](plans/2026-12-13-figma-comp-cli-pull.md) | Live; controller and CLI are separate review layers |
-| [Pull verification](verification/2026-12-13-figma-comp-cli-pull.md) | Live; controller race tests pass, full gate pending |
+| [Pull verification](verification/2026-12-13-figma-comp-cli-pull.md) | Live; controller race tests and full local gate pass |
 
 | Figma pull CLI documents | Status |
 |---|---|
-| [Pull CLI verification](verification/2026-12-13-figma-comp-cli-route.md) | Live; command/reference regressions pass, full gate pending |
+| [Pull CLI verification](verification/2026-12-13-figma-comp-cli-route.md) | Live; command/reference regressions and full local gate pass |
 
 | Figma/Gantry acceptance documents | Status |
 |---|---|
 | [Consumer contract](specs/2026-12-13-figma-gantry-acceptance.md) | Live; fixture PNG through actual fidelity CLI |
 | [Consumer plan](plans/2026-12-13-figma-gantry-acceptance.md) | Live |
-| [Consumer verification](verification/2026-12-13-figma-gantry-acceptance.md) | Real v0.17.0 consumer passes; final gates pending |
+| [Consumer verification](verification/2026-12-13-figma-gantry-acceptance.md) | Live; actual v0.17.0 consumer and full local gate pass |
 
 ## Optional Figma comp workflow
 
@@ -267,7 +267,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Plan](plans/2026-12-13-figma-comp-workflow.md) | Live; policy first, workflow wiring follows |
 | [Policy verification](verification/2026-12-13-figma-comp-workflow-policy.md) | Live; local policy tests pass |
 | [Workflow index ADR](adr/2026-12-13-comp-workflow-index.md) | Live; accepted |
-| [Workflow verification](verification/2026-12-13-figma-comp-workflow.md) | Live; isolated shell/Git acceptance |
+| [Workflow verification](verification/2026-12-13-figma-comp-workflow.md) | Live; isolated shell/Git acceptance and full local gate pass |
 ## Reusable widget lifecycle
 
 | Material | Status |
