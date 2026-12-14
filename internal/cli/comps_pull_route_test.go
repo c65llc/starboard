@@ -6,6 +6,9 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -264,5 +267,107 @@ func TestCompsPullShouldKeepCommittedFilesWhenOutputWritingFails(t *testing.T) {
 	parsed, diagnostics := registry.Parse([]byte(read(t, directory, "docs/screens.yaml")))
 	if code != ExitUsage || !strings.Contains(errorOutput.String(), "writing output") || len(diagnostics) != 0 || parsed.Screens["plans.first"].Comp.Figma["phone"].Version != "v2" || !bytes.Equal([]byte(read(t, directory, "design/first.png")), imageBytes) {
 		t.Fatalf("code=%d diagnostics=%v errors=%s", code, diagnostics, errorOutput.String())
+	}
+}
+
+func TestCompsPullShouldRejectFinalSourceSymlinksBeforeProviderConstruction(t *testing.T) {
+	for _, format := range []string{"plain", "json"} {
+		t.Run(format, func(t *testing.T) {
+			directory := t.TempDir()
+			write(t, directory, map[string]string{"starboard.yaml": compsCheckConfig, "design/first.png": compsCheckScreens, "docs/unrelated.txt": "preserve me"})
+			link := filepath.Join(directory, "docs", "screens.yaml")
+			if err := os.Symlink(filepath.Join("..", "design", "first.png"), link); err != nil {
+				t.Fatalf("create regression source symlink: %v", err)
+			}
+			service, calls, _ := makeCompsPullService(t, nil)
+			constructions := 0
+			arguments := []string{"comps", "pull", "--screen", "plans.first"}
+			if format == "json" {
+				arguments = append(arguments, "--json")
+			}
+			code, output, errorOutput := runCompsWithService(directory, func() (compsync.Service, error) { constructions++; return service, nil }, arguments...)
+			if code != ExitUsage || constructions != 0 || calls.metadata.Load() != 0 || calls.downloads.Load() != 0 || output != "" || !strings.Contains(errorOutput, "aliases loaded source") || !strings.Contains(errorOutput, "retry") {
+				t.Errorf("code=%d constructions=%d requests=%d downloads=%d output=%s errors=%s", code, constructions, calls.metadata.Load(), calls.downloads.Load(), output, errorOutput)
+			}
+			if read(t, directory, "docs/screens.yaml") != compsCheckScreens || read(t, directory, "design/first.png") != compsCheckScreens {
+				t.Error("loaded registry bytes were destroyed through the source symlink")
+			}
+			if read(t, directory, "docs/unrelated.txt") != "preserve me" {
+				t.Error("unrelated source changed")
+			}
+			info, err := os.Lstat(link)
+			if err != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Fatalf("source link changed: info=%v error=%v", info, err)
+			}
+		})
+	}
+}
+
+func TestCompsPullShouldPreserveUnrelatedFinalSymlinkTargets(t *testing.T) {
+	for _, location := range []string{"source", "output"} {
+		t.Run(location, func(t *testing.T) {
+			directory := t.TempDir()
+			if location == "source" {
+				write(t, directory, map[string]string{"starboard.yaml": compsCheckConfig, "reference/registry.yaml": compsCheckScreens, "docs/unrelated.txt": "preserve me"})
+				if err := os.Symlink(filepath.Join("..", "reference", "registry.yaml"), filepath.Join(directory, "docs", "screens.yaml")); err != nil {
+					t.Fatalf("create unrelated source symlink: %v", err)
+				}
+			} else {
+				write(t, directory, map[string]string{"starboard.yaml": compsCheckConfig, "docs/screens.yaml": compsCheckScreens, "design/original.png": "designer bytes"})
+				if err := os.Symlink("original.png", filepath.Join(directory, "design", "first.png")); err != nil {
+					t.Fatalf("create unrelated output symlink: %v", err)
+				}
+			}
+			service, calls, imageBytes := makeCompsPullService(t, nil)
+			code, _, errorOutput := runCompsWithService(directory, func() (compsync.Service, error) { return service, nil }, "comps", "pull", "--screen", "plans.first", "--json")
+			if code != ExitOK || errorOutput != "" || calls.downloads.Load() != 1 || !bytes.Equal([]byte(read(t, directory, "design/first.png")), imageBytes) {
+				t.Fatalf("code=%d downloads=%d errors=%s", code, calls.downloads.Load(), errorOutput)
+			}
+			if location == "source" && read(t, directory, "reference/registry.yaml") != compsCheckScreens {
+				t.Error("unrelated source target was overwritten")
+			}
+			if location == "output" && read(t, directory, "design/original.png") != "designer bytes" {
+				t.Error("unrelated output target was overwritten")
+			}
+			parsed, diagnostics := registry.Parse([]byte(read(t, directory, "docs/screens.yaml")))
+			if len(diagnostics) != 0 || parsed.Screens["plans.first"].Comp.Figma["phone"].Version != "v2" {
+				t.Fatalf("registry versions not recorded: diagnostics=%v", diagnostics)
+			}
+		})
+	}
+}
+
+func TestCompPullPreflightShouldRetainReadableIdentityFailureCauses(t *testing.T) {
+	files := project.MemFS{"starboard.yaml": []byte(compsCheckConfig), "docs/screens.yaml": []byte(compsCheckScreens)}
+	p, diagnostics, err := project.Load(files)
+	if err != nil || hasErrors(diagnostics) {
+		t.Fatalf("load=%v diagnostics=%v", err, diagnostics)
+	}
+	p.Sources = map[string][]byte{"loop.yaml": []byte("loaded before the source link changed")}
+	directory := t.TempDir()
+	write(t, directory, map[string]string{"design/first.png": "original PNG"})
+	if err := os.Symlink("loop.yaml", filepath.Join(directory, "loop.yaml")); err != nil {
+		t.Fatalf("create metadata failure fixture: %v", err)
+	}
+	confined, err := osfs.Open(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = confined.Close() }()
+	_, original := confined.SameFile("design/first.png", "loop.yaml")
+	var originalPathError *fs.PathError
+	if !errors.As(original, &originalPathError) {
+		t.Fatalf("fixture did not produce original metadata cause: %v", original)
+	}
+	selected, err := selectFigmaComps(p, []string{"plans.first"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = validateCompPullDestinations(confined, p, selected)
+	if !errors.Is(err, originalPathError.Err) || !strings.Contains(err.Error(), "loop.yaml") || !strings.Contains(err.Error(), "retry") {
+		t.Fatalf("original readable identity cause lost: %v", err)
+	}
+	if read(t, directory, "design/first.png") != "original PNG" {
+		t.Error("failed preflight wrote the PNG")
 	}
 }
