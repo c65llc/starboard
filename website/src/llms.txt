@@ -35,7 +35,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard skills hooks <agent|pre-commit>`: Print configuration that runs fmt and lint after edits; edits nothing.
 - `starboard skills mcp [--read-only] <agent>`: Print MCP client configuration that starts starboard mcp; edits nothing.
 - `starboard version`: Print starboard's version.
-- `starboard export scene [--screen ID] [--form-factor F] [--out DIR]`: Print screen/form-factor and shared widget scenes as a JSON array.
+- `starboard export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...`: Print screen/form-factor and shared widget scenes as a JSON array.
 
 ## MCP server
 

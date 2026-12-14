@@ -31,3 +31,9 @@ flags; it was updated to the actual CLI output. The complete gate then passed,
 including all command-documentation examples. Filesystem changes between strict
 theme validation and subsequent locator/contract reads have defensive original-
 cause diagnostics; no artificial I/O hook was added to force those race branches.
+
+Cloud site checking exposed one additional public synopsis copy in
+`website/src/llms.txt`. Its existing binary-parity regression failed against the
+new flags; the authored source now lists the same theme/mode syntax. The full
+local site build, link/CSP/unit checks and Chromium acceptance are required for
+this documentation follow-up, with exact commit evidence in the PR.
