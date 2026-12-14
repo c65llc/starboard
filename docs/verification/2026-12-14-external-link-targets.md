@@ -11,3 +11,4 @@ registered screen, or edge-unresolved).
 - `go test ./...` passes; gofmt clean. The web app's map, flows and screen
   catalog read the model's edges, so external links stay out of them with no
   front-end change.
+- Codex P1 follow-up: `IsExternal` now needs a host for http(s) (net/url), an address with @ for mailto:, and no whitespace; malformed targets (`https:///docs`, `https://#section`, `http:// `, `mailto:nobody`) are reported by edge-unresolved (new walk and lint cases).

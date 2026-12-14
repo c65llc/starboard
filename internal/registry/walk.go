@@ -6,6 +6,7 @@ package registry
 import (
 	"cmp"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 )
@@ -47,16 +48,23 @@ type Edge struct {
 }
 
 // IsExternal reports whether to names a page outside the app rather than a
-// screen: an http:// or https:// URL with a host, or a mailto: address. An
-// external target is a link, not an edge: it is in no flow or app map, and
-// lint does not look it up among the screens.
+// screen: a well-formed http:// or https:// URL with a host, or a mailto:
+// address. An external target is a link, not an edge: it is in no flow or
+// app map, and lint does not look it up among the screens. A malformed one
+// (no host, spaces, no @) is not external, so edge-unresolved reports it.
 func IsExternal(to string) bool {
-	for _, scheme := range []string{"https://", "http://", "mailto:"} {
-		if rest, ok := strings.CutPrefix(to, scheme); ok {
-			return rest != ""
-		}
+	if strings.ContainsAny(to, " \t\r\n") {
+		return false
 	}
-	return false
+	if rest, ok := strings.CutPrefix(to, "mailto:"); ok {
+		local, domain, found := strings.Cut(rest, "@")
+		return found && local != "" && domain != ""
+	}
+	if !strings.HasPrefix(to, "https://") && !strings.HasPrefix(to, "http://") {
+		return false
+	}
+	u, err := url.Parse(to)
+	return err == nil && u.Hostname() != ""
 }
 
 // Edges returns every to in s's layout for formFactor that names a screen

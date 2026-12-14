@@ -8,8 +8,10 @@ description: A to link names a screen that is not registered.
 A `to` on a region or on a navigation item that names a screen ID not
 registered in `screens.yaml`. Every layout tree is checked: the default
 `layout`, each override under `layouts`, list `item`s and `items` entries.
-A `to` that is an external URL (`https://`, `http://` or `mailto:`) names
-a page outside the app, not a screen, and is not checked.
+A `to` that is an external URL (`https://` or `http://` with a host, or
+`mailto:` with an address) names a page outside the app, not a screen, and
+is not checked. A malformed one, such as `https:///docs` or a URL with a
+space, is not external, so this rule reports it.
 
 ## Why it matters
 

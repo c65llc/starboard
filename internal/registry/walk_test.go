@@ -113,6 +113,9 @@ func TestExternalTargetsAreNotEdges(t *testing.T) {
 	for to, want := range map[string]bool{
 		"https://gantry.uijig.com/": true, "http://x.test": true, "mailto:a@b.c": true,
 		"c.d": false, "https:": false, "ftp://x": false, "": false,
+		// Malformed targets are not external, so edge-unresolved reports them.
+		"https:///docs": false, "https://#section": false, "http:// ": false, "https://exa mple.com/": false,
+		"https://x.test/a b": false, "mailto:": false, "mailto:nobody": false, "mailto:a b@c.d": false,
 	} {
 		assert.Equal(t, want, IsExternal(to), to)
 	}

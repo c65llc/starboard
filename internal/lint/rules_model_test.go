@@ -298,6 +298,13 @@ func TestRule_edge_unresolved(t *testing.T) {
           - { label: Mail, to: "mailto:hello@example.com" }
 `},
 		},
+		{
+			name: "a malformed URL is reported, not exempted",
+			files: map[string]string{screensYML: screen + `    layout:
+      - { region: docs, kind: action, to: "https:///docs" }
+`},
+			want: []at{{screensYML, 7, "screens.a.one.layout[0]"}},
+		},
 	})
 }
 
