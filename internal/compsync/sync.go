@@ -16,8 +16,13 @@ type VersionReader interface {
 	Version(context.Context, string) (string, error)
 }
 
-// Service orchestrates metadata checks through the supplied version provider.
-type Service struct{ Versions VersionReader }
+// Service orchestrates metadata checks and staged pulls through supplied providers.
+type Service struct {
+	Versions VersionReader
+	Frames   FrameReader
+	Images   ImageRenderer
+	Reuse    ReuseChecker
+}
 
 // OperationError reports an actionable provider/configuration failure with its cause.
 type OperationError struct {
