@@ -17,9 +17,16 @@ type FrameReader interface {
 	Bounds(context.Context, []string, string) (map[string]Size, error)
 }
 
-// ImageRenderer returns validated PNG bytes by node ID at a pinned version/scale.
+// RenderedPNG contains validated PNG bytes and their actual decoded pixel dimensions.
+// The infrastructure renderer must derive Width and Height from the image bytes.
+type RenderedPNG struct {
+	Bytes         []byte
+	Width, Height int
+}
+
+// ImageRenderer returns validated PNGs and actual dimensions at a pinned version/scale.
 type ImageRenderer interface {
-	Render(context.Context, []string, string, float64) (map[string][]byte, error)
+	Render(context.Context, []string, string, float64) (map[string]RenderedPNG, error)
 }
 
 // ReuseChecker verifies source identity, dimensions and committed PNG digest for

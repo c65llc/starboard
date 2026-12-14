@@ -96,11 +96,14 @@ func (s Service) fetch(ctx context.Context, comps []compplan.PlannedComp, versio
 	}
 	changes := make([]Change, 0, len(comps))
 	for _, comp := range comps {
-		png := images[comp.Source.NodeID]
-		if len(png) == 0 {
+		image := images[comp.Source.NodeID]
+		if len(image.Bytes) == 0 {
 			return nil, &OperationError{detail: "The image provider omitted a selected frame PNG"}
 		}
-		changes = append(changes, Change{Comp: comp.Comp, Version: version, PNG: append([]byte(nil), png...)})
+		if image.Width < comp.Width || image.Height < comp.Height {
+			return nil, &OperationError{detail: fmt.Sprintf("The PNG for %s/%s is %dx%d; it needs at least %dx%d pixels", comp.Screen, comp.FormFactor, image.Width, image.Height, comp.Width, comp.Height)}
+		}
+		changes = append(changes, Change{Comp: comp.Comp, Version: version, PNG: append([]byte(nil), image.Bytes...)})
 	}
 	return changes, nil
 }

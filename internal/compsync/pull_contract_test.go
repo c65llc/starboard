@@ -16,9 +16,9 @@ func (f fakeFrames) Bounds(ctx context.Context, addresses []string, version stri
 	return f(ctx, addresses, version)
 }
 
-type fakeImages func(context.Context, []string, string, float64) (map[string][]byte, error)
+type fakeImages func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error)
 
-func (f fakeImages) Render(ctx context.Context, addresses []string, version string, scale float64) (map[string][]byte, error) {
+func (f fakeImages) Render(ctx context.Context, addresses []string, version string, scale float64) (map[string]compsync.RenderedPNG, error) {
 	return f(ctx, addresses, version, scale)
 }
 

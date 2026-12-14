@@ -1,9 +1,9 @@
 # Starboard Penpot plugin
 
-This workspace package is the input boundary for the #113 plugin stack. It
-currently validates pasted/file-selected version 1 design scenes; it exposes no
-Penpot draw command yet. Host, layout, reconciliation, UI and actual local Docker
-acceptance follow as focused layers.
+This workspace package validates version 1 design scenes and produces pure
+drawing plans for the #113 plugin stack. It exposes no Penpot draw command yet.
+Host adapters, reconciliation, UI and actual local Docker acceptance follow as
+focused layers.
 
 ## Development
 
@@ -12,6 +12,9 @@ run `make build wasm`, then `cd web && pnpm install --frozen-lockfile && pnpm li
 && pnpm build && CI=1 pnpm test`. The normal recursive build/test includes this
 package. Its tests use actual `starboard export scene` output from every example.
 Run the full local `make ci` before publication.
+For a focused build from a fresh checkout, run `pnpm --filter
+"@c65llc/starboard-penpot-plugin..." build` from `web/`; the trailing ellipsis
+builds core declarations before the plugin.
 
 ## Input API
 
@@ -27,3 +30,25 @@ AJV is build-only; there is no runtime compiler or remote schema request. Genera
 files stay in ignored `dist/`. Coverage targets authored input logic
 separately from generated schema code; tests exercise both through the built API.
 No configuration, account or credential is needed for this input layer.
+
+## Drawing-plan API
+
+`planSceneInput(text)` validates the complete batch and returns ordered
+`PenpotDocumentPlan` objects without host operations. Each plan retains document
+metadata, root geometry, paint, modes and token provenance. Regions retain all
+original renderer bounds and parent-relative coordinates without rounding. Named
+ancestry supplies stable identities when siblings are inserted or reordered;
+ambiguous identities or overflowing relative coordinates fail with
+`ScenePlanError` and a recovery step.
+
+Flex direction, wrapping, clipping, grid columns, widths and resolved caption
+insets remain explicit. An unset grid column count uses the renderer's default
+of two. Regions with explicit positions and children of non-layout containers use
+absolute placement. Hidden/collapsed descendants and template items remain in the
+plan; widget references and authored overrides remain metadata for the host.
+
+Legacy scenes without container insets remain valid input, but cannot produce an
+accurate layout plan: re-export with the current CLI when `ScenePlanError` names
+missing insets. Input failures remain `SceneInputError`, preserving syntax causes.
+No credential, account, network request or SDK dependency is needed. The planner
+has no write capability; actual editor fidelity is verified by the later adapter.

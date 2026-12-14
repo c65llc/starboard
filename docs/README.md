@@ -77,6 +77,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Penpot plugin plan](plans/2026-12-13-penpot-plugin.md) | Live; bounded input, mapping, host, reconciliation and UI |
 | [Penpot input validation decision](adr/2026-12-13-penpot-scene-validation.md) | Accepted; static schema validation |
 | [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
+| [Penpot layout verification](verification/2026-12-13-penpot-layout.md) | Live; pure renderer geometry and layout consumers verified |
 
 ## Scene content insets
 
@@ -199,11 +200,29 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Comp PNG provider contracts](verification/2026-12-13-figma-comp-pull.md) | Live; contracts compiled, orchestration follows |
 | [Comp PNG staging](verification/2026-12-13-figma-comp-staging.md) | Live; pinned batches and shared-cache regression verified, full gate before publication |
 
+| Figma resolution documents | Status |
+|---|---|
+| [Resolution contract](specs/2026-12-13-figma-comp-resolution.md) | Proposed; check actual decoded pixels |
+| [Resolution plan](plans/2026-12-13-figma-comp-resolution.md) | Live |
+| [Resolution verification](verification/2026-12-13-figma-comp-resolution.md) | Live; real PNG consumer regressions pass |
+
+| Figma provider documents | Status |
+|---|---|
+| [Provider contract](specs/2026-12-13-figma-comp-provider.md) | Proposed; environment boundary only |
+| [Provider plan](plans/2026-12-13-figma-comp-provider.md) | Live |
+| [Provider verification](verification/2026-12-13-figma-comp-provider.md) | Live; recorded HTTP consumers and full local build gate pass |
+
 | CLI coverage preparation documents | Status |
 |---|---|
 | [Coverage contract](specs/2026-12-13-script-coverage.md) | Live |
 | [Coverage plan](plans/2026-12-13-script-coverage.md) | Implemented; review pending |
 | [Coverage verification](verification/2026-12-13-script-coverage.md) | Full local gate passes |
+
+| Figma derived cache documents | Status |
+|---|---|
+| [Cache store contract](specs/2026-12-13-figma-comp-cache-store.md) | Proposed; fingerprint-only derived state |
+| [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
+| [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
 
 ## Reusable widget lifecycle
 

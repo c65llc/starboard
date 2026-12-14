@@ -16,7 +16,8 @@ import (
 
 func TestPullBatchesPinsVersionAndStagesIndependentPNGs(t *testing.T) {
 	metadataCalls, geometryCalls, imageCalls := 0, 0, 0
-	png := []byte("fixture PNG")
+	rendered := makeRenderedPNG(t, 200, 200)
+	png := rendered.Bytes
 	service := compsync.Service{
 		Versions: fakeVersions(func(context.Context, string) (string, error) { metadataCalls++; return "v2", nil }),
 		Frames: fakeFrames(func(_ context.Context, addresses []string, version string) (map[string]compsync.Size, error) {
@@ -26,12 +27,12 @@ func TestPullBatchesPinsVersionAndStagesIndependentPNGs(t *testing.T) {
 			}
 			return map[string]compsync.Size{"1:2": {Width: 100, Height: 100}}, nil
 		}),
-		Images: fakeImages(func(_ context.Context, addresses []string, version string, scale float64) (map[string][]byte, error) {
+		Images: fakeImages(func(_ context.Context, addresses []string, version string, scale float64) (map[string]compsync.RenderedPNG, error) {
 			imageCalls++
 			if len(addresses) != 1 || version != "v2" || scale != 2 {
 				t.Fatalf("images=%v version=%s scale=%v", addresses, version, scale)
 			}
-			return map[string][]byte{"1:2": png}, nil
+			return map[string]compsync.RenderedPNG{"1:2": rendered}, nil
 		}),
 	}
 	result, err := service.Pull(context.Background(), selected())
@@ -41,8 +42,9 @@ func TestPullBatchesPinsVersionAndStagesIndependentPNGs(t *testing.T) {
 	if result.Changes[0].Version != "v2" || !reflect.DeepEqual(result.Changes[0].PNG, png) {
 		t.Fatal("incorrect staged change")
 	}
+	originalByte := png[0]
 	result.Changes[0].PNG[0] = 'x'
-	if result.Changes[1].PNG[0] != 'f' || png[0] != 'f' {
+	if result.Changes[1].PNG[0] != originalByte || png[0] != originalByte {
 		t.Fatal("staged image alias")
 	}
 }
@@ -52,7 +54,7 @@ func TestPullCacheHitsAvoidRenderAndFailuresDegradeWithCause(t *testing.T) {
 	service := compsync.Service{Versions: fakeVersions(func(context.Context, string) (string, error) { return "v2", nil }), Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) {
 		t.Fatal("geometry on hit")
 		return nil, nil
-	}), Images: fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) {
+	}), Images: fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
 		t.Fatal("render on hit")
 		return nil, nil
 	}), Reuse: fakeReuse(func(context.Context, compplan.Comp, string) (bool, error) { return true, nil })}
@@ -64,8 +66,8 @@ func TestPullCacheHitsAvoidRenderAndFailuresDegradeWithCause(t *testing.T) {
 	service.Frames = fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) {
 		return map[string]compsync.Size{"1:2": {Width: 100, Height: 100}}, nil
 	})
-	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) {
-		return map[string][]byte{"1:2": []byte("PNG")}, nil
+	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+		return map[string]compsync.RenderedPNG{"1:2": makeRenderedPNG(t, 200, 200)}, nil
 	})
 	result, err = service.Pull(context.Background(), selected())
 	if err != nil || len(result.Changes) != 2 || len(result.Warnings) != 2 || !errors.Is(result.Warnings[0], original) {
@@ -74,7 +76,9 @@ func TestPullCacheHitsAvoidRenderAndFailuresDegradeWithCause(t *testing.T) {
 }
 
 func TestPullRefusesInvalidPreflightBeforeProviders(t *testing.T) {
-	service := compsync.Service{Versions: fakeVersions(func(context.Context, string) (string, error) { t.Fatal("metadata before preflight"); return "", nil }), Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) { return nil, nil }), Images: fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) { return nil, nil })}
+	service := compsync.Service{Versions: fakeVersions(func(context.Context, string) (string, error) { t.Fatal("metadata before preflight"); return "", nil }), Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) { return nil, nil }), Images: fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+		return nil, nil
+	})}
 	comps := selected()
 	comps[1].File = "../unsafe.png"
 	if _, err := service.Pull(context.Background(), comps); err == nil {
@@ -93,7 +97,9 @@ func TestPullRefusesInvalidPreflightBeforeProviders(t *testing.T) {
 
 func TestPullRetainsProviderFailureAndNeverReturnsPartialChanges(t *testing.T) {
 	original := errors.New("provider unavailable")
-	service := compsync.Service{Versions: fakeVersions(func(context.Context, string) (string, error) { return "v2", nil }), Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) { return nil, original }), Images: fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) { return nil, nil })}
+	service := compsync.Service{Versions: fakeVersions(func(context.Context, string) (string, error) { return "v2", nil }), Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) { return nil, original }), Images: fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+		return nil, nil
+	})}
 	result, err := service.Pull(context.Background(), selected())
 	var operation *compsync.OperationError
 	if !errors.Is(err, original) || !errors.As(err, &operation) || !strings.Contains(err.Error(), "retry") || len(result.Changes) != 0 {
@@ -101,21 +107,21 @@ func TestPullRetainsProviderFailureAndNeverReturnsPartialChanges(t *testing.T) {
 	}
 }
 
-func workingService() compsync.Service {
+func workingService(t *testing.T) compsync.Service {
 	return compsync.Service{
 		Versions: fakeVersions(func(context.Context, string) (string, error) { return "v2", nil }),
 		Frames: fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) {
 			return map[string]compsync.Size{"1:2": {Width: 100, Height: 100}}, nil
 		}),
-		Images: fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) {
-			return map[string][]byte{"1:2": []byte("fixture PNG")}, nil
+		Images: fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+			return map[string]compsync.RenderedPNG{"1:2": makeRenderedPNG(t, 200, 200)}, nil
 		}),
 	}
 }
 
 func TestSyncRejectsMissingConfiguration(t *testing.T) {
 	var missingContext context.Context
-	service := workingService()
+	service := workingService(t)
 	if _, err := service.Pull(missingContext, selected()); err == nil {
 		t.Fatal("missing pull context")
 	}
@@ -123,7 +129,7 @@ func TestSyncRejectsMissingConfiguration(t *testing.T) {
 		t.Fatal("missing check context")
 	}
 	for _, change := range []func(*compsync.Service){func(s *compsync.Service) { s.Versions = nil }, func(s *compsync.Service) { s.Frames = nil }, func(s *compsync.Service) { s.Images = nil }} {
-		invalid := workingService()
+		invalid := workingService(t)
 		change(&invalid)
 		if _, err := invalid.Pull(context.Background(), selected()); err == nil {
 			t.Fatal("missing provider accepted")
@@ -140,7 +146,7 @@ func TestSyncRetainsMetadataFailuresAndRejectsEmptyVersions(t *testing.T) {
 		version string
 		cause   error
 	}{{cause: original}, {version: " \n"}} {
-		service := workingService()
+		service := workingService(t)
 		service.Versions = fakeVersions(func(context.Context, string) (string, error) { return test.version, test.cause })
 		_, checkError := service.Check(context.Background(), selected())
 		result, pullError := service.Pull(context.Background(), selected())
@@ -155,9 +161,9 @@ func TestSyncRetainsMetadataFailuresAndRejectsEmptyVersions(t *testing.T) {
 
 func TestPullRefusesMissingGeometryUnsupportedScaleAndMissingImages(t *testing.T) {
 	for _, bounds := range []map[string]compsync.Size{nil, {"1:2": {Width: 1, Height: 1}}} {
-		service := workingService()
+		service := workingService(t)
 		service.Frames = fakeFrames(func(context.Context, []string, string) (map[string]compsync.Size, error) { return bounds, nil })
-		service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) {
+		service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
 			t.Fatal("render before valid scale")
 			return nil, nil
 		})
@@ -165,20 +171,24 @@ func TestPullRefusesMissingGeometryUnsupportedScaleAndMissingImages(t *testing.T
 			t.Fatalf("invalid geometry result=%+v error=%v", result, err)
 		}
 	}
-	service := workingService()
+	service := workingService(t)
 	original := errors.New("render unavailable")
-	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) { return nil, original })
+	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+		return nil, original
+	})
 	if _, err := service.Pull(context.Background(), selected()); !errors.Is(err, original) {
 		t.Fatalf("render cause=%v", err)
 	}
-	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string][]byte, error) { return nil, nil })
+	service.Images = fakeImages(func(context.Context, []string, string, float64) (map[string]compsync.RenderedPNG, error) {
+		return nil, nil
+	})
 	if result, err := service.Pull(context.Background(), selected()); err == nil || len(result.Changes) != 0 {
 		t.Fatalf("missing image result=%+v error=%v", result, err)
 	}
 }
 
 func TestPullColdAndStaleTargetsCannotBeReused(t *testing.T) {
-	service := workingService()
+	service := workingService(t)
 	calls := 0
 	service.Reuse = fakeReuse(func(context.Context, compplan.Comp, string) (bool, error) { calls++; return false, nil })
 	result, err := service.Pull(context.Background(), selected())
@@ -200,7 +210,7 @@ func TestPullColdAndStaleTargetsCannotBeReused(t *testing.T) {
 }
 
 func TestPullDiscardsStagedChangesAfterLaterFileFailureAndKeepsCacheWarnings(t *testing.T) {
-	service := workingService()
+	service := workingService(t)
 	calls := 0
 	original := errors.New("second file unavailable")
 	cacheFailure := errors.New("cache unavailable")
@@ -218,7 +228,7 @@ func TestPullDiscardsStagedChangesAfterLaterFileFailureAndKeepsCacheWarnings(t *
 	if !errors.Is(err, original) || len(result.Changes) != 0 || len(result.Warnings) != 1 || !errors.Is(result.Warnings[0], cacheFailure) {
 		t.Fatalf("partial result=%+v error=%v", result, err)
 	}
-	service = workingService()
+	service = workingService(t)
 	calls = 0
 	service.Versions = fakeVersions(func(context.Context, string) (string, error) { calls++; return "v3", nil })
 	findings, err := service.Check(context.Background(), comps)
@@ -251,12 +261,12 @@ func TestPullRefreshesEverySelectedTargetSharingARewrittenCachedOutput(t *testin
 					}
 					return map[string]compsync.Size{"1:2": {Width: 100, Height: 50}}, nil
 				}),
-				Images: fakeImages(func(_ context.Context, addresses []string, version string, scale float64) (map[string][]byte, error) {
+				Images: fakeImages(func(_ context.Context, addresses []string, version string, scale float64) (map[string]compsync.RenderedPNG, error) {
 					imageCalls++
 					if scale != 4 || len(addresses) != 1 || version != "v2" {
 						t.Fatalf("rewriting a shared output must still satisfy its cached large target: scale=%v nodes=%v version=%s", scale, addresses, version)
 					}
-					return map[string][]byte{"1:2": []byte("shared PNG")}, nil
+					return map[string]compsync.RenderedPNG{"1:2": makeRenderedPNG(t, 400, 200)}, nil
 				}),
 			}
 			result, err := service.Pull(context.Background(), input)
@@ -267,7 +277,7 @@ func TestPullRefreshesEverySelectedTargetSharingARewrittenCachedOutput(t *testin
 				t.Fatalf("selection order, authored values or unrelated cache hit changed: %+v", result)
 			}
 			result.Changes[0].PNG[0] = 'x'
-			if result.Changes[1].PNG[0] != 's' {
+			if result.Changes[1].PNG[0] != 137 {
 				t.Fatal("shared-output staged buffers alias")
 			}
 		})
