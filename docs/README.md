@@ -73,6 +73,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [Penpot API specification and fixtures](specs/2026-12-12-penpot.md) | Proposed; local 2.20.0 verified, hosted and unattended rendering pending |
+| [Penpot plugin contract](specs/2026-12-13-penpot-plugin.md) | Live; #113 delivery in progress |
+| [Penpot plugin plan](plans/2026-12-13-penpot-plugin.md) | Live; bounded input, mapping, host, reconciliation and UI |
+| [Penpot input validation decision](adr/2026-12-13-penpot-scene-validation.md) | Accepted; static schema validation |
+| [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
 
 ## Scene content insets
 
@@ -290,3 +294,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [SVG menu binding verification](verification/2026-12-13-svg-export-menu.md) | Live; binding and rendered acceptance locally verified |
 | [SVG rendered acceptance](verification/2026-12-13-svg-export-rendered.md) | Live; all 15 browser cases locally pass |
 | [Browser SVG save verification](verification/2026-12-13-browser-svg-save.md) | Live; boundary tests, rendered acceptance remains |
+| [VS Code SVG authorization](verification/2026-12-13-vscode-svg-authorization.md) | Live; fingerprint guard locally verified, save adapters follow |
+| [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
+| [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
+| [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |

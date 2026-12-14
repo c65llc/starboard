@@ -307,6 +307,22 @@ importers:
         specifier: 2.12.6
         version: 2.12.6
 
+  penpot-plugin:
+    dependencies:
+      '@c65llc/starboard-core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(terser@5.51.4)
+
   vscode:
     devDependencies:
       '@c65llc/starboard-app':
@@ -2705,6 +2721,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globalthis@1.0.4:
     resolution: {integrity: sha512-DpLKbNU4WylpxJykQujfCcwYWiV/Jhm50Goo0wrVILAv5jOr9d+H+UR3PhSCD2rCCEIg0uc+G+muBTwD54JhDQ==}

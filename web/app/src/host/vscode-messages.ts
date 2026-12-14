@@ -68,6 +68,8 @@ export type Request =
    * files of one edit or fix result the extension gave this page.
    */
   | { type: "write"; id: number; changes: Record<string, string | null> }
+  /** Exact renderer text and a basename hint; the extension alone chooses a destination. */
+  | { type: "exportSvg"; id: number; filename: string; svg: string }
   | { type: "core"; id: number; fn: CoreFn; args: unknown[] };
 
 export type RequestType = Request["type"];
@@ -256,6 +258,24 @@ function checkWrite(changes: unknown): string | undefined {
   return undefined;
 }
 
+/** checkSvgExport validates transport data only; it grants no renderer/file authority. */
+function checkSvgExport(message: Record<string, unknown>): string | undefined {
+  const allowed = ["type", "id", "filename", "svg"];
+  const keys = Object.keys(message);
+  if (keys.length !== allowed.length || keys.some(key => !allowed.includes(key))) {
+    return "an SVG export carries only its id, filename hint and renderer text";
+  }
+  const filename = message["filename"];
+  if (typeof filename !== "string" || filename.length > 255 || !/^[\p{L}\p{N}_-][\p{L}\p{N}._-]*\.svg$/iu.test(filename)) {
+    return "an SVG export needs a safe SVG basename of at most 255 characters";
+  }
+  const svg = message["svg"];
+  if (typeof svg !== "string" || svg.length === 0 || svg.length > MAX_CORE_CHARS) {
+    return `an SVG export needs nonempty renderer text within ${MAX_CORE_CHARS} characters`;
+  }
+  return undefined;
+}
+
 /** checkToExtension reads a message from the page; the extension acts on nothing else. */
 export function checkToExtension(msg: unknown): Checked<ToExtension> {
   if (!isObject(msg) || typeof msg["type"] !== "string") return refuse("not a message");
@@ -273,6 +293,8 @@ export function checkToExtension(msg: unknown): Checked<ToExtension> {
       return withId(pathOf("path"));
     case "write":
       return withId(checkWrite(m["changes"]));
+    case "exportSvg":
+      return withId(checkSvgExport(m));
     case "core": {
       const fn = m["fn"];
       if (!(CORE_FNS as readonly unknown[]).includes(fn)) return withId(`core has no call ${JSON.stringify(fn)} here`);
@@ -366,6 +388,8 @@ export function checkValue(type: RequestType, value: unknown): Checked<unknown> 
       );
     case "write":
       return ok(value === null, "that it wrote");
+    case "exportSvg":
+      return ok(typeof value === "boolean", "saved or cancelled");
     case "core":
       // render and renderWidget answer an SVG's text; the others an object.
       return ok(typeof value === "string" || (typeof value === "object" && value !== null), "a result");
