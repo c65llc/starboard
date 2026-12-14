@@ -139,7 +139,9 @@ final copy. Copy changes often; what the region holds rarely does.
 Regions also carry:
 
 - `to`: a link to another screen, by ID. Every `to` in the registry is an
-  edge of the app map.
+  edge of the app map, except one that is an external URL (`https://…`,
+  `mailto:…`): a link to a page outside the app, such as a related tool's
+  site.
 - `requires`: what a person must be allowed to do to see or use it, such as
   `editLogistics`. A project can check these names against a list it keeps
   elsewhere, with a vocabulary (see the
