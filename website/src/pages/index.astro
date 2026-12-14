@@ -23,7 +23,7 @@ import HomeVisual from '../components/HomeVisual.astro';
 import RelatedTools from '@uijig/site-kit/components/RelatedTools.astro';
 import SocialMeta from '@uijig/site-kit/components/SocialMeta.astro';
 import '../styles/home-redesign.css';
-import DesktopDownload from '../components/DesktopDownload.astro';
+import DesktopDownload from '@uijig/site-kit/components/DesktopDownload.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
 import built from '../generated/version.json';
 
@@ -405,6 +405,9 @@ const platforms = [
         windows={{ file: 'Starboard_@@_x64-setup.exe', note: 'Windows 10 or 11, 64-bit' }}
         linux={{ file: 'Starboard_@@_amd64.AppImage', note: '64-bit AppImage' }}
         cli={{ tool: 'starboard', menu: 'from the <strong>Starboard</strong> menu on macOS, or the <strong>Help</strong> menu on Windows and Linux' }}
+        tone="light"
+        inner="container"
+        buttonClass="button button-primary"
       />
 
       <section class="cta" aria-labelledby="cta-title">

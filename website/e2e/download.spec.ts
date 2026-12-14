@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The landing page's Download section (src/components/DesktopDownload.astro):
+// The landing page's Download section (@uijig/site-kit/components/DesktopDownload.astro):
 // a card per OS with its download and install steps, the visitor's OS
 // marked and first, nothing marked on a phone, and GitHub Releases as one
 // secondary link.
