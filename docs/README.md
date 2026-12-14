@@ -205,3 +205,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
 | [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
 | [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |
+| [Live VS Code SVG bridge](verification/2026-12-13-vscode-svg-panel.md) | Live; native IPC/files/buffers verified, full final gates before publication |
