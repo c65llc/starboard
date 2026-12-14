@@ -201,6 +201,13 @@ describe("checkToExtension", () => {
 });
 
 describe("checkFromExtension", () => {
+  it("accepts bounded removal dialog actions without admitting arbitrary commands", () => {
+    for (const action of ["remove-open", "remove", "remove-cancel"]) {
+      const message = { type: "test-widget", action, fields: { id: "note", title: "Note", purpose: "" } };
+      expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
+    }
+  });
+
   it("accepts only fixed widget dialog actions and bounded named fields", () => {
     const message = { type: "test-widget", action: "open", fields: { id: "note", title: "Note", purpose: "" } };
     expect(checkFromExtension(message)).toEqual({ ok: true, value: message });
@@ -448,7 +455,10 @@ it("keeps the export and widget-removal test probes bounded and distinct", () =>
   const exportProbe = { type: "test-export-svg" };
   const removalProbe = { type: "test-widget", action: "remove", fields: { id: "note", title: "Note", purpose: "" } };
   expect(checkFromExtension(exportProbe)).toEqual({ ok: true, value: exportProbe });
-  expect(checkFromExtension(removalProbe)).toEqual({ ok: true, value: removalProbe });
+  for (const action of ["remove-open", "remove", "remove-cancel"]) {
+    const probe = { ...removalProbe, action };
+    expect(checkFromExtension(probe)).toEqual({ ok: true, value: probe });
+  }
   expect(checkFromExtension({ ...exportProbe, filename: "caller.svg" }).ok).toBe(false);
   expect(checkFromExtension({ ...removalProbe, action: "execute-script" }).ok).toBe(false);
 });
