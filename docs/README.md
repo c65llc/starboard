@@ -76,6 +76,7 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Penpot plugin contract](specs/2026-12-13-penpot-plugin.md) | Live; #113 delivery in progress |
 | [Penpot plugin plan](plans/2026-12-13-penpot-plugin.md) | Live; bounded input, mapping, host, reconciliation and UI |
 | [Penpot input validation decision](adr/2026-12-13-penpot-scene-validation.md) | Accepted; static schema validation |
+| [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
 
 ## Scene content insets
 
