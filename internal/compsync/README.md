@@ -17,6 +17,12 @@ PNG-digest match. Cache failures remain warnings with original causes and fetch
 fresh images. Any provider failure discards staged changes. The caller must
 recheck source/output snapshots before applying results; this layer writes nothing.
 
+ImageRenderer returns RenderedPNG values with actual decoded pixel dimensions.
+Pull checks those dimensions against every target, including targets sharing a
+frame, before staging anything. Insufficient resolution fails the entire result;
+bytes with adequate resolution remain unchanged. The infrastructure adapter owns
+PNG decoding and must never substitute requested dimensions for actual dimensions.
+
 When a cache miss rewrites a shared PNG slot, every selected target using that
 case-equivalent path participates in rendering/scale planning, including prior
 cache hits. Unrelated verified outputs remain reused. This prevents a smaller
