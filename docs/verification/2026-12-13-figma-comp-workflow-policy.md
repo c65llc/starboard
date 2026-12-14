@@ -15,3 +15,11 @@ The pure policy has no dependencies, filesystem writes or subprocess calls.
 `make comps-workflow-check` is included in the local gate and CI Gate.
 Workflow integration, hosted authenticated execution, live Figma exports and
 cloud execution of this new check are not yet verified by this layer.
+
+Current Gantry parent3acd072 is inherited by a conflict-free ordinary merge
+whose complete expected tree is asserted. Accepted writer/capture main045816f
+is an ancestor, and the readable-source preflight fix is retained. The authored
+pure policy and tests are byte-identical to their reviewed1e07fae source. Run
+current full gates, real consumer and tagged lint before publication; old receipts
+are historical and actual parent acceptance remains required. Pending workflow
+regressions remain preserved by exact stash SHA and a binary patch.
