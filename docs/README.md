@@ -77,6 +77,13 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Penpot plugin plan](plans/2026-12-13-penpot-plugin.md) | Live; bounded input, mapping, host, reconciliation and UI |
 | [Penpot input validation decision](adr/2026-12-13-penpot-scene-validation.md) | Accepted; static schema validation |
 | [Penpot input verification](verification/2026-12-13-penpot-scene-input.md) | Live; schema input and resource boundaries locally verified |
+| [Penpot layout verification](verification/2026-12-13-penpot-layout.md) | Live; pure renderer geometry and layout consumers verified |
+
+| Figma registry planning documents | Status |
+|---|---|
+| [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
+| [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
+| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |
 
 ## Scene content insets
 
@@ -100,6 +107,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | Material | Status |
 |---|---|
 | [Project commands and native test bootstrap](verification/2026-12-12-widget-main-integration.md) | Live; combined gates and current-head review required |
+
+| Figma project snapshot documents | Status |
+|---|---|
+| [Snapshot contract](specs/2026-12-13-figma-comp-snapshot.md) | Proposed; immutable pre-network state |
+| [Snapshot plan](plans/2026-12-13-figma-comp-snapshot.md) | Live; writes remain a separate layer |
+| [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Focused race suite passes; full gate pending |
 
 ## Shared test-driver completion
 
@@ -223,18 +236,6 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Cache store plan](plans/2026-12-13-figma-comp-cache-store.md) | Live |
 | [Cache store verification](verification/2026-12-13-figma-comp-cache-store.md) | Focused race suite passes; full gate pending |
 
-| Figma project snapshot documents | Status |
-|---|---|
-| [Snapshot contract](specs/2026-12-13-figma-comp-snapshot.md) | Proposed; immutable pre-network state |
-| [Snapshot plan](plans/2026-12-13-figma-comp-snapshot.md) | Live; writes remain a separate layer |
-| [Snapshot verification](verification/2026-12-13-figma-comp-snapshot.md) | Focused race suite passes; full gate pending |
-
-| Figma registry planning documents | Status |
-|---|---|
-| [Registry plan contract](specs/2026-12-13-figma-comp-registry-plan.md) | Proposed; pure source-preserving edits |
-| [Registry implementation plan](plans/2026-12-13-figma-comp-registry-plan.md) | Live; writes remain a separate layer |
-| [Registry plan verification](verification/2026-12-13-figma-comp-registry-plan.md) | Focused race suite passes; full gate pending |
-
 | Figma primary write documents | Status |
 |---|---|
 | [Write contract](specs/2026-12-13-figma-comp-write.md) | Proposed; snapshots and exact partial results |
@@ -283,3 +284,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [VS Code SVG protocol](verification/2026-12-13-vscode-svg-protocol.md) | Live; guarded messages locally verified, backend save follows |
 | [VS Code SVG save decision](adr/2026-12-13-vscode-svg-save.md) | Live; editor filesystem and destination ownership |
 | [VS Code SVG save boundary](verification/2026-12-13-vscode-svg-dialog.md) | Live; headless boundary verified, real editor acceptance follows |
+| [Live VS Code SVG bridge](verification/2026-12-13-vscode-svg-panel.md) | Live; native IPC/files/buffers verified, full final gates before publication |
