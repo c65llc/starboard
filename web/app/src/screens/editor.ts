@@ -76,8 +76,8 @@ export function openWidgetDefinition(widget: string): void {
 
 /** returnToScreens goes to the originating screen when it still exists. */
 export function returnToScreens(): void {
-  const screen = app.model.peek()?.screens.find(s => s.id === widgetOrigin.peek());
-  navigate(screen ? { name: "screens", screen: screen.id } : { name: "screens" });
+  const screen = widgetReturnScreen();
+  navigate(screen ? { name: "screens", screen } : { name: "screens" });
 }
 
 /** The project-relative path of screens.yaml, as core.scope finds the content root. */
@@ -196,3 +196,9 @@ export const pickerOpen = signal(false);
 
 /** The New screen dialog is asked for: by the picker, the project menu or a button; the dialog clears it as it opens. */
 export const newScreenOpen = signal(false);
+
+/** widgetReturnScreen resolves a valid return destination for definition lifecycle history. */
+export function widgetReturnScreen(): string | undefined {
+  const screens = app.model.peek()?.screens ?? [];
+  return screens.find(screen => screen.id === widgetOrigin.peek())?.id ?? screens[0]?.id;
+}

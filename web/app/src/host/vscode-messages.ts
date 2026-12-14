@@ -109,7 +109,7 @@ export type FromExtension =
   /** Test-only: apply these ops through the app's state, as a form's change would. */
   | { type: "test-apply"; ops: Record<string, unknown>[] }
   /** Test-only: exercise the actual widget dialog, with fixed actions and named fields. */
-  | { type: "test-widget"; action: "open" | "preview" | "create" | "cancel"; fields: { id: string; title: string; purpose: string } }
+  | { type: "test-widget"; action: "open" | "preview" | "create" | "cancel" | "remove-open" | "remove" | "remove-cancel"; fields: { id: string; title: string; purpose: string } }
   /** Test-only: run Fix through the app's state, as the lint panel's Fix button does. */
   | { type: "test-fix" }
   /** Test-only: lint flow's editor holding body, unsaved, as the flow editor does as it is typed in. */
@@ -335,7 +335,7 @@ export function checkFromExtension(msg: unknown): Checked<FromExtension> {
     case "test-widget": {
       const action = msg["action"];
       const fields = msg["fields"];
-      return ["open", "preview", "create", "cancel"].includes(String(action)) && isObject(fields) &&
+      return typeof action === "string" && ["open", "preview", "create", "cancel", "remove-open", "remove", "remove-cancel"].includes(action) && isObject(fields) &&
         ["id", "title", "purpose"].every(key => typeof fields[key] === "string" && fields[key].length <= 4096)
         ? { ok: true, value: msg as unknown as FromExtension }
         : refuse("test-widget carries a fixed action and bounded string fields");

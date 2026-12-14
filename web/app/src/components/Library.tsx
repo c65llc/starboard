@@ -277,7 +277,7 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
         aria-level={row.level}
         {...place(i)}
         aria-selected={isActive ? "true" : "false"}
-        aria-disabled={port ? undefined : "true"}
+        aria-disabled={port || (editWidget && item.place.widget !== undefined) ? undefined : "true"}
         aria-describedby={`${rowId(row.id)}-desc`}
         tabIndex={isActive ? 0 : -1}
         data-key={item.key}
