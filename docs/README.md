@@ -330,3 +330,13 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Widget token-link design](design/passes/003-widget-token-link/pass.md) | Live; selected-widget action |
 | [Widget token-link host verification](verification/2026-12-14-widget-link-host.md) | Live; exact-head final gate evidence in PR |
 | [Widget token-link Library verification](verification/2026-12-14-widget-link-library.md) | Live; browser/state evidence, native button click remains unverified |
+
+## Desktop project commands
+
+| Material | Status |
+|---|---|
+| [Spec](specs/2026-12-15-desktop-project-commands.md) | Live; #134 |
+| [Plan](plans/2026-12-15-desktop-project-commands.md) | Live; runner, native boundary, controller, UI |
+| [Design](design/passes/005-project-commands/pass.md) | Live; Capture, Base, Skills |
+| [Runner verification](verification/2026-12-15-desktop-project-runner.md) | Live; native/UI acceptance follows |
+| [Command execution ADR](adr/2026-12-15-desktop-project-commands.md) | Live; fixed bundled CLI actions |

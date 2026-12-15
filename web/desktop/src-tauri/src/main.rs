@@ -38,6 +38,7 @@ mod confine;
 mod fsops;
 mod menu;
 mod navigation;
+pub mod project_commands;
 mod recents;
 mod roots;
 mod svg_export;
