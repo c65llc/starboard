@@ -80,7 +80,7 @@ impl Action {
 }
 
 /// Escaped by the UI, never logged; truncation applies only to retained output.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CommandOutput {
     pub success: bool,
@@ -90,6 +90,16 @@ pub struct CommandOutput {
     pub truncated: bool,
     pub cancelled: bool,
     pub timed_out: bool,
+}
+
+impl CommandOutput {
+    /// A cancelled or retired request starts no CLI and changes no files.
+    pub fn cancelled() -> Self {
+        Self {
+            cancelled: true,
+            ..Self::default()
+        }
+    }
 }
 
 /// Resolve only the CLI shipped beside the running app, independent of PATH.

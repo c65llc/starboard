@@ -9,6 +9,8 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "open_dialog",
             "export_svg",
+            "project_command",
+            "cancel_project_command",
             "open_recent",
             "open_arg",
             "follow",

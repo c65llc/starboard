@@ -339,4 +339,5 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Plan](plans/2026-12-15-desktop-project-commands.md) | Live; runner, native boundary, controller, UI |
 | [Design](design/passes/005-project-commands/pass.md) | Live; Capture, Base, Skills |
 | [Runner verification](verification/2026-12-15-desktop-project-runner.md) | Live; native/UI acceptance follows |
+| [Native verification](verification/2026-12-15-desktop-project-native.md) | Live; authorization/jobs, frontend acceptance follows |
 | [Command execution ADR](adr/2026-12-15-desktop-project-commands.md) | Live; fixed bundled CLI actions |

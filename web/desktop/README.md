@@ -200,3 +200,18 @@ This execution layer alone exposes no IPC or menu action. Registered-root and
 configuration checks, native confirmation, serialized jobs and session-safe app
 controls are separate acceptance layers in #134. Advanced capture options and
 symbolic base-update refs remain available through the CLI.
+
+### Native project command authorization
+
+The project_command and cancel_project_command IPC pair accepts registered root
+IDs, fresh UUID request IDs, a fixed action and the app's exact current config.
+Native code checks the config before confirmation and before execution. Capture
+requires a native project-code confirmation; mutating base and skills actions
+also require confirmation. Status and dry-run previews do not change project files.
+
+One slot covers authorization, confirmation and execution. Cancellation addresses
+only its root/request pair and is remembered even if it arrives before execution.
+A blocking task retains its ticket through child cleanup. Close and quit cancel
+and wait; a cleanup timeout prevents shutdown and explains how to retry. No generic
+shell or program-selection capability is granted. Frontend controls are a separate
+#134 layer.
