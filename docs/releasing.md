@@ -13,7 +13,7 @@ builds, checksums and publishes everything; nobody uploads anything by hand.
 | [`release.yml`](../.github/workflows/release.yml) | On a `vX.Y.Z` tag push. Job `verify` (read-only token, no persisted credentials) checks the tag is on `main` and runs `make ci`. Job `vscode-package` (read-only token, after `verify`) builds the VS Code extension with `make vscode-package VERSION=<tag without the v>`, checks it with `scripts/check-vsix.sh`, and uploads the `.vsix` and its SHA-256 as an artifact: building it runs third-party JavaScript (pnpm's dependencies, esbuild, vsce), which therefore never runs beside the write token. Job `desktop-bundle` (read-only token, after `verify`; a macOS, a Windows and an Ubuntu 22.04 runner) stamps the tag's version into four files of `web/desktop` in its own checkout (`package.json`, `tauri.conf.json`, `Cargo.toml` and the app's own entry in `Cargo.lock`, so `--locked` still holds), builds the `starboard` CLI the app carries (`make desktop-cli`, stamped with the tag's version; universal on macOS) into `web/desktop/src-tauri/binaries/`, runs `tauri build` with `STARBOARD_VERSION` set to the tag, so About shows the version, a pre-release's included, (macOS with `--target universal-apple-darwin`), stages the one bundle it made as `Starboard_<version>_universal.dmg`, `Starboard_<version>_x64-setup.exe` or `Starboard_<version>_amd64.AppImage` (the macOS leg also tars the `.app` as `Starboard_<version>_universal.app.tar.gz`, the updater's macOS bundle), checks it with `scripts/check-desktop-bundles.sh` and that it carries the CLI at the tag's version with `scripts/check-desktop-cli.sh`, writes its SHA-256 and uploads both as an artifact; the macOS app comes out signed ad hoc, and the Windows and Linux bundles are not code signed. Job `desktop-notarize` (read-only token, a macOS runner, after `desktop-bundle`; the only job that sees the macOS signing secrets, and it builds nothing) checks the macOS bundles against their leg's SHA-256, signs the `.app` and the `.dmg` with the Developer ID, notarises and staples both (`scripts/sign-macos-bundle.sh`), checks them again and uploads them with a new SHA-256 (Desktop updates, below). Job `desktop-sign` (read-only token, after `desktop-notarize`; the only job that sees the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets, and it builds nothing) checks the bundles against their legs' SHA-256, installs only the Tauri CLI from the lockfile with install scripts off, signs the `.app.tar.gz`, the setup `.exe` and the AppImage with `tauri signer sign --app-version <version>`, checks each signature with minisign against `plugins.updater.pubkey` in `tauri.conf.json` and that it names the version, writes the update manifest `latest.json` (`scripts/desktop-latest-json.sh`) and uploads the `.sig` files and `latest.json` with their SHA-256. Job `release` (holds `contents: write`, needs all five, and runs no tests and no project or npm JavaScript: its only JavaScript is its pinned actions: `checkout`, `setup-go`, `download-artifact` and `goreleaser-action`) downloads that artifact into `web/vscode/`, where `release.extra_files` globs it, checks it against its SHA-256, downloads the three desktop artifacts and the updater's into `web/desktop/bundles/`, checks each is exactly the expected file and against the SHA-256 its own job wrote, writes `starboard-desktop.sha256` over the four bundles and three signatures, and runs GoReleaser, which adopts the draft of the same name, keeps its notes, attaches the six archives, `checksums.txt` and the VS Code extension (`starboard-vscode-<version>.vsix` and `starboard-vscode.sha256`) and the desktop app (the four bundles, their three `.sig` files, `latest.json` and `starboard-desktop.sha256`), and publishes it. The `.vsix` and the bundles are attached by GoReleaser in the same publish, because a published release is immutable and nothing can be attached after it; then it moves the floating tags, handing the token to git only for that push. Job `site` then calls `publish.yml` with `contents: write` as its ceiling; only `publish.yml`'s `publish` job uses it, to push `live`. No Cloudflare secret is passed: Cloudflare deploys `live` itself. |
 | [`action.yml`](../action.yml) | The GitHub Action. It downloads a release's archive and `checksums.txt`, verifies the SHA-256 and only then runs the binary. |
 | [`publish.yml`](../.github/workflows/publish.yml) | Publishes the website, <https://starboard.uijig.com/>: builds it and moves the `live` branch, which Cloudflare Workers Builds deploys to the `starboard` Worker. `release.yml` calls it after a stable release; see [Publishing the website](#publishing-the-website). |
-| [`website/deploy/`](../website/deploy/) | The `starboard` Worker's deploy project, copied to the root of `live`: [`wrangler.jsonc`](../website/deploy/wrangler.jsonc) (static assets only, from `./public`, on the custom domain `starboard.uijig.com`) and wrangler, pinned with every dependency by its `pnpm-lock.yaml` (3-day `minimumReleaseAge`, no install scripts), so nothing is resolved at deploy time. |
+| [`website/deploy/`](../website/deploy/) | The `starboard` Worker's deploy project, copied to the root of `live`: [`wrangler.jsonc`](../website/deploy/wrangler.jsonc) (the static assets from `./public` behind the agent-markdown script in `./worker`, on the custom domain `starboard.uijig.com`) and wrangler, pinned with every dependency by its `pnpm-lock.yaml` (3-day `minimumReleaseAge`, no install scripts), so nothing is resolved at deploy time. |
 | [`action-test.yml`](../.github/workflows/action-test.yml) | Runs the action against a release on Linux, macOS and Windows. Skips with a notice when the release does not exist yet. |
 
 ## Floating tags
@@ -92,8 +92,20 @@ into the published release and delete the draft.
 
 <https://starboard.uijig.com/> is served by a Cloudflare **Worker with
 static assets** named `starboard` (not a Pages project; Cloudflare now
-creates those as Workers). It has no script: it serves the built site on
-the custom domain `starboard.uijig.com`; `workers.dev` is off.
+creates those as Workers). It serves the built site on the custom domain
+`starboard.uijig.com`; `workers.dev` is off. A small script runs in front of
+the pages: a request whose `Accept` header prefers `text/markdown` gets the
+page's markdown copy (written at build time by Sagegrouse's
+`agentMarkdown`) at the page's own URL, with `Vary: Accept`; every other
+request gets the static asset. This replaces Cloudflare's zone-level
+"Markdown for Agents". Static folders that hold no markdown copy
+(`/_astro/`, `/pagefind/`, `/app/` and so on) skip the script
+(`run_worker_first` in `wrangler.jsonc`); the build fails if one of them
+holds a copy. The script is
+[`website/scripts/agent-worker.mjs`](../website/scripts/agent-worker.mjs)'s
+output: `@uijig/site-kit`'s two-line entry and the `@sagegrouse/astro`
+worker modules it imports, copied as plain ES modules, because `live` has
+no `node_modules` beyond wrangler.
 
 The Worker is connected to this repository with **Workers Builds**, whose
 production branch is `live`. `live` holds one orphan commit whose tree is a
@@ -104,6 +116,7 @@ complete Wrangler project:
 | `wrangler.jsonc`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | [`website/deploy/`](../website/deploy/) at the published commit |
 | `.nvmrc` | [`website/.nvmrc`](../website/.nvmrc) at the published commit (the Node version Cloudflare installs) |
 | `public/` | the built site (`website/dist`) |
+| `worker/` | the built agent-markdown script (`website/dist-worker`) |
 
 On every new `live` commit, Cloudflare installs the dependencies from
 `pnpm-lock.yaml` (pnpm at the version `package.json`'s `packageManager`
@@ -128,11 +141,13 @@ Pages → `starboard` → Deployments (View build history).
    and which version the site shows.
 2. `build` is [`site.yml`](../.github/workflows/site.yml), the same build and
    checks as CI (site-check, links, the CSP tests, Playwright and axe). It
-   uploads `website/dist` as an artifact only when every check passed.
+   uploads `website/dist` and `website/dist-worker` as artifacts only when
+   every check passed.
 3. `publish`, the only job with `contents: write`, runs no project code.
    It takes `website/deploy/` and `website/.nvmrc` from the published commit
    as data (a sparse checkout that leaves no credentials behind; nothing in
-   it is executed) and puts the artifact in `public/`. It refuses a tree
+   it is executed), puts the site artifact in `public/` and the Worker
+   artifact in `worker/`. It refuses a tree
    that holds any `.git*` path, in any case (so `.GIT` and `.github/` too:
    nothing the site or `website/deploy/` is made from holds such a dotfile,
    so any such path is a mistake to fix upstream); a `website/deploy/` that
@@ -141,7 +156,8 @@ Pages → `starboard` → Deployments (View build history).
    symlink) or lacks one of them, or a missing `website/.nvmrc`; a
    `package.json` with a `scripts` key (Cloudflare's install would run
    lifecycle scripts); a `wrangler.jsonc` whose assets directory is not
-   `./public`; or a site lacking a file it needs
+   `./public` or whose `main` is not `./worker/index.js`; a Worker artifact
+   without `index.js` or holding anything but `.js` files; or a site lacking a file it needs
    (`index.html`, `404.html`, `_headers` with its CSP placeholders filled,
    `app/index.html`, `app/core/starboard.wasm`, `schema/v1/*.json`). It
    then replaces `live` with **one orphan commit** holding exactly that
@@ -244,6 +260,11 @@ A tag cut before Workers Builds took over the deploy (before
 `website/deploy/wrangler.jsonc` existed) **cannot be republished by
 dispatch**: `publish` refuses it for the missing deploy files. Publish a
 newer release instead.
+
+Likewise a tag cut before the agent-markdown Worker
+([`website/scripts/agent-worker.mjs`](../website/scripts/agent-worker.mjs))
+existed builds no `website/dist-worker`, so its run fails at the Worker
+upload. Publish a newer release instead.
 
 **A failed deploy** (the `Publish site` run is green, but the Cloudflare
 build failed): read its log in Cloudflare (Workers & Pages → `starboard` →

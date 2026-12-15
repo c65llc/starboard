@@ -37,6 +37,7 @@ coverage/
 /web/app/playwright-report/
 # website/: the Astro build, Playwright's output, and what scripts/sync-content.sh copies in
 /website/dist/
+/website/dist-worker/
 /website/test-results/
 /website/playwright-report/
 /website/public/app/

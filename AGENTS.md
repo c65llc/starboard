@@ -312,6 +312,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Trap | Why it bites | Issue | Date |
 |------|--------------|-------|------|
 | A native stack can be clean against a merged feature branch but conflict with main | Read the queue removal reason and integrate accepted main using the reviewed logical parent; gh pr edit cannot change native stack bases | #108 | 2026-12-13 |
+| Design passes are Gantry records, including planning-only passes | Every pass.md needs id/title/date/status front matter; make design-check validates it before the example gate | #134 | 2026-12-14 |
 | Example: run `make ci` from the repo root, not from a package directory | Sub-make targets resolve paths from the working directory and silently skip suites | #000 | YYYY-MM-DD |
 | YAML formatting retains explicit quoting and scalar tags | Parameter authoring tests must compare core tag/value metadata; JSON-style input is not rewritten into an assumed plain spelling | #143 | 2026-12-13 |
 | Public docs link with site-relative URLs or repository links; plans/specs are not published | A `.md` link into planning materials passes file review but breaks the built website; run `make site` for published docs | #106 | 2026-12-12 |

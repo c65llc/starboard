@@ -288,6 +288,23 @@ func TestRule_edge_unresolved(t *testing.T) {
 				{screensYML, 17, "screens.a.one.layouts.web-wide[0].items[1]"},
 			},
 		},
+		{
+			name: "an external URL is not a screen",
+			files: map[string]string{screensYML: screen + `    layout:
+      - { region: docs, kind: action, to: "https://gantry.uijig.com/" }
+      - region: footer
+        kind: nav
+        items:
+          - { label: Mail, to: "mailto:hello@example.com" }
+`},
+		},
+		{
+			name: "a malformed URL is reported, not exempted",
+			files: map[string]string{screensYML: screen + `    layout:
+      - { region: docs, kind: action, to: "https:///docs" }
+`},
+			want: []at{{screensYML, 7, "screens.a.one.layout[0]"}},
+		},
 	})
 }
 

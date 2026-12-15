@@ -2,6 +2,10 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Docs: starboard.uijig.com](https://img.shields.io/badge/docs-starboard.uijig.com-blue.svg)](https://starboard.uijig.com/)
+[![Latest release](https://img.shields.io/github/v/release/c65llc/starboard?sort=semver)](https://github.com/c65llc/starboard/releases/latest)
+
+Part of [UI Jig](https://uijig.com/), with [Airframe](https://airframe.uijig.com/)
+(design tokens) and [Gantry](https://gantry.uijig.com/) (design rulings and evidence).
 
 **The canonical user flows and screen layouts of your product, kept as plain
 text in your repo — so every platform adapts one reference, and CI tells you
@@ -47,7 +51,9 @@ has `starboard_<version>_<os>_<arch>.tar.gz` (`.zip` for Windows) and a
 `checksums.txt` of SHA-256 sums. Verify before you run it:
 
 ```bash
-v=0.4.0 os=linux arch=amd64   # os: linux | darwin | windows; arch: amd64 | arm64
+# The latest release (or set v to the one you want, without the "v").
+v=$(curl -fsSL https://api.github.com/repos/c65llc/starboard/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+os=linux arch=amd64   # os: linux | darwin | windows; arch: amd64 | arm64
 base="https://github.com/c65llc/starboard/releases/download/v$v"
 curl -fsSLO "$base/starboard_${v}_${os}_${arch}.tar.gz"
 curl -fsSLO "$base/checksums.txt"
@@ -58,18 +64,18 @@ tar -xzf "starboard_${v}_${os}_${arch}.tar.gz" starboard && ./starboard version
 **Go.** With Go installed:
 
 ```bash
-go install github.com/c65llc/starboard/cmd/starboard@v0.4.0
+go install github.com/c65llc/starboard/cmd/starboard@latest
 ```
 
-A `go install …@vX.Y.Z` build reports that module version (`v0.4.0`
-here); a build from a local checkout reports `dev`.
+A `go install …@latest` (or `…@vX.Y.Z`) build reports its module version;
+a build from a local checkout reports `dev`.
 
 **GitHub Action.** Run Starboard in CI without installing anything:
 
 ```yaml
 - uses: c65llc/starboard@v0
   with:
-    version: v0.4.0          # required: the exact release to download
+    version: vX.Y.Z          # required: the exact release to download (the latest is on the badge above)
     args: lint               # default; split on whitespace, e.g. "lint --strict"
     working-directory: .     # default
 ```

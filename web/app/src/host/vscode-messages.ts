@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "linkWidget", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -204,6 +204,10 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
       return rest.length === 0 ? undefined : `${fn} takes only the project's files`;
     case "lint":
       return rest.length === 0 || (rest.length === 1 && typeof rest[0] === "boolean") ? undefined : "lint takes the files and strict";
+    case "linkWidget":
+      return rest.length === 1 && isString(rest[0]) && rest[0].length > 0 && rest[0].length <= 4096
+        ? undefined
+        : "linkWidget takes the files and a widget ID of 1 to 4096 characters; choose a widget and retry";
     case "edit":
     case "dryEdit":
       return rest.length === 1 && Array.isArray(rest[0]) && rest[0].every(isObject) ? undefined : `${fn} takes the files and a list of ops`;

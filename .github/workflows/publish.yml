@@ -7,7 +7,8 @@
 # `live` holds ONE orphan commit whose tree is a deployable Wrangler project:
 # the BUILT site in public/, and at the root wrangler.jsonc, package.json,
 # pnpm-lock.yaml, pnpm-workspace.yaml (copied from website/deploy/) and .nvmrc
-# (from website/.nvmrc). The `starboard` Worker (static assets only) is
+# (from website/.nvmrc), and in worker/ the BUILT script that serves agents
+# markdown in front of the static assets. The `starboard` Worker is
 # connected to this repository in Cloudflare with production branch `live`:
 # on every new `live` commit, Workers Builds installs wrangler from that
 # lockfile and runs `npx --no wrangler deploy`, with no build command. This
@@ -23,18 +24,22 @@
 #            `live` never moves back to an older series), a run from a branch
 #            other than main, and anything before the first stable release;
 #   build    site.yml, the same build and checks as CI (site-check, links,
-#            CSP tests, Playwright and axe), which uploads website/dist as an
-#            artifact only when all of them pass; read-only token;
+#            CSP tests, Playwright and axe), which uploads website/dist and
+#            website/dist-worker as artifacts only when all of them pass;
+#            read-only token;
 #   publish  (the only job with contents: write, and it runs no project code)
 #            takes website/deploy/ and website/.nvmrc from the commit it
 #            publishes as data (a sparse checkout, no credentials persisted;
-#            nothing in it is executed) and the artifact into public/. It
+#            nothing in it is executed), the site artifact into public/ and the
+#            Worker artifact into worker/. It
 #            refuses a tree holding any `.git*` path (in any case); a
 #            website/deploy/ tracking anything but wrangler.jsonc,
 #            package.json, pnpm-lock.yaml and pnpm-workspace.yaml (each a
 #            regular file) or missing one of them, or a missing .nvmrc; a
 #            package.json with a `scripts` key; a wrangler.jsonc whose
-#            assets are not ./public; or a site missing a file it needs.
+#            assets are not ./public or whose main is not ./worker/index.js;
+#            a Worker artifact holding anything but .js files; or a site
+#            missing a file it needs.
 #            Write access to `live` is deploy access (docs/releasing.md,
 #            "Who can deploy"): these guards cover only this workflow's
 #            path. Then it replaces `live` with ONE orphan commit holding
@@ -194,6 +199,10 @@ jobs:
         with:
           name: site-dist
           path: site/public
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dist-worker
+          path: site/worker
       - name: Commit the deployable site to live
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -241,6 +250,14 @@ jobs:
           # Workers Builds deploys whatever directory wrangler.jsonc names.
           grep -Eq '"directory"[[:space:]]*:[[:space:]]*"\./public"' site/wrangler.jsonc \
             || fail "website/deploy/wrangler.jsonc does not serve ./public; refusing to publish"
+          # The Worker (website/scripts/agent-worker.mjs): the entry and the
+          # vendored @sagegrouse/astro worker modules it imports, plain .js
+          # files and nothing else; wrangler.jsonc must run that entry.
+          grep -Eq '"main"[[:space:]]*:[[:space:]]*"\./worker/index\.js"' site/wrangler.jsonc \
+            || fail "website/deploy/wrangler.jsonc does not run ./worker/index.js; refusing to publish"
+          [ -f site/worker/index.js ] && [ ! -L site/worker/index.js ] || fail "the Worker artifact has no index.js"
+          n=$(find site/worker ! -type d ! \( -type f -name '*.js' \) | wc -l | tr -d ' ')
+          [ "$n" -eq 0 ] || fail "the Worker artifact holds $n path(s) that are not .js files; refusing to publish"
 
           # The tree is data, never git metadata: a .git directory or file
           # would be git config (hooks, fsmonitor) in the one job that can

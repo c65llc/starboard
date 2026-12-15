@@ -62,7 +62,7 @@ export function proxyCore(channel: Channel): AuthoringCore {
     generate: () => unavailable("generate"),
     agentTools: () => unavailable("agentTools"),
     agentCall: () => unavailable("agentCall"),
-    linkWidget: () => unavailable("linkWidget"),
+    linkWidget: (files: Files, widget: string) => call<EditResult>(channel, "linkWidget", [files, widget]),
     close: () => undefined,
   };
 }
