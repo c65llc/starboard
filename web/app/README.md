@@ -149,3 +149,13 @@ existing core operation and the normal serialized save/undo flow; Undo restores
 the prior source. A view-only project keeps the change for download. Existing
 base or linked definitions have no linking action. Errors name the original
 cause and recovery; failed saves retain Save again.
+
+### Creating a browser project
+
+`createProjectFolder({scope, plan})` in `host/fsaccess.ts` selects an empty folder
+before awaiting the core starter plan. It refuses existing entries, validates
+bounded relative paths, checks each destination and writes the config last.
+Cancellation throws the picker AbortError. Filesystem failures retain the cause
+and explain possible partial files; failed Recent storage returns a warning with
+the usable created host. Browser handles do not provide an external-writer lock.
+The app dialog and native creation adapter are delivered separately in #134.

@@ -340,3 +340,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Design](design/passes/004-new-project/pass.md) | Live; empty-folder creation |
 | [Core verification](verification/2026-12-15-app-new-project-core.md) | Live; host/UI acceptance follows |
 | [Initialization ADR](adr/2026-12-15-project-initialization.md) | Live; pure plan and guarded creation |
+| [Browser verification](verification/2026-12-15-app-new-project-browser.md) | Live; host boundary, UI acceptance follows |
