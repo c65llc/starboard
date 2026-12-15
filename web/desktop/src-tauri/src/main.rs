@@ -38,6 +38,7 @@ mod confine;
 mod fsops;
 mod menu;
 mod navigation;
+mod new_project;
 mod recents;
 mod roots;
 mod svg_export;
@@ -407,6 +408,34 @@ async fn open_dialog<R: tauri::Runtime>(
     opened(&app, desktop.open(&path)?).map(Some)
 }
 
+/// initialize_project creates starter files only in the native dialog's empty folder.
+/// The page supplies the bounded core plan, never a destination path.
+#[tauri::command]
+async fn initialize_project<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    desktop: tauri::State<'_, Desktop>,
+    files: BTreeMap<String, String>,
+) -> Reply<Option<Opened>> {
+    use tauri_plugin_dialog::DialogExt;
+    new_project::validate_plan(&files)?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Choose an empty folder for the new project")
+        .blocking_pick_folder();
+    let destination = picked.map(|picked| picked.into_path().map_err(|cause| {
+        Refusal::new("ProjectCreationError", format!("Could not use the selected folder: {cause}. Choose a local empty folder and retry New Project."))
+    })).transpose()?;
+    let root = blocking(move || new_project::finish_creation(destination, &files)).await?;
+    let Some(root) = root else {
+        return Ok(None);
+    };
+    let project = desktop.open(&root).map_err(|cause| {
+        Refusal::new("ProjectCreationError", format!("Starter files were created, but the project could not be opened: {}. Inspect the selected folder and use Open Folder to retry.", cause.message))
+    })?;
+    opened(&app, project).map(Some)
+}
+
 /// export_svg saves a rendered wireframe to a user-selected SVG file, or returns false on cancellation.
 #[tauri::command]
 async fn export_svg<R: tauri::Runtime>(
@@ -714,6 +743,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_dialog,
             export_svg,
+            initialize_project,
             open_recent,
             open_arg,
             follow,
