@@ -15,12 +15,15 @@ import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/landing.css';
 import { getEntry } from 'astro:content';
+import AgentHead from '@uijig/site-kit/components/AgentHead.astro';
 import C65Credit from '@uijig/site-kit/components/C65Credit.astro';
+import LlmsLink from '@uijig/site-kit/components/LlmsLink.astro';
+import { toolStructuredData } from '@uijig/site-kit/discovery';
 import HomeVisual from '../components/HomeVisual.astro';
 import RelatedTools from '@uijig/site-kit/components/RelatedTools.astro';
 import SocialMeta from '@uijig/site-kit/components/SocialMeta.astro';
 import '../styles/home-redesign.css';
-import DesktopDownload from '../components/DesktopDownload.astro';
+import DesktopDownload from '@uijig/site-kit/components/DesktopDownload.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
 import built from '../generated/version.json';
 
@@ -85,6 +88,7 @@ const platforms = [
     <meta name="theme-color" content="#101E30" />
     <meta name="color-scheme" content="light" />
     <SocialMeta title={title} description={description} url={`${site}/`} />
+    <AgentHead structuredData={toolStructuredData('starboard', { version: built.version })} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -401,6 +405,9 @@ const platforms = [
         windows={{ file: 'Starboard_@@_x64-setup.exe', note: 'Windows 10 or 11, 64-bit' }}
         linux={{ file: 'Starboard_@@_amd64.AppImage', note: '64-bit AppImage' }}
         cli={{ tool: 'starboard', menu: 'from the <strong>Starboard</strong> menu on macOS, or the <strong>Help</strong> menu on Windows and Linux' }}
+        tone="light"
+        inner="container"
+        buttonClass="button button-primary"
       />
 
       <section class="cta" aria-labelledby="cta-title">
@@ -455,6 +462,7 @@ const platforms = [
             <li><a href={github}>Repository</a></li>
             <li><a href={releases}>Releases</a></li>
             <li><a href="/agpl/">License: AGPL-3.0-only</a></li>
+            <li><LlmsLink /></li>
           </ul>
         </nav>
         <div class="footer-legal">

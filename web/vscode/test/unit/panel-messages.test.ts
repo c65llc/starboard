@@ -85,7 +85,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "lint", "model", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "linkWidget", "lint", "model", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -461,4 +461,16 @@ it("keeps the export and widget-removal test probes bounded and distinct", () =>
   }
   expect(checkFromExtension({ ...exportProbe, filename: "caller.svg" }).ok).toBe(false);
   expect(checkFromExtension({ ...removalProbe, action: "execute-script" }).ok).toBe(false);
+});
+
+describe("widget token-link boundary", () => {
+  it("accepts exactly files and a bounded widget identifier", () => {
+    const message = {type: "core", id: 80, fn: "linkWidget", args: [{}, "price-card"]};
+    expect(checkToExtension(message)).toEqual({ok: true, value: message});
+  });
+  it("refuses missing, blank, oversized, non-string and extra arguments", () => {
+    for (const args of [[], [{}], [{}, ""], [{}, "x".repeat(4097)], [{}, null], [{}, 42], [{}, "price-card", {}]]) {
+      expect(checkToExtension({type: "core", id: 81, fn: "linkWidget", args}).ok).toBe(false);
+    }
+  });
 });
