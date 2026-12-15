@@ -280,6 +280,8 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Spec](specs/2026-12-13-figma-comp-workflow.md) | Live; #108 |
 | [Plan](plans/2026-12-13-figma-comp-workflow.md) | Live; policy first, workflow wiring follows |
 | [Policy verification](verification/2026-12-13-figma-comp-workflow-policy.md) | Live; local policy tests pass |
+| [Workflow index ADR](adr/2026-12-13-comp-workflow-index.md) | Live; accepted |
+| [Workflow verification](verification/2026-12-13-figma-comp-workflow.md) | Live; integrated source requires current gates and review |
 ## Reusable widget lifecycle
 
 | Material | Status |

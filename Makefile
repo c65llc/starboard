@@ -319,5 +319,5 @@ figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOA
 	go test -race -tags=gantryintegration ./internal/cli -run '^TestFigmaCompsShouldFlowThroughRealGantryFidelity$$'
 
 .PHONY: comps-workflow-check
-comps-workflow-check: ## Validate comp patch path, mode and PNG boundaries
-	node --test scripts/comps-patch.test.mjs
+comps-workflow-check: build ## Validate comp patch path, mode and PNG boundaries
+	node --test --experimental-test-coverage --test-coverage-include=scripts/comps-patch.mjs --test-coverage-include=scripts/comps-workflow.mjs --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 scripts/comps-patch.test.mjs scripts/comps-workflow.test.mjs
