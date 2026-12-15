@@ -1,0 +1,20 @@
+# Native project command application verification
+
+- **Status:** Live
+- **Date:** 2026-12-15
+- **Related:** #134
+
+The state queue serializes native commands with edits. Mutating intent reloads
+partial writes even when execution fails, preserves separate execution/refresh
+causes and discards edits based on the older files. Read-only operations retain
+queued edits. Opening/closing a project invalidates late outcomes.
+
+Controller tests cover desktop capability, pending-change refusal, immutable
+commit/agent validation, copied selections, duplicate prevention, cancellation
+before and after IPC, original cancellation errors, stale results and preview
+receipts tied to exact project/session/files/settings. Initial tests failed for
+the missing state and controller APIs, then caught a mutable context snapshot.
+
+Focused state/controller tests: 56 passed. Full gates and exact tested commit
+will be recorded in the PR evidence table. Not verified here: rendered dialogs,
+packaged native confirmation and cross-platform process behavior.
