@@ -28,6 +28,7 @@ Commands:
   generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
   render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                              Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
+  comps pull [--screen ID]... [--json]                                                                             Pull original Figma PNGs and record their file versions without overwriting newer edits.
   comps check [--screen ID]... [--json]                                                                            Check recorded Figma file versions without rendering or changing files.
   widget link [--dry-run] <widget-id>                                                                              Point a widget's style picks at the tokens airframe widget declare made for it.
   extends fetch                                                                                                    Fetch the base's repository at the pinned commit into the cache.
@@ -355,6 +356,48 @@ something other than a PNG, is reported on stderr and exits 1; so does a
 frame Gantry refuses. A failing command, `--comps` with `--pass`, a missing `capture.command`
 without `--no-run`, an unknown screen, or a `gantry` that cannot be
 started is exit 2.
+
+## `starboard comps pull`
+
+```text
+starboard [--dir D] comps pull [--screen ID]... [--json]
+```
+
+Pulls original PNG bytes for selected Figma-backed comps, then records the exact
+remote file versions in their registry entries. Set `FIGMA_TOKEN` through the
+process environment. Empty or legacy-only selections need no token and write
+nothing. Requests batch by Figma file; shared references to one frame and PNG
+path download once. Configured form-factor dimensions determine the minimum
+export scale, and the actual PNG must meet those dimensions.
+
+| Flag | Meaning |
+| --- | --- |
+| `--screen ID` | Pull only screen ID; repeat for more. Default: every Figma-backed comp. |
+| `--json` | Print primary written paths, pulled count, reused target identities and warnings as JSON. |
+
+The command snapshots loaded source files and selected PNGs before HTTP, and
+refuses intervening changes before writing. It rejects physical aliases between
+managed destinations or loaded sources, including a loaded source final symlink
+that reads from a PNG destination, before constructing a provider. It writes
+PNGs before registry versions. An I/O failure may leave completed primary files;
+JSON reports their exact paths with exit 2. No rollback or operating-system lock
+is implied; serialize project writers and reload files after a partial failure.
+
+An ignored fingerprint cache at `.starboard/figma-comps.json` permits reuse only
+when source identity, version, target dimensions and actual PNG digest match.
+Cache read/write failures produce warnings and preserve successful primary writes.
+Reports exclude source URLs, credentials, signed image references and image bytes.
+Output-stream failure also exits 2 and preserves files already committed.
+
+<!-- verified: examples/travel-app -->
+```bash
+starboard comps pull --json
+```
+
+<!-- output -->
+```text
+{"version":1,"pulled":0,"written":[],"reused":[],"warnings":[]}
+```
 
 ## `starboard comps check`
 

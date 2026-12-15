@@ -221,7 +221,8 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[8].Subcommands[0].Synopsis())
 	assert.Equal(t, "mcp [--read-only]", Commands[11].Synopsis())
 	assert.Equal(t, "version", Commands[13].Synopsis())
-	assert.Equal(t, "check [--screen ID]... [--json]", Commands[7].Subcommands[0].Synopsis())
+	assert.Equal(t, "pull [--screen ID]... [--json]", Commands[7].Subcommands[0].Synopsis())
+	assert.Equal(t, "check [--screen ID]... [--json]", Commands[7].Subcommands[1].Synopsis())
 	assert.Empty(t, listValue{}.String())
 	assert.Equal(t, "a,b", listValue{&[]string{"a", "b"}}.String())
 }
