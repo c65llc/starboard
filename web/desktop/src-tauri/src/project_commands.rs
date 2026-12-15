@@ -126,10 +126,16 @@ pub fn run(
     run_program(
         &bundled_cli()?,
         root,
-        &action.arguments()?,
+        &pinned_arguments(action)?,
         Duration::from_secs(300),
         cancel,
     )
+}
+
+fn pinned_arguments(action: &Action) -> Result<Vec<String>, Refusal> {
+    let mut arguments = vec!["--exact-root".to_string()];
+    arguments.extend(action.arguments()?);
+    Ok(arguments)
 }
 
 fn failed(message: &str) -> Refusal {
@@ -595,7 +601,7 @@ mod tests {
             run_program(
                 &binary,
                 root.path(),
-                &action.arguments().unwrap(),
+                &pinned_arguments(&action).unwrap(),
                 Duration::from_secs(10),
                 Arc::default(),
             )
@@ -613,13 +619,28 @@ mod tests {
         let missing = run_program(
             &binary,
             root.path(),
-            &status.arguments().unwrap(),
+            &pinned_arguments(&status).unwrap(),
             Duration::from_secs(10),
             Arc::default(),
         )
         .unwrap();
         assert!(!missing.success);
         assert!(missing.stderr.contains("no extends block"));
+    }
+
+    #[test]
+    fn should_refuse_parent_fallback_when_selected_config_disappears() {
+        let root = TestDir::new();
+        root.write("starboard.yaml", "version: 1\n");
+        root.write("AGENTS.md", "parent instructions\n");
+        root.write("child/README.md", "selected folder\n");
+        let action = Action::Skills { agents: vec!["codex".into()], preview: false };
+        let output = run_program(&test_cli(), &root.path().join("child"),
+            &pinned_arguments(&action).unwrap(), Duration::from_secs(10), Arc::default()).unwrap();
+        assert!(!output.success);
+        assert!(output.stderr.contains("Reopen the selected project"));
+        assert_eq!(root.read("AGENTS.md"), "parent instructions\n");
+        assert!(!root.path().join(".starboard/skills.lock.json").exists());
     }
 
     #[cfg(unix)]
@@ -635,7 +656,7 @@ mod tests {
         let output = run_program(
             &test_cli(),
             root.path(),
-            &action.arguments().unwrap(),
+            &pinned_arguments(&action).unwrap(),
             Duration::from_secs(10),
             Arc::default(),
         )

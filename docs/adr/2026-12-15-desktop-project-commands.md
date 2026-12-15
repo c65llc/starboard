@@ -20,7 +20,8 @@ commit for GUI base updates so preview and apply target the same commit. Retain
 bounded output without logging it, null stdin, disable Git terminal prompting,
 and provide cancellation and a deadline. Native IPC will separately authorize a
 registered root and current config, confirm project code execution, and serialize
-jobs. The UI owns session-safe reload and result presentation.
+jobs. All native actions prepend --exact-root, so removal of the selected
+config cannot redirect CLI discovery to a parent project. The UI owns session-safe reload and result presentation.
 
 ## Consequences
 
