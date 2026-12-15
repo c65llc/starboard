@@ -45,7 +45,8 @@ Commands:
   export scene [--screen ID] [--form-factor F] [--out DIR] [--theme] [--mode AXIS=VALUE]...                        Print screen/form-factor and shared widget scenes as a JSON array.
 
 Flags:
-  --dir D  work in directory D (default: the working directory)
+  --exact-root  require a project in the selected directory; never search parents
+  --dir D       work in directory D (default: the working directory)
 
 Exit status: 0 clean, 1 findings, 2 usage error or no project.
 ```
@@ -57,6 +58,7 @@ may come before or after a command's arguments.
 
 | Flag | Meaning |
 | --- | --- |
+| `--exact-root` | Require a regular starboard.yaml in the selected directory; never discover a parent project. Native app commands use this flag. |
 | `--dir D` | Work in directory D instead of the working directory. It comes before the command. |
 
 <!-- verified: examples/travel-app in app -->

@@ -19,6 +19,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"path"
 	"slices"
@@ -117,6 +118,7 @@ func (c Command) Synopsis() string {
 
 // GlobalFlags come before the command.
 var GlobalFlags = []Flag{
+	{Name: "exact-root", Summary: "require a project in the selected directory; never search parents"},
 	{Name: "dir", Arg: "D", Summary: "work in directory D (default: the working directory)"},
 }
 
@@ -297,6 +299,7 @@ var handlers = map[string]func(*invocation) int{
 type invocation struct {
 	cmd              Command
 	dir              string
+	exactRoot        bool
 	args             []string
 	bools            map[string]*bool
 	lists            map[string]*[]string
@@ -359,6 +362,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, factory 
 	global := flag.NewFlagSet("starboard", flag.ContinueOnError)
 	global.SetOutput(io.Discard)
 	dir := global.String("dir", ".", "")
+	exactRoot := global.Bool("exact-root", false, "")
 	if err := global.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			usage(stdout)
@@ -392,7 +396,7 @@ func dispatch(args []string, stdin io.Reader, stdout, stderr io.Writer, factory 
 		rest = rest[1:]
 	}
 	inv := &invocation{
-		cmd: cmd, dir: *dir, stdin: stdin, stdout: stdout, stderr: stderr, makeCompsService: factory,
+		cmd: cmd, dir: *dir, exactRoot: *exactRoot, stdin: stdin, stdout: stdout, stderr: stderr, makeCompsService: factory,
 		bools: map[string]*bool{}, lists: map[string]*[]string{},
 	}
 	fs := flag.NewFlagSet(inv.cmd.Name, flag.ContinueOnError)
@@ -571,6 +575,17 @@ func (inv *invocation) root() (*osfs.Dir, string, error) {
 	start, err := osfs.Open(inv.dir)
 	if err != nil {
 		return nil, "", err
+	}
+	if inv.exactRoot {
+		info, statErr := fs.Stat(start, config.FileName)
+		if statErr != nil || !info.Mode().IsRegular() {
+			_ = start.Close()
+			if statErr == nil {
+				statErr = project.ErrNoProject
+			}
+			return nil, "", fmt.Errorf("selected directory must contain a regular starboard.yaml: %w; Reopen the selected project and retry", statErr)
+		}
+		return start, start.Path(), nil
 	}
 	_ = start.Close()
 	root, err := osfs.FindRoot(inv.dir)

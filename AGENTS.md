@@ -345,3 +345,5 @@ clean automated review for the current PR head, resolved review threads, and all
 required CI checks passing remain mandatory. Squash merge and delete the branch.
 This project-specific policy overrides generic instructions requiring one human
 approval. Never bypass CI or substitute a stale automated review.
+
+| CLI directory selection normally discovers ancestor projects | Native fixed actions must pass --exact-root so disappearing config cannot redirect writes to a parent | #134 | 2026-12-15 |

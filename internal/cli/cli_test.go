@@ -947,3 +947,23 @@ func TestRenderWidgetErrors(t *testing.T) {
 	assert.Equal(t, 2, code)
 	assert.Contains(t, errOut, "starboard render: render --widget takes one widget ID\n")
 }
+
+func TestExactRootDoesNotDiscoverParentProject(t *testing.T) {
+	parent := t.TempDir()
+	write(t, parent, map[string]string{"starboard.yaml": "version: 1\n", "child/README.md": "child\n", "AGENTS.md": "keep parent\n"})
+	child := filepath.Join(parent, "child")
+	code, _, errOut := run("--dir", child, "--exact-root", "lint")
+	require.Equal(t, ExitUsage, code)
+	require.Contains(t, errOut, "Reopen the selected project")
+	require.Equal(t, "keep parent\n", read(t, parent, "AGENTS.md"))
+	code, _, errOut = run("--dir", child, "lint")
+	require.Equal(t, ExitOK, code, errOut)
+	write(t, child, map[string]string{"starboard.yaml": "version: 1\n"})
+	code, _, errOut = run("--dir", child, "--exact-root", "lint")
+	require.Equal(t, ExitOK, code, errOut)
+	require.NoError(t, os.Remove(filepath.Join(child, "starboard.yaml")))
+	require.NoError(t, os.Mkdir(filepath.Join(child, "starboard.yaml"), 0o750))
+	code, _, errOut = run("--dir", child, "--exact-root", "lint")
+	require.Equal(t, ExitUsage, code)
+	require.Contains(t, errOut, "Reopen the selected project")
+}
