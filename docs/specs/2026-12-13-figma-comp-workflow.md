@@ -29,3 +29,8 @@ Local capture uses `capture --local-comps-only`: existing Figma PNGs and their
 source/version remain intact whether the optional token is present or absent.
 A real CLI plus the actual workflow shell must verify mixed local/Figma factors
 before the optional pull; a permissive capture stub is insufficient.
+
+Before digest verification, require `scripts` to be a real directory and each
+pinned helper path to be a regular file using non-following metadata. Refuse
+symlinked runners, policies and helper directories before module imports or
+scratch-index creation; matching hashes alone do not pin Node import resolution.

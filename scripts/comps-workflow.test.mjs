@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -150,6 +150,53 @@ test('optional pull shell calls once with repeated selectors and never calls wit
   assert.throws(() => run('fixture-token', 'site.home;evil'));
   assert.equal(existsSync(join(f.directory, 'argv')), false);
 }));
+
+for (const topology of ['runner symlink', 'policy symlink', 'directory symlink']) {
+  test(`write shell refuses a ${topology} before any helper executes`, () => fixture((f) => {
+    for (const name of ['comps-patch.mjs', 'comps-workflow.mjs']) {
+      f.write(`scripts/${name}`, readFileSync(new URL(name, import.meta.url)));
+    }
+    const marker = join(f.directory, 'unverified-module-executed');
+    if (topology === 'runner symlink') {
+      f.write('redirected/comps-workflow.mjs', readFileSync(new URL('comps-workflow.mjs', import.meta.url)));
+      f.write('redirected/comps-patch.mjs',
+        "import { writeFileSync } from 'node:fs';\n" +
+        "writeFileSync(process.env.HELPER_EXECUTION_MARKER, String(Boolean(process.env.GH_TOKEN)));\n" +
+        "export const compPolicy = () => ({ content: 'docs/flows', paths: new Set() });\n" +
+        "export const validateCompIndex = () => [];\n");
+      rmSync(join(f.repository, 'scripts/comps-workflow.mjs'));
+      symlinkSync('../redirected/comps-workflow.mjs', join(f.repository, 'scripts/comps-workflow.mjs'));
+    } else if (topology === 'policy symlink') {
+      f.write('redirected/comps-patch.mjs', readFileSync(new URL('comps-patch.mjs', import.meta.url)));
+      rmSync(join(f.repository, 'scripts/comps-patch.mjs'));
+      symlinkSync('../redirected/comps-patch.mjs', join(f.repository, 'scripts/comps-patch.mjs'));
+    } else {
+      renameSync(join(f.repository, 'scripts'), join(f.repository, 'redirected'));
+      symlinkSync('redirected', join(f.repository, 'scripts'), 'dir');
+    }
+    // The exploit retains both trusted hashes; only module resolution changes.
+    for (const name of ['comps-patch.mjs', 'comps-workflow.mjs']) {
+      assert.deepEqual(readFileSync(join(f.repository, 'scripts', name)), readFileSync(new URL(name, import.meta.url)));
+    }
+    mkdirSync(f.artifact);
+    writeFileSync(join(f.artifact, 'paths.json'), JSON.stringify({ version: 1, content: 'docs/flows', written: [] }));
+    writeFileSync(join(f.artifact, 'comps.patch'), '');
+    const before = f.git('write-tree');
+    let failure;
+    try {
+      execFileSync('bash', ['-euo', 'pipefail', '-c', stepCommands('Commit the comps to the branch')], {
+        cwd: f.repository, stdio: 'pipe',
+        env: { ...f.env, GH_TOKEN: 'fixture-write-token', HELPER_EXECUTION_MARKER: marker },
+      });
+    } catch (error) { failure = error; }
+    assert.equal(existsSync(marker), false, 'an unverified module executed with the write token');
+    assert.equal(existsSync(f.env.GIT_INDEX_FILE), false, 'helper validation created the privileged index');
+    assert.match(failure?.stderr?.toString() ?? '', /Comp policy helper (?:directory must be a real directory|must be a regular file)/);
+    assert.equal(f.git('write-tree'), before);
+    assert.equal(f.git('rev-parse', 'HEAD'), f.original);
+    assert.equal(readFileSync(join(f.repository, 'docs/flows/screens.yaml'), 'utf8'), 'original\n');
+  }));
+}
 
 for (const movement of ['unchanged', 'advanced', 'rewound', 'tampered']) {
   test(`write shell ${movement === 'unchanged' ? 'commits and dispatches' : 'refuses ' + movement + ' branch'} using its original-head lease`, () => fixture((f) => {

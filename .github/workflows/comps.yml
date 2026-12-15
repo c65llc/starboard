@@ -169,12 +169,19 @@ jobs:
           # Only these fixed helper bytes may execute in the write job.
           node --input-type=module <<'NODE'
           import { createHash } from 'node:crypto';
-          import { readFileSync } from 'node:fs';
+          import { lstatSync, readFileSync } from 'node:fs';
+          // Node resolves a symlinked runner's imports beside its real path.
+          if (!lstatSync('scripts', { throwIfNoEntry: false })?.isDirectory()) {
+            throw new Error('Comp policy helper directory must be a real directory; restore scripts from the reviewed commit before retrying.');
+          }
           for (const record of [
             'c4ea0cb9d8a278669e0fc49dc65f52df5c0b9ad80cb9fac76aef7f5d1a2ad582  scripts/comps-patch.mjs',
             'b6dae62c76d3f8728d8ea691d3679be78fceed7c0bf208e5a60e398ac65b3f30  scripts/comps-workflow.mjs',
           ]) {
             const [expected, file] = record.split('  ');
+            if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+              throw new Error(`Comp policy helper must be a regular file: ${file}; restore it from the reviewed commit before retrying.`);
+            }
             if (createHash('sha256').update(readFileSync(file)).digest('hex') !== expected) {
               throw new Error('Comp policy helper changed; review and update its workflow digest before retrying.');
             }

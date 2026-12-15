@@ -69,3 +69,24 @@ coverage (policy 98.33%, runner 100%), with the same 95% floors. Token scope, pi
 helper digests, literal authorized paths, original-head lease and hook disabling
 remain enforced by the existing cases. Full integration gates and fresh exact-head
 review/CI remain required before publishing and merging.
+
+
+## Fixed-helper module-resolution regression
+
+Codex identified a runner symlink that retained both expected SHA-256 digests
+but redirected Node to an unverified sibling policy module. The failing-first
+actual write-shell fixture reproduced that module executing with the write-token
+environment. Matching-byte policy and directory symlinks also reached scratch
+index creation before the fix. The write shell now uses non-following metadata
+to require a real scripts directory and regular helper files before hashing or
+loading either module. Errors name the invalid helper and how to restore it.
+The three fixtures require no imported marker, no scratch index and unchanged
+HEAD, index and source. Existing write success, original-head lease, tampering
+and hook refusal cases remain intact; both trusted helper digests are unchanged.
+No hosted execution or authenticated workflow dispatch is claimed. Record the
+final full-gate and fresh review/CI results against the published fix commit.
+
+All three new regressions first failed against the reviewed runner; all pass
+after the boundary check. The complete workflow/policy command passes all25
+cases with no skips: 100% lines/functions and98.61% combined branches, retaining
+the existing95% floors and unchanged pinned helper bytes.

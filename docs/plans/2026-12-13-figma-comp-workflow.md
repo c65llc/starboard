@@ -21,3 +21,7 @@
 - Reproduce the default-capture refusal with the actual CLI and workflow shell,
   then use provider-preserving local capture. Verify token-free capture and one
   optional pull, unchanged provider bytes/metadata and a refreshed local PNG.
+
+- Reproduce matching-digest runner redirection through the actual write shell,
+  plus policy and directory symlinks. Require refusal before unverified imports
+  or scratch-index creation, then retain every normal write/lease regression.
