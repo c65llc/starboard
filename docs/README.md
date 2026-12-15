@@ -342,3 +342,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Initialization ADR](adr/2026-12-15-project-initialization.md) | Live; pure plan and guarded creation |
 | [Browser verification](verification/2026-12-15-app-new-project-browser.md) | Live; host boundary, UI acceptance follows |
 | [Native verification](verification/2026-12-15-app-new-project-native.md) | Live; IPC and create-new writes, UI acceptance follows |
+| [Lifecycle verification](verification/2026-12-15-app-new-project-lifecycle.md) | Live; session ownership, UI acceptance follows |

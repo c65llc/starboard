@@ -159,3 +159,14 @@ Cancellation throws the picker AbortError. Filesystem failures retain the cause
 and explain possible partial files; failed Recent storage returns a warning with
 the usable created host. Browser handles do not provide an external-writer lock.
 The app dialog and native creation adapter are delivered separately in #134.
+
+### Project creation lifecycle
+
+The project-creation.ts controller accepts host creation and state-opening ports.
+It guards pending changes and duplicate requests, copies platform selections and
+binds all completions, warnings and errors to state.projectSession. This read-only
+counter advances at open initiation and close; reload retains it. A creation that
+finishes after another open intent is discarded even if the newer host has not
+loaded yet. Opening ports advance session synchronously and confirm they remain
+shown before navigation or notices. If pending changes appear during creation,
+the created folder is retained and the user is told how to open it after saving.
