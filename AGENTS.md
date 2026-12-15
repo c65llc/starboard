@@ -333,6 +333,8 @@ PWA; layout and conventions in `web/app/README.md`).
 | Optional Figma pulls need provider-preserving local capture first | Ordinary `capture --comps` refuses a Figma factor before pull; use `--local-comps-only` and test the actual CLI plus workflow shell for mixed local/provider comps with and without a token | #108 | 2026-12-14 |
 | A loaded source's final symlink and its replacement slot have different identities | Compare readable-file identity as well as replacement-slot conflicts before provider work; otherwise writing a PNG can destroy the source loaded through its link | #108 | 2026-12-14 |
 | Node resolves a symlinked entry module before resolving its relative imports | Matching helper digests do not pin the import directory; use non-following metadata to require real helper files and their directory before the write runner executes | #108 | 2026-12-14 |
+| Serde unit action variants accept extra payload fields despite enum deny_unknown_fields | Use empty struct variants for payload-free IPC actions and exercise actual JSON decoding | #134 | 2026-12-15 |
+| A detached child can retain CLI output pipes after the CLI exits | Bound pipe readiness and post-exit draining; process-tree termination alone does not bound reader joins | #134 | 2026-12-15 |
 
 
 ## Solo engineer merge policy
