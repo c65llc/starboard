@@ -170,3 +170,15 @@ finishes after another open intent is discarded even if the newer host has not
 loaded yet. Opening ports advance session synchronously and confirm they remain
 shown before navigation or notices. If pending changes appear during creation,
 the created folder is retained and the user is told how to open it after saving.
+
+### New Project
+
+Choose **New Project…** in the start sidebar or File menu, enter platforms
+(default web), then choose an empty folder. The app writes the CLI's canonical
+starter files and opens the gallery. Existing or hidden entries require another
+empty folder. Save or download pending changes before creating a project.
+
+Creation is available in the desktop app and browsers with editable folder
+access. Other browsers can open a project created with the CLI. The editor panel
+leaves project creation to those hosts. Cancelling leaves the current project;
+an error names any partial destination files and explains how to retry.

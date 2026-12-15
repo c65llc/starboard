@@ -25,9 +25,9 @@ starter plan, and creation executes no project command. Native creation is inclu
 Tauri manifest, capability and invoke handler. Read-only browser hosts do not
 claim folder creation, and an editor panel cannot create outside its workspace.
 
-Deliver three focused layers: pure core/worker contract, safe native/browser
-creation boundaries, then the app dialog/menu/lifecycle with rendered acceptance.
-Host and UI layers may be split further to keep reviews focused.
+Deliver five focused layers: pure core/worker contract, browser creation,
+native creation, application lifecycle, then the app dialog/menu with rendered
+acceptance.
 Each layer independently builds, passes make ci and its routed checks, receives
 current-head Codex review, passes protected CI, and merges through the queue.
 Only the New Project item of #134 is completed by this stack.

@@ -343,3 +343,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Browser verification](verification/2026-12-15-app-new-project-browser.md) | Live; host boundary, UI acceptance follows |
 | [Native verification](verification/2026-12-15-app-new-project-native.md) | Live; IPC and create-new writes, UI acceptance follows |
 | [Lifecycle verification](verification/2026-12-15-app-new-project-lifecycle.md) | Live; session ownership, UI acceptance follows |
+| [UI verification](verification/2026-12-15-app-new-project-ui.md) | Live; actual rendered creation and responsive QA |

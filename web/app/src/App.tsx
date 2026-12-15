@@ -10,6 +10,7 @@ import { useEffect } from "preact/hooks";
 
 import { AppShell } from "./components/AppShell.tsx";
 import { Toasts } from "./components/Toasts.tsx";
+import { NewProject, NewProjectStartAction } from "./components/NewProject.tsx";
 import { route } from "./router.ts";
 import type { Route, RouteName } from "./router.ts";
 import { app } from "./store.ts";
@@ -51,6 +52,8 @@ export function App({ externalLinks = true }: { externalLinks?: boolean }) {
       <AppShell inProject={inProject} externalLinks={externalLinks}>
         {View ? <View route={r} /> : <Open externalLinks={externalLinks} />}
       </AppShell>
+      {!inProject ? <NewProjectStartAction /> : null}
+      <NewProject />
       <Toasts />
     </>
   );

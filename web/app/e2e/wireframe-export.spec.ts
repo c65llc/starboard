@@ -30,7 +30,10 @@ async function command(page: Page, name = NAME, keyboard = false): Promise<Locat
   if (keyboard) {
     // The open menu is visible before its effect moves focus to the first item.
     await expect(page.getByRole("menu", { name: `Project ${name}`, exact: true }).getByRole("menuitem").first()).toBeFocused();
-    await page.keyboard.press("Home"); await page.keyboard.press("ArrowDown"); await expect(item).toBeFocused();
+    await page.keyboard.press("Home");
+    const count = await page.getByRole("menu", { name: "Project " + name, exact: true }).getByRole("menuitem").count();
+    for (let index = 0; index < count && !(await item.evaluate(element => element === document.activeElement)); index++) await page.keyboard.press("ArrowDown");
+    await expect(item).toBeFocused();
   }
   return item;
 }

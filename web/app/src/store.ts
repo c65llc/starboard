@@ -11,13 +11,14 @@ import type { Files } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
 import { demoFiles, fetchDemo } from "./demo.ts";
-import { FsAccessHost, openFolder, reconnect, summaryRecorder } from "./host/fsaccess.ts";
+import { canOpenInPlace, createProjectFolder, FsAccessHost, openFolder, reconnect, summaryRecorder } from "./host/fsaccess.ts";
 import type { RecentEntry } from "./host/fsaccess.ts";
 import type { CliSetup, Host, NativeOpener, ScopeFn } from "./host/host.ts";
 import { createMemoryHost } from "./host/memory.ts";
 import { fromDirectoryInput, fromDrop, ReadonlyHost } from "./host/readonly.ts";
 import { navigate } from "./router.ts";
 import { createState } from "./state.ts";
+import { createProjectCreation } from "./project-creation.ts";
 
 export const app = createState(getCore());
 
@@ -25,6 +26,9 @@ export const app = createState(getCore());
 export const openError = signal<string | null>(null);
 /** A project is being opened. */
 export const opening = signal(false);
+// A picker is an open intent before it has a host for state's own session.
+const openIntent = signal(0);
+export const newProjectOpen = signal(false);
 
 const scope: ScopeFn = (files) => getCore().scope(files);
 
@@ -35,21 +39,74 @@ const scope: ScopeFn = (files) => getCore().scope(files);
  */
 export const nativeOpener = signal<NativeOpener | null>(null);
 
+
+/** Whether this shell can create a real folder; editor panels never can. */
+export function canCreateProject(): boolean {
+  const host = app.host.value;
+  if (host?.kind === "vscode") return false;
+  const native = nativeOpener.value;
+  if (native || host?.kind === "tauri") return typeof native?.createProject === "function";
+  return canOpenInPlace();
+}
+
+/** App-owned creation, with real core plans and current project-intent guards. */
+export const projectCreation = createProjectCreation({
+  context: () => ({
+    session: app.projectSession.value + openIntent.value,
+    canCreate: canCreateProject() && !opening.value,
+    hasPendingChanges: app.dirty.value.size > 0,
+  }),
+  create: async (platforms, current) => {
+    const plan = async () => {
+      const files = await getCore().init(platforms);
+      if (!current()) throw new DOMException("Project creation was superseded.", "AbortError");
+      return files;
+    };
+    const native = nativeOpener.value;
+    if (native?.createProject) {
+      try {
+        const files = await plan();
+        const host = await native.createProject(files);
+        return host && { host, warning: null };
+      } finally {
+        nativeRecentsChanged.value++;
+      }
+    }
+    // createProjectFolder invokes the picker synchronously before awaiting plan.
+    return createProjectFolder({ scope, plan });
+  },
+  open: (host) => {
+    opening.value = true;
+    const pending = app.open(host);
+    const session = app.projectSession.value;
+    return pending.then(() => {
+      const shown = app.projectSession.value === session && app.host.value === host;
+      if (shown) navigate({ name: "gallery" });
+      return shown;
+    }).finally(() => { opening.value = false; });
+  },
+  notice: (message) => { app.notice.value = message; },
+});
+
 /** openWith opens the host make gives; make gives null when the user cancelled, which is no error. */
 async function openWith(make: () => Promise<Host | null>): Promise<void> {
   if (opening.value) return;
+  const intent = ++openIntent.value;
+  let ownedSession = app.projectSession.value;
+  const current = () => intent === openIntent.value && ownedSession === app.projectSession.value;
   opening.value = true;
   openError.value = null;
   try {
     const host = await make();
-    if (!host) return;
-    await app.open(host);
-    navigate({ name: "gallery" });
+    if (!host || !current()) return;
+    const pending = app.open(host);
+    ownedSession = app.projectSession.value;
+    await pending;
+    if (current() && app.host.value === host) navigate({ name: "gallery" });
   } catch (err) {
-    // The picker's own Cancel is not an error.
-    if (!(err instanceof DOMException && err.name === "AbortError")) openError.value = describe(err);
+    if (current() && !(err instanceof DOMException && err.name === "AbortError")) openError.value = describe(err);
   } finally {
-    opening.value = false;
+    if (intent === openIntent.value) opening.value = false;
   }
 }
 
