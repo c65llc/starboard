@@ -1,0 +1,15 @@
+# Optional Figma comp workflow plan
+
+- **Status:** Live
+- **Date:** 2026-12-13
+- **Related:** #108
+
+1. Add failing policy tests using actual Git raw/numstat NUL output, hostile
+   paths/modes and literal external PNGs. Implement the minimal Node stdlib policy.
+2. Wire the separate secret-scoped pull and scratch-index validation into comps;
+   verify the privileged helper's pinned digest before execution. Use an explicit
+   lease against the original SHA, retain the patch artifact and CI dispatch.
+3. Exercise the workflow shell against isolated Git fixtures, including concurrent
+   branch movement. Run the full local gate/build and matching workflow tests.
+4. Publish focused layers, receive current-head Codex review, complete all CI,
+   then use the required merge queue. Record hosted/account checks not performed.

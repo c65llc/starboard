@@ -16,7 +16,7 @@ help: ## Show this help message
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-ci: browser-gate-check merge-queue-check fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
+ci: comps-workflow-check browser-gate-check merge-queue-check fmt-check spdx lint actionlint wasm-vet test cover tidy-check examples-check docs-kinds-check site-hero-check ## The Go gate; mirrors ci.yml's test, lint and actionlint jobs (the web job is make web-test web-e2e)
 
 test: ## Run every test with the race detector and write coverage.out
 	go test -race -coverprofile=$(COVERPROFILE) ./...
@@ -317,3 +317,7 @@ browser-gate-check: ## Verify shared resource lifecycle and module coverage
 .PHONY: figma-fidelity-test
 figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOARD_GANTRY_ACCEPTANCE_BINARY)
 	go test -race -tags=gantryintegration ./internal/cli -run '^TestFigmaCompsShouldFlowThroughRealGantryFidelity$$'
+
+.PHONY: comps-workflow-check
+comps-workflow-check: ## Validate comp patch path, mode and PNG boundaries
+	node --test scripts/comps-patch.test.mjs
