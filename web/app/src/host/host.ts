@@ -11,6 +11,7 @@
 // desktop app's window, whose files its Rust side reads and writes).
 
 import type { Files, ScopeResult } from "@c65llc/starboard-core";
+import type { ProjectCommands } from "./project-commands.ts";
 
 export type { Files };
 
@@ -22,6 +23,8 @@ export interface Stamp {
 
 export interface Host {
   kind: "fsaccess" | "readonly" | "memory" | "vscode" | "tauri";
+  /** Native fixed commands on this registered root; absent on other hosts. */
+  projectCommands?: ProjectCommands;
   /**
    * Save an exported SVG through the host's user-selected save dialog, outside
    * project writes/history. True means saved; false means the user cancelled.
