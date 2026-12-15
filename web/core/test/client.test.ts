@@ -68,6 +68,8 @@ describe("createClient", () => {
     const { spawned, factory } = fakes();
     const core = createClient(factory);
     const ops: EditOp[] = [{ op: "removeScreen", screen: "home" }];
+    void core.init();
+    void core.init(["web", "ios"]);
     void core.lint(files);
     void core.format(files);
     void core.generate(files);
@@ -87,6 +89,8 @@ describe("createClient", () => {
     void core.widgetScene(files, "price-card", { modes: { appearance: "dark" } });
     void core.scope(files);
     expect(calls(at(spawned, 0)).map(({ fn, arg }) => ({ fn, arg }))).toEqual([
+      { fn: "init", arg: { platforms: [] } },
+      { fn: "init", arg: { platforms: ["web", "ios"] } },
       { fn: "lint", arg: { files, strict: false } },
       { fn: "format", arg: { files } },
       { fn: "generate", arg: { files } },

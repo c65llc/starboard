@@ -58,3 +58,11 @@ and forwards CLI filters (for example `pnpm test --testNamePattern 'size budget'
 The size check still enforces 8 MiB raw and 2,000,000 compressed bytes and verifies
 that decompression equals the current WASM. Fixture preparation is not a test of
 compression speed. Direct Vitest invocation does not prepare this fixture.
+
+## New project plans
+
+`await core.init(["web", "ios"])` returns the CLI's canonical starter files,
+including `.gitattributes` and generated reference pages. No filesystem is read or
+written. An empty selection matches `starboard init` without platform options;
+invalid names reject with an actionable `StarboardError`. A caller must obtain a
+destination capability and refuse existing content before writing the plan.
