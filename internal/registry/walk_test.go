@@ -91,3 +91,32 @@ func TestEdgesSortByPathWithinTarget(t *testing.T) {
 	// A nameless item inherits the nearest named ancestor's name.
 	assert.Equal(t, "l", es[2].Region)
 }
+
+func TestExternalTargetsAreNotEdges(t *testing.T) {
+	src := `screens:
+  a.b:
+    layout:
+      - { region: docs, kind: action, to: "https://gantry.uijig.com/" }
+      - region: footer
+        kind: nav
+        items:
+          - { label: Mail, to: "mailto:hello@example.com" }
+          - { label: Home, to: c.d }
+    title: T
+    area: a
+    presentation: push
+`
+	es := Edges(parseOK(t, src).Screens["a.b"], "phone")
+	require.Len(t, es, 1)
+	assert.Equal(t, "c.d", es[0].To)
+
+	for to, want := range map[string]bool{
+		"https://gantry.uijig.com/": true, "http://x.test": true, "mailto:a@b.c": true,
+		"c.d": false, "https:": false, "ftp://x": false, "": false,
+		// Malformed targets are not external, so edge-unresolved reports them.
+		"https:///docs": false, "https://#section": false, "http:// ": false, "https://exa mple.com/": false,
+		"https://x.test/a b": false, "mailto:": false, "mailto:nobody": false, "mailto:a b@c.d": false,
+	} {
+		assert.Equal(t, want, IsExternal(to), to)
+	}
+}

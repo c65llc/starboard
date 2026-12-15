@@ -24,7 +24,7 @@
 //      PWA needs ('wasm-unsafe-eval', worker-src 'self'), and *.wasm is
 //      served as application/wasm.
 //
-// /llms.txt, last, is held to the binary by scripts/llms-check.mjs: its
+// /llms.txt, last, is held to the binary by @uijig/site-kit/checks/llms.mjs: its
 // install command, every command and flag, every MCP tool and its links.
 //
 // Usage, from the repository root after `make build` and the site build:
@@ -35,7 +35,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { checkLlms } from './llms-check.mjs';
+import { checkLlms } from '@uijig/site-kit/checks/llms.mjs';
 import { siteVersion } from './version.mjs';
 
 const SITE = 'https://starboard.uijig.com';

@@ -273,7 +273,7 @@ func ruleEdgeUnresolved(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
 		nodes(s, func(n node) {
-			if n.To != "" && p.Registry.Screens[n.To] == nil {
+			if n.To != "" && !registry.IsExternal(n.To) && p.Registry.Screens[n.To] == nil {
 				out = append(out, finding("edge-unresolved", registryFile(p), n.Line, n.Path,
 					"to %s is not a registered screen", n.To))
 			}
