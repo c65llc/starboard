@@ -102,3 +102,21 @@ it("never advertises creation in an editor panel even when other capabilities ex
   expect(canCreateProject()).toBe(false);
   expect(shellHost.commands().find((entry) => entry.id === "new-project")).toBeUndefined();
 });
+
+it("refuses New Project while an editor-local draft remains unsaved", async () => {
+  const { signal } = await import("@preact/signals");
+  const { registerPendingDraft } = await import("../../src/store.ts");
+  const draft = signal(true);
+  const release = registerPendingDraft(draft);
+  const create = vi.fn(async (files: Files) => createMemoryHost(files, { name: "new" }));
+  nativeOpener.value = opener(create);
+  try {
+    expect(app.dirty.value.size).toBe(0);
+    expect(shellHost.commands().find(entry => entry.id === "new-project")?.enabled).toBe(false);
+    expect(await projectCreation.run(["web"])).toBe("refused");
+    expect(create).not.toHaveBeenCalled();
+    draft.value = false;
+    expect(shellHost.commands().find(entry => entry.id === "new-project")?.enabled).toBe(true);
+    expect(await projectCreation.run(["web"])).toBe("created");
+  } finally { release(); }
+});

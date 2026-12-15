@@ -7,7 +7,7 @@ import { createNodeCore } from "@c65llc/starboard-core/node";
 import type { Page } from "@playwright/test";
 import type { DirHandle } from "../src/host/fsaccess.ts";
 import { expect, test } from "./test.ts";
-import { cspViolations, expectNoAxeViolations } from "./helpers.ts";
+import { cspViolations, expectNoAxeViolations, openFiles } from "./helpers.ts";
 import { travelApp } from "./fixtures/travel-app.ts";
 
 function health(page: Page) {
@@ -171,5 +171,29 @@ test("a delayed actual initialization cannot write or replace a newer project", 
   await expect(page.getByRole("button", { name: /^newer-project/ })).toBeVisible();
   expect(await destination(page)).toEqual({});
   await expect(page.getByRole("status").filter({ hasText: /Could not create/ })).toHaveCount(0);
+  await healthy();
+});
+
+test("New Project stays disabled while the mounted flow editor holds a draft", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Creation requires File System Access; unavailable shells have separate coverage.");
+  await picker(page);
+  const healthy = health(page);
+  await page.goto("./");
+  await openFiles(page, travelApp(), "draft project");
+  await page.evaluate(() => { location.hash = "#/flows/add-activity/edit"; });
+  const editor = page.getByRole("textbox", { name: "Markdown of add-activity.md" });
+  await expect(editor).toBeVisible();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 100));
+  await editor.focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("Keep this unsaved draft.");
+  await page.locator(".project-menu > .toolbar__title").click();
+  await expect(page.getByRole("menuitem", { name: /New Project/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ControlOrMeta+Shift+n");
+  await expect(page.getByRole("dialog", { name: "New project", exact: true })).not.toBeVisible();
+  await expect(editor).toContainText("Keep this unsaved draft.");
+  await page.clock.resume();
   await healthy();
 });

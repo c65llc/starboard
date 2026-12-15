@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import { InSidebar } from "./Slots.tsx";
-import { app, canCreateProject, newProjectOpen, opening, projectCreation } from "../store.ts";
+import { app, hasPendingChanges, canCreateProject, newProjectOpen, opening, projectCreation } from "../store.ts";
 
 /** The app-specific start action; the shared Open and shell files stay identical. */
 export function NewProjectStartAction() {
@@ -11,7 +11,7 @@ export function NewProjectStartAction() {
   return (
     <InSidebar>
       <section class="new-project-start" aria-label="Create a project">
-        <button type="button" class="button button--small" disabled={opening.value || projectCreation.busy.value || app.dirty.value.size > 0} onClick={() => { newProjectOpen.value = true; }}>
+        <button type="button" class="button button--small" disabled={opening.value || projectCreation.busy.value || hasPendingChanges.value} onClick={() => { newProjectOpen.value = true; }}>
           New Project…
         </button>
         <small class="field__hint">Choose an empty folder for a starter project.</small>

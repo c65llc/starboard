@@ -6,7 +6,7 @@
 // and reports a failure the same way.
 
 import type { NativeMenu } from "./menu-commands.ts";
-import { effect, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import type { Files } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
@@ -21,6 +21,16 @@ import { createState } from "./state.ts";
 import { createProjectCreation } from "./project-creation.ts";
 
 export const app = createState(getCore());
+
+// Editor-local drafts have not reached the application's file/save queue yet.
+const pendingDrafts = signal<ReadonlySet<import("@preact/signals").ReadonlySignal<boolean>>>(new Set());
+/** Include drafts retained after a rejected editor save in destructive-action guards. */
+export const hasPendingChanges = computed(() => app.dirty.value.size > 0 || [...pendingDrafts.value].some(draft => draft.value));
+/** Register a mounted editor's draft; release it when that editor unmounts. */
+export function registerPendingDraft(draft: import("@preact/signals").ReadonlySignal<boolean>): () => void {
+  pendingDrafts.value = new Set([...pendingDrafts.value, draft]);
+  return () => { const next = new Set(pendingDrafts.value); next.delete(draft); pendingDrafts.value = next; };
+}
 
 /** What went wrong opening a project, in words the user can act on; null when nothing did. */
 export const openError = signal<string | null>(null);
@@ -54,7 +64,7 @@ export const projectCreation = createProjectCreation({
   context: () => ({
     session: app.projectSession.value + openIntent.value,
     canCreate: canCreateProject() && !opening.value,
-    hasPendingChanges: app.dirty.value.size > 0,
+    hasPendingChanges: hasPendingChanges.value,
   }),
   create: async (platforms, current) => {
     const plan = async () => {

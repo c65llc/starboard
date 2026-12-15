@@ -18,7 +18,7 @@ import { wireframeTheme } from "./state/theme.ts";
 import { projectCommand } from "./screens/history.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost } from "./shell-host.ts";
-import { app, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
+import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
 // The menu source owns one app's controller; its getters remain lazy until a project opens.
 const wireframeExport = createWireframeExportMenu({ state: () => app, core: getCore, route: () => route.value, choice: () => chosen.value, theme: () => wireframeTheme.theme.value });
@@ -51,7 +51,7 @@ export function starboardCommands(): MenuCommand[] {
   const host = app.host.value;
   const creation: MenuCommand[] = canCreateProject() ? [{
     id: "new-project", label: "New Project…", menu: "file", key: "Shift+CmdOrCtrl+N",
-    enabled: !opening.value && !projectCreation.busy.value && app.dirty.value.size === 0,
+    enabled: !opening.value && !projectCreation.busy.value && !hasPendingChanges.value,
     run: () => { newProjectOpen.value = true; },
   }] : [];
   if (!host || app.model.value === null) return creation;

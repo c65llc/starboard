@@ -43,3 +43,8 @@ Not verified: physically operating a packaged native picker, manual native menu
 accelerators, other OS filesystems or actual mobile folder creation. The native
 boundary's real temporary-folder and compiled ACL evidence is in its verification
 doc. Other #134 desktop commands remain a separate stack.
+
+Codex review found editor-local unsaved drafts were absent from the creation
+guard. The mounted flow editor now registers its dirty signal, including rejected
+saves. Store and rendered flow-editor regressions verify creation stays disabled
+and refuses execution until the draft is saved.
