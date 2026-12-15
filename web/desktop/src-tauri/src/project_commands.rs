@@ -159,19 +159,128 @@ fn end_tree(pid: u32) {
         .status();
 }
 
-fn retained(mut input: impl Read) -> std::io::Result<(Vec<u8>, bool)> {
+#[cfg(unix)]
+trait Pipe: Read + std::os::fd::AsRawFd {}
+#[cfg(unix)]
+impl<T: Read + std::os::fd::AsRawFd> Pipe for T {}
+#[cfg(windows)]
+trait Pipe: Read + std::os::windows::io::AsRawHandle {}
+#[cfg(windows)]
+impl<T: Read + std::os::windows::io::AsRawHandle> Pipe for T {}
+
+enum Ready {
+    Waiting,
+    Bytes(usize),
+    Closed,
+}
+
+#[cfg(unix)]
+fn ready(pipe: &impl Pipe) -> std::io::Result<Ready> {
+    #[repr(C)]
+    struct PollFd {
+        fd: i32,
+        events: i16,
+        revents: i16,
+    }
+    #[cfg(target_os = "macos")]
+    type Count = u32;
+    #[cfg(not(target_os = "macos"))]
+    type Count = usize;
+    unsafe extern "C" {
+        fn poll(fds: *mut PollFd, count: Count, timeout: i32) -> i32;
+    }
+    let mut descriptor = PollFd {
+        fd: pipe.as_raw_fd(),
+        events: 1,
+        revents: 0,
+    };
+    // SAFETY: one live owned descriptor, correctly sized C pollfd and nfds_t.
+    // This thread is its sole reader; no other reader can consume readiness.
+    match unsafe { poll(&mut descriptor, 1, 10) } {
+        -1 => Err(std::io::Error::last_os_error()),
+        0 => Ok(Ready::Waiting),
+        _ if descriptor.revents & 1 == 0 && descriptor.revents & 16 != 0 => Ok(Ready::Closed),
+        _ => Ok(Ready::Bytes(8192)),
+    }
+}
+
+#[cfg(windows)]
+fn ready(pipe: &impl Pipe) -> std::io::Result<Ready> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        #[link_name = "PeekNamedPipe"]
+        fn peek_named_pipe(
+            pipe: *mut std::ffi::c_void,
+            buffer: *mut std::ffi::c_void,
+            size: u32,
+            read: *mut u32,
+            available: *mut u32,
+            left: *mut u32,
+        ) -> i32;
+    }
+    let mut available = 0;
+    // SAFETY: this thread owns the live read handle and has no overlapping I/O.
+    // PeekNamedPipe supports anonymous pipes; optional output pointers are null.
+    // https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe
+    let success = unsafe {
+        peek_named_pipe(
+            pipe.as_raw_handle(),
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null_mut(),
+            &mut available,
+            std::ptr::null_mut(),
+        )
+    };
+    if success == 0 {
+        let cause = std::io::Error::last_os_error();
+        return if cause.raw_os_error() == Some(109) {
+            Ok(Ready::Closed)
+        } else {
+            Err(cause)
+        };
+    }
+    if available == 0 {
+        std::thread::sleep(Duration::from_millis(10));
+        Ok(Ready::Waiting)
+    } else {
+        Ok(Ready::Bytes(available as usize))
+    }
+}
+
+fn retained(mut input: impl Pipe, stop: Arc<AtomicBool>) -> std::io::Result<(Vec<u8>, bool)> {
     let mut output = Vec::new();
     let mut truncated = false;
     let mut buffer = [0; 8192];
+    let mut drain_started = None;
     loop {
-        let count = input.read(&mut buffer)?;
+        if stop.load(Ordering::SeqCst) {
+            let started = drain_started.get_or_insert_with(Instant::now);
+            if started.elapsed() >= Duration::from_millis(50) {
+                return Ok((output, true));
+            }
+        }
+        let available = match ready(&input) {
+            Ok(Ready::Waiting) if stop.load(Ordering::SeqCst) => return Ok((output, true)),
+            Ok(Ready::Waiting) => continue,
+            Ok(Ready::Closed) => return Ok((output, truncated)),
+            Ok(Ready::Bytes(bytes)) => bytes.min(buffer.len()),
+            Err(cause) if cause.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(cause) => return Err(cause),
+        };
+        let count = match input.read(&mut buffer[..available]) {
+            Ok(count) => count,
+            Err(cause) if cause.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(cause) => return Err(cause),
+        };
         if count == 0 {
             return Ok((output, truncated));
         }
         let keep = count.min(OUTPUT_LIMIT.saturating_sub(output.len()));
         output.extend_from_slice(&buffer[..keep]);
         truncated |= keep < count;
-        // Continue draining after the cap so verbose commands cannot deadlock.
+        // Keep draining while the CLI lives. After exit, finish even when a
+        // detached daemon retains its pipe, and label incomplete diagnostics.
     }
 }
 
@@ -220,20 +329,23 @@ fn run_program(
     })?);
     let stdout = process.0.stdout.take().expect("piped stdout");
     let stderr = process.0.stderr.take().expect("piped stderr");
-    let out_reader = std::thread::spawn(move || retained(stdout));
-    let err_reader = std::thread::spawn(move || retained(stderr));
+    let stop = Arc::new(AtomicBool::new(false));
+    let out_stop = stop.clone();
+    let err_stop = stop.clone();
+    let out_reader = std::thread::spawn(move || retained(stdout, out_stop));
+    let err_reader = std::thread::spawn(move || retained(stderr, err_stop));
     let started = Instant::now();
     let status = loop {
         output.cancelled = cancel.load(Ordering::SeqCst);
         output.timed_out = started.elapsed() >= deadline;
         if output.cancelled || output.timed_out {
-            break None;
+            break Ok(None);
         }
         match process.0.try_wait() {
-            Ok(Some(status)) => break Some(status),
+            Ok(Some(status)) => break Ok(Some(status)),
             Ok(None) => std::thread::sleep(Duration::from_millis(20)),
             Err(cause) => {
-                return Err(failed(&format!(
+                break Err(failed(&format!(
                 "Could not wait for the project command: {cause}. Inspect project files and retry"
             )))
             }
@@ -241,6 +353,7 @@ fn run_program(
     };
     // Close inherited pipes as well as the direct child before joining readers.
     drop(process);
+    stop.store(true, Ordering::SeqCst);
     let join = |reader: std::thread::JoinHandle<std::io::Result<(Vec<u8>, bool)>>| {
         reader
             .join()
@@ -253,8 +366,11 @@ fn run_program(
                 ))
             })
     };
-    let (stdout, out_truncated) = join(out_reader)?;
-    let (stderr, err_truncated) = join(err_reader)?;
+    let stdout = join(out_reader);
+    let stderr = join(err_reader);
+    let status = status?;
+    let (stdout, out_truncated) = stdout?;
+    let (stderr, err_truncated) = stderr?;
     output.stdout = String::from_utf8_lossy(&stdout).into_owned();
     output.stderr = String::from_utf8_lossy(&stderr).into_owned();
     output.truncated = out_truncated || err_truncated;
@@ -544,12 +660,105 @@ mod tests {
         assert!(!root.path().join("orphan-proof").exists());
     }
 
+    #[test]
+    fn should_not_wait_for_a_detached_child_to_close_inherited_output_pipes() {
+        let root = TestDir::new();
+        let path = root.path().to_path_buf();
+        let (send, receive) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let output = run_program(
+                &std::env::current_exe().unwrap(),
+                &path,
+                &[
+                    "--exact".into(),
+                    "project_commands::tests::process_fixture".into(),
+                    "--nocapture".into(),
+                    "--test-threads=6".into(),
+                ],
+                Duration::from_secs(10),
+                Arc::default(),
+            );
+            send.send(output).unwrap();
+        });
+        let started = Instant::now();
+        while !root.path().join("writer-ready").exists()
+            && started.elapsed() < Duration::from_secs(5)
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let ready = root.path().join("writer-ready").exists();
+        let timely = receive.recv_timeout(Duration::from_secs(1));
+        let completed = timely.is_ok();
+        // Release the cooperative fixture even on failure, so a failing regression
+        // leaves no detached child or blocked test thread behind.
+        root.write("release-reader", "stop");
+        let released = Instant::now();
+        while !root.path().join("writer-finished").exists()
+            && released.elapsed() < Duration::from_secs(5)
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let finished = root.path().join("writer-finished").exists();
+        let output = timely
+            .unwrap_or_else(|_| receive.recv_timeout(Duration::from_secs(5)).unwrap())
+            .unwrap();
+        worker.join().unwrap();
+        assert!(ready, "detached fixture must report readiness");
+        assert!(
+            finished,
+            "detached fixture must confirm cleanup before its folder is removed"
+        );
+        assert!(
+            completed,
+            "output collection exceeded the command deadline after the CLI exited"
+        );
+        assert!(output.success);
+    }
+
     // A real subprocess uses its argument (not global environment mutation) to
     // select its behavior, keeping parallel tests independent.
     #[test]
     fn process_fixture() {
         let args: Vec<_> = std::env::args().collect();
         if !args.iter().any(|arg| arg == "--exact") {
+            return;
+        }
+        if args.iter().any(|arg| arg == "--test-threads=6") {
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command.args([
+                "--exact",
+                "project_commands::tests::process_fixture",
+                "--nocapture",
+                "--test-threads=7",
+            ]);
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::CommandExt;
+                command.process_group(0);
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                command.creation_flags(0x0800_0200);
+            }
+            let child = command.spawn().unwrap();
+            let started = Instant::now();
+            while !Path::new("writer-ready").exists() && started.elapsed() < Duration::from_secs(5)
+            {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            drop(child);
+            return;
+        }
+        if args.iter().any(|arg| arg == "--test-threads=7") {
+            std::fs::write("writer-ready", "ready").unwrap();
+            let started = Instant::now();
+            while !Path::new("release-reader").exists()
+                && started.elapsed() < Duration::from_secs(5)
+            {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::fs::write("writer-finished", "done").unwrap();
             return;
         }
         if args.iter().any(|arg| arg == "--test-threads=4") {

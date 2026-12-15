@@ -7,7 +7,11 @@
 Record failing-first tests and exact-head gates in each PR evidence table.
 The execution layer must demonstrate fixed argument arrays, bounded retained
 output, successful and nonzero process exits, cancellation, deadline and child
-cleanup. No raw diagnostic output is sent to application logs.
+cleanup. A real detached-child regression initially exceeded output-collection
+limits; readiness-based readers now drain for a bounded interval after CLI exit
+and label incomplete diagnostics. The test handshakes child readiness and always
+releases the cooperative child, including when an assertion fails.
+No raw diagnostic output is sent to application logs.
 
 Not verified by an internal runner layer: Tauri IPC authorization, registered-root
 selection, native confirmation, packaged GUI interaction or the rendered dialogs.
