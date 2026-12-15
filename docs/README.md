@@ -267,6 +267,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 |---|---|
 | [Pull CLI verification](verification/2026-12-13-figma-comp-cli-route.md) | Live; command/reference regressions pass, full gate pending |
 
+| Figma/Gantry acceptance documents | Status |
+|---|---|
+| [Consumer contract](specs/2026-12-13-figma-gantry-acceptance.md) | Live; fixture PNG through actual fidelity CLI |
+| [Consumer plan](plans/2026-12-13-figma-gantry-acceptance.md) | Live |
+| [Consumer verification](verification/2026-12-13-figma-gantry-acceptance.md) | Real v0.17.0 consumer passes; final gates pending |
 ## Reusable widget lifecycle
 
 | Material | Status |

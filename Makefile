@@ -313,3 +313,7 @@ merge-queue-check: ## Verify merge-group events and routing
 .PHONY: browser-gate-check
 browser-gate-check: ## Verify shared resource lifecycle and module coverage
 	cd web && node --test --experimental-test-coverage --test-coverage-include=../scripts/browser-queue.mjs --test-coverage-lines=95 ../scripts/browser-gate.test.mjs
+
+.PHONY: figma-fidelity-test
+figma-fidelity-test: ## Run the offline real-Gantry acceptance lane (set STARBOARD_GANTRY_ACCEPTANCE_BINARY)
+	go test -race -tags=gantryintegration ./internal/cli -run '^TestFigmaCompsShouldFlowThroughRealGantryFidelity$$'

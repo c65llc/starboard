@@ -35,3 +35,13 @@ identity against loaded sources. A final source symlink can read from a selected
 PNG slot even though replacing the symlink itself would be independent. Reject
 that overlap before provider construction; unrelated internal symlinks retain
 the existing atomic replacement semantics.
+
+The separate real-consumer lane is `make figma-fidelity-test` from the repository
+root with `STARBOARD_GANTRY_ACCEPTANCE_BINARY` set to an absolute trusted Gantry
+executable path. It compiles the `gantryintegration` tagged test and fails with
+setup instructions when the tool is unavailable; it never skips or installs a
+tool. Default `make ci` is also required. The lane records a fixture pull, then
+runs public Gantry pass/evidence/fidelity commands to prove match, drift and
+recovery on disk. It uses an isolated temporary Git repository and removes Figma/
+GitHub credentials from subprocess environments. Providing the test tool adds no
+Go module dependency or production version pin and permits headless offline runs.
