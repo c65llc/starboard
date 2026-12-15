@@ -181,13 +181,18 @@ function widgetItem(w: Widget, declared: ReadonlySet<string>): LibraryItem {
     name: w.id,
     title: w.title,
     description: unlinked
-      ? `${w.purpose ? `${w.purpose} ` : ""}The design system declared tokens for it: starboard widget link ${w.id} uses them.`
+      ? `${w.purpose ? `${w.purpose} ` : ""}The design system declared tokens for it. Choose Link to Tokens to use them.`
       : w.purpose,
     source: linked ? "Airframe" : "Project",
     badge: linked ? "Airframe" : unlinked ? "Not linked" : "",
     regions: w.layout.reduce((n, r) => n + countRegions(r), 0),
     preview: root,
   };
+}
+
+/** True for an owned, unlinked widget with declarations in the loaded design contract. */
+export function canLinkWidgetTokens(widget: Widget, contract?: string): boolean {
+  return !widget.base && widget.tokens === "" && declaredWidgets(contract).has(widget.id);
 }
 
 /**

@@ -23,7 +23,7 @@ import type { Host, Stamp } from "./host/host.ts";
 import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
 
 /** The part of core the state calls. */
-export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model"> & {
+export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model" | "linkWidget"> & {
   /** Host-owned validation; remote ports validate against their authoritative read. */
   editValidated?: StarboardCore["edit"];
 };
@@ -356,6 +356,11 @@ export function createState(core: StateCore) {
     return change(async (f) => (await (core.editValidated ? core.editValidated(f, ops) : editWithoutNewWidgetErrors(core, f, ops))).files, onChange);
   }
 
+  /** Link an owned widget's declared tokens through the serialized save/undo transaction. Core refusals retain their cause. */
+  function applyLinkWidget(widget: string, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    return change(async (files) => (await core.linkWidget(files, widget)).files, onChange);
+  }
+
   /**
    * applyChanges saves texts as given, after any save in progress: the
    * Source tab's way to mend a file core cannot parse, and so cannot edit,
@@ -471,6 +476,7 @@ export function createState(core: StateCore) {
     open,
     reload,
     applyEdit,
+    applyLinkWidget,
     applyChanges,
     applyFix,
     applyFormat,

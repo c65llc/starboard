@@ -140,3 +140,12 @@ project files or changing undo history. Object URLs survive the click and are
 released later; cancellation and errors remain distinct. A shell with no save
 port reports an actionable error. Menu/controller and rendered acceptance still
 follow under #134; this helper alone introduces no visible Export command.
+
+## Link widget tokens
+
+Select an owned, unlinked widget in the Library. **Link to Tokens** appears when
+the loaded design contract declares tokens for that widget. The action uses the
+existing core operation and the normal serialized save/undo flow; Undo restores
+the prior source. A view-only project keeps the change for download. Existing
+base or linked definitions have no linking action. Errors name the original
+cause and recovery; failed saves retain Save again.

@@ -202,3 +202,46 @@ test("on the Source tab the library offers nothing to add, and says how to", asy
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Can't add text: show a layout tab" })).toBeAttached();
 });
+
+test("links a selected widget to declared tokens and supports undo and redo", async ({ page }) => {
+  const files = widgetsProject();
+  // The shared canvas fixture intentionally contains duplicate names and an undeclared demo area.
+  files["starboard.yaml"] = (files["starboard.yaml"] ?? "").replace("areas: [", "areas: [demo, ");
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("{region: same, kind: text, label: Second}", "{region: second, kind: text, label: Second}");
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("      - region: card\n        kind: section\n", "      - region: card\n        kind: section\n        style: {surface: surface}\n");
+  await page.goto("./");
+  await openFiles(page, files, "token linking");
+  await page.evaluate(id => { location.hash = `#/screens/${id}`; }, MOVES);
+  const sidebar = page.getByRole("region", {name: "Library", exact: true});
+  await item(page, /toolbar/).click();
+  await expect(sidebar.getByRole("button", {name: "Link to Tokens", exact: true})).toHaveCount(0);
+  await item(page, /search-bar/).click();
+  await expect(sidebar.getByRole("button", {name: "Link to Tokens", exact: true})).toHaveCount(0);
+  await item(page, /price-card/).click();
+  const link = sidebar.getByRole("button", {name: "Link to Tokens", exact: true});
+  await expect(link).toBeVisible();
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("tokens: price-card");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("surface: price-card-card-surface");
+  await expect(link).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toBe(files[REGISTRY]);
+  await expect(link).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("tokens: price-card");
+  await expect(link).toHaveCount(0);
+  await expectNoAxeViolations(page);
+});
+
+test("reports the original token-link refusal without changing the source", async ({ page }) => {
+  const original = widgetsProject();
+  await page.goto("./");
+  await openFiles(page, original, "invalid source");
+  await page.evaluate(id => {location.hash = `#/screens/${id}`;}, MOVES);
+  await item(page, /price-card/).click();
+  await page.getByRole("button", {name: "Link to Tokens", exact: true}).click();
+  await expect(page.getByText("Not linked: linkWidget: the project has load errors; fix the errors lint reports, then retry", {exact: true})).toBeVisible();
+  expect(await hostFiles(page)).toEqual(original);
+  await expectNoAxeViolations(page);
+});
