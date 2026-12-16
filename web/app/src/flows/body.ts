@@ -88,8 +88,19 @@ export function bodyMarks(
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})[ \t]*(\S*)/;
 
+/** A diagram and the line of its opening fence, relative to the body. */
+export interface DiagramBlock {
+  source: string;
+  openingLine: number;
+}
+
 /** extractDiagram is the text of the body's first ```mermaid block, or null when it has none. */
 export function extractDiagram(body: string): string | null {
+  return extractDiagramBlock(body)?.source ?? null;
+}
+
+/** Locate the Mermaid source and keep its source position for diagnostics. */
+export function extractDiagramBlock(body: string): DiagramBlock | null {
   const lines = body.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const open = FENCE.exec(lines[i] ?? "");
@@ -103,7 +114,7 @@ export function extractDiagram(body: string): string | null {
       inside.push(line);
     }
     while (inside.length > 0 && inside[inside.length - 1] === "") inside.pop();
-    return inside.join("\n");
+    return { source: inside.join("\n"), openingLine: i + 1 };
   }
   return null;
 }
