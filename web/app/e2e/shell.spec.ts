@@ -129,7 +129,9 @@ test("the project menu has the CLI's project commands: Fix Problems, Format File
   const menu = await projectMenu(page);
   const items = await menu.getByRole("menuitem").allInnerTexts();
   const names = items.map((t) => t.replace(/\s+/g, " ").trim());
-  expect(names.slice(0, 2)).toEqual(["New Screen…", "Open Folder…"]);
+  const canCreate = await page.evaluate(() => "showDirectoryPicker" in globalThis);
+  const fileCommands = canCreate ? ["New Project…", "New Screen…", "Open Folder…"] : ["New Screen…", "Open Folder…"];
+  expect(names.slice(0, fileCommands.length)).toEqual(fileCommands);
   for (const name of ["Fix Problems", "Format Files", "Generate Pages"]) expect(names).toContain(name);
   expect(names.at(-1)).toMatch(/^Close Project/);
   await expectNoAxeViolations(page);

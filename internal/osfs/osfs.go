@@ -57,6 +57,10 @@ func (d *Dir) Path() string {
 // that resolves outside the directory through a symbolic link, is refused.
 func (d *Dir) Open(name string) (fs.File, error) { return d.fsys.Open(name) }
 
+// Stat returns confined metadata for name without opening its data. Invalid or
+// escaping paths return the underlying filesystem error, as Open does.
+func (d *Dir) Stat(name string) (fs.FileInfo, error) { return fs.Stat(d.fsys, name) }
+
 // WriteFile writes data to name with mode 0644, creating parent directories.
 // The write is atomic: data goes to a temporary file in the same directory,
 // which is then renamed over name. A symbolic link at name is replaced, not
