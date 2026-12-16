@@ -71,7 +71,7 @@ a.diagram__link:focus-visible .node rect, a.diagram__link:focus-visible .node po
 a.diagram__link:hover text { text-decoration: underline; }
 `;
 
-type State = { kind: "busy" } | { kind: "drawn" } | { kind: "error"; failure: DiagramFailure };
+type State = { kind: "busy" } | { kind: "drawn" } | { kind: "error"; failure: DiagramFailure; hasDrawing: boolean };
 
 export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -124,7 +124,7 @@ export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props
           if (!live) return;
           const failure = findFailure(source, err);
           onFailure(failure);
-          setState({ kind: "error", failure });
+          setState({ kind: "error", failure, hasDrawing: s.canvas.firstChild !== null });
         });
     }, REDRAW_MS);
     return () => {
@@ -139,7 +139,8 @@ export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props
       {state.kind === "busy" ? <p class="diagram__note">Drawing the diagram…</p> : null}
       {state.kind === "error" && state.failure.source === source ? (
         <>
-          <p class="diagram__note diagram__note--error" role="status">{diagramRecovery}</p>
+          <p class="diagram__note diagram__note--error" role="status">The diagram could not be drawn. {diagramRecovery}</p>
+          {state.hasDrawing ? <p class="diagram__note">The last drawing that worked is shown.</p> : null}
           <ol class="diagram__fallback" aria-label="Flow steps fallback">
             {steps.map(step => (
               <li key={step.number}>
@@ -153,7 +154,7 @@ export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props
           </details>
         </>
       ) : null}
-      <div class="diagram__drawing" ref={host} hidden={state.kind === "error"} />
+      <div class="diagram__drawing" ref={host} hidden={state.kind === "error" && !state.hasDrawing} />
     </figure>
   );
 }
