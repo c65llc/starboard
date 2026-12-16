@@ -13,7 +13,7 @@ import type { EditOp, Files, Theme } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
 import { MemoryHost } from "./host/memory.ts";
-import { studioBridge } from "./shell-adapter.ts";
+import { studioBridge } from "./state/studio.ts";
 import { app, openMemory } from "./store.ts";
 
 export interface E2EHook {

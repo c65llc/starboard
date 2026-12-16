@@ -12,7 +12,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
 import { hrefFor, route } from "../../src/router.ts";
 import { chosen } from "../../src/screens/editor.ts";
-import { shellHost, starboardStudioEntries, studioBridge } from "../../src/shell-adapter.ts";
+import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
+import { studioBridge } from "../../src/state/studio.ts";
 import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 

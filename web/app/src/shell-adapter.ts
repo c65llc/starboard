@@ -7,7 +7,6 @@
 // Airframe, whose adapters say the same things of them.
 
 import { h } from "preact";
-import { signal } from "@preact/signals";
 import type { Region } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
 import { flowPreviewIssue } from "./flows/preview-state.ts";
@@ -17,6 +16,7 @@ import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
 import { chosen, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
+import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
 import { projectCommand } from "./screens/history.ts";
 import { screenDraft } from "./screens/studio-draft.ts";
@@ -84,9 +84,6 @@ export function starboardCommands(): MenuCommand[] {
   ];
   return projectCommands.map(idle);
 }
-
-/** The native workspace, installed by the Mac desktop entry point. */
-export const studioBridge = signal<Pick<ShellStudio, "persistence" | "projectPath"> | null>(null);
 
 function* treeRegions(regions: Region[]): Generator<Region> {
   for (const region of regions) {
