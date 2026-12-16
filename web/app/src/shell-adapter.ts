@@ -200,9 +200,10 @@ export const shellHost: ShellHost = {
   notice: () => null,
 
   pendingChanges: () => {
+    const draftCount = screenDraft.value?.ops.length ?? 0;
     const host = app.host.value;
-    if (!(host instanceof ReadonlyHost)) return 0;
+    if (!(host instanceof ReadonlyHost)) return draftCount;
     const { changed, deleted } = host.downloadSummary();
-    return changed.length + deleted.length;
+    return draftCount + changed.length + deleted.length;
   },
 };

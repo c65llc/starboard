@@ -6,7 +6,7 @@ import type { Files, Model } from "@c65llc/starboard-core";
 
 import { dryEdit, getCore } from "../core.ts";
 import type { Host } from "../host/host.ts";
-import { app } from "../store.ts";
+import { app, registerPendingDraft } from "../store.ts";
 import { projectCommand } from "./history.ts";
 import { planDraftSave, stageProperty } from "./studio-draft-plan.ts";
 import type { StudioProperty } from "./studio-draft-plan.ts";
@@ -35,11 +35,17 @@ export const screenDraft = computed(() => {
   return draft?.host === app.host.value ? draft : null;
 });
 
+let registered = false;
+
 /** Stage a property through the same validated core used for the existing editor. */
 export async function stageScreenProperty(op: StudioProperty): Promise<void> {
   const host = app.host.value;
   const previous = screenDraft.value;
   if (!host || previous?.phase === "saving") return;
+  if (!registered) {
+    registerPendingDraft(computed(() => screenDraft.value !== null));
+    registered = true;
+  }
   const original = previous?.original ?? app.files.value;
   const ops = stageProperty(previous?.ops ?? [], op);
   const checking: Draft = { host, original, ops, preview: previous?.preview ?? null, phase: "checking", message: null };

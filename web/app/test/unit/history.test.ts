@@ -48,7 +48,7 @@ vi.mock("../../src/store.ts", async () => {
     format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),
     generate: () => Promise.reject(new Error("the project has load errors.")),
   };
-  return { app: createState(core) };
+  return { app: createState(core), registerPendingDraft: vi.fn() };
 });
 
 vi.mock("../../src/core.ts", () => ({

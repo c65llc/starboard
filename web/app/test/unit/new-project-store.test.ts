@@ -14,6 +14,8 @@ import { createMemoryHost } from "../../src/host/memory.ts";
 import type { Files, Host, NativeOpener } from "../../src/host/host.ts";
 import { app, canCreateProject, nativeOpener, nativeRecentsChanged, newProjectOpen, openError, openNativeFolder, projectCreation } from "../../src/store.ts";
 import { shellHost } from "../../src/shell-adapter.ts";
+import { closeProject } from "../../src/shell.ts";
+import { discardScreenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
 import { folder } from "./fake-fs.ts";
 
 function deferred<T>() {
@@ -101,6 +103,41 @@ it("never advertises creation in an editor panel even when other capabilities ex
   nativeOpener.value = opener(async () => null);
   expect(canCreateProject()).toBe(false);
   expect(shellHost.commands().find((entry) => entry.id === "new-project")).toBeUndefined();
+});
+
+it("keeps a desktop property draft when the user starts to create, switch, or close a project", async () => {
+  const files = await getCore().init(["web"]);
+  const screen = await getCore().edit(files, [{ op: "addScreen", value: { id: "auth.sign-in", title: "Sign in" } }]);
+  const host = createMemoryHost({ ...files, ...screen.files }, { name: "travel with draft" });
+  await app.open(host);
+  const native = opener(async () => null);
+  const pick = vi.fn(async () => null);
+  native.pick = pick;
+  nativeOpener.value = native;
+  await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: "title", value: "New draft title" });
+
+  expect(shellHost.commands().find(entry => entry.id === "new-project")?.enabled).toBe(false);
+  await openNativeFolder();
+  expect(pick).not.toHaveBeenCalled();
+  expect(app.notice.value).toMatch(/Save or discard/);
+  const confirm = vi.fn(() => false);
+  expect(closeProject(confirm)).toBe(false);
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("1 change is not saved"));
+  expect(app.host.value).toBe(host);
+
+  discardScreenDraft();
+  await openNativeFolder();
+  expect(pick).toHaveBeenCalledOnce();
+  expect(shellHost.commands().find(entry => entry.id === "new-project")?.enabled).toBe(true);
+
+  const delayed = deferred<Host | null>();
+  native.pick = () => delayed.promise;
+  const switching = openNativeFolder();
+  await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: "title", value: "Draft during picker" });
+  delayed.resolve(createMemoryHost(files, { name: "newer picker result" }));
+  await switching;
+  expect(app.host.value).toBe(host);
+  discardScreenDraft();
 });
 
 it("refuses New Project while an editor-local draft remains unsaved", async () => {
