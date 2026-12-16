@@ -54,8 +54,11 @@ export default defineConfig({
         "Keep your product's screens and user flows as plain text in your repository: one reference for every platform, checked in CI.",
       logo: { src: './src/assets/starboard-mark.svg', alt: 'Starboard' },
       favicon: '/favicon.svg',
-      // The default footer and, under it, the C65 credit (src/components/C65Credit.astro).
-      components: { Footer: './src/components/Footer.astro' },
+      // The default footer and, under it, the C65 credit (src/components/C65Credit.astro);
+      // the page title with the page's header art above it (@uijig/site-kit docs-art).
+      components: { Footer: './src/components/Footer.astro', PageTitle: '@uijig/site-kit/components/ArtPageTitle.astro' },
+      // A page with art gets its own link card as og:image (src/route-middleware.ts).
+      routeMiddleware: './src/route-middleware.ts',
       social: [
         { icon: 'github', label: 'GitHub', href: github },
         { icon: 'rss', label: 'RSS feed', href: `${site}/blog/rss.xml` },
@@ -80,6 +83,9 @@ export default defineConfig({
           label: 'Getting Started',
           items: ['getting-started/install', 'getting-started/first-project', 'getting-started/ci'],
         },
+        // One tutorial per feature of the app (src/content/docs/tutorials/), each
+        // with screenshots replayed by scripts/tutorial-tours.mjs.
+        { label: 'Tutorials', items: [{ autogenerate: { directory: 'tutorials' } }] },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
         { label: 'Rules', collapsed: true, items: [{ autogenerate: { directory: 'rules' } }] },

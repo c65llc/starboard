@@ -1,0 +1,33 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: tree
+    app: starboard
+    route: "#/screens/plants.list"
+    steps: &select
+      - click: "[role=treeitem] >> text=plants"
+  - id: grid
+    app: starboard
+    route: "#/screens/plants.list"
+    steps: &grid
+      - *select
+      - select: {selector: "role=combobox[name='Kind']", value: grid}
+      - fill: {selector: "role=textbox[name='Gap']", value: "12"}
+      - press: Tab
+      - fill: {selector: "role=textbox[name='Padding']", value: "8"}
+      - press: Tab
+      - wait: 800
+  - id: align
+    app: starboard
+    route: "#/screens/plants.list"
+    steps:
+      - click: "[role=treeitem] >> text=app-bar"
+      - select: {selector: "role=combobox[name='Align']", value: center}
+      - select: {selector: "role=combobox[name='Justify']", value: space-between}
+      - wait: 800
+  - id: library
+    app: starboard
+    route: "#/screens/plants.list"
+    steps:
+      - fill: {selector: "input[placeholder='Search']", value: "car"}
+      - wait: 400

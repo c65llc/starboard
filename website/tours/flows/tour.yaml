@@ -1,0 +1,30 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - {id: list, app: starboard, route: "#/flows"}
+  - id: edit
+    app: starboard
+    route: "#/flows"
+    steps:
+      - click: "role=link[name='Water a plant']"
+  - id: walk
+    app: starboard
+    route: "#/flows"
+    steps: &walk
+      - click: "role=link[name='Water a plant']"
+      - click: "role=link[name='Walk through']"
+      - wait: 600
+  - id: step-two
+    app: starboard
+    route: "#/flows"
+    steps:
+      - *walk
+      - click: "role=button[name=/Next step/]"
+      - wait: 400
+  - id: new
+    app: starboard
+    route: "#/flows"
+    steps:
+      - click: "role=link[name='Water a plant']"
+      - click: "text=+ New flow"
+      - wait: 500

@@ -1,6 +1,10 @@
 ---
 title: Desktop and web layouts
 description: Lay out multi-pane windows with rows and sidebars, give a wide form factor its own layout, and keep links and region names the same across them.
+art:
+  image: /tutorials/form-factors/override.webp
+  tools: [starboard]
+  alt: "A screen at web-wide with its own layout override."
 ---
 
 A phone screen is a column: things stack top to bottom. A desktop window

@@ -1,0 +1,18 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/calendar}
+viewport: {width: 1400, height: 880}
+shots:
+  - {id: gallery, app: starboard, route: "#/gallery"}
+  - id: properties
+    app: starboard
+    route: "#/screens/calendar.month"
+    steps:
+      - click: "text=More screen properties"
+      - wait: 400
+      - scroll: "text=Implementation files by platform"
+      - wait: 300
+  - id: phone
+    app: starboard
+    route: "#/screens/calendar.month"
+    steps:
+      - click: "role=tab[name=/^phone/]"
+      - wait: 800

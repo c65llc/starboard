@@ -1,6 +1,10 @@
 ---
 title: Lay out a screen
 description: Pick the container for each part of a screen, line its children up with align, justify, padding and gap, and place regions at fixed positions inside a freeform.
+art:
+  image: /tutorials/layout/grid.webp
+  tools: [starboard]
+  alt: "A section turned into a two-column grid of cards, its gap and padding set in the Inspector."
 ---
 
 A screen's layout is a tree of regions. The leaves are the things a person
@@ -211,3 +215,9 @@ The web and desktop apps edit the same tree:
   from then on the Inspector shows its X, Y, Width and Height.
 - Or ask the [agent](../agent-panel/): "put the tags in a wrap above the
   grid" is a change it can propose with Starboard's own tools.
+
+
+<figure class="shot">
+  <a href="/tutorials/layout/grid.webp"><img src="/tutorials/layout/grid.webp" width="1400" height="880" alt="A section selected and turned into a two-column grid, with Columns, Padding and Gap in the Inspector." loading="lazy" decoding="async"></a>
+  <figcaption>Step by step: <a href="/tutorials/layout/">Arrange regions with layout containers</a>.</figcaption>
+</figure>

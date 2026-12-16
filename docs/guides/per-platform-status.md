@@ -1,6 +1,10 @@
 ---
 title: Per-platform status
 description: Ship a screen on one platform at a time, and write flows that are honest about which platforms have them.
+art:
+  image: /tutorials/platforms/phone.webp
+  tools: [starboard]
+  alt: "A screen at the phone form factor with its four platform implementations listed."
 ---
 
 Platforms rarely ship a change on the same day. Starboard records where

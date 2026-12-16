@@ -1,6 +1,10 @@
 ---
 title: The agent chat panel
 description: Chat with the AI model you choose inside Starboard's web app; it reads and edits screens and flows with Starboard's own tools, and nothing is saved until you apply its changes.
+art:
+  image: /tutorials/agent/settings.webp
+  tools: [starboard]
+  alt: "The Agent panel beside the screen editor, open at its settings: provider, API address, model and key."
 ---
 
 The web app has an **Agent** panel: a chat with the AI model you choose,
@@ -17,6 +21,11 @@ file it would touch, and apply or discard it.
    OpenRouter, or a model server on your own machine (Ollama, LM Studio) at
    `http://localhost`.
 3. Check the API address and model, paste an API key, and **Save**.
+
+<figure class="shot">
+  <a href="/tutorials/agent/settings.webp"><img src="/tutorials/agent/settings.webp" width="1400" height="880" alt="The Agent panel open beside the plant list, showing its settings: provider, API address, model and API key." loading="lazy" decoding="async"></a>
+  <figcaption>The panel takes the Inspector’s place. Close puts the Inspector back.</figcaption>
+</figure>
 
 In the browser, the key stays in the tab's memory and is gone when you
 close it, unless you tick **Remember the key in this browser**, which keeps
