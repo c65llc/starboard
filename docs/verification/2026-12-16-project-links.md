@@ -17,15 +17,18 @@ app checks the pending record against its current model before navigating.
 - Run `pnpm exec vitest run test/unit/suite-catalog.test.ts
   test/unit/shared-shell.test.ts test/unit/studio.test.ts
   test/unit/studio-titlebar.test.ts` from `web/app/` for serialized publishing,
-  current-project search, Unicode bounds and late-result handling.
+  project withdrawal, current-project search, Unicode bounds and late-result
+  handling.
 
 ## Native integration still to verify
 
 Open the same disposable Greenhouse folder in the three installed macOS apps.
 In the search palette, verify that peer records appear after enabling linked
 records. Follow the Airframe Button component's Gantry ruling and confirm
-that Gantry selects the matching ruling. Open another project and repeat
-the search to confirm that Greenhouse records are absent. Complete this
-walk through the installed apps’ normal bundle IDs.
+that Gantry selects the matching ruling. With Gantry still on Greenhouse,
+switch Airframe to another project and repeat the Gantry search to confirm
+that Airframe’s Greenhouse records have disappeared. Repeat after closing
+Airframe’s project and then reopening Greenhouse. Complete this walk
+through the installed apps’ normal bundle IDs.
 
 Part of [UI Jig #37](https://github.com/c65llc/ui-jig/issues/37).
