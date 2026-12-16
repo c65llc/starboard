@@ -71,6 +71,7 @@ test("desktop App map fits the project and exposes the overview, zoom, and acces
 });
 
 test("desktop Problems reports the flow preview error alongside its source finding", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
   const files = travelApp();
   files[FLOW] = (files[FLOW] ?? "").replace('timeline["@trip.timeline"]', 'timeline[');
