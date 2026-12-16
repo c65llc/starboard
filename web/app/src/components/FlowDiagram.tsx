@@ -35,7 +35,8 @@ export interface DiagramFailure {
   line: number | null;
 }
 
-export const diagramRecovery = "Diagram preview unavailable. Check the Mermaid source and use the flow steps to continue.";
+const diagramNextStep = "Check the Mermaid source and use the flow steps to continue.";
+export const diagramRecovery = "Diagram preview unavailable. " + diagramNextStep;
 
 function findFailure(source: string, error: unknown): DiagramFailure {
   const detail = error instanceof Error ? error.message : String(error);
@@ -139,7 +140,7 @@ export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props
       {state.kind === "busy" ? <p class="diagram__note">Drawing the diagram…</p> : null}
       {state.kind === "error" && state.failure.source === source ? (
         <>
-          <p class="diagram__note diagram__note--error" role="status">The diagram could not be drawn. {diagramRecovery}</p>
+          <p class="diagram__note diagram__note--error" role="status">The diagram could not be drawn. {diagramNextStep}</p>
           {state.hasDrawing ? <p class="diagram__note">The last drawing that worked is shown.</p> : null}
           <ol class="diagram__fallback" aria-label="Flow steps fallback">
             {steps.map(step => (
