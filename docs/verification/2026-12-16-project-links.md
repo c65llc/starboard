@@ -12,7 +12,8 @@ app checks the pending record against its current model before navigating.
 ## Automated checks
 
 - `make desktop-test` builds the desktop app and exercises its native
-  permission rules, cache isolation, atomic handoff, expiry and host tests.
+  permission rules, cache isolation, native publication leases, atomic handoff,
+  expiry and host tests.
 - Run `pnpm lint` from `web/` for ESLint and the workspace typechecks.
 - Run `pnpm exec vitest run test/unit/suite-catalog.test.ts
   test/unit/shared-shell.test.ts test/unit/studio.test.ts
@@ -28,7 +29,7 @@ records. Follow the Airframe Button component's Gantry ruling and confirm
 that Gantry selects the matching ruling. With Gantry still on Greenhouse,
 switch Airframe to another project and repeat the Gantry search to confirm
 that Airframe’s Greenhouse records have disappeared. Repeat after closing
-Airframe’s project and then reopening Greenhouse. Complete this walk
-through the installed apps’ normal bundle IDs.
+Airframe’s project, quitting Airframe, and reopening Greenhouse. Complete
+this walk through the installed apps’ normal bundle IDs.
 
 Part of [UI Jig #37](https://github.com/c65llc/ui-jig/issues/37).

@@ -707,6 +707,7 @@ fn main() {
                 recents::recents_file(),
                 project_arg(std::env::args_os()),
             ));
+            app.manage(studio_index::SuiteCatalogPublisher::default());
             // The window is made here, not from the config alone, so that
             // it never leaves the app (D16): a link to a web page is refused.
             let config = app
