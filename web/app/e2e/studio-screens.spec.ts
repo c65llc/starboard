@@ -85,3 +85,31 @@ test("desktop Problems reports the flow preview error alongside its source findi
   await findings.getByRole("button", { name: /Line \d+/ }).click();
   await expect(page.locator(".cm-content")).toBeFocused();
 });
+
+test("desktop Fit keeps the portrait wireframe above the controls in Screens and Walkthrough", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("./");
+  await openFiles(page, travelApp(), "travel-app");
+  await page.evaluate(() => {
+    const hook = (globalThis as unknown as { __starboardE2E: E2EHook }).__starboardE2E;
+    hook.desktopWorkspace();
+    location.hash = "#/screens/trip.timeline";
+  });
+  const image = page.getByRole("img", { name: "Wireframe of trip.timeline on phone" });
+  const controls = page.locator(".studio-viewport");
+  await expect(image).toBeVisible({ timeout: 20_000 });
+  const editorImage = await image.boundingBox();
+  const editorControls = await controls.boundingBox();
+  if (!editorImage || !editorControls) throw new Error("The desktop canvas and its controls must be rendered.");
+  expect(editorImage.width).toBeGreaterThan(180);
+  expect(editorImage.y + editorImage.height).toBeLessThanOrEqual(editorControls.y);
+
+  await page.evaluate(() => { location.hash = "#/flows/add-activity/walk"; });
+  const walkthrough = page.getByRole("region", { name: "Current step" });
+  const phone = walkthrough.getByRole("img", { name: /Wireframe of trip.timeline on phone/ });
+  await expect(phone).toBeVisible();
+  const walkthroughImage = await phone.boundingBox();
+  if (!walkthroughImage) throw new Error("The walkthrough wireframe must be rendered.");
+  expect(walkthroughImage.width).toBeGreaterThan(160);
+  expect(walkthroughImage.y + walkthroughImage.height).toBeLessThanOrEqual(860);
+});

@@ -393,7 +393,9 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
 
   return (
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root} data-fixed-zoom={zoom === undefined ? undefined : ""}
-      style={zoom !== undefined && drawn && "width" in drawn ? { width: drawn.width * zoom } : undefined}>
+      style={drawn && "width" in drawn
+        ? zoom === undefined ? { "--wireframe-aspect": drawn.width / drawn.height } : { width: drawn.width * zoom }
+        : undefined}>
       {drawn && "src" in drawn ? (
         <div
           class="canvas__stage"

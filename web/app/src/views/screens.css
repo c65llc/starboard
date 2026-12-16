@@ -730,6 +730,15 @@
   overflow: auto;
 }
 
+.window--studio .screens__canvas:has(.canvas:not([data-fixed-zoom])) {
+  height: 100%;
+  container-type: size;
+}
+
+.window--studio .screens__canvas .canvas:not([data-fixed-zoom]) {
+  width: min(100cqw, calc(max(48px, 100cqh - 3rem) * var(--wireframe-aspect, 0.5)));
+}
+
 .window--studio .screens__canvas:has(.canvas[data-fixed-zoom]) {
   min-width: max-content;
 }
