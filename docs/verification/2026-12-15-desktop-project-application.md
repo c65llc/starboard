@@ -31,3 +31,9 @@ bounded excerpts; the complete retained diagnostics remain in the scrollable out
 Delayed cancellation failures are published only while their exact request still
 owns the controller. Three failing-first regressions cover a successor that is
 still running, completed successfully, or failed with its own diagnostic.
+
+The mutation refresh invalidates queued edits at both entry and completion,
+including refresh failures. Six failing-first cases queue an old draft during
+reads, stamps and model derivation, with successful and failing refreshes. A
+separate ownership regression preserves edits in a newer project while an older
+refresh settles; fresh edits after refresh remain writable.

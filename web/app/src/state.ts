@@ -472,12 +472,16 @@ export function createState(core: StateCore) {
       if (gen !== generation || host.value !== h) return { kind: "discarded" };
       if (mutates) {
         const refresh = ++generation;
-        try { await load(h, refresh); }
-        catch (cause) {
+        try {
+          await load(h, refresh);
+          if (refresh !== generation || host.value !== h) return { kind: "discarded" };
+        } catch (cause) {
           if (refresh !== generation || host.value !== h) return { kind: "discarded" };
           return result.ok ? { kind: "reload-failed", value: result.value, cause } : { kind: "failed", cause: result.cause, reloadCause: cause };
+        } finally {
+          // Edits queued while refresh awaits can still hold the old snapshot.
+          if (refresh === generation && host.value === h) generation++;
         }
-        if (refresh !== generation || host.value !== h) return { kind: "discarded" };
       }
       return result.ok ? { kind: "completed", value: result.value } : { kind: "failed", cause: result.cause };
     });

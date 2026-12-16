@@ -919,3 +919,77 @@ describe("project sessions for external operations", () => {
     await pending;
   });
 });
+
+describe("edits submitted throughout the external refresh window", () => {
+  it.each([
+    ["read", false], ["stamp", false], ["derive", false],
+    ["read", true], ["stamp", true], ["derive", true],
+  ] as const)("discards old drafts queued during %s, including refresh failure=%s", async (phase, fails) => {
+    const base = createMemoryHost(project, { name: "refresh window" });
+    const core = fakeCore();
+    const cause = new Error("refresh boundary failed");
+    let refreshing = false;
+    let entered: () => void = () => undefined;
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>(resolve => { entered = resolve; });
+    const resume = new Promise<void>(resolve => { release = resolve; });
+    const boundary = async (at: string) => {
+      if (!refreshing || at !== phase) return;
+      entered();
+      await resume;
+      if (fails) throw cause;
+    };
+    const host: Host = {
+      kind: base.kind, name: base.name, canWrite: true,
+      readAll: async () => { await boundary("read"); return base.readAll(); },
+      stat: async path => { await boundary("stamp"); return base.stat(path); },
+      write: changes => base.write(changes),
+    };
+    const state = createState({ ...core, model: async files => { await boundary("derive"); return core.model(files); } });
+    await state.open(host);
+    const source = "docs/flows/screens.yaml";
+    const operation = state.runExternal(state.files.value, true, async () => {
+      base.put(source, "native command contents");
+      refreshing = true;
+      return 7;
+    });
+    await blocked;
+    const edit = state.applyChanges({ [source]: "older editor draft" });
+    refreshing = false;
+    release();
+    expect(await operation).toEqual(fails ? { kind: "reload-failed", value: 7, cause } : { kind: "completed", value: 7 });
+    expect(await edit).toBe("discarded");
+    expect((await base.readAll())[source]).toBe("native command contents");
+    if (fails) await state.reload();
+    expect(state.files.value[source]).toBe("native command contents");
+    expect(await state.applyEdit([setOp(source, "fresh edit after refresh")])).toBe("saved");
+    expect((await base.readAll())[source]).toBe("fresh edit after refresh");
+  });
+
+  it("does not invalidate a newer project's edits when the old refresh finally settles", async () => {
+    const base = createMemoryHost(project, { name: "old refreshing project" });
+    let refreshing = false;
+    let entered: () => void = () => undefined;
+    let release: () => void = () => undefined;
+    const blocked = new Promise<void>(resolve => { entered = resolve; });
+    const resume = new Promise<void>(resolve => { release = resolve; });
+    const host: Host = { kind: base.kind, name: base.name, canWrite: true,
+      readAll: async () => { if (refreshing) { entered(); await resume; } return base.readAll(); },
+      stat: path => base.stat(path), write: changes => base.write(changes),
+    };
+    const state = createState(fakeCore());
+    await state.open(host);
+    const operation = state.runExternal(state.files.value, true, async () => { refreshing = true; return 7; });
+    await blocked;
+    const newer = createMemoryHost(project, { name: "newer project" });
+    await state.open(newer);
+    const source = "docs/flows/screens.yaml";
+    const edit = state.applyChanges({ [source]: "newer project's edit" });
+    release();
+    expect(await operation).toEqual({ kind: "discarded" });
+    expect(await edit).toBe("saved");
+    expect(state.host.value).toBe(newer);
+    expect((await newer.readAll())[source]).toBe("newer project's edit");
+    expect(await base.readAll()).toEqual(project);
+  });
+});
