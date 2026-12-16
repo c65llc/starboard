@@ -98,7 +98,8 @@
 
 .finding__message {
   flex: 1;
-  min-width: 200px;
+  min-width: min(200px, 100%);
+  overflow-wrap: anywhere;
 }
 
 .finding__where {
