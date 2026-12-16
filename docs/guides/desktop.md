@@ -133,13 +133,30 @@ The folder is listed under **Recent**, newest first, so the next launch
 is one click. If a recent project has moved or been deleted, choosing it
 says so and removes it from the list; it never opens a different folder.
 
+## Git access
+
+Settings… (Cmd+, on macOS; File → Settings… on Windows and Linux) has an
+**Allow Git access** switch, on by default. It is for the whole app, every
+project, and is kept in the app's settings file in your config folder.
+
+Turned off, Starboard runs no `git` and reads nothing in a project's `.git`
+folder: it shows no branch, and actions that need git (such as fetching or
+pulling) are refused before they start, with a message naming the setting.
+Every program the app starts, its command line tool and a local agent, gets
+`UIJIG_DENY_GIT=1`, and the `starboard` command then runs no git either. (A
+local agent's own use of git is up to the agent.)
+
+`UIJIG_DENY_GIT=1` works without the app too: set it in your shell and
+`starboard`, like the other uijig command line tools, runs no git. If the app
+itself is started with it set, the switch stays off and says why.
+
 ## Menus
 
 The menu bar is laid out the same way in Starboard, Airframe and Gantry,
 as each platform expects:
 
 - **Starboard** (macOS only): About Starboard (the version), Check for
-  Updates…, Settings… (Cmd+,; the agent's settings), Install Command Line
+  Updates…, Settings… (Cmd+,; [Git access](#git-access), and on to the agent's settings), Install Command Line
   Tools…, Hide and Quit.
 - **File**: Open Folder… (Cmd/Ctrl+O), Open Recent (the same recent
   projects as the start screen), New Screen… (Cmd/Ctrl+N), Close Window

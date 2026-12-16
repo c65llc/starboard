@@ -32,6 +32,18 @@ pub enum Action {
 }
 
 impl Action {
+    /// needs_git names the action, as a refusal says it, when it cannot run
+    /// without git (fetching, vendoring or moving the base); None when it
+    /// can, with UIJIG_DENY_GIT telling the CLI what it may not do.
+    pub fn needs_git(&self) -> Option<&'static str> {
+        match self {
+            Self::BaseFetch {} => Some("Fetch base"),
+            Self::BaseVendor {} => Some("Vendor base"),
+            Self::BaseUpdate { .. } => Some("Update base"),
+            Self::Capture {} | Self::BaseStatus {} | Self::Skills { .. } => None,
+        }
+    }
+
     /// Build a fixed argument array, rejecting unknown agents and mutable refs.
     pub fn arguments(&self) -> Result<Vec<String>, Refusal> {
         let args: Vec<&str> = match self {
@@ -118,17 +130,20 @@ pub fn bundled_cli() -> Result<PathBuf, Refusal> {
 /// Run an authorized fixed action with bounded diagnostics and a five-minute cap.
 /// Cancellation cannot undo project writes; callers must reload the same session.
 /// Returns original I/O causes with recovery advice; nonzero CLI exits are output.
+/// The CLI is told whether Settings turns git off (UIJIG_DENY_GIT).
 pub fn run(
     root: &Path,
     action: &Action,
     cancel: Arc<AtomicBool>,
+    git: &tarmac_desktop::git_access::GitAccess,
 ) -> Result<CommandOutput, Refusal> {
-    run_program(
+    run_program_with(
         &bundled_cli()?,
         root,
         &pinned_arguments(action)?,
         Duration::from_secs(300),
         cancel,
+        &|command| git.apply(command),
     )
 }
 
@@ -300,12 +315,26 @@ fn retained(mut input: impl Pipe, stop: Arc<AtomicBool>) -> std::io::Result<(Vec
     }
 }
 
+#[cfg(test)]
 fn run_program(
     program: &Path,
     root: &Path,
     args: &[String],
     deadline: Duration,
     cancel: Arc<AtomicBool>,
+) -> Result<CommandOutput, Refusal> {
+    run_program_with(program, root, args, deadline, cancel, &|_| {})
+}
+
+/// run_program_with is run_program, with configure given the command
+/// before it starts (the environment Settings decides).
+fn run_program_with(
+    program: &Path,
+    root: &Path,
+    args: &[String],
+    deadline: Duration,
+    cancel: Arc<AtomicBool>,
+    configure: &dyn Fn(&mut Command),
 ) -> Result<CommandOutput, Refusal> {
     let mut output = CommandOutput {
         success: false,
@@ -328,6 +357,7 @@ fn run_program(
         .stderr(Stdio::piped())
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "never");
+    configure(&mut command);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -626,6 +656,64 @@ mod tests {
         .unwrap();
         assert!(!missing.success);
         assert!(missing.stderr.contains("no extends block"));
+    }
+
+    #[test]
+    fn should_name_only_the_base_actions_that_need_git() {
+        assert_eq!(Action::BaseFetch {}.needs_git(), Some("Fetch base"));
+        assert_eq!(Action::BaseVendor {}.needs_git(), Some("Vendor base"));
+        let update = Action::BaseUpdate {
+            commit: "a".repeat(40),
+            preview: true,
+        };
+        assert_eq!(update.needs_git(), Some("Update base"));
+        assert_eq!(Action::BaseStatus {}.needs_git(), None);
+        assert_eq!(Action::Capture {}.needs_git(), None);
+        let skills = Action::Skills {
+            agents: vec![],
+            preview: true,
+        };
+        assert_eq!(skills.needs_git(), None);
+    }
+
+    #[test]
+    fn should_tell_the_real_bundled_cli_when_git_access_is_off() {
+        let root = TestDir::new();
+        root.write(
+            "starboard.yaml",
+            &format!(
+                "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [home]\nextends:\n  name: shell\n  repo: https://example.invalid/base.git\n  commit: {}\n",
+                "a".repeat(40)
+            ),
+        );
+        let settings = TestDir::new();
+        let app = tarmac_desktop::git_access::App {
+            name: "Starboard",
+            env: "UIJIG_DENY_GIT",
+        };
+        let git = tarmac_desktop::git_access::GitAccess::from_parts(
+            app,
+            settings.path().join("settings.json"),
+            false,
+        );
+        git.set(true).unwrap();
+        let output = run_program_with(
+            &test_cli(),
+            root.path(),
+            &pinned_arguments(&Action::BaseStatus {}).unwrap(),
+            Duration::from_secs(10),
+            Arc::default(),
+            &|command| git.apply(command),
+        )
+        .unwrap();
+        assert!(output.success, "{}", output.stderr);
+        assert!(
+            output
+                .stdout
+                .contains("cached: unknown (git access is turned off"),
+            "{}",
+            output.stdout
+        );
     }
 
     #[test]
