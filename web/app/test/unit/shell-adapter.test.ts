@@ -6,10 +6,12 @@
 // of Starboard, and that the desktop app's opening goes through the store.
 
 import { render } from "preact";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { hrefFor } from "../../src/router.ts";
-import { shellHost } from "../../src/shell-adapter.ts";
+import { hrefFor, route } from "../../src/router.ts";
+import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
+import { chosen } from "../../src/screens/editor.ts";
 import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 
@@ -44,6 +46,32 @@ describe("Starboard's shell host", () => {
       ["App map", "#/map"],
     ]);
     expect(shellHost.problems).toEqual({ to: { name: "screens" }, isView: false });
+  });
+
+  it("jumps to a region in a displayed override when every form factor overrides the shared layout", () => {
+    const region = (name: string, path: string): Region => ({ name, path, children: [], item: null }) as Region;
+    const screen = {
+      id: "auth.sign-in",
+      formFactors: ["phone"],
+      layout: [region("email", "layout[0]"), region("shared-only", "layout[1]")],
+      layouts: { phone: [region("email", "layouts.phone[0]")] },
+    } as Screen;
+    const savedRoute = route.peek();
+    const savedUrl = location.href;
+    try {
+      app.model.value = { screens: [screen], flows: [] } as unknown as Model;
+      const entries = starboardStudioEntries();
+      expect(entries.map(entry => entry.id)).toEqual(["auth.sign-in", "auth.sign-in#email"]);
+      entries.find(entry => entry.id === "auth.sign-in#email")?.run();
+      expect(chosen.value?.formFactor).toBe("phone");
+      expect(app.selection.value).toEqual({ screen: "auth.sign-in", region: "layouts.phone[0]" });
+    } finally {
+      app.model.value = null;
+      app.selection.value = {};
+      chosen.value = null;
+      history.replaceState({}, "", savedUrl);
+      route.value = savedRoute;
+    }
   });
 
   it("says the view under the name, and View only for a view-only project", () => {

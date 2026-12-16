@@ -104,15 +104,19 @@ export function starboardStudioEntries(): StudioEntry[] {
       app: "starboard", kind: "screen", id: screen.id, label: screen.title || screen.id, detail: screen.id,
       run: () => goTo({ kind: "screen", screen: screen.id }),
     });
+    // Index the shared layout first only when a configured form factor displays it.
+    const shared = screen.formFactors.find(formFactor => !(formFactor in screen.layouts));
+    const formFactors = screen.formFactors.filter(formFactor => formFactor in screen.layouts);
+    if (shared) formFactors.unshift(shared);
     const seen = new Set<string>();
-    for (const [formFactor, layout] of [["", screen.layout] as const, ...Object.entries(screen.layouts)]) {
-      for (const region of treeRegions(layout)) {
-        if (seen.has(region.name)) continue;
+    for (const formFactor of formFactors) {
+      for (const region of treeRegions(screen.layouts[formFactor] ?? screen.layout)) {
+        if (!region.name || seen.has(region.name)) continue;
         seen.add(region.name);
         const id = screen.id + "#" + region.name;
         entries.push({
           app: "starboard", kind: "screen", id, label: region.label || region.name, detail: id,
-          run: () => goTo({ kind: "screen", screen: screen.id, region: region.path, ...(formFactor ? { formFactor } : {}) }),
+          run: () => goTo({ kind: "screen", screen: screen.id, region: region.path, formFactor }),
         });
       }
     }
