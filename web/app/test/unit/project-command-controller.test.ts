@@ -209,3 +209,39 @@ it("bounds the failure summary while retaining complete native diagnostics", asy
   expect(test.controller.result.value?.stderr).toBe(stderr);
   expect(test.controller.result.value?.truncated).toBe(true);
 });
+
+it.each(["running", "completed", "failed"] as const)("ignores a retired request's late cancellation error while its successor is %s", async successorState => {
+  const test = setup();
+  let sequence = 0;
+  test.ports.requestId = () => "request-" + String(++sequence);
+  const first = deferred<ProjectCommandOutput>();
+  const second = deferred<ProjectCommandOutput>();
+  const cancellation = deferred<undefined>();
+  test.run.mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise);
+  test.cancel.mockImplementationOnce(() => cancellation.promise);
+  const original = test.controller.run({ kind: "base-status" });
+  const cancelling = test.controller.cancel();
+  first.resolve(success);
+  expect(await original).toBe("completed");
+  const successor = test.controller.run({ kind: "base-status" });
+  expect(test.run.mock.calls.map(call => call[0])).toEqual(["request-1", "request-2"]);
+  const output = successorState === "failed"
+    ? { ...success, success: false, code: 9, stderr: "new command failure" }
+    : { ...success, stdout: "new command output" };
+  if (successorState !== "running") {
+    second.resolve(output);
+    expect(await successor).toBe(successorState);
+  }
+  const currentProblem = test.controller.problem.value;
+  const currentOutput = test.controller.result.value;
+  cancellation.reject(new Error("retired cancellation failure"));
+  await cancelling;
+  expect(test.controller.problem.value).toBe(currentProblem);
+  expect(test.controller.result.value).toBe(currentOutput);
+  expect(test.controller.busy.value).toBe(successorState === "running");
+  if (successorState === "running") {
+    second.resolve(output);
+    expect(await successor).toBe("completed");
+    expect(test.controller.problem.value).toBeNull();
+  }
+});
