@@ -16,6 +16,7 @@ import { FlowModes } from "../components/FlowModes.tsx";
 import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
 import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
+import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
 import type { Route } from "../router.ts";
@@ -57,6 +58,14 @@ function Editor({ session }: { session: FlowSession }) {
     ? Math.min(body.split("\n").length, diagram.openingLine + (diagramFailure.line ?? 0))
     : undefined;
   const diagramIssue = failureLine === undefined ? undefined : { line: failureLine, fileLine: splitFlow(text ?? "").bodyLine + failureLine - 1 };
+  useEffect(() => {
+    if (failureLine === undefined || !flow) return;
+    const id = flow.id;
+    flowPreviewIssue.value = id;
+    return () => {
+      if (flowPreviewIssue.peek() === id) flowPreviewIssue.value = null;
+    };
+  }, [failureLine, flow?.id]);
   const pattern = model?.refPattern ?? "";
   const syntax = useMemo(() => refSyntax(pattern), [pattern]);
   const refs = useMemo(() => uniqueRefs(body, syntax), [body, syntax]);

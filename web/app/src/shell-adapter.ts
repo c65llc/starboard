@@ -10,6 +10,7 @@ import { h } from "preact";
 import { signal } from "@preact/signals";
 import type { Region } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
+import { flowPreviewIssue } from "./flows/preview-state.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
@@ -129,6 +130,11 @@ export function starboardStudioEntries(): StudioEntry[] {
   return entries;
 }
 
+const visibleFlowPreviewIssue = () => {
+  const current = route.value;
+  return current.name === "flowEdit" && current.flow === flowPreviewIssue.value ? current.flow : null;
+};
+
 const studio: ShellStudio = {
   app: "starboard",
   projectPath: () => studioBridge.value?.projectPath() ?? null,
@@ -137,6 +143,15 @@ const studio: ShellStudio = {
   wideStage: r => r.name === "flowWalk" || r.name === "map",
   status: () => {
     const lint = app.lint.value;
+    if (visibleFlowPreviewIssue()) {
+      const issues = (lint?.errors ?? 0) + (lint?.warnings ?? 0);
+      const count = issues === 1 ? "1 project issue" : issues + " project issues";
+      return {
+        text: issues ? "1 preview error · " + count : "1 preview error",
+        label: issues ? "Flow diagram preview unavailable, " + count : "Flow diagram preview unavailable",
+        tone: "error",
+      };
+    }
     if (!lint || lint.errors || lint.warnings) return undefined;
     const count = screenDraft.value?.ops.length ?? 0;
     if (count > 0) {
@@ -164,8 +179,10 @@ export const shellHost: ShellHost = {
     { label: "App map", to: { name: "map" }, match: ["map"] },
   ],
   subtitle: subtitleFor,
-  // The lint panel is under Screens, which is not the problems indicator's own view.
-  problems: { to: { name: "screens" }, isView: false },
+  get problems(): ShellHost["problems"] {
+    const flow = studioBridge.value ? visibleFlowPreviewIssue() : null;
+    return { to: flow ? { name: "flowEdit", flow } : { name: "screens" }, isView: false };
+  },
   commands: starboardCommands,
   get nativeMenu() {
     return nativeMenu.value;

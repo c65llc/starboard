@@ -2,7 +2,7 @@
 // Copyright 2026 C65 LLC
 
 import type { E2EHook } from "../src/e2e-hook.ts";
-import { travelApp } from "./fixtures/travel-app.ts";
+import { FLOW, travelApp } from "./fixtures/travel-app.ts";
 import { hostFiles, openFiles, REGISTRY } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
@@ -68,4 +68,20 @@ test("desktop App map fits the project and exposes the overview, zoom, and acces
   await tools.getByText("Legend", { exact: true }).click();
   await tools.getByText("Table view", { exact: true }).click();
   await expect(tools.getByRole("table")).toBeVisible();
+});
+
+test("desktop Problems reports the flow preview error alongside its source finding", async ({ page }) => {
+  await page.goto("./");
+  const files = travelApp();
+  files[FLOW] = (files[FLOW] ?? "").replace('timeline["@trip.timeline"]', 'timeline[');
+  await openFiles(page, files, "travel-app");
+  await page.evaluate(() => {
+    const hook = (globalThis as unknown as { __starboardE2E: E2EHook }).__starboardE2E;
+    hook.desktopWorkspace();
+    location.hash = "#/flows/add-activity/edit";
+  });
+  await expect(page.getByRole("link", { name: /Flow diagram preview unavailable/ })).toContainText("1 preview error");
+  const findings = page.getByRole("region", { name: "Findings in this file" });
+  await findings.getByRole("button", { name: /Line \d+/ }).click();
+  await expect(page.locator(".cm-content")).toBeFocused();
 });
