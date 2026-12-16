@@ -19,9 +19,10 @@ import { fitIn, MapCanvas } from "../components/MapCanvas.tsx";
 import type { FocusRequest, ViewRequest, ZoomInput } from "../components/MapCanvas.tsx";
 import { MapFind } from "../components/MapFind.tsx";
 import { MapFocus } from "../components/MapFocus.tsx";
-import { linksOf, MapPanel } from "../components/MapPanel.tsx";
+import { MapOverview } from "../components/MapOverview.tsx";
+import { linksOf, MapLegend, MapPanel } from "../components/MapPanel.tsx";
 import { MapTable } from "../components/MapTable.tsx";
-import { InSidebar } from "../components/Slots.tsx";
+import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { shellHost } from "../shell-adapter.ts";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
@@ -84,6 +85,7 @@ type MapRoute = Route & { name: "map" };
 type Want = FocusRequest & { for: string | null };
 
 function MapView({ model, route }: { model: Model; route: MapRoute }) {
+  const studio = Boolean(shellHost.studio);
   const platforms = useMemo(() => mapPlatforms(model), [model]);
   const [platform, setPlatform] = useState("");
   const [showProposed, setShowProposed] = useState(true);
@@ -356,13 +358,13 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   }, [laid]);
 
   return (
-    <main id="main" class="view map">
+    <main id="main" class={studio ? "view map map--studio" : "view map"}>
       <div class="map__head">
         <h1>App map</h1>
         <p class="map__count">{count}</p>
         <MapFind nodes={findable.nodes} choose={found} disabled={findable.nodes.length === 0} />
         <MapFocus level={level} recentre={mode} onLevel={changeLevel} onRecentre={changeMode} centred={centre !== null} onAll={clear} />
-        <MapZoom zoom={zoom} announced={announced} onZoom={changeZoom} onFit={fit} />
+        {!studio ? <MapZoom zoom={zoom} announced={announced} onZoom={changeZoom} onFit={fit} /> : null}
       </div>
       <InSidebar>
         <div class="sidebar-filters">
@@ -389,10 +391,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
           </div>
         </div>
       </InSidebar>
-      {shellHost.studio ? <details class="studio-map-controls">
-        <summary>Map controls and keyboard shortcuts</summary>
-        <MapHelp />
-      </details> : <MapHelp />}
+      {!studio ? <MapHelp /> : null}
       <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {said && selected ? selectionStatus(selected, said.out.length, said.into.length) : ""}
       </p>
@@ -420,15 +419,32 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
             view={layout.nodes.length > 0 ? viewing.current : null}
             onViewed={viewed}
           />
-          <MapPanel model={model} graph={findable} selected={selected} go={go} />
+          {studio ? (
+            <aside class="studio-map-hud" aria-label="Map tools">
+              <MapOverview layout={layout} body={body} />
+              <MapZoom zoom={zoom} announced={announced} onZoom={changeZoom} onFit={fit} slider />
+              <div class="studio-map-hud__actions">
+                <details class="studio-map-popover">
+                  <summary>Legend</summary>
+                  <MapLegend />
+                </details>
+                {graph ? <MapTable graph={graph} label="Table view" /> : null}
+                <details class="studio-map-popover">
+                  <summary aria-label="Map controls and keyboard shortcuts">Help</summary>
+                  <MapHelp />
+                </details>
+              </div>
+            </aside>
+          ) : <MapPanel model={model} graph={findable} selected={selected} go={go} />}
+          {studio && selected ? <InInspector><MapPanel model={model} graph={findable} selected={selected} go={go} showLegend={false} /></InInspector> : null}
         </div>
       ) : null}
-      <p class="map__caption">
+      {!studio ? <p class="map__caption">
         Arrows are every <code>to:</code> in screens.yaml, labelled with the region that navigates — the same graph as{" "}
         <code>generated/app-map.md</code>. The map shows every place a person <em>can</em> go. A flow is one path someone <em>does</em> take,
         in order — open it from Flows › Walk through.
-      </p>
-      {graph ? <MapTable graph={graph} /> : null}
+      </p> : null}
+      {graph && (!studio || !layout) ? <MapTable graph={graph} /> : null}
     </main>
   );
 }

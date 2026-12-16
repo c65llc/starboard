@@ -40,3 +40,32 @@ test("desktop property edits preview without writing, then save the source and w
   await expect.poll(async () => (await hostFiles(page))[svg]).toContain("Work email address");
   await expect(save).toHaveCount(0);
 });
+
+test("desktop App map fits the project and exposes the overview, zoom, and accessible table", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, travelApp(), "travel-app");
+  await page.evaluate(() => {
+    const hook = (globalThis as unknown as { __starboardE2E: E2EHook }).__starboardE2E;
+    hook.desktopWorkspace();
+    location.hash = "#/map";
+  });
+
+  const tools = page.getByRole("complementary", { name: "Map tools" });
+  const overview = tools.getByRole("button", { name: "Pan map from overview" });
+  const viewport = overview.locator(".studio-map-overview__viewport");
+  await expect(viewport).toBeVisible({ timeout: 20_000 });
+  const fitWidth = Number(await viewport.getAttribute("width"));
+  const zoom = tools.getByRole("slider", { name: "Map zoom level" });
+  await zoom.press("End");
+  await expect(zoom).toHaveAttribute("aria-valuetext", "200%");
+  await expect.poll(async () => Number(await viewport.getAttribute("width"))).toBeLessThan(fitWidth);
+  await overview.focus();
+  await overview.press("ArrowRight");
+  await expect.poll(async () => Number(await viewport.getAttribute("x"))).toBeGreaterThan(0);
+
+  await tools.getByText("Legend", { exact: true }).click();
+  await expect(tools.getByText("Two-way (tabs)")).toBeVisible();
+  await tools.getByText("Legend", { exact: true }).click();
+  await tools.getByText("Table view", { exact: true }).click();
+  await expect(tools.getByRole("table")).toBeVisible();
+});
