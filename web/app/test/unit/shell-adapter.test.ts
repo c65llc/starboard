@@ -49,17 +49,34 @@ describe("Starboard's shell host", () => {
   });
 
   it("jumps to a region in a displayed override when every form factor overrides the shared layout", () => {
-    const region = (name: string, path: string): Region => ({ name, path, children: [], item: null }) as Region;
-    const screen = {
+    const region = (name: string, path: string): Region => ({
+      name, path, kind: "field", label: name, to: "", requires: "", status: "",
+      platformNote: "", width: "", widget: "", inWidget: "", style: {}, set: {},
+      children: [], items: [], item: null, empty: null, line: 1,
+    });
+    const screen: Screen = {
       id: "auth.sign-in",
+      title: "Sign in",
+      area: "auth",
+      purpose: "",
+      presentation: "push",
+      status: { ios: "shipped" },
+      platforms: ["ios"],
       formFactors: ["phone"],
       layout: [region("email", "layout[0]"), region("shared-only", "layout[1]")],
       layouts: { phone: [region("email", "layouts.phone[0]")] },
-    } as Screen;
+      edges: [],
+      files: {},
+      line: 1,
+    };
+    const model: Model = {
+      screens: [screen], flows: [], areas: ["auth"], idPattern: "", refPattern: "", flowIdPattern: "",
+      flowKeys: [], kinds: ["field"], presentations: ["push"], widgets: [], styleRoles: [], kindInfo: [],
+    };
     const savedRoute = route.peek();
     const savedUrl = location.href;
     try {
-      app.model.value = { screens: [screen], flows: [] } as unknown as Model;
+      app.model.value = model;
       const entries = starboardStudioEntries();
       expect(entries.map(entry => entry.id)).toEqual(["auth.sign-in", "auth.sign-in#email"]);
       entries.find(entry => entry.id === "auth.sign-in#email")?.run();
