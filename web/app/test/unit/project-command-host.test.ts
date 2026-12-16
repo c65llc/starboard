@@ -23,10 +23,30 @@ it("binds fixed project actions and cancellation to the host's registered root",
 });
 
 it("rejects malformed or contradictory output and preserves native refusal causes", async () => {
-  for (const value of [{ ...output, code: "0" }, { ...output, stdout: null }, { ...output, cancelled: true }, { ...output, timedOut: true }]) {
+  for (const value of [
+    null, [], { ...output, code: "0" }, { ...output, code: 0.5 },
+    { ...output, code: -2_147_483_649 }, { ...output, code: 2_147_483_648 },
+    { ...output, stdout: null }, { ...output, stderr: null },
+    { ...output, success: "true" }, { ...output, truncated: 1 },
+    { ...output, cancelled: undefined }, { ...output, timedOut: "false" },
+    { ...output, cancelled: true }, { ...output, timedOut: true },
+  ]) {
     const bridge: Bridge = { invoke: async () => value };
     await expect(new TauriHost(bridge, { rootId: 2, name: "native" }, scope).projectCommands.run("id", "", { kind: "base-status" })).rejects.toThrow(/answer/);
   }
   const bridge: Bridge = { invoke: async () => { throw { name: "ProjectCommandConfigChangedError", message: "starboard.yaml changed. Reload and retry." }; } };
   await expect(new TauriHost(bridge, { rootId: 2, name: "native" }, scope).projectCommands.run("id", "", { kind: "base-status" })).rejects.toMatchObject({ name: "ProjectCommandConfigChangedError", message: expect.stringContaining("Reload") });
+});
+
+it("retains valid failure, cancellation, deadline and truncation replies", async () => {
+  for (const value of [
+    { ...output, success: false, code: 9, stderr: "original native failure" },
+    { ...output, success: false, code: null, cancelled: true },
+    { ...output, success: false, code: null, timedOut: true },
+    { ...output, truncated: true },
+  ]) {
+    const bridge: Bridge = { invoke: async () => value };
+    const host = new TauriHost(bridge, { rootId: 2, name: "native" }, scope);
+    expect(await host.projectCommands.run("request-id", "version: 1\n", { kind: "base-status" })).toEqual(value);
+  }
 });

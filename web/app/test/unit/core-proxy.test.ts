@@ -115,3 +115,9 @@ it("forwards a widget token link to the authoritative extension without changing
   expect(msgs).toEqual([{type: "core", fn: "linkWidget", args: [files, "price-card"]}]);
   expect(files["screens.yaml"]).toBe("untrusted panel snapshot");
 });
+
+it("refuses project initialization without sending an out-of-workspace panel call", async () => {
+  const { core, msgs } = sent();
+  await expect(core.init(["web"])).rejects.toThrow(/Use the desktop app or an editable browser/);
+  expect(msgs).toEqual([]);
+});

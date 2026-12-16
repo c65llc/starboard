@@ -14,3 +14,6 @@ This layer exposes no menu or execution controller. Application serialization,
 preview binding, pending-change/session guards and rendered controls remain
 subsequent layers. Complete exact-head gates are required before PR publication;
 manual packaged confirmation/CLI interaction remains unverified.
+
+Reply regressions also retain valid failure, cancellation, deadline and truncation
+metadata, and refuse malformed fields or values outside signed 32-bit exit codes.

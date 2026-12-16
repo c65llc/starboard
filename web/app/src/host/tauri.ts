@@ -286,6 +286,10 @@ export function desktopOpener(bridge: Bridge, scope: ScopeFn): NativeOpener {
   const host = (opened: Opened) => new TauriHost(bridge, opened, scope);
   return {
     kind: "tauri",
+    createProject: async (files) => {
+      const opened = await call(bridge, "initialize_project", { files }, or(isOpened));
+      return opened && host(opened);
+    },
     pick: async () => {
       const opened = await call(bridge, "open_dialog", {}, or(isOpened));
       return opened && host(opened);

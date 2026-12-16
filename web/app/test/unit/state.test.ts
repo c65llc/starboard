@@ -890,3 +890,32 @@ it("refuses external execution while a newer project is still loading", async ()
   await opening;
   expect(state.host.value).toBe(host);
 });
+
+describe("project sessions for external operations", () => {
+  it("advances for every open intent and close, including reopening the same host, but not reload", async () => {
+    const state = createState(fakeCore());
+    const host = createMemoryHost(project, { name: "session-project" });
+    expect(state.projectSession.value).toBe(0);
+    await state.open(host);
+    expect(state.projectSession.value).toBe(1);
+    await state.reload();
+    expect(state.projectSession.value).toBe(1);
+    await state.open(host);
+    expect(state.projectSession.value).toBe(2);
+    state.close();
+    expect(state.projectSession.value).toBe(3);
+  });
+
+  it("advances before a host's delayed read finishes", async () => {
+    const state = createState(fakeCore());
+    let release: (files: Files) => void = () => undefined;
+    const files = new Promise<Files>((resolve) => { release = resolve; });
+    const base = createMemoryHost(project, { name: "delayed-project" });
+    const host: Host = { kind: base.kind, canWrite: true, name: base.name, readAll: () => files, stat: (path) => base.stat(path), write: (changes) => base.write(changes) };
+    const pending = state.open(host);
+    expect(state.projectSession.value).toBe(1);
+    expect(state.host.value).toBeNull();
+    release(project);
+    await pending;
+  });
+});

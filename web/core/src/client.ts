@@ -26,6 +26,8 @@ import type {
 
 /** Starboard's core, each call answered by starboard.wasm in a worker. */
 export interface StarboardCore {
+  /** Canonical starter files for the selected platforms; pure, writes nothing. Empty means the CLI default. */
+  init(platforms?: string[]): Promise<Files>;
   /** Lint as `starboard lint` does; strict also fails on warnings. */
   lint(files: Files, strict?: boolean): Promise<LintResult>;
   /** The files `starboard fmt` would rewrite, in canonical form. */
@@ -244,6 +246,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
   }
 
   return {
+    init: (platforms = []) => call("init", { platforms }),
     lint: (files, strict = false) => call("lint", { files, strict }),
     format: (files) => call("format", { files }),
     generate: (files) => call("generate", { files }),

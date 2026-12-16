@@ -321,16 +321,6 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Capture plan](plans/2026-12-14-local-comp-capture.md) | Live |
 | [Capture verification](verification/2026-12-14-local-comp-capture.md) | Live; hosted workflow remains unverified |
 
-## Active widget token-link delivery
-
-| Material | Status |
-|---|---|
-| [Widget token-link spec](specs/2026-12-14-widget-token-link.md) | Live; #134 |
-| [Widget token-link plan](plans/2026-12-14-widget-token-link.md) | Live; host then Library layers |
-| [Widget token-link design](design/passes/003-widget-token-link/pass.md) | Live; selected-widget action |
-| [Widget token-link host verification](verification/2026-12-14-widget-link-host.md) | Live; exact-head final gate evidence in PR |
-| [Widget token-link Library verification](verification/2026-12-14-widget-link-library.md) | Live; browser/state evidence, native button click remains unverified |
-
 ## Desktop project commands
 
 | Material | Status |
@@ -343,3 +333,29 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Host verification](verification/2026-12-15-desktop-project-host.md) | Live; typed root-bound IPC, application/UI acceptance follows |
 | [Command execution ADR](adr/2026-12-15-desktop-project-commands.md) | Live; fixed bundled CLI actions |
 | [Application verification](verification/2026-12-15-desktop-project-application.md) | Live; queued writes, previews and session ownership |
+
+
+
+## Active widget token-link delivery
+
+| Material | Status |
+|---|---|
+| [Widget token-link spec](specs/2026-12-14-widget-token-link.md) | Live; #134 |
+| [Widget token-link plan](plans/2026-12-14-widget-token-link.md) | Live; host then Library layers |
+| [Widget token-link design](design/passes/003-widget-token-link/pass.md) | Live; selected-widget action |
+| [Widget token-link host verification](verification/2026-12-14-widget-link-host.md) | Live; exact-head final gate evidence in PR |
+| [Widget token-link Library verification](verification/2026-12-14-widget-link-library.md) | Live; browser/state evidence, native button click remains unverified |
+
+## App New Project command
+
+| Material | Status |
+|---|---|
+| [Spec](specs/2026-12-15-app-new-project.md) | Live; #134 |
+| [Plan](plans/2026-12-15-app-new-project.md) | Live; core, hosts, UI |
+| [Design](design/passes/004-new-project/pass.md) | Live; empty-folder creation |
+| [Core verification](verification/2026-12-15-app-new-project-core.md) | Live; host/UI acceptance follows |
+| [Initialization ADR](adr/2026-12-15-project-initialization.md) | Live; pure plan and guarded creation |
+| [Browser verification](verification/2026-12-15-app-new-project-browser.md) | Live; host boundary, UI acceptance follows |
+| [Native verification](verification/2026-12-15-app-new-project-native.md) | Live; IPC and create-new writes, UI acceptance follows |
+| [Lifecycle verification](verification/2026-12-15-app-new-project-lifecycle.md) | Live; session ownership, UI acceptance follows |
+| [UI verification](verification/2026-12-15-app-new-project-ui.md) | Live; actual rendered creation and responsive QA |

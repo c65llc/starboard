@@ -5,6 +5,20 @@ the web app (`web/app`), for macOS, Windows and Linux. It gives every
 platform, Safari's and Firefox's users included, editing in place through
 native file access confined to the project folder the user opened.
 
+### Project command execution boundary
+
+The src-tauri/src/project_commands.rs module defines the fixed Capture, Base and
+Skills action vocabulary and bundled-CLI runner. Arguments are validated data;
+commands never select an executable through the page or PATH. Diagnostic
+retention is bounded, stdin is closed, and cancellation/deadline handling uses OS
+process-tree termination. Raw output is returned for escaped display, never logged.
+
+This execution layer alone exposes no IPC or menu action. Registered-root and
+configuration checks, native confirmation, serialized jobs and session-safe app
+controls are separate acceptance layers in #134. Advanced capture options and
+symbolic base-update refs remain available through the CLI.
+
+
 ## How it fits together
 
 - **The page is the web app's own, built for the desktop.**
@@ -24,10 +38,11 @@ native file access confined to the project folder the user opened.
   keeps; a folder named on the command line opens at once.
 - **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
   installs the command line tools (`cli.rs`), and sends the agent panel's
-  provider requests (`agent.rs`) and runs its local agent (`acp.rs`), and
-  nothing else. It runs no process but the update's installer, for the
-  command line tools `osascript` (macOS) or Windows PowerShell, and the
-  user's own coding agent.
+  provider requests (`agent.rs`) and runs its local agent (`acp.rs`).
+  It runs the bundled CLI for fixed project actions through the registered-root,
+  configuration and confirmation boundary in `project_jobs.rs`. Other processes
+  are the update's installer, the command line tools' `osascript` (macOS) or
+  Windows PowerShell, and the user's own coding agent.
   - `agent.rs`: the agent panel's provider keys, in the OS keychain
     (`keyring`), and its requests: the page sends each without a key, and
     Rust adds the key saved for that origin and sends it with `reqwest`.
@@ -188,18 +203,15 @@ added; the only Tauri plugins are `tauri-plugin-dialog` and
 from `web/app/public/icons/icon-512.png` with `pnpm tauri icon`, keeping
 those `tauri.conf.json` names and `icon.png`.
 
-### Project command execution boundary
+### New Project folder boundary
 
-The src-tauri/src/project_commands.rs module defines the fixed Capture, Base and
-Skills action vocabulary and bundled-CLI runner. Arguments are validated data;
-commands never select an executable through the page or PATH. Diagnostic
-retention is bounded, stdin is closed, and cancellation/deadline handling uses OS
-process-tree termination. Raw output is returned for escaped display, never logged.
-
-This execution layer alone exposes no IPC or menu action. Registered-root and
-configuration checks, native confirmation, serialized jobs and session-safe app
-controls are separate acceptance layers in #134. Advanced capture options and
-symbolic base-update refs remain available through the CLI.
+The initialize_project command accepts a bounded pure-core starter plan and lets
+only the native folder picker choose its destination. It requires an empty folder
+including hidden entries, refuses Git metadata and non-scaffold paths, confines
+each write, and exclusively creates each file. Config is published last; failures
+preserve their original cause and explain how to inspect partial files. Successful
+creation opens the folder through the normal registered-root and Recent boundary.
+The app dialog and session lifecycle remain a separate delivery layer in #134.
 
 ### Native project command authorization
 

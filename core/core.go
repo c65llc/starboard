@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// Package core is Starboard's public, pure API: every function takes a
+// Package core is Starboard's public, pure API: project operations take a
 // project as Files, a map from project-relative slash path to contents,
 // and returns values that marshal to JSON with lowerCamelCase field names,
 // lists and maps never null. The field names are part of the API: the
 // WebAssembly bundle and the web app read them. core never touches the
 // operating system, so it compiles to js/wasm.
 //
-// Every function returns ErrInvalidPath for a key that is not a
+// Init instead returns a new project plan without requiring existing files.
+// Project operations return ErrInvalidPath for a key that is not a
 // project-relative slash path and ErrNoProject when Files has no
 // starboard.yaml.
 package core

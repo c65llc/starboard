@@ -149,3 +149,36 @@ existing core operation and the normal serialized save/undo flow; Undo restores
 the prior source. A view-only project keeps the change for download. Existing
 base or linked definitions have no linking action. Errors name the original
 cause and recovery; failed saves retain Save again.
+
+### Creating a browser project
+
+`createProjectFolder({scope, plan})` in `host/fsaccess.ts` selects an empty folder
+before awaiting the core starter plan. It refuses existing entries, validates
+bounded relative paths, checks each destination and writes the config last.
+Cancellation throws the picker AbortError. Filesystem failures retain the cause
+and explain possible partial files; failed Recent storage returns a warning with
+the usable created host. Browser handles do not provide an external-writer lock.
+The app dialog and native creation adapter are delivered separately in #134.
+
+### Project creation lifecycle
+
+The project-creation.ts controller accepts host creation and state-opening ports.
+It guards pending changes and duplicate requests, copies platform selections and
+binds all completions, warnings and errors to state.projectSession. This read-only
+counter advances at open initiation and close; reload retains it. A creation that
+finishes after another open intent is discarded even if the newer host has not
+loaded yet. Opening ports advance session synchronously and confirm they remain
+shown before navigation or notices. If pending changes appear during creation,
+the created folder is retained and the user is told how to open it after saving.
+
+### New Project
+
+Choose **New Project…** in the start sidebar or File menu, enter platforms
+(default web), then choose an empty folder. The app writes the CLI's canonical
+starter files and opens the gallery. Existing or hidden entries require another
+empty folder. Save or download pending changes before creating a project.
+
+Creation is available in the desktop app and browsers with editable folder
+access. Other browsers can open a project created with the CLI. The editor panel
+leaves project creation to those hosts. Cancelling leaves the current project;
+an error names any partial destination files and explains how to retry.

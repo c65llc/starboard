@@ -17,6 +17,7 @@
 // state once it has moved on.
 
 import { batch, signal } from "@preact/signals";
+import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
 import type { Host, Stamp } from "./host/host.ts";
@@ -124,6 +125,8 @@ export function createState(core: StateCore) {
    * files that are gone (src/flows/session.ts).
    */
   const reads = signal(0);
+  /** Counts project open/close intents, including pending opens; reloads retain it. */
+  const projectSession = signal(0);
 
   // The stamp of each file as last read or written. Files the host lists by
   // name only (Host.listedOnly) are not stamped: they are never written,
@@ -196,6 +199,7 @@ export function createState(core: StateCore) {
   async function open(h: Host): Promise<void> {
     const gen = ++generation;
     opening = gen;
+    projectSession.value++;
     notice.value = null;
     try {
       await load(h, gen);
@@ -492,6 +496,7 @@ export function createState(core: StateCore) {
     unverified = new Map();
     unsaved = {};
     batch(() => {
+      projectSession.value++;
       host.value = null;
       files.value = {};
       model.value = null;
@@ -511,6 +516,7 @@ export function createState(core: StateCore) {
     selection,
     notice,
     reads,
+    projectSession: projectSession as ReadonlySignal<number>,
     open,
     reload,
     applyEdit,
