@@ -35,11 +35,12 @@ interface Props {
   history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
   /** The screen picker, first in the bar. */
   picker?: ComponentChildren;
+  viewportControls?: ComponentChildren;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay, picker }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay, picker, viewportControls }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -82,6 +83,7 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
         </div>
       ) : null}
       <ThemeSwitcher design={design} onSay={onSay} />
+      {viewportControls}
       <p class="screen-toolbar__status" role="status">
         {status ?? ""}
       </p>

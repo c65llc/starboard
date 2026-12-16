@@ -724,3 +724,45 @@
 
 .studio-commit__diff del { color: var(--status-error); }
 .studio-commit__diff ins { color: var(--status-ok); }
+
+.window--studio .screens__panel {
+  min-height: 0;
+  overflow: auto;
+}
+
+.window--studio .screens__canvas:has(.canvas[data-fixed-zoom]) {
+  min-width: max-content;
+}
+
+.window--studio .canvas[data-fixed-zoom] {
+  flex: none;
+}
+
+.window--studio [data-studio-factor*="phone"] .canvas__stage,
+.window--studio [data-studio-factor*="phone"] .canvas__image {
+  border-radius: 28px;
+}
+
+.window--studio .canvas__region[aria-selected="true"] {
+  outline-color: var(--focus-canvas, #3b82f6);
+}
+
+.studio-viewport {
+  align-self: center;
+  max-width: 100%;
+  margin-block: var(--space-2);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-lg);
+  background: var(--bg-window);
+}
+
+.studio-viewport .screen-toolbar { flex-wrap: wrap; }
+.studio-viewport__zoom { display: flex; align-items: center; gap: var(--space-2); }
+.studio-viewport__zoom select {
+  min-height: 24px;
+  color: var(--label-primary);
+  background: var(--bg-control);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}

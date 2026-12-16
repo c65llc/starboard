@@ -44,6 +44,7 @@ interface Props {
   /** The selected region's path. */
   selected?: string | undefined;
   onSelect(path?: string): void;
+  zoom?: number | undefined;
   onLabel?: ((path: string, label: string | null) => void) | undefined;
 }
 
@@ -78,7 +79,7 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect, onLabel }: Props) {
+export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect, onLabel, zoom }: Props) {
   const key = `${targetKey(target)}\u0000${formFactor}`;
   const title = document.title || document.id;
   const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}` : `Wireframe of widget ${document.id}`;
@@ -391,7 +392,8 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
   const canMove = !stale && !move && editing === undefined && selected !== undefined && has(selected) && movable.has(selected);
 
   return (
-    <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root}>
+    <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root} data-fixed-zoom={zoom === undefined ? undefined : ""}
+      style={zoom !== undefined && drawn && "width" in drawn ? { width: drawn.width * zoom } : undefined}>
       {drawn && "src" in drawn ? (
         <div
           class="canvas__stage"

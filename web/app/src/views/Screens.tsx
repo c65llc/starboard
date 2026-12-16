@@ -242,6 +242,7 @@ export function Screens({ route }: { route: Route }) {
   const showSource = hasSource && (tab.value === "source" || !screen);
   const [navigatorView, setNavigatorView] = useState<"Outline" | "Insert">("Outline");
   const [split, setSplit] = useState(false);
+  const [zoom, setZoom] = useState<number | undefined>(undefined);
   const canSplit = studio && (screen?.formFactors.length ?? 0) > 1;
   const activeSplit = canSplit && split && !showSource;
   const outline = studio && navigatorView === "Outline" && Boolean(screen) && !showSource && !activeSplit;
@@ -286,7 +287,10 @@ export function Screens({ route }: { route: Route }) {
         !(e.target instanceof Element && e.target.closest("input, textarea, select, button, [contenteditable=true]"))) {
         const key = e.key.toLowerCase();
         const factor = screen?.formFactors[Number(key) - 1];
-        if (key === "i") {
+        if (key === "f" && !showSource) {
+          setZoom(undefined);
+          e.preventDefault();
+        } else if (key === "i") {
           setNavigatorView("Insert");
           e.preventDefault();
         } else if ((key === "y" && hasSource) || (key === "4" && canSplit) || factor) {
@@ -307,6 +311,39 @@ export function Screens({ route }: { route: Route }) {
   // The picker is about this view: it does not stay open behind another.
   useEffect(() => () => void (pickerOpen.value = false), []);
   const contract = model?.design?.ok ? files[model.design.contract] : undefined;
+  const toolbar = (
+        <Toolbar
+          picker={<ScreenPicker screens={screens} current={screen} withErrors={withErrors} canAdd={model !== null && !broken} />}
+          tabs={tabs}
+          current={current}
+          panel={PANEL}
+          onTab={onTab}
+          override={override}
+          history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
+          status={saveStatus.value}
+          design={model?.design}
+          viewportControls={studio && screen && !showSource && !activeSplit ? (
+            <div class="studio-viewport__zoom">
+              <label>
+                <span class="visually-hidden">Canvas zoom</span>
+                <select value={zoom ?? "fit"} onChange={event => {
+                  const value = event.currentTarget.value;
+                  setZoom(value === "fit" ? undefined : Number(value));
+                }}>
+                  <option value="fit">Fit</option>
+                  <option value="0.75">75%</option>
+                  <option value="1">100%</option>
+                  <option value="1.25">125%</option>
+                </select>
+              </label>
+              <button type="button" class="button button--small" onClick={() => setZoom(undefined)}>Fit</button>
+            </div>
+          ) : undefined}
+          onSay={(text) => {
+            saveStatus.value = text;
+          }}
+        />
+  );
   return (
     <div class="screens" data-studio-factor={studio ? formFactor : undefined} onKeyDown={undoKeys}>
       <InSidebar>
@@ -334,20 +371,7 @@ export function Screens({ route }: { route: Route }) {
       {model && !broken ? <NewScreen model={model} button={false} /> : null}
       <main id="main" class="screens__main">
         <h1 class="visually-hidden">{screen ? screen.title || screen.id : "Screens"}</h1>
-        <Toolbar
-          picker={<ScreenPicker screens={screens} current={screen} withErrors={withErrors} canAdd={model !== null && !broken} />}
-          tabs={tabs}
-          current={current}
-          panel={PANEL}
-          onTab={onTab}
-          override={override}
-          history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
-          status={saveStatus.value}
-          design={model?.design}
-          onSay={(text) => {
-            saveStatus.value = text;
-          }}
-        />
+        {studio ? null : toolbar}
         <div class="screens__notes">
                     {broken ? (
             <p class="alert" role="alert">
@@ -386,6 +410,7 @@ export function Screens({ route }: { route: Route }) {
                   formFactor={formFactor}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
+                  zoom={studio ? zoom : undefined}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
                   onLabel={studio ? (path, label) => void stageScreenProperty({ op: "set", screen: screen.id, path, key: "label", value: label }) : undefined}
@@ -397,6 +422,7 @@ export function Screens({ route }: { route: Route }) {
             </div>
           ) : null}
         </div>
+        {studio ? <div class="studio-viewport">{toolbar}</div> : null}
         <LintPanel />
       </main>
       {screen && model && !showSource ? (
