@@ -1,0 +1,60 @@
+---
+title: "Reuse a part with a widget"
+description: "Define a widget once, edit its definition, and place it on a screen as an instance that keeps the widget's shape everywhere it is used."
+---
+
+# Reuse a part with a widget
+
+A widget is a part that several screens repeat, such as a card or a toolbar. It is defined once under `widgets:` in `docs/flows/screens.yaml`, and each use is an instance that keeps its shape. The [widgets guide](/guides/widgets/) covers instances, `set` and tying widgets to an Airframe design system.
+
+## Define the widget
+
+On any screen, choose **New widget** at the top of the library. Give it the ID `plant-card`, the title **Plant card** and a one-sentence purpose. **Preview** checks the draft without saving.
+
+<figure class="shot">
+  <a href="/tutorials/widgets/dialog.webp"><img src="/tutorials/widgets/dialog.webp" width="1400" height="880" alt="The New widget dialog with the ID plant-card, the title Plant card and a purpose." loading="lazy" decoding="async"></a>
+  <figcaption>The ID is lower-case letters, digits and hyphens.</figcaption>
+</figure>
+
+Select **Create widget**. The editor opens the widget's definition: its own canvas and layout tree, with one root region. Lay it out from the library as you would a screen.
+
+<figure class="shot">
+  <a href="/tutorials/widgets/created.webp"><img src="/tutorials/widgets/created.webp" width="1400" height="880" alt="The plant-card widget definition open in the editor with its single root region." loading="lazy" decoding="async"></a>
+  <figcaption>Back to screens returns to the screen you came from.</figcaption>
+</figure>
+
+## Place it on a screen
+
+Choose **Back to screens**. The widget is now at the top of the library, with a drawing of its regions. Select a region in the layout (here **later-plant**), select **plant-card** in the library and press **Enter** to add an instance after it.
+
+<figure class="shot">
+  <a href="/tutorials/widgets/placed.webp"><img src="/tutorials/widgets/placed.webp" width="1400" height="880" alt="The plant list with a plant-card instance added after later-plant and selected in the Inspector." loading="lazy" decoding="async"></a>
+  <figcaption>An instance takes its kind and labels from the widget; Edit plant-card definition changes every use.</figcaption>
+</figure>
+
+## From the command line
+
+```yaml title="docs/flows/screens.yaml"
+widgets:
+  plant-card:
+    title: Plant card
+    purpose: One plant and when it next needs water.
+    layout:
+      - region: card
+        kind: card
+        children:
+          - {region: name, kind: header, label: Plant name}
+          - {region: due, kind: text, label: Water in 3 days}
+screens:
+  plants.list:
+    layout:
+      - region: plants
+        kind: section
+        children:
+          - {region: monstera, widget: plant-card, set: {name: {label: Monstera}}}
+```
+
+```sh
+starboard render --widget plant-card -o plant-card.svg
+starboard lint
+```
