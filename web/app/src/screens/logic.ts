@@ -85,6 +85,32 @@ export interface TreeRow {
   movable: boolean;
 }
 
+/** Filter the outline while preserving matching nodes' ancestor context. */
+export function filterTreeRows(rows: TreeRow[], input: string): TreeRow[] {
+  const term = input.trim().toLowerCase();
+  if (!term) return rows;
+  const included = new Set<number>();
+  for (const [index, { region }] of rows.entries()) {
+    if (![region.name, region.label, region.kind].some(value => value.toLowerCase().includes(term))) continue;
+    for (let at = index; at >= 0 && !included.has(at); at = rows[at]?.parent ?? -1) included.add(at);
+  }
+  const indices = new Map<number, number>();
+  const siblings = new Map<number, TreeRow[]>();
+  const visible: TreeRow[] = [];
+  for (const [index, row] of rows.entries()) {
+    if (!included.has(index)) continue;
+    indices.set(index, visible.length);
+    const parent = indices.get(row.parent) ?? -1;
+    const peers = siblings.get(parent) ?? [];
+    const next = { ...row, parent, index: peers.length, count: 0, movable: false };
+    peers.push(next);
+    siblings.set(parent, peers);
+    visible.push(next);
+  }
+  for (const peers of siblings.values()) for (const row of peers) row.count = peers.length;
+  return visible;
+}
+
 /** treeRows flattens a layout depth first: each region, then its children, then its item. */
 export function treeRows(layout: Region[]): TreeRow[] {
   const rows: TreeRow[] = [];

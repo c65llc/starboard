@@ -17,13 +17,14 @@ import type { SourceView } from "../screens/codemirror.ts";
 import { sourceLine } from "../screens/editor.ts";
 
 interface Props {
+  description?: string | undefined;
   path: string;
   text: string;
   editable: boolean;
   onSave(text: string): void;
 }
 
-export function SourceEditor({ path, text, editable, onSave }: Props) {
+export function SourceEditor({ path, text, editable, onSave, description }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<SourceView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export function SourceEditor({ path, text, editable, onSave }: Props) {
   return (
     <div class="source">
       <p class="source__path">
-        <code>{path}</code> · {editable ? "editable: it does not parse, so fix it here" : "read-only while it parses; edit it in the other tabs"}
+        <code>{path}</code> · {editable ? "editable: it does not parse, so fix it here" : description ?? "read-only while it parses; edit it in the other tabs"}
       </p>
       {failed ? <p class="alert">The source editor could not load: {failed}</p> : null}
       {stale ? (

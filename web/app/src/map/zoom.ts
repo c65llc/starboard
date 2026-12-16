@@ -76,6 +76,22 @@ export interface Rect {
   height: number;
 }
 
+/** Map the visible scroll box to the graph's unscaled coordinates. */
+export function overviewViewport(
+  layout: { width: number; height: number },
+  view: { width: number; height: number; left: number; top: number },
+  zoom: number,
+): Rect {
+  const width = Math.min(layout.width, view.width / zoom);
+  const height = Math.min(layout.height, view.height / zoom);
+  return {
+    x: Math.min(layout.width - width, Math.max(0, view.left / zoom)),
+    y: Math.min(layout.height - height, Math.max(0, view.top / zoom)),
+    width,
+    height,
+  };
+}
+
 // The canvas is drawn at its layout size and scaled, so a screen's place in
 // the scroll box is its layout place times the zoom; offsetLeft and its kin
 // stay unscaled under a transform, which is why these take the layout's rect.

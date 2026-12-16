@@ -26,11 +26,12 @@ const screen: Screen = {
 
 afterEach(() => render(null, document.body));
 
-function mount(): { sets: [string, string, string | null][]; input: HTMLInputElement } {
+function mount(liveDraft = false): { sets: [string, string, string | null][]; input: HTMLInputElement } {
   const sets: [string, string, string | null][] = [];
   render(
     h(Inspector, {
       screen,
+      liveDraft,
       region: null,
       kinds: [],
       presentations: ["push"],
@@ -46,6 +47,27 @@ function mount(): { sets: [string, string, string | null][]; input: HTMLInputEle
 }
 
 describe("the inspector's text fields", () => {
+  it("stages focused desktop text immediately and lets the user restore the original value", () => {
+    const { sets, input } = mount(true);
+    input.focus();
+    for (const value of ["My timeline ", "Timeline"]) {
+      input.value = value;
+      input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    }
+    expect(document.activeElement).toBe(input);
+    expect(sets).toEqual([["", "title", "My timeline"], ["", "title", "Timeline"]]);
+  });
+
+  it("stages a cleared live title so saving cannot use the previous input", () => {
+    const { sets, input } = mount(true);
+    input.focus();
+    for (const value of ["Unsaved title", "   "]) {
+      input.value = value;
+      input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    }
+    expect(sets).toEqual([["", "title", "Unsaved title"], ["", "title", ""]]);
+  });
+
   it("keeps a native undo change local while focused, then commits on blur", () => {
     const {sets,input} = mount();
     input.focus();

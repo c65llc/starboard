@@ -16,6 +16,8 @@ import { dataUrl } from "./Wireframe.tsx";
 
 interface Props {
   step: WalkStep;
+  title?: string | undefined;
+  beacon?: { x: number; y: number } | undefined;
   /** 1-based. */
   index: number;
   count: number;
@@ -49,7 +51,7 @@ function ScreenLink({ screen, known }: { screen: string; known(screen: string): 
   );
 }
 
-function Picture({ step, formFactor, stale, registered, drawn, error, warning }: Props) {
+function Picture({ step, formFactor, stale, registered, drawn, error, warning, beacon, index }: Props) {
   if (!step.screen) {
     return (
       <div class="walk__none">
@@ -69,7 +71,10 @@ function Picture({ step, formFactor, stale, registered, drawn, error, warning }:
     const where = step.region ? `, ${step.region} highlighted` : "";
     return (
       <figure class={`walk__figure${stale ? " walk__figure--stale" : ""}`} aria-busy={stale ? "true" : undefined}>
+        <div class="walk__art">
         <img class="walk__wireframe" src={dataUrl(step.svg)} alt={`Wireframe of ${step.screen} on ${formFactor}${where}`} />
+        {beacon ? <span class="walk__beacon" aria-hidden="true" style={{ left: beacon.x + "%", top: beacon.y + "%" }}>{index}</span> : null}
+        </div>
         <figcaption>
           {step.screen}
           {step.presentation ? ` · ${step.presentation}` : ""}
@@ -111,9 +116,9 @@ export function WalkCurrent(props: Props) {
           <span class="walk__count">
             Step {index} of {count}
           </span>
-          <p class="walk__text">
-            <RefText text={step.text} syntax={syntax} known={known} />
-          </p>
+          {props.title ? <h2 class="walk__text">{props.title}</h2> : (
+            <p class="walk__text"><RefText text={step.text} syntax={syntax} known={known} /></p>
+          )}
         </div>
         <dl class="walk__facts">
           <dt>Screen</dt>
@@ -123,8 +128,8 @@ export function WalkCurrent(props: Props) {
           <dt>Leads to</dt>
           <dd>{last ? "End of the flow" : step.next ? <ScreenLink screen={step.next} known={known} /> : nextUnnamed ? "A step that names no screen" : "—"}</dd>
         </dl>
-        <div class="walk__paths">
-          <h2 id="walk-paths">Other paths from this step</h2>
+        <div class={props.title && step.branches.length ? "walk__paths walk__paths--conditional" : "walk__paths"} hidden={Boolean(props.title && !step.branches.length)}>
+          <h2 id="walk-paths">{props.title ? "Conditional branches" : "Other paths from this step"}</h2>
           {step.branches.length === 0 ? (
             <p class="view__note">None: this step has one way on.</p>
           ) : (

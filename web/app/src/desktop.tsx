@@ -36,7 +36,7 @@ import { app, cliSetup, fromMenu, nativeMenu, nativeOpener, openNativeArg, openN
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
-import { studioBridge } from "./shell-adapter.ts";
+import { studioBridge } from "./state/studio.ts";
 
 startRouter();
 const events = tauriEvents();

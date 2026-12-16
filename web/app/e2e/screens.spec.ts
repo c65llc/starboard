@@ -247,6 +247,7 @@ test("undo restores a removed region and selects it again", async ({ page }) => 
 });
 
 test("lint click selects the region a finding is about; Fix automatically regenerates", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
   await openTimeline(page);
   const before = await hostFiles(page);
   await region(page, "add-activity").click();
@@ -260,6 +261,8 @@ test("lint click selects the region a finding is about; Fix automatically regene
   await expect(finding).toBeVisible();
   const stale = lint.getByRole("listitem").filter({ hasText: "generated-stale" });
   await expect(stale.first()).toBeVisible();
+  const staleMessage = stale.first().locator(".finding__message");
+  await expect.poll(() => staleMessage.evaluate(message => message.scrollWidth <= message.clientWidth + 1)).toBe(true);
 
   // Each finding links its rule's page, beside the button, opening a new tab.
   const docs = lint.getByRole("link", { name: "Docs for label-too-long" }).first();

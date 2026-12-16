@@ -33,6 +33,7 @@ import { registryPath } from "../screens/editor.ts";
 import { brokenRegistry, NO_FORM_FACTOR, proposedAnywhere, screensWithErrors } from "../screens/logic.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
+import { shellHost } from "../shell-adapter.ts";
 import "./gallery.css";
 import "./screens.css";
 
@@ -171,7 +172,13 @@ class Card extends Batch<CardProps> {
               </>
             ) : null}
           </span>
+          {shellHost.studio && s.platforms.length ? <span class="gallery-card__coverage">{s.platforms.join(" · ")}</span> : null}
         </a>
+        {shellHost.studio ? (
+          <a class="gallery-card__map" href={hrefFor({ name: "map", screen: s.id })}>
+            View in Map<span class="visually-hidden">: {s.title || s.id}</span>
+          </a>
+        ) : null}
       </li>
     );
   }
@@ -207,7 +214,7 @@ function FlowsRow({ flows }: { flows: Flow[] }) {
         {flows.map((f) => (
           <li key={f.id} class="gallery-flow">
             <span class="gallery-flow__title">{f.title || f.id}</span>
-            <span class="gallery-flow__meta">{plural(f.steps.length, "step")}</span>
+            <span class="gallery-flow__meta">{plural(f.steps.length, "step")}{shellHost.studio && f.status ? " · " + f.status : null}</span>
             <a
               class="gallery-flow__walk"
               href={hrefFor({ name: "flowWalk", flow: f.id })}
@@ -349,7 +356,7 @@ export function Gallery() {
             {model && model.screens.length > 0 ? (
               <label class="field gallery__filter">
                 <span>Filter screens</span>
-                <input type="search" value={query} placeholder="trip.  or  status:proposed" onInput={(e) => {
+                <input type="search" value={query} placeholder={shellHost.studio ? "Screen name or status:proposed" : "trip.  or  status:proposed"} onInput={(e) => {
                     setThemeSaid("");
                     setQuery(e.currentTarget.value);
                   }} />
