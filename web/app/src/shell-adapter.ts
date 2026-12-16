@@ -7,17 +7,20 @@
 // Airframe, whose adapters say the same things of them.
 
 import { h } from "preact";
+import { signal } from "@preact/signals";
+import type { Region } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
-import { chosen, newScreenOpen } from "./screens/editor.ts";
+import { chosen, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { wireframeTheme } from "./state/theme.ts";
 import { projectCommand } from "./screens/history.ts";
 import type { MenuCommand } from "./menu-commands.ts";
-import type { ShellHost } from "./shell-host.ts";
+import type { ShellHost, ShellStudio } from "./shell-host.ts";
+import type { StudioEntry } from "./studio.ts";
 import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
 // The menu source owns one app's controller; its getters remain lazy until a project opens.
@@ -80,7 +83,67 @@ export function starboardCommands(): MenuCommand[] {
   return projectCommands.map(idle);
 }
 
+/** The native workspace, installed by the Mac desktop entry point. */
+export const studioBridge = signal<Pick<ShellStudio, "persistence" | "projectPath"> | null>(null);
+
+function* treeRegions(regions: Region[]): Generator<Region> {
+  for (const region of regions) {
+    yield region;
+    yield* treeRegions(region.children);
+    if (region.item) yield* treeRegions([region.item]);
+  }
+}
+
+/** Screen, region and flow commands from the workspace model already on screen. */
+export function starboardStudioEntries(): StudioEntry[] {
+  const model = app.model.value;
+  if (!model) return [];
+  const entries: StudioEntry[] = [];
+  for (const screen of model.screens) {
+    entries.push({
+      app: "starboard", kind: "screen", id: screen.id, label: screen.title || screen.id, detail: screen.id,
+      run: () => goTo({ kind: "screen", screen: screen.id }),
+    });
+    // Index the shared layout first only when a configured form factor displays it.
+    const shared = screen.formFactors.find(formFactor => !(formFactor in screen.layouts));
+    const formFactors = screen.formFactors.filter(formFactor => formFactor in screen.layouts);
+    if (shared) formFactors.unshift(shared);
+    const seen = new Set<string>();
+    for (const formFactor of formFactors) {
+      for (const region of treeRegions(screen.layouts[formFactor] ?? screen.layout)) {
+        if (!region.name || seen.has(region.name)) continue;
+        seen.add(region.name);
+        const id = screen.id + "#" + region.name;
+        entries.push({
+          app: "starboard", kind: "screen", id, label: region.label || region.name, detail: id,
+          run: () => goTo({ kind: "screen", screen: screen.id, region: region.path, formFactor }),
+        });
+      }
+    }
+  }
+  for (const flow of model.flows) entries.push({
+    app: "starboard", kind: "flow", id: flow.id, label: flow.title || flow.id, detail: flow.id,
+    run: () => navigate({ name: "flowWalk", flow: flow.id }),
+  });
+  return entries;
+}
+
+const studio: ShellStudio = {
+  app: "starboard",
+  projectPath: () => studioBridge.value?.projectPath() ?? null,
+  persistence: () => studioBridge.value?.persistence() ?? { label: "Disk", detail: "Changes are written to the opened folder." },
+  entries: starboardStudioEntries,
+  wideStage: r => r.name === "flowWalk",
+  status: () => {
+    const lint = app.lint.value;
+    if (!lint || lint.errors || lint.warnings) return undefined;
+    const synced = app.host.value?.kind === "tauri" && !app.dirty.value.size;
+    return { text: synced ? "Synced · 0 issues" : "0 issues", label: synced ? "Synced, no project issues" : "No project issues", tone: "ok" };
+  },
+};
+
 export const shellHost: ShellHost = {
+  get studio() { return studioBridge.value ? studio : undefined; },
   name: "Starboard",
   tagline: "Screens and flows, as plain files.",
   docs: "https://starboard.uijig.com",

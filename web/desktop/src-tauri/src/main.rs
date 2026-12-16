@@ -41,6 +41,7 @@ mod navigation;
 mod new_project;
 mod recents;
 mod roots;
+mod studio;
 mod svg_export;
 mod update;
 mod watch;
@@ -742,6 +743,8 @@ fn main() {
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             open_dialog,
+            studio::studio_branch,
+            studio::studio_path,
             export_svg,
             initialize_project,
             open_recent,
