@@ -4,7 +4,6 @@
 package cli
 
 import (
-	"github.com/c65llc/starboard/internal/osfs/gitfs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/c65llc/starboard/internal/osfs/gitfs"
 	"github.com/c65llc/starboard/internal/registry"
 )
 
