@@ -34,3 +34,11 @@ The configuration type check uses the confined filesystem metadata API without
 opening file data first. A failing-first metadata-only fixture proves that a
 nonregular file can be classified even when data opens are refused. The complete
 filesystem and CLI suites passed after the boundary gained StatFS delegation.
+
+The accepted-main gate also exposed two existing ELK fixture timeouts. The
+40-screen determinism fixture still runs the real solver twice, with its first
+solve prepared in fixture setup; the assertion performs the second solve. The
+graph-input contract captures the actual preprocessed graph through its injected
+engine instead of redundantly invoking ELK three times. Every assertion and the
+real 300-screen stress case remain active; timeout settings and CI configuration
+were not changed. The failed full attempt is retained as failed evidence.
