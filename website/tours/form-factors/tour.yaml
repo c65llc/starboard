@@ -1,0 +1,27 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: wide
+    app: starboard
+    route: "#/screens/plants.list"
+    steps: &wide
+      - click: "role=tab[name='web-wide']"
+      - wait: 500
+  - id: override
+    app: starboard
+    route: "#/screens/plants.list"
+    steps: &override
+      - *wide
+      - click: "role=button[name='Override layout for web-wide']"
+      - wait: 500
+      - click: "[role=treeitem] >> text=plants"
+      - select: {selector: "role=combobox[name='Kind']", value: grid}
+      - fill: {selector: "role=textbox[name='Gap']", value: "16"}
+      - press: Tab
+  - id: narrow
+    app: starboard
+    route: "#/screens/plants.list"
+    steps:
+      - *override
+      - click: "role=tab[name='web-narrow']"
+      - wait: 600

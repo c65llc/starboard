@@ -1,0 +1,37 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: problem
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &problem
+      - fill: {selector: "input[aria-label='Purpose']", value: ""}
+      - press: Tab
+      - click: "[role=treeitem] >> text=water"
+      - fill: {selector: "input[aria-label='Navigates to']", value: plants.history}
+      - press: Tab
+      - wait: 800
+  - id: source
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps:
+      - *problem
+      - click: "role=tab[name='Source']"
+      - wait: 600
+  - id: purpose
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &purpose
+      - *problem
+      - fill: {selector: "input[aria-label='Purpose']", value: "One plant's watering schedule and history."}
+      - press: Tab
+      - wait: 1200
+      - eval: &top "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; })"
+  - id: fixed
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps:
+      - *purpose
+      - click: "role=button[name=/^Fix \\d+ automatically/]"
+      - wait: 1500
+      - eval: *top

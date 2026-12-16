@@ -1,0 +1,118 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: start
+    app: starboard
+    route: "#/screens/plants.detail"
+    alt: The plant detail screen, whose watering history list fills the rest of the screen.
+
+  - id: new-screen
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &new-screen
+      - click: "role=button[name=/^Screen: /]"
+      - click: "role=button[name='New screen…']"
+      - fill: {selector: "input[placeholder='area.name']", value: plants.history}
+      - fill: {selector: "role=dialog >> role=textbox >> nth=1", value: Watering history}
+    alt: The New screen dialog with the ID plants.history and the title Watering history.
+
+  - id: empty-screen
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &empty-screen
+      - *new-screen
+      - click: "role=button[name='Add screen']"
+      - wait: 600
+      - fill: {selector: "role=textbox[name='Purpose']", value: "Every time this plant was watered, newest first."}
+      - press: Tab
+    alt: The new, empty plants.history screen, with the problems count in the toolbar.
+
+  - id: regions
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &regions
+      - *empty-screen
+      - click: "role=treeitem[name=/^header/]"
+      - press: Enter
+      - fill: {selector: "role=textbox[name='Name']", value: title}
+      - press: Tab
+      - fill: {selector: "role=textbox[name='Label']", value: Watering history}
+      - press: Tab
+      - click: "role=treeitem[name=/^text/]"
+      - press: Enter
+      - fill: {selector: "role=textbox[name='Name']", value: last-watered}
+      - press: Tab
+      - fill: {selector: "role=textbox[name='Label']", value: Last watered 2 days ago}
+      - press: Tab
+      - click: "role=treeitem[name=/^list/]"
+      - press: Enter
+      - fill: {selector: "role=textbox[name='Name']", value: waterings}
+      - press: Tab
+      - fill: {selector: "role=textbox[name='Label']", value: "Every watering, newest first"}
+      - press: Tab
+      - click: "role=treeitem[name=/^primary-action/]"
+      - press: Enter
+      - fill: {selector: "role=textbox[name='Name']", value: water-now}
+      - press: Tab
+      - fill: {selector: "role=textbox[name='Label']", value: Water now}
+      - press: Tab
+      - fill: {selector: "role=combobox[name='Navigates to']", value: plants.detail}
+      - press: Enter
+      - wait: 400
+    alt: The screen laid out from the library, a header, a text line, a list and a primary action, with the action selected in the Inspector.
+
+  - id: link
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps: &link
+      - *regions
+      - goto: "#/screens/plants.detail"
+      - wait: 800
+      - click: "role=treeitem[name=/^history/]"
+      - fill: {selector: "role=combobox[name='Navigates to']", value: plants.history}
+      - press: Enter
+      - wait: 400
+    alt: Back on the plant screen, the history list selected and set to navigate to plants.history.
+
+  - id: map
+    app: starboard
+    route: "#/screens/plants.detail"
+    viewport: {width: 1400, height: 520}
+    steps:
+      - *link
+      - goto: "#/map"
+      - wait: 800
+      - click: "role=radio[name='All']"
+      - click: "role=button[name='Hide sidebar']"
+      - click: "header >> role=button[name='Inspector']"
+      - wait: 300
+      - click: "role=button[name='Fit']"
+      - wait: 400
+    alt: The app map with the new Watering history screen linked from the plant screen.
+
+  - id: source
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps:
+      - *link
+      - goto: "#/screens/plants.history"
+      - wait: 600
+      - click: "role=tab[name='Source']"
+      - wait: 400
+      - click: "text=plants.history:"
+      - wait: 300
+    alt: The Source tab showing the YAML the app wrote for plants.history in screens.yaml, and the lint findings under it.
+
+  - id: fixed
+    app: starboard
+    route: "#/screens/plants.detail"
+    steps:
+      - *link
+      - goto: "#/screens/plants.history"
+      - wait: 600
+      - click: "role=tab[name='Source']"
+      - click: "role=button[name=/^Fix \\d+ automatically/]"
+      - wait: 800
+      - click: "role=tab[name='web-narrow']"
+      - wait: 600
+    alt: The finished Watering history screen with no problems left in the toolbar.

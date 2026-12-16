@@ -1,6 +1,10 @@
 ---
 title: Reuse a widget
 description: Define a group of regions once as a widget, place it on many screens, change its labels per use, and tie its styles to your design system's tokens.
+art:
+  image: /tutorials/widgets/placed.webp
+  tools: [starboard]
+  alt: "A widget placed on a screen as an instance, selected in the Inspector."
 ---
 
 A **widget** is a piece of layout you use on more than one screen: a price
@@ -84,6 +88,12 @@ starboard render --widget price-card -o price-card.svg
 the same drawing the apps' library shows beside it.
 
 ## Use it in the app
+
+
+<figure class="shot">
+  <a href="/tutorials/widgets/placed.webp"><img src="/tutorials/widgets/placed.webp" width="1400" height="880" alt="A plant-card widget at the top of the library and an instance of it on the plant list, selected in the Inspector." loading="lazy" decoding="async"></a>
+  <figcaption>Step by step: <a href="/tutorials/widgets/">Reuse a part with a widget</a>.</figcaption>
+</figure>
 
 In the web or desktop app, the screen editor's sidebar is a library with
 your widgets at the top, each with a drawing of its regions. Search for one,

@@ -1,6 +1,10 @@
 ---
 title: The desktop app
 description: Download Starboard's desktop app from a release for macOS, Windows or Linux, open it the first time, install the starboard command from it, open a project folder, and edit it in place with changes from other editors picked up as they land.
+art:
+  image: /editor/screen-editor.webp
+  tools: [starboard]
+  alt: "The Starboard desktop app editing a screen."
 ---
 
 Starboard's desktop app is the web app in a window of its own, with the

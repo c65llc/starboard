@@ -1,0 +1,31 @@
+project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: dialog
+    app: starboard
+    route: "#/screens/plants.list"
+    steps: &dialog
+      - click: "role=button[name='New widget']"
+      - fill: {selector: "role=dialog >> role=textbox >> nth=0", value: plant-card}
+      - fill: {selector: "role=dialog >> role=textbox >> nth=1", value: Plant card}
+      - fill: {selector: "role=dialog >> role=textbox >> nth=2", value: "One plant and when it next needs water."}
+  - id: created
+    app: starboard
+    route: "#/screens/plants.list"
+    steps:
+      - *dialog
+      - click: "role=button[name='Create widget']"
+      - wait: 800
+  - id: placed
+    app: starboard
+    route: "#/screens/plants.list"
+    steps:
+      - *dialog
+      - click: "role=button[name='Create widget']"
+      - wait: 800
+      - click: "role=button[name='Back to screens']"
+      - wait: 600
+      - click: "[role=treeitem] >> text=later-plant"
+      - click: "[role=treeitem] >> text=plant-card"
+      - press: Enter
+      - wait: 1000

@@ -10,7 +10,7 @@
   "scripts": {
     "predev": "bash scripts/sync-content.sh && sagegrouse check",
     "dev": "astro dev",
-    "prebuild": "bash scripts/sync-content.sh && sagegrouse check",
+    "prebuild": "bash scripts/sync-content.sh && sagegrouse check && node scripts/content-art.mjs --check",
     "build": "astro build",
     "postbuild": "node scripts/csp-postbuild.mjs && node scripts/agent-worker.mjs",
     "preview": "node e2e/server.mjs",
@@ -18,7 +18,9 @@
     "test:links": "bash scripts/test-check-links.sh",
     "test:unit": "node --test scripts/blog-sidebar.test.mjs scripts/home-motion.test.mjs",
     "check": "node scripts/site-check.mjs && node scripts/check-links.mjs",
-    "e2e": "node ../scripts/browser-gate.mjs -- pnpm exec playwright test"
+    "e2e": "node ../scripts/browser-gate.mjs -- pnpm exec playwright test",
+    "content-art": "node scripts/content-art.mjs",
+    "tours": "node scripts/tutorial-tours.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.19",
@@ -28,7 +30,7 @@
     "@sagegrouse/astro": "0.3.0",
     "@sagegrouse/core": "0.2.0",
     "@sagegrouse/docs": "0.1.0",
-    "@uijig/site-kit": "github:c65llc/ui-jig#181d60b3b2b875d9895ec26052e6fedb12e35d91&path:/packages/site-kit",
+    "@uijig/site-kit": "github:c65llc/ui-jig#bba8591f47d77fb8c6ee63fcc87b064e0e23b833&path:/packages/site-kit",
     "astro": "7.4.13",
     "sharp": "0.35.5",
     "starlight-blog": "0.30.2",

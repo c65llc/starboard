@@ -4,6 +4,11 @@ description: Why Starboard exists, what v0.1.0 includes and v0.2.0 adds, and how
 date: 2026-11-27
 authors: c65
 excerpt: A plain-text reference for your product's screens and user flows, kept in the repository and checked in CI, so every platform adapts the same design.
+art:
+  image: /editor/screen-editor.webp
+  tools: [starboard]
+  alt: "The Starboard app editing a screen."
+  kind: Blog
 ---
 
 Starboard keeps the canonical screens and user flows of a product as plain
