@@ -16,6 +16,7 @@ interface Props {
   model: Model;
   graph: MapGraph;
   selected: string | null;
+  showLegend?: boolean;
   /** Selects id and moves focus to its node. */
   go(id: string): void;
 }
@@ -29,10 +30,10 @@ export function linksOf(graph: MapGraph, id: string) {
 
 const region = (name: string) => (name ? `#${name}` : "(unnamed region)");
 
-function Key() {
+export function MapLegend({ title = false }: { title?: boolean }) {
   return (
     <div class="map-key">
-      <p class="map-panel__label">Key</p>
+      {title ? <p class="map-panel__label">Key</p> : null}
       <ul class="map-key__list">
         <li>
           <svg width="28" height="10" aria-hidden="true">
@@ -69,13 +70,13 @@ function Key() {
   );
 }
 
-export function MapPanel({ model, graph, selected, go }: Props) {
+export function MapPanel({ model, graph, selected, go, showLegend = true }: Props) {
   const node = selected ? graph.nodes.find((n) => n.id === selected) : undefined;
   if (!node) {
     return (
       <section class="map-panel" aria-label="Selected screen">
         <p class="map-panel__empty">Select a screen to see its links in and out.</p>
-        <Key />
+        {showLegend ? <MapLegend title /> : null}
       </section>
     );
   }
@@ -146,7 +147,7 @@ export function MapPanel({ model, graph, selected, go }: Props) {
           ))}
         </ul>
       )}
-      <Key />
+      {showLegend ? <MapLegend title /> : null}
     </section>
   );
 }

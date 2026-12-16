@@ -14,11 +14,13 @@ import type { FlowView } from "../flows/codemirror.ts";
 import { refSyntax, regionNames } from "../flows/refs.ts";
 import type { RefContext } from "../flows/refs.ts";
 import type { FlowSession } from "../flows/session.ts";
+import { diagramRecovery } from "./FlowDiagram.tsx";
 
 interface Props {
   session: FlowSession;
   flow: Flow;
   model: Model;
+  diagramIssue?: { line: number; fileLine: number } | undefined;
 }
 
 /** completions are the screens, or one screen's regions, autocomplete offers. */
@@ -106,9 +108,9 @@ function Fields({ session, flow, model }: Props) {
   );
 }
 
-function Findings({ session }: { session: FlowSession }) {
+function Findings({ session, diagramIssue }: Pick<Props, "session" | "diagramIssue">) {
   const { marks, outside } = session.findings.value;
-  const total = marks.length + outside.length;
+  const total = marks.length + outside.length + Number(Boolean(diagramIssue));
   return (
     <section class="findings" aria-labelledby="flow-findings-title">
       <h2 id="flow-findings-title" class="findings__title">
@@ -116,6 +118,15 @@ function Findings({ session }: { session: FlowSession }) {
       </h2>
       {total === 0 ? <p class="findings__none">None.</p> : null}
       <ul class="findings__list">
+        {diagramIssue ? (
+          <li class="finding finding--warning">
+            <button type="button" class="link-button finding__where" onClick={() => session.reveal(diagramIssue.line)}>
+              Line {diagramIssue.fileLine}
+            </button>
+            <code class="finding__rule">diagram-preview</code>
+            <span>{diagramRecovery}</span>
+          </li>
+        ) : null}
         {outside.map((d, i) => (
           <li key={`o${i}`} class={`finding finding--${d.severity === "error" ? "error" : "warning"}`}>
             <span class="finding__where">{d.line ? `Front matter, line ${d.line}` : "Whole file"}</span>
@@ -137,7 +148,7 @@ function Findings({ session }: { session: FlowSession }) {
   );
 }
 
-export function FlowSource({ session, flow, model }: Props) {
+export function FlowSource({ session, flow, model, diagramIssue }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const name = flow.file.split("/").pop() ?? flow.file;
@@ -176,7 +187,7 @@ export function FlowSource({ session, flow, model }: Props) {
       <Fields session={session} flow={flow} model={model} />
       {failed ? <p class="alert">The editor could not load: {failed}</p> : null}
       <div class="flow-source__editor" ref={host} />
-      <Findings session={session} />
+      <Findings session={session} diagramIssue={diagramIssue} />
     </section>
   );
 }

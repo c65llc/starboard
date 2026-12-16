@@ -25,7 +25,7 @@ interface Props {
   panel: string;
   onTab(id: string): void;
   /** Shown when the current form factor uses the default layout. */
-  override?: { formFactor: string; run(): void } | undefined;
+  override?: { formFactor: string; disabled?: boolean; run(): void } | undefined;
   status: string | null;
   /** The project's linked design system: shows the wireframe theme switcher. */
   design?: DesignInfo | undefined;
@@ -35,11 +35,12 @@ interface Props {
   history?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void } | undefined;
   /** The screen picker, first in the bar. */
   picker?: ComponentChildren;
+  viewportControls?: ComponentChildren;
 }
 
 export const tabId = (id: string) => `screen-tab-${id}`;
 
-export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay, picker }: Props) {
+export function Toolbar({ tabs, current, panel, onTab, override, status, history, design, onSay, picker, viewportControls }: Props) {
   const onKeyDown = (e: TargetedKeyboardEvent<HTMLButtonElement>, at: number) => {
     const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + by + tabs.length) % tabs.length;
@@ -82,11 +83,12 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
         </div>
       ) : null}
       <ThemeSwitcher design={design} onSay={onSay} />
+      {viewportControls}
       <p class="screen-toolbar__status" role="status">
         {status ?? ""}
       </p>
       {override ? (
-        <button type="button" class="button button--small" onClick={override.run}>
+        <button type="button" class="button button--small" disabled={override.disabled} onClick={override.run}>
           Override layout for {override.formFactor}
         </button>
       ) : null}

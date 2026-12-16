@@ -17,12 +17,14 @@ import { Storyboard } from "../components/Storyboard.tsx";
 import { WalkCurrent } from "../components/WalkCurrent.tsx";
 import { getCore } from "../core.ts";
 import { refSyntax } from "../flows/refs.ts";
-import { clampStep, rememberedFormFactor, rememberFormFactor, shownWalk, stepWarning, walkFormFactors } from "../flows/walk.ts";
+import { clampStep, keyStep, rememberedFormFactor, rememberFormFactor, shownWalk, splitRefs, stepWarning, walkFormFactors } from "../flows/walk.ts";
 import type { Answer, Asked } from "../flows/walk.ts";
 import { replaceRoute } from "../router.ts";
 import type { Route } from "../router.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
+import { shellHost } from "../shell-adapter.ts";
+import { treeRows } from "../screens/logic.ts";
 import "./flows.css";
 import "./walk.css";
 
@@ -77,12 +79,56 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
   const { steps } = shown;
   const index = clampStep(step, steps.length);
   const current = steps[index - 1];
+  const studio = shellHost.studio !== undefined;
+  const screens = useMemo(() => new Map(model.screens.map(screen => [screen.id, screen])), [model.screens]);
+  const titles = studio ? steps.map(step => splitRefs(step.text, syntax).map(part => {
+    if ("text" in part) return part.text;
+    const screen = screens.get(part.ref.screen);
+    if (!screen) return part.ref.text;
+    if (!part.ref.region) return screen.title || screen.id;
+    const region = treeRows(screen.layouts[shown.formFactor] ?? screen.layout).find(row => row.region.name === part.ref.region)?.region;
+    return region?.label || region?.name || part.ref.text;
+  }).join("")) : undefined;
+  const activeScreen = current ? screens.get(current.screen) : undefined;
+  const highlightedPath = activeScreen && current?.region
+    ? treeRows(activeScreen.layouts[shown.formFactor] ?? activeScreen.layout).find(row => row.region.name === current.region)?.region.path
+    : undefined;
+  const [beacon, setBeacon] = useState<{ key: string; x: number; y: number } | null>(null);
+  const beaconKey = current?.screen + " " + shown.formFactor + " " + highlightedPath + " " + themeKey;
+  useEffect(() => {
+    if (!studio || !current?.svg || !highlightedPath || shown.stale) return;
+    let live = true;
+    void getCore().renderLayout(files, current.screen, shown.formFactor, asked.theme ?? undefined).then(layout => {
+      const box = layout.regions.find(region => region.path === highlightedPath && region.shown);
+      if (!live || !box || !(layout.width && layout.height)) return;
+      setBeacon({ key: beaconKey, x: 100 * (box.x + box.w) / layout.width, y: 100 * (box.y + box.h / 2) / layout.height });
+    }).catch((error: unknown) => {
+      if (live) console.warn("Starboard could not place the walkthrough callout.", error);
+    });
+    return () => { live = false; };
+  }, [studio, current?.screen, current?.svg, shown.formFactor, shown.stale, highlightedPath, files, asked.theme, beaconKey]);
+
   const go = (n: number) => replaceRoute({ name: "flowWalk", flow: flow.id, step: n });
 
   // An address past either end becomes the step shown.
   useEffect(() => {
     if (step !== undefined && index > 0 && step !== index) replaceRoute({ name: "flowWalk", flow: flow.id, step: index });
   }, [step, index, flow.id]);
+
+  useEffect(() => {
+    if (!studio) return;
+    const stepKeys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.target instanceof Element && event.target.closest("textarea, input, select, dialog, [contenteditable=true]"))) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const destination = keyStep(event.key, index, steps.length);
+      if (destination === null || index === destination) return;
+      event.preventDefault();
+      replaceRoute({ name: "flowWalk", flow: flow.id, step: destination });
+    };
+    window.addEventListener("keydown", stepKeys);
+    return () => window.removeEventListener("keydown", stepKeys);
+  }, [studio, index, steps.length, flow.id]);
 
   const choose = (ff: string) => {
     rememberFormFactor(ff);
@@ -117,9 +163,11 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
           <p class="visually-hidden" aria-live="polite" aria-atomic="true">
             {`Step ${index} of ${steps.length}: ${current.screen || "no screen"}`}
           </p>
-          <Storyboard steps={steps} current={index} go={go} />
+          <Storyboard steps={steps} titles={titles} current={index} go={go} />
           <WalkCurrent
             step={current}
+            title={titles?.[index - 1]}
+            beacon={beacon?.key === beaconKey && !shown.stale ? beacon : undefined}
             index={index}
             count={steps.length}
             formFactor={shown.formFactor}

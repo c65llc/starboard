@@ -15,6 +15,7 @@ import type { Diagnostic, Flow, Screen, Widget } from "@c65llc/starboard-core";
 
 import { goTo, registryPath, run } from "../screens/editor.ts";
 import { fixable, targetOf } from "../screens/logic.ts";
+import { screenDraft } from "../screens/studio-draft.ts";
 import { app } from "../store.ts";
 import "./lint-panel.css";
 
@@ -67,8 +68,8 @@ export function LintPanel() {
         <button
           type="button"
           class="button button--small"
-          disabled={fixes === 0}
-          onClick={() => void run(app.applyFix())}
+          disabled={fixes === 0 || screenDraft.value !== null}
+          onClick={() => { if (screenDraft.peek() === null) void run(app.applyFix()); }}
         >
           Fix {fixes} automatically
         </button>

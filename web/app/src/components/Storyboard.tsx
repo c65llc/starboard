@@ -20,12 +20,13 @@ import { dataUrl } from "./Wireframe.tsx";
 
 interface Props {
   steps: WalkStep[];
+  titles?: string[] | undefined;
   /** The current step, 1-based. */
   current: number;
   go: (step: number) => void;
 }
 
-export function Storyboard({ steps, current, go }: Props) {
+export function Storyboard({ steps, titles, current, go }: Props) {
   const list = useRef<HTMLOListElement>(null);
   // Set by a key, so focus follows the step only when the strip moved it.
   const follow = useRef(false);
@@ -71,8 +72,8 @@ export function Storyboard({ steps, current, go }: Props) {
                 {s.svg ? <img src={dataUrl(s.svg)} alt="" /> : <span class="storyboard__blank">?</span>}
               </span>
               <span class="storyboard__num">Step {n}</span>{" "}
-              <span class="storyboard__text">{s.text}</span>{" "}
-              <span class="storyboard__screen">{s.screen || "no screen"}</span>
+              <span class="storyboard__text">{titles?.[i] ?? s.text}</span>{" "}
+              {!titles ? <span class="storyboard__screen">{s.screen || "no screen"}</span> : null}
             </button>
             {n < steps.length ? (
               <svg class="storyboard__arrow" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">

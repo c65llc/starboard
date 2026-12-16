@@ -24,8 +24,9 @@ export const app = createState(getCore());
 
 // Editor-local drafts have not reached the application's file/save queue yet.
 const pendingDrafts = signal<ReadonlySet<import("@preact/signals").ReadonlySignal<boolean>>>(new Set());
+const hasEditorDraft = computed(() => [...pendingDrafts.value].some(draft => draft.value));
 /** Include drafts retained after a rejected editor save in destructive-action guards. */
-export const hasPendingChanges = computed(() => app.dirty.value.size > 0 || [...pendingDrafts.value].some(draft => draft.value));
+export const hasPendingChanges = computed(() => app.dirty.value.size > 0 || hasEditorDraft.value);
 /** Register a mounted editor's draft; release it when that editor unmounts. */
 export function registerPendingDraft(draft: import("@preact/signals").ReadonlySignal<boolean>): () => void {
   pendingDrafts.value = new Set([...pendingDrafts.value, draft]);
@@ -177,11 +178,20 @@ export const nativeMenu = signal<NativeMenu | null>(null);
 /** cliSetup is the desktop app's offer of its command line tool; null elsewhere. */
 export const cliSetup = signal<CliSetup | null>(null);
 
+function deferNativeOpenForDraft(): boolean {
+  if (!hasEditorDraft.peek()) return false;
+  app.notice.value = "Save or discard the current editor draft before opening another project.";
+  return true;
+}
+
 /** openNative opens through the desktop app, then says its recent list may have changed. */
-const openNative = (make: () => Promise<Host | null>) =>
-  openWith(make).finally(() => {
-    nativeRecentsChanged.value++;
-  });
+async function openNative(make: () => Promise<Host | null>): Promise<void> {
+  if (deferNativeOpenForDraft()) return;
+  await openWith(async () => {
+    const host = await make();
+    return host && !deferNativeOpenForDraft() ? host : null;
+  }).finally(() => { nativeRecentsChanged.value++; });
+}
 
 /** openNativeFolder opens a folder the desktop app's own dialog picks. */
 export const openNativeFolder = () => openNative(() => native().pick());
