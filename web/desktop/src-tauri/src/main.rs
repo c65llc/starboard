@@ -45,6 +45,7 @@ mod studio;
 mod svg_export;
 mod update;
 mod watch;
+pub mod project_commands;
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;

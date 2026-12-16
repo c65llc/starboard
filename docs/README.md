@@ -321,6 +321,17 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Capture plan](plans/2026-12-14-local-comp-capture.md) | Live |
 | [Capture verification](verification/2026-12-14-local-comp-capture.md) | Live; hosted workflow remains unverified |
 
+## Desktop project commands
+
+| Material | Status |
+|---|---|
+| [Spec](specs/2026-12-15-desktop-project-commands.md) | Live; #134 |
+| [Plan](plans/2026-12-15-desktop-project-commands.md) | Live; runner, native boundary, controller, UI |
+| [Design](design/passes/005-project-commands/pass.md) | Live; Capture, Base, Skills |
+| [Runner verification](verification/2026-12-15-desktop-project-runner.md) | Live; native/UI acceptance follows |
+| [Command execution ADR](adr/2026-12-15-desktop-project-commands.md) | Live; fixed bundled CLI actions |
+
+
 ## Active widget token-link delivery
 
 | Material | Status |

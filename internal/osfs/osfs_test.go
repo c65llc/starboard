@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -532,4 +533,24 @@ func TestDirPath(t *testing.T) {
 	abs, err := filepath.Abs(root)
 	require.NoError(t, err)
 	assert.Equal(t, abs, open(t, root).Path())
+}
+
+type metadataOnlyFS struct {
+	fs.FS
+	opened bool
+}
+
+func (f *metadataOnlyFS) Open(_ string) (fs.File, error) {
+	f.opened = true
+	return nil, fs.ErrPermission
+}
+func (f *metadataOnlyFS) Stat(name string) (fs.FileInfo, error) { return fs.Stat(f.FS, name) }
+
+func TestShouldReadMetadataWithoutOpeningFileData(t *testing.T) {
+	underlying := &metadataOnlyFS{FS: fstest.MapFS{"starboard.yaml": &fstest.MapFile{Mode: fs.ModeNamedPipe}}}
+	directory := &Dir{fsys: underlying}
+	info, err := fs.Stat(directory, "starboard.yaml")
+	require.NoError(t, err)
+	require.False(t, info.Mode().IsRegular())
+	require.False(t, underlying.opened, "checking a config's type must not open its data")
 }
