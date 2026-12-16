@@ -44,6 +44,8 @@ mod project_jobs;
 mod recents;
 mod roots;
 mod studio;
+mod studio_index;
+mod suite_index;
 mod svg_export;
 mod update;
 mod watch;
@@ -795,6 +797,7 @@ fn main() {
                 recents::recents_file(),
                 project_arg(std::env::args_os()),
             ));
+            app.manage(studio_index::SuiteCatalogPublisher::default());
             // The window is made here, not from the config alone, so that
             // it never leaves the app (D16): a link to a web page is refused.
             let config = app
@@ -848,6 +851,10 @@ fn main() {
             open_dialog,
             studio::studio_branch,
             studio::studio_path,
+            studio_index::studio_publish,
+            studio_index::studio_read,
+            studio_index::studio_send,
+            studio_index::studio_take,
             export_svg,
             project_command,
             cancel_project_command,

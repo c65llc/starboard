@@ -16,7 +16,7 @@
 // and queued work checks generation after every await and stops touching
 // state once it has moved on.
 
-import { batch, signal } from "@preact/signals";
+import { batch, computed, signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
@@ -106,6 +106,9 @@ export function createState(core: StateCore) {
   const host = signal<Host | null>(null);
   const files = signal<Files>({});
   const model = signal<Model | null>(null);
+  const modelHost = signal<Host | null>(null);
+  // The previous model can remain on screen during a load, but belongs to its original checkout.
+  const currentModel = computed(() => modelHost.value === host.value ? model.value : null);
   const lint = signal<LintResult | null>(null);
   /** Paths changed but not yet on disk: being written, or pending download. */
   const dirty = signal<ReadonlySet<string>>(new Set());
@@ -163,6 +166,7 @@ export function createState(core: StateCore) {
     const [m, l] = await Promise.all([core.model(f), core.lint(f)]);
     if (gen !== generation) return;
     batch(() => {
+      modelHost.value = host.peek();
       model.value = m;
       lint.value = l;
     });
@@ -462,6 +466,7 @@ export function createState(core: StateCore) {
       host.value = null;
       files.value = {};
       model.value = null;
+      modelHost.value = null;
       lint.value = null;
       dirty.value = new Set();
       selection.value = {};
@@ -473,6 +478,7 @@ export function createState(core: StateCore) {
     host,
     files,
     model,
+    currentModel,
     lint,
     dirty,
     selection,

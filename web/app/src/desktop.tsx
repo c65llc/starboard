@@ -36,6 +36,7 @@ import { app, cliSetup, fromMenu, nativeMenu, nativeOpener, openNativeArg, openN
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
+import { starboardStudioEntries, startStudioLinks } from "./shell-adapter.ts";
 import { studioBridge } from "./state/studio.ts";
 
 startRouter();
@@ -111,6 +112,16 @@ if (/Mac/.test(navigator.platform)) {
   const branch = signal<string | null>(null);
   const projectPath = signal<string | null>(null);
   const bridge = tauriBridge();
+  startStudioLinks({
+    app: "starboard",
+    invoke: (command, args) => bridge.invoke(command, args),
+    root: () => {
+      const host = app.host.value;
+      return host instanceof TauriHost ? host.rootId : undefined;
+    },
+    localEntries: () => app.currentModel.value === null ? null : starboardStudioEntries(),
+    notice: message => { app.notice.value = message; },
+  });
   effect(() => {
     const host = app.host.value;
     branch.value = null;
