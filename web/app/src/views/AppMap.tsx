@@ -22,6 +22,7 @@ import { MapFocus } from "../components/MapFocus.tsx";
 import { linksOf, MapPanel } from "../components/MapPanel.tsx";
 import { MapTable } from "../components/MapTable.tsx";
 import { InSidebar } from "../components/Slots.tsx";
+import { shellHost } from "../shell-adapter.ts";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
 import type { SelectBy } from "../map/centre.ts";
@@ -38,6 +39,15 @@ import type { FocusLevel, Route } from "../router.ts";
 import { targetOf } from "../screens/logic.ts";
 import { app } from "../store.ts";
 import "./map.css";
+
+function MapHelp() {
+  return (
+    <p id="map-help" class="map__help">
+      Click or Tab to a screen to highlight its links. Use the arrow keys to move, Space to centre, Enter to open the screen, and Escape
+      to clear the selection. Find a screen to jump to it. Use + and − to zoom, 0 for 100%, or F to fit the map. Drag the background to pan.
+    </p>
+  );
+}
 
 /** How long a wheel or pinch zoom rests before its live status says it. */
 const ANNOUNCE_AFTER_MS = 300;
@@ -274,7 +284,15 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   // The new view owed, for the layout now shown: centred on its focus, or at all screens on the selection.
   const viewing = useRef<ViewRequest | null>(null);
   if (!current || owed.current === null || (owed.current !== "first" && owed.current !== filters)) viewing.current = null;
-  else if (!viewing.current) viewing.current = { id: laid?.filters?.focus?.id ?? selected, fit: laid?.filters?.focus !== undefined, keepZoom: zoomChosen.current };
+  else if (!viewing.current) {
+    const initialStudioView = Boolean(shellHost.studio && owed.current === "first" && !laid?.filters?.focus);
+    viewing.current = {
+      id: initialStudioView ? null : laid?.filters?.focus?.id ?? selected,
+      fit: initialStudioView || laid?.filters?.focus !== undefined,
+      fitFull: initialStudioView,
+      keepZoom: zoomChosen.current,
+    };
+  }
   const viewed = () => {
     owed.current = null;
     viewing.current = null;
@@ -371,12 +389,10 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
           </div>
         </div>
       </InSidebar>
-      <p id="map-help" class="map__help">
-        Click a screen, or Tab to it, to select it and highlight its links; arrow keys move to the nearest screen; Space centres on a
-        screen; Enter opens it in the screen editor; Escape clears the selection; type in Find a screen to jump to it. On the map, + and
-        - zoom in and out, 0 shows it at 100% and F fits it in the box; Ctrl or ⌘ with the scroll wheel zooms, and dragging the
-        background pans.
-      </p>
+      {shellHost.studio ? <details class="studio-map-controls">
+        <summary>Map controls and keyboard shortcuts</summary>
+        <MapHelp />
+      </details> : <MapHelp />}
       <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {said && selected ? selectionStatus(selected, said.out.length, said.into.length) : ""}
       </p>

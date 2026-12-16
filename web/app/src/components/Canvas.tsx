@@ -44,6 +44,7 @@ interface Props {
   /** The selected region's path. */
   selected?: string | undefined;
   onSelect(path?: string): void;
+  onLabel?: ((path: string, label: string | null) => void) | undefined;
 }
 
 type Drawn =
@@ -77,7 +78,7 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect }: Props) {
+export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect, onLabel }: Props) {
   const key = `${targetKey(target)}\u0000${formFactor}`;
   const title = document.title || document.id;
   const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}` : `Wireframe of widget ${document.id}`;
@@ -353,7 +354,8 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
     }
     const label = text.trim();
     if (label === (region.label || "")) return;
-    void edit([targetedEdit(c.target, { op: "set", path, key: "label", value: label || null })]);
+    if (onLabel) onLabel(path, label || null);
+    else void edit([targetedEdit(c.target, { op: "set", path, key: "label", value: label || null })]);
   };
 
   const selectedRegion = selected ? byPath.get(selected) : undefined;

@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import { computed, signal } from "@preact/signals";
+import type { Files, Model } from "@c65llc/starboard-core";
+
+import { dryEdit, getCore } from "../core.ts";
+import type { Host } from "../host/host.ts";
+import { app } from "../store.ts";
+import { projectCommand } from "./history.ts";
+import { planDraftSave, stageProperty } from "./studio-draft-plan.ts";
+import type { StudioProperty } from "./studio-draft-plan.ts";
+
+interface Preview {
+  writes: Files;
+  files: Files;
+  model: Model;
+}
+
+interface Draft {
+  host: Host;
+  original: Files;
+  ops: StudioProperty[];
+  preview: Preview | null;
+  phase: "checking" | "ready" | "error" | "saving";
+  message: string | null;
+}
+
+const pending = signal<Draft | null>(null);
+
+/** A draft belongs to one opened host and never follows a newly opened project. */
+export const screenDraft = computed(() => {
+  const draft = pending.value;
+  return draft?.host === app.host.value ? draft : null;
+});
+
+/** Stage a property through the same validated core used for the existing editor. */
+export async function stageScreenProperty(op: StudioProperty): Promise<void> {
+  const host = app.host.value;
+  const previous = screenDraft.value;
+  if (!host || previous?.phase === "saving") return;
+  const original = previous?.original ?? app.files.value;
+  const ops = stageProperty(previous?.ops ?? [], op);
+  const checking: Draft = { host, original, ops, preview: previous?.preview ?? null, phase: "checking", message: null };
+  pending.value = checking;
+  try {
+    const result = await dryEdit(original, ops);
+    const writes = Object.fromEntries(Object.entries(result.files).filter(([path, text]) => original[path] !== text));
+    const files = { ...original, ...writes };
+    const model = await getCore().model(files);
+    if (pending.value !== checking || app.host.value !== host) return;
+    pending.value = Object.keys(writes).length ? { ...checking, preview: { writes, files, model }, phase: "ready" } : null;
+  } catch (error) {
+    if (pending.value !== checking || app.host.value !== host) return;
+    pending.value = { ...checking, phase: "error", message: "Could not stage this change. Adjust the property or discard the draft. " + (error instanceof Error ? error.message : String(error)) };
+  }
+}
+
+/** Preview data remains applicable while the source files used to make it are the current ones. */
+export function applicableDraft(draft: Draft | null, files: Files): Preview | null {
+  const preview = draft?.preview;
+  if (!draft || !preview || !Object.keys(preview.writes).every(path => files[path] === draft.original[path])) return null;
+  return preview;
+}
+
+/** Clear only the current draft. A save in progress owns its snapshot. */
+export function discardScreenDraft(): void {
+  if (screenDraft.value?.phase !== "saving") pending.value = null;
+}
+
+/** Commit the validated draft and its generated outputs through the normal write and undo queue. */
+export async function saveScreenDraft(): Promise<void> {
+  const draft = screenDraft.value;
+  if (!draft || draft.phase !== "ready") return;
+  const source = app.files.value;
+  const preview = applicableDraft(draft, source);
+  if (!preview) {
+    pending.value = { ...draft, phase: "error", message: "The source changed after editing began. Discard the draft and edit the latest file." };
+    return;
+  }
+  const saving: Draft = { ...draft, phase: "saving" };
+  pending.value = saving;
+  const plan = await planDraftSave(source, preview.writes, files => getCore().generate(files));
+  if (pending.value !== saving || app.host.value !== draft.host) return;
+  const outcome = await projectCommand(onChange => app.applyChanges(plan.writes, onChange, plan.expected), "saved");
+  if (pending.value !== saving || app.host.value !== draft.host) return;
+  if (outcome === "saved" || outcome === "pending") {
+    pending.value = null;
+    if (plan.generationProblem) {
+      app.notice.value = "Source saved. Could not update generated outputs: " + plan.generationProblem + ". Run Generate Pages after fixing the cause.";
+    }
+  } else if (outcome === "failed" && Object.entries(preview.writes).every(([path, text]) => app.files.value[path] === text)) {
+    // The existing retry notice owns a write that made it to the app's pending file queue.
+    pending.value = null;
+  } else {
+    pending.value = { ...draft, phase: "ready", message: "The draft was kept. Review the project notice and try Save Changes again." };
+  }
+}

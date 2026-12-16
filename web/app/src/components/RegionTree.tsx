@@ -26,7 +26,7 @@ export function RegionTree({ label, rows, selected, onSelect, onMove }: Props) {
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const wantFocus = useRef(false);
   const tree = useRef<HTMLUListElement>(null);
-  const active = rows.some((r) => r.region.path === focused) ? focused : (selected ?? rows[0]?.region.path);
+  const active = rows.some((r) => r.region.path === focused) ? focused : rows.find(r => r.region.path === selected)?.region.path ?? rows[0]?.region.path;
 
   useLayoutEffect(() => {
     if (!wantFocus.current || !active) return;

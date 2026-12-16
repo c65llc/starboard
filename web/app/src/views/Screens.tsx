@@ -11,7 +11,7 @@
 // the VS Code panel (host kind "vscode") there is no Source tab: the
 // editor is where text is edited, so the panel has no raw-text write.
 
-import { useEffect, useMemo } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import type { EditOp, Model, Screen } from "@c65llc/starboard-core";
 
 import { dryEdit } from "../core.ts";
@@ -23,7 +23,9 @@ import { RegionTree } from "../components/RegionTree.tsx";
 import { focusLibrarySearch, Library } from "../components/Library.tsx";
 import { ScreenPicker } from "../components/ScreenPicker.tsx";
 import { ScreenRefs } from "../components/ScreenRefs.tsx";
+import { ScreenDraftBar } from "../components/ScreenDraftBar.tsx";
 import { SourceEditor } from "../components/SourceEditor.tsx";
+import { Wireframe } from "../components/Wireframe.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
@@ -31,8 +33,9 @@ import type { Route } from "../router.ts";
 import { chosen, formFactorOf, openWidgetDefinition, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
-import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, filterTreeRows, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
+import { applicableDraft, saveScreenDraft, screenDraft, stageScreenProperty } from "../screens/studio-draft.ts";
 import { app } from "../store.ts";
 import { shellHost } from "../shell-adapter.ts";
 import { LintPanel } from "./LintPanel.tsx";
@@ -46,7 +49,25 @@ const PANEL = "screen-panel";
 const isMod = (e: KeyboardEvent, key: string) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === key;
 
 /** The region tree, its buttons and the inspector, for one screen on one form factor. */
-function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: string; model: Model }) {
+function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFactor: string; model: Model; outline?: boolean }) {
+  const studio = outline !== undefined;
+  const [inspector, setInspector] = useState<"Properties" | "Code & Links" | "History">("Properties");
+  const [filter, setFilter] = useState("");
+  const [preview, setPreview] = useState(false);
+  const draft = studio ? screenDraft.value : null;
+  const files = app.files.value;
+  const previewFiles = applicableDraft(draft, files)?.files ?? files;
+  useEffect(() => {
+    if (!studio) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !event.metaKey || event.altKey || event.key.toLowerCase() !== "s" || !screenDraft.value) return;
+      event.preventDefault();
+      if (event.shiftKey) setPreview(true);
+      else void saveScreenDraft();
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, [studio]);
   const override = formFactor in screen.layouts;
   const layout = override ? (screen.layouts[formFactor] ?? []) : screen.layout;
   const root = override ? `layouts.${formFactor}` : "";
@@ -88,8 +109,13 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
     void edit([{ op: "removeRegion", screen: screen.id, path: region.path }], { before });
   };
   const label = `Layout · ${formFactor}${override ? "" : " (default layout)"}`;
-  return (
-    <aside class="screens__aside" aria-label="Inspector" onKeyDown={undoKeys}>
+  const visible = filterTreeRows(rows, studio ? filter : "");
+  const tree = (
+    <div class={studio ? "studio-outline" : undefined}>
+      {studio ? <label class="field studio-outline__filter">
+        <span class="visually-hidden">Filter nodes</span>
+        <input type="search" placeholder="Filter nodes…" value={filter} onInput={event => setFilter(event.currentTarget.value)} />
+      </label> : null}
       <div class="screens__aside-head">
         <h2 class="screens__aside-title">{label}</h2>
         <div class="screens__tree-actions" role="toolbar" aria-label="Layout">
@@ -128,13 +154,32 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
           </button>
         </div>
       </div>
-      <RegionTree
-        label={label}
-        rows={rows}
-        selected={selectedPath}
-        onSelect={(path) => selectRegion(screen.id, path)}
-        onMove={move}
-      />
+      {filter.trim() && !visible.length
+        ? <p class="region-tree__empty">No nodes match this filter.</p>
+        : <RegionTree label={label} rows={visible} selected={selectedPath} onSelect={path => selectRegion(screen.id, path)} onMove={move} />}
+    </div>
+  );
+  return (
+    <aside class="screens__aside" aria-label="Inspector" onKeyDown={undoKeys}>
+      {studio ? outline ? <InSidebar>{tree}</InSidebar> : null : tree}
+      {studio ? (
+        <div class="segmented studio-inspector__navigation" role="group" aria-label="Inspector views">
+          {(["Properties", "Code & Links", "History"] as const).map(view => (
+            <button key={view} type="button" aria-pressed={inspector === view} onClick={() => setInspector(view)}>{view}</button>
+          ))}
+        </div>
+      ) : null}
+      {studio && inspector === "Code & Links" ? <ScreenRefs screen={screen} flows={model.flows} /> : null}
+      {studio && inspector === "History" ? (
+        <section class="studio-inspector__history" aria-label="Edit history">
+          <button type="button" class="button" disabled={!canUndo.value} onClick={() => void undo()}>Undo last change</button>
+          <button type="button" class="button" disabled={!canRedo.value} onClick={() => void redo()}>Redo last change</button>
+          <p>History for this editing session.</p>
+        </section>
+      ) : null}
+      <fieldset class={studio ? "studio-inspector__properties" : "studio-inspector__properties studio-inspector__properties--inline"}
+        hidden={studio && inspector !== "Properties"} disabled={draft?.phase === "saving"} aria-label="Properties">
+      {studio ? <p class="studio-layout-scope">{override ? "Override for " + formFactor : "Shared Layout · default"}</p> : null}
       {override ? <button type="button" class="button button--small" onClick={() => {
         const before = app.selection.value;
         selectRegion(screen.id);
@@ -150,19 +195,30 @@ function Aside({ screen, formFactor, model }: { screen: Screen; formFactor: stri
         widgetIds={model.widgets.map(widget => widget.id)}
         editWidget={openWidgetDefinition}
         bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
-        sourceVersion={app.files.value}
-        previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", screen: screen.id, path, key, valueSource }]); }}
-        setSource={(path, key, valueSource) => void edit([{ op: "set", screen: screen.id, path, key, valueSource }])}
-        set={(path, key, value) => void edit([{ op: "set", screen: screen.id, path, key, value }])}
+        sourceVersion={previewFiles}
+        previewSource={async (path, key, valueSource) => { await dryEdit(previewFiles, [{ op: "set", screen: screen.id, path, key, valueSource }]); }}
+        setSource={(path, key, valueSource) => {
+          const op = { op: "set", screen: screen.id, path, key, valueSource } as const;
+          void (studio ? stageScreenProperty(op) : edit([op]));
+        }}
+        set={(path, key, value) => {
+          const op = { op: "set", screen: screen.id, path, key, value } as const;
+          void (studio ? stageScreenProperty(op) : edit([op]));
+        }}
       />
+      </fieldset>
+      {studio ? <ScreenDraftBar files={files} preview={preview} setPreview={setPreview} /> : null}
     </aside>
   );
 }
 
 export function Screens({ route }: { route: Route }) {
-  const model = app.model.value;
+  const studio = shellHost.studio !== undefined;
+  const savedFiles = app.files.value;
+  const preview = studio ? applicableDraft(screenDraft.value, savedFiles) : null;
+  const model = preview?.model ?? app.model.value;
   const lint = app.lint.value;
-  const files = app.files.value;
+  const files = preview?.files ?? savedFiles;
   const reg = registryPath.value;
   const diagnostics = lint?.diagnostics ?? [];
   const screens = model?.screens ?? [];
@@ -184,12 +240,23 @@ export function Screens({ route }: { route: Route }) {
   const shownLayout = screen ? (hasOwn ? (screen.layouts[formFactor] ?? []) : screen.layout) : [];
   const hasSource = app.host.value?.kind !== "vscode";
   const showSource = hasSource && (tab.value === "source" || !screen);
+  const [navigatorView, setNavigatorView] = useState<"Outline" | "Insert">("Outline");
+  const [split, setSplit] = useState(false);
+  const canSplit = studio && (screen?.formFactors.length ?? 0) > 1;
+  const activeSplit = canSplit && split && !showSource;
+  const outline = studio && navigatorView === "Outline" && Boolean(screen) && !showSource && !activeSplit;
   const tabs: TabSpec[] = [
     ...(screen?.formFactors ?? []).map((ff) => ({ id: `ff-${ff}`, label: ff in (screen?.layouts ?? {}) ? `${ff} · override` : ff })),
-    ...(hasSource ? [{ id: "source", label: "Source" }] : []),
+    ...(canSplit ? [{ id: "split", label: "Split" }] : []),
+    ...(hasSource ? [{ id: "source", label: studio ? "Source YAML" : "Source" }] : []),
   ];
-  const current = showSource ? "source" : `ff-${formFactor}`;
+  const current = showSource ? "source" : activeSplit ? "split" : `ff-${formFactor}`;
   const onTab = (id: string) => {
+    setSplit(id === "split");
+    if (id === "split") {
+      tab.value = "layout";
+      return;
+    }
     if (id === "source") {
       tab.value = "source";
       return;
@@ -198,7 +265,7 @@ export function Screens({ route }: { route: Route }) {
     if (screen) chosen.value = { screen: screen.id, formFactor: id.slice("ff-".length) };
   };
   const override =
-    screen && !showSource && formFactor && !(formFactor in screen.layouts)
+    screen && !showSource && !activeSplit && formFactor && !(formFactor in screen.layouts)
       ? {
           formFactor,
           run: () =>
@@ -215,6 +282,18 @@ export function Screens({ route }: { route: Route }) {
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+      if (studio && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+        !(e.target instanceof Element && e.target.closest("input, textarea, select, button, [contenteditable=true]"))) {
+        const key = e.key.toLowerCase();
+        const factor = screen?.formFactors[Number(key) - 1];
+        if (key === "i") {
+          setNavigatorView("Insert");
+          e.preventDefault();
+        } else if ((key === "y" && hasSource) || (key === "4" && canSplit) || factor) {
+          onTab(key === "y" ? "source" : key === "4" && canSplit ? "split" : "ff-" + factor);
+          e.preventDefault();
+        }
+      }
       if (isMod(e, "p") && hasModel && !shellHost.studio) {
         e.preventDefault();
         pickerOpen.value = true;
@@ -224,14 +303,21 @@ export function Screens({ route }: { route: Route }) {
     };
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [hasModel, showSource]);
+  }, [hasModel, showSource, studio, screen, canSplit, hasSource]);
   // The picker is about this view: it does not stay open behind another.
   useEffect(() => () => void (pickerOpen.value = false), []);
   const contract = model?.design?.ok ? files[model.design.contract] : undefined;
   return (
-    <div class="screens" onKeyDown={undoKeys}>
+    <div class="screens" data-studio-factor={studio ? formFactor : undefined} onKeyDown={undoKeys}>
       <InSidebar>
-        {model && !broken ? (
+        {studio && screen && !showSource && !activeSplit ? (
+          <div class="segmented studio-outline__navigation" role="group" aria-label="Screen navigator">
+            {(["Outline", "Insert"] as const).map(view => (
+              <button key={view} type="button" aria-pressed={navigatorView === view} onClick={() => setNavigatorView(view)}>{view}</button>
+            ))}
+          </div>
+        ) : null}
+        {outline ? null : model && !broken ? (
           <Library
             editWidget={openWidgetDefinition}
             kinds={model.kinds}
@@ -283,8 +369,13 @@ export function Screens({ route }: { route: Route }) {
               path={reg}
               text={files[reg] ?? ""}
               editable={broken !== undefined}
+              description={studio ? "Read-only schema view. Edit the layout visually or open the file in your editor." : undefined}
               onSave={(text) => void run(app.applyChanges({ [reg]: text }))}
             />
+          ) : screen && activeSplit ? (
+            <div class="studio-split" aria-label="Form factor previews">
+              {screen.formFactors.map(factor => <Wireframe key={factor} files={files} screen={screen.id} formFactor={factor} />)}
+            </div>
           ) : screen ? (
             <div class="screens__canvas">
               {formFactor ? (
@@ -297,11 +388,12 @@ export function Screens({ route }: { route: Route }) {
                   layout={shownLayout}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
+                  onLabel={studio ? (path, label) => void stageScreenProperty({ op: "set", screen: screen.id, path, key: "label", value: label }) : undefined}
                 />
               ) : (
                 <p class="screens__note">{NO_FORM_FACTOR}</p>
               )}
-              <ScreenRefs screen={screen} flows={model?.flows ?? []} />
+              {!studio ? <ScreenRefs screen={screen} flows={model?.flows ?? []} /> : null}
             </div>
           ) : null}
         </div>
@@ -309,7 +401,7 @@ export function Screens({ route }: { route: Route }) {
       </main>
       {screen && model && !showSource ? (
         <InInspector>
-          <Aside screen={screen} formFactor={formFactor} model={model} />
+          <Aside screen={screen} formFactor={formFactor} model={model} {...(studio ? { outline } : {})} />
         </InInspector>
       ) : null}
     </div>

@@ -18,6 +18,7 @@ import { chosen, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { wireframeTheme } from "./state/theme.ts";
 import { projectCommand } from "./screens/history.ts";
+import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
 import type { StudioEntry } from "./studio.ts";
@@ -133,10 +134,15 @@ const studio: ShellStudio = {
   projectPath: () => studioBridge.value?.projectPath() ?? null,
   persistence: () => studioBridge.value?.persistence() ?? { label: "Disk", detail: "Changes are written to the opened folder." },
   entries: starboardStudioEntries,
-  wideStage: r => r.name === "flowWalk",
+  wideStage: r => r.name === "flowWalk" || r.name === "map",
   status: () => {
     const lint = app.lint.value;
     if (!lint || lint.errors || lint.warnings) return undefined;
+    const count = screenDraft.value?.ops.length ?? 0;
+    if (count > 0) {
+      const text = count === 1 ? "1 pending change" : count + " pending changes";
+      return { text, label: text, tone: "warn" };
+    }
     const synced = app.host.value?.kind === "tauri" && !app.dirty.value.size;
     return { text: synced ? "Synced · 0 issues" : "0 issues", label: synced ? "Synced, no project issues" : "No project issues", tone: "ok" };
   },
