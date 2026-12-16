@@ -119,7 +119,7 @@ if (/Mac/.test(navigator.platform)) {
       const host = app.host.value;
       return host instanceof TauriHost ? host.rootId : undefined;
     },
-    localEntries: () => app.model.value === null ? null : starboardStudioEntries(),
+    localEntries: () => app.currentModel.value === null ? null : starboardStudioEntries(),
     notice: message => { app.notice.value = message; },
   });
   effect(() => {
