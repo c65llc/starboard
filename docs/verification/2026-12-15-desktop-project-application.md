@@ -15,6 +15,10 @@ before and after IPC, original cancellation errors, stale results and preview
 receipts tied to exact project/session/files/settings. Initial tests failed for
 the missing state and controller APIs, then caught a mutable context snapshot.
 
-Focused state/controller tests: 56 passed. Full gates and exact tested commit
+Focused state/controller tests: 59 passed. Full gates and exact tested commit
 will be recorded in the PR evidence table. Not verified here: rendered dialogs,
 packaged native confirmation and cross-platform process behavior.
+
+Additional regressions cover a newer project still loading and retaining both
+cancellation-bridge and original command failures. Both failure causes remain
+visible with recovery advice.

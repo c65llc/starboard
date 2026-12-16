@@ -169,3 +169,16 @@ it("does not authorize apply after an unsuccessful preview or newer pending chan
   expect(test.controller.canApply(skills)).toBe(false);
   expect(await test.controller.run(skills)).toBe("refused");
 });
+
+it("preserves both cancellation and command failures when stopping also fails", async () => {
+  const test = setup();
+  const wait = deferred<ProjectCommandOutput>();
+  test.run.mockImplementationOnce(() => wait.promise);
+  test.cancel.mockRejectedValueOnce(new Error("cancellation bridge failed"));
+  const pending = test.controller.run({ kind: "capture" });
+  await test.controller.cancel();
+  wait.resolve({ ...success, success: false, code: 9, stderr: "original capture failure" });
+  expect(await pending).toBe("failed");
+  expect(test.controller.problem.value).toContain("original capture failure");
+  expect(test.controller.problem.value).toContain("cancellation bridge failed");
+});

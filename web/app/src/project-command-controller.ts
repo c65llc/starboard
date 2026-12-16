@@ -122,6 +122,9 @@ export function createProjectCommandController(ports: ProjectCommandPorts) {
       problem.value = "Command failed: " + reason(cause) + ". Reload the project and retry.";
       return "failed";
     } finally {
+      if (current(context) && request.cancelCause !== undefined && !problem.value?.includes(reason(request.cancelCause))) {
+        problem.value = (problem.value ? problem.value + " " : "") + "Cancellation also failed: " + reason(request.cancelCause) + ". Inspect the output and retry.";
+      }
       if (active === request) { active = null; busy.value = false; }
     }
   }
