@@ -182,3 +182,30 @@ it("preserves both cancellation and command failures when stopping also fails", 
   expect(test.controller.problem.value).toContain("original capture failure");
   expect(test.controller.problem.value).toContain("cancellation bridge failed");
 });
+
+it("reports read-only cancellation without claiming a project refresh", async () => {
+  const test = setup();
+  test.run.mockResolvedValueOnce(cancelled);
+  expect(await test.controller.run({ kind: "base-status" })).toBe("cancelled");
+  expect(test.writes).toEqual([false]);
+  expect(test.controller.problem.value).not.toMatch(/refreshed/);
+  expect(test.controller.problem.value).toMatch(/cancelled.*Inspect.*retry/);
+});
+
+it("explains a command stopped without an exit status", async () => {
+  const test = setup();
+  test.run.mockResolvedValueOnce({ ...success, success: false, code: null });
+  expect(await test.controller.run({ kind: "base-status" })).toBe("failed");
+  expect(test.controller.problem.value).toMatch(/stopped without an exit status.*retry/);
+});
+
+it("bounds the failure summary while retaining complete native diagnostics", async () => {
+  const test = setup();
+  const stderr = "original capture failure: " + "x".repeat(260_000);
+  test.run.mockResolvedValueOnce({ ...success, success: false, code: 9, stderr, truncated: true });
+  expect(await test.controller.run({ kind: "capture" })).toBe("failed");
+  expect(test.controller.problem.value?.length).toBeLessThan(800);
+  expect(test.controller.problem.value).toMatch(/original capture failure:.*diagnostics.*retry/);
+  expect(test.controller.result.value?.stderr).toBe(stderr);
+  expect(test.controller.result.value?.truncated).toBe(true);
+});

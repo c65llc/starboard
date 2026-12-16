@@ -22,3 +22,8 @@ packaged native confirmation and cross-platform process behavior.
 Additional regressions cover a newer project still loading and retaining both
 cancellation-bridge and original command failures. Both failure causes remain
 visible with recovery advice.
+
+Controller regressions distinguish read-only cancellation from mutation refresh and
+report unexplained termination without exposing a null exit code. Original native
+stderr and actionable recovery instructions remain available. Failure summaries are
+bounded excerpts; the complete retained diagnostics remain in the scrollable output.

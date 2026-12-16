@@ -106,11 +106,11 @@ export function createProjectCommandController(ports: ProjectCommandPorts) {
       }
       const output = outcome.value;
       if (output.cancelled) {
-        problem.value = "Command cancelled. Partial writes were refreshed; inspect the output before retrying.";
+        problem.value = mutates(action) ? "Command cancelled. Project files were refreshed; inspect the output before retrying." : "Command cancelled. Inspect the output before retrying.";
         return "cancelled";
       }
       if (!output.success) {
-        problem.value = output.timedOut ? "Command stopped after five minutes. Check project settings and retry." : (output.stderr || "Command exited with status " + String(output.code)) + ". Check the named input or project setting and retry.";
+        problem.value = output.timedOut ? "Command stopped after five minutes. Check project settings and retry." : ((output.stderr.length > 512 ? output.stderr.slice(0, 512) + "… See full diagnostics below" : output.stderr) || (output.code === null ? "Command stopped without an exit status" : "Command exited with status " + String(output.code))) + ". Check the named input or project setting and retry.";
         return "failed";
       }
       const key = selector(action);
