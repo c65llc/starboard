@@ -94,7 +94,11 @@ export async function saveScreenDraft(): Promise<void> {
   pending.value = saving;
   const plan = await planDraftSave(source, preview.writes, files => getCore().generate(files));
   if (pending.value !== saving || app.host.value !== draft.host) return;
-  const outcome = await projectCommand(onChange => app.applyChanges(plan.writes, onChange, plan.expected), "saved");
+  const outcome = await projectCommand(
+    onChange => app.applyChanges(plan.writes, onChange, plan.expected),
+    "saved",
+    { commitScreenDraft: true },
+  );
   if (pending.value !== saving || app.host.value !== draft.host) return;
   if (outcome === "saved" || outcome === "pending") {
     pending.value = null;

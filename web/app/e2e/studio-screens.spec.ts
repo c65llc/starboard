@@ -29,6 +29,9 @@ test("desktop property edits preview without writing, then save the source and w
   const save = page.getByRole("button", { name: "Save Changes" });
   await expect(save).toBeEnabled();
   expect((await hostFiles(page))[REGISTRY]).toBe(before[REGISTRY]);
+  const add = navigator.getByRole("button", { name: "Add region" });
+  await expect(add).toBeDisabled();
+  await expect(navigator.getByText("Save or discard the draft to change the layout.")).toBeVisible();
   await page.keyboard.press("Meta+Shift+s");
   await expect(page.getByRole("region", { name: "Source diff" })).toContainText("Work email");
   await label.fill("Work email address");
@@ -39,6 +42,7 @@ test("desktop property edits preview without writing, then save the source and w
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Work email address");
   await expect.poll(async () => (await hostFiles(page))[svg]).toContain("Work email address");
   await expect(save).toHaveCount(0);
+  await expect(add).toBeEnabled();
 });
 
 test("desktop App map fits the project and exposes the overview, zoom, and accessible table", async ({ page }) => {

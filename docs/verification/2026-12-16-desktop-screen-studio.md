@@ -11,6 +11,9 @@ source is still untouched. Command-S writes the latest draft and regenerates
 the saved phone wireframe. Separate unit coverage checks source conflict
 handling and preserving an accepted source edit when generation reports a
 failure.
+The layout controls explain why they pause while a property draft is open,
+and resume after Save or Discard. The history test checks that a layout edit,
+Undo, and a project command cannot overwrite the saved files behind a draft.
 
 The App Map test fits the Travel App graph, zooms through the new slider and
 uses the minimap's arrow keys to pan. It then opens the legend and accessible

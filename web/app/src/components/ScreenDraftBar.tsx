@@ -11,7 +11,9 @@ export function ScreenDraftBar({ files, preview, setPreview }: { files: Files; p
   const ready = applicableDraft(draft, files);
   if (!draft) return null;
   const canSave = draft.phase === "ready" && ready !== null;
-  const status = draft.phase === "checking" ? "Checking change…" : draft.phase === "saving" ? "Saving…" : draft.message;
+  const sourceChanged = draft.preview && !ready && draft.phase !== "saving";
+  const status = sourceChanged ? "The source changed. Discard this draft to edit the latest file."
+    : draft.phase === "checking" ? "Checking change…" : draft.phase === "saving" ? "Saving…" : draft.message;
   return (
     <footer class="studio-commit">
       <span role="status">{draft.ops.length === 1 ? "1 pending change" : draft.ops.length + " pending changes"}{status ? " · " + status : ""}</span>

@@ -82,7 +82,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
 
   const move = async (row: TreeRow, by: -1 | 1): Promise<boolean> => {
     const to = moveTarget(row, by);
-    if (!to) return false;
+    if (!to || draft) return false;
     return keepSelectionUnlessSaved(to.path, [
       { op: "moveRegion", screen: screen.id, path: row.region.path, index: to.index },
     ]);
@@ -122,7 +122,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       <div class="screens__aside-head">
         <h2 class="screens__aside-title">{label}</h2>
         <div class="screens__tree-actions" role="toolbar" aria-label="Layout">
-          <button type="button" class="tb-btn tb-btn--small" aria-label="Add region" title="Add region" onClick={add}>
+          <button type="button" class="tb-btn tb-btn--small" aria-label="Add region" title="Add region" disabled={draft !== null} onClick={add}>
             <Icon name="plus" />
           </button>
           <button
@@ -130,7 +130,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label={`Remove${region ? ` ${regionName(region)}` : ""}`}
             title="Remove region"
-            disabled={!selectedRow?.movable}
+            disabled={draft !== null || !selectedRow?.movable}
             onClick={remove}
           >
             <Icon name="minus" />
@@ -140,7 +140,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label="Move up"
             title="Move up"
-            disabled={!selectedRow || !moveTarget(selectedRow, -1)}
+            disabled={draft !== null || !selectedRow || !moveTarget(selectedRow, -1)}
             onClick={() => selectedRow && void move(selectedRow, -1)}
           >
             <Icon name="up" />
@@ -150,13 +150,14 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label="Move down"
             title="Move down"
-            disabled={!selectedRow || !moveTarget(selectedRow, 1)}
+            disabled={draft !== null || !selectedRow || !moveTarget(selectedRow, 1)}
             onClick={() => selectedRow && void move(selectedRow, 1)}
           >
             <Icon name="down" />
           </button>
         </div>
       </div>
+      {draft ? <p class="screens__note">Save or discard the draft to change the layout.</p> : null}
       {filter.trim() && !visible.length
         ? <p class="region-tree__empty">No nodes match this filter.</p>
         : <RegionTree label={label} rows={visible} selected={selectedPath} onSelect={path => selectRegion(screen.id, path)} onMove={move} />}
@@ -175,15 +176,15 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       {studio && inspector === "Code & Links" ? <ScreenRefs screen={screen} flows={model.flows} /> : null}
       {studio && inspector === "History" ? (
         <section class="studio-inspector__history" aria-label="Edit history">
-          <button type="button" class="button" disabled={!canUndo.value} onClick={() => void undo()}>Undo last change</button>
-          <button type="button" class="button" disabled={!canRedo.value} onClick={() => void redo()}>Redo last change</button>
+          <button type="button" class="button" disabled={draft !== null || !canUndo.value} onClick={() => void undo()}>Undo last change</button>
+          <button type="button" class="button" disabled={draft !== null || !canRedo.value} onClick={() => void redo()}>Redo last change</button>
           <p>History for this editing session.</p>
         </section>
       ) : null}
       <fieldset class={studio ? "studio-inspector__properties" : "studio-inspector__properties studio-inspector__properties--inline"}
         hidden={studio && inspector !== "Properties"} disabled={draft?.phase === "saving"} aria-label="Properties">
       {studio ? <p class="studio-layout-scope">{override ? "Override for " + formFactor : "Shared Layout · default"}</p> : null}
-      {override ? <button type="button" class="button button--small" onClick={() => {
+      {override ? <button type="button" class="button button--small" disabled={draft !== null} onClick={() => {
         const before = app.selection.value;
         selectRegion(screen.id);
         void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: null }], { before, after: { screen: screen.id } });
@@ -219,7 +220,9 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
 export function Screens({ route }: { route: Route }) {
   const studio = shellHost.studio !== undefined;
   const savedFiles = app.files.value;
-  const preview = studio ? applicableDraft(screenDraft.value, savedFiles) : null;
+  const draft = studio ? screenDraft.value : null;
+  const layoutLocked = draft !== null;
+  const preview = applicableDraft(draft, savedFiles);
   const model = preview?.model ?? app.model.value;
   const lint = app.lint.value;
   const files = preview?.files ?? savedFiles;
@@ -273,6 +276,7 @@ export function Screens({ route }: { route: Route }) {
     screen && !showSource && !activeSplit && formFactor && !(formFactor in screen.layouts)
       ? {
           formFactor,
+          disabled: layoutLocked,
           run: () =>
             void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, valueSource: layoutSourceValue(screen.layout) }]),
         }
@@ -323,7 +327,7 @@ export function Screens({ route }: { route: Route }) {
           panel={PANEL}
           onTab={onTab}
           override={override}
-          history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
+          history={{ canUndo: !layoutLocked && canUndo.value, canRedo: !layoutLocked && canRedo.value, undo: () => void undo(), redo: () => void redo() }}
           status={saveStatus.value}
           design={model?.design}
           viewportControls={studio && screen && !showSource && !activeSplit ? (
@@ -396,7 +400,7 @@ export function Screens({ route }: { route: Route }) {
             <SourceEditor
               path={reg}
               text={files[reg] ?? ""}
-              editable={broken !== undefined}
+              editable={broken !== undefined && !layoutLocked}
               description={studio ? "Read-only schema view. Edit the layout visually or open the file in your editor." : undefined}
               onSave={(text) => void run(app.applyChanges({ [reg]: text }))}
             />
@@ -415,6 +419,7 @@ export function Screens({ route }: { route: Route }) {
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
                   zoom={studio ? zoom : undefined}
+                  layoutLocked={layoutLocked}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
                   onLabel={studio ? (path, label) => void stageScreenProperty({ op: "set", screen: screen.id, path, key: "label", value: label }) : undefined}

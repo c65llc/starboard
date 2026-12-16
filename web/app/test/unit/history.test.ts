@@ -51,9 +51,22 @@ vi.mock("../../src/store.ts", async () => {
   return { app: createState(core) };
 });
 
+vi.mock("../../src/core.ts", () => ({
+  dryEdit: async (_files: Files, ops: EditOp[]) => ({
+    files: Object.fromEntries(ops.map(op => [op.key ?? "", String(op.value)])),
+    diagnostics: [],
+  }),
+  getCore: () => ({
+    scope: async () => ({ content: "docs" }),
+    model: async () => app.model.value,
+    generate: async () => ({}),
+  }),
+}));
+
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
 import { canRedo, canUndo, edit, editsRunning, listenProjectUndo, projectCommand, redo, stepped, undo, undoKey, undoKeysElsewhere } from "../../src/screens/history.ts";
+import { discardScreenDraft, saveScreenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
 import { DesktopEdits } from "../../src/host/desktop-edit.ts";
 import { app } from "../../src/store.ts";
 
@@ -64,6 +77,27 @@ const project = (): Files => ({ "starboard.yaml": "version: 1\n", [A]: "one\n" }
 beforeEach(async () => {
   await app.open(createMemoryHost(project(), { name: "p" }));
   saveStatus.value = null;
+});
+
+describe("when the desktop screen editor has a property draft", () => {
+  afterEach(discardScreenDraft);
+
+  it("preserves the draft when a layout edit, undo, or project command would write other source", async () => {
+    await edit([setOp(A, "saved before draft\n")]);
+    await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: A, value: "pending property\n" });
+
+    expect(await edit([{ op: "insertRegion", screen: "auth.sign-in", key: A, value: "structural change\n" }])).toBe("discarded");
+    expect(await undo()).toBeNull();
+    const change = vi.fn(() => app.applyChanges({ [A]: "project command\n" }));
+    expect(await projectCommand(change, "formatted")).toBe("discarded");
+    expect(change).not.toHaveBeenCalled();
+    expect(app.notice.value).toMatch(/Save or discard/);
+    expect(app.files.value[A]).toBe("saved before draft\n");
+
+    await saveScreenDraft();
+    expect(app.files.value[A]).toBe("pending property\n");
+    expect(await edit([setOp(A, "allowed after save\n")])).toBe("saved");
+  });
 });
 
 describe("undo and redo", () => {

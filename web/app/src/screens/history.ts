@@ -20,6 +20,7 @@ import type { Route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
+import { screenDraft } from "./studio-draft.ts";
 import { sameTarget, targetSelection } from "./target.ts";
 import { chosen, formFactorOf, run, saveStatus, sayOn, sayOnTarget, tab, words } from "./editor.ts";
 
@@ -102,6 +103,12 @@ function selectionFor(view: Step["view"], selection: Selection): Selection {
   return target && !sameTarget(selection, target) ? targetSelection(target) : selection;
 }
 
+function deferForScreenDraft(): boolean {
+  if (!screenDraft.peek()) return false;
+  app.notice.value = "Save or discard the draft in Screens before changing saved files.";
+  return true;
+}
+
 /**
  * edit runs ops through core, reports the outcome in the status line, and,
  * once they are in memory (saved, kept for download, or kept unsaved after a
@@ -113,6 +120,7 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
 ): Promise<EditOutcome> {
+  if (deferForScreenDraft()) return "discarded";
   return (await record((onChange) => app.applyEdit(ops, onChange), sel, ops)).outcome;
 }
 
@@ -178,7 +186,9 @@ async function record(
 export async function projectCommand(
   start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
   done: string,
+  options?: { commitScreenDraft: true },
 ): Promise<EditOutcome> {
+  if (!options?.commitScreenDraft && deferForScreenDraft()) return "discarded";
   const reads = app.reads.value;
   // Only a refusal (core's, or no project) is this command's own news; a
   // save that failed, this one's or an earlier one's it retried, already put
@@ -328,7 +338,7 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
       if (reads === app.reads.value) saveStatus.value = dropped(dir, failed.reason);
       return null;
     }
-    return apply(dir);
+    return deferForScreenDraft() ? null : apply(dir);
   })();
   stepping = go;
   const done = () => {

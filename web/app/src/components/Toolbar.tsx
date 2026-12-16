@@ -25,7 +25,7 @@ interface Props {
   panel: string;
   onTab(id: string): void;
   /** Shown when the current form factor uses the default layout. */
-  override?: { formFactor: string; run(): void } | undefined;
+  override?: { formFactor: string; disabled?: boolean; run(): void } | undefined;
   status: string | null;
   /** The project's linked design system: shows the wireframe theme switcher. */
   design?: DesignInfo | undefined;
@@ -88,7 +88,7 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
         {status ?? ""}
       </p>
       {override ? (
-        <button type="button" class="button button--small" onClick={override.run}>
+        <button type="button" class="button button--small" disabled={override.disabled} onClick={override.run}>
           Override layout for {override.formFactor}
         </button>
       ) : null}
