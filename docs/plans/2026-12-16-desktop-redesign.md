@@ -8,8 +8,8 @@
    workspace navigation in Starboard's design model and use the rendered
    wireframe to check selection, scope and keyboard paths.
 2. Land matching shared shell sources in the three repos. Add desktop
-   context and keyboard tests, including app switching, palette ranking,
-   pane visibility and browser compatibility.
+   context and keyboard tests, including project-local search, companion
+   records, pane visibility and browser compatibility.
 3. Land Starboard editing, walkthrough and gallery/map changes in focused
    slices. Verify valid and invalid edits through the normal project
    host, software-rendered fallback behavior and native sizing.
