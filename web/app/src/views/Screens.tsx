@@ -34,6 +34,7 @@ import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { brokenRegistry, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { app } from "../store.ts";
+import { shellHost } from "../shell-adapter.ts";
 import { LintPanel } from "./LintPanel.tsx";
 import "./screens.css";
 import "./canvas.css";
@@ -214,7 +215,7 @@ export function Screens({ route }: { route: Route }) {
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      if (isMod(e, "p") && hasModel) {
+      if (isMod(e, "p") && hasModel && !shellHost.studio) {
         e.preventDefault();
         pickerOpen.value = true;
       } else if (isMod(e, "f") && !showSource && !(e.target instanceof Element && e.target.closest(".cm-editor"))) {

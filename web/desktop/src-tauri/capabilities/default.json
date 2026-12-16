@@ -9,6 +9,8 @@
     "core:window:allow-internal-toggle-maximize",
     "core:window:allow-is-fullscreen",
     "allow-open-dialog",
+    "allow-studio-activate",
+    "allow-studio-branch",
     "allow-export-svg",
     "allow-initialize-project",
     "allow-open-recent",
