@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"}, Names)
+	assert.Equal(t, []string{"init", "lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {

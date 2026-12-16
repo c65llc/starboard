@@ -104,3 +104,17 @@ test.describe("Open a project", () => {
     await expect(page).toHaveURL(/#\/gallery$/);
   });
 });
+
+test("does not advertise New Project when browser folder creation is unavailable", async ({ page }) => {
+  const csp = cspViolations(page);
+  await page.addInitScript(() => { Reflect.deleteProperty(globalThis, "showDirectoryPicker"); });
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "New Project…", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open Example Project", exact: true }).click();
+  await expect(page).toHaveURL(/#\/gallery$/);
+  await page.getByRole("button", { name: /^travel-app/ }).click();
+  await expect(page.getByRole("menuitem", { name: "New Project…", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expectNoAxeViolations(page);
+  expect(csp).toEqual([]);
+});

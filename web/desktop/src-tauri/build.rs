@@ -11,6 +11,7 @@ fn main() {
             "export_svg",
             "project_command",
             "cancel_project_command",
+            "initialize_project",
             "open_recent",
             "open_arg",
             "follow",

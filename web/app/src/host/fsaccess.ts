@@ -212,6 +212,99 @@ export async function openFolder(opts: OpenOptions): Promise<FsAccessHost> {
   return host;
 }
 
+/** Options for creating a project in an explicitly selected empty folder. */
+export interface CreateProjectOptions extends OpenOptions {
+  /** Produces the pure core's starter plan after the folder picker has opened. */
+  plan(): Promise<Files>;
+}
+
+/** A created project; a failed Recent update is a warning, never a failed creation. */
+export interface CreatedProject {
+  host: FsAccessHost;
+  warning: string | null;
+}
+
+/**
+ * createProjectFolder asks for an empty folder during the caller's user gesture,
+ * validates the complete core plan, and writes its exact UTF-8 bytes. Existing
+ * entries (including hidden ones) are refused. Browser handles have no exclusive
+ * create primitive: do not edit the selected folder in another app during creation.
+ * A picker AbortError is cancellation; write failures explain partial creation.
+ *
+ * @example await createProjectFolder({ scope: core.scope, plan: () => core.init(["web"]) })
+ */
+export async function createProjectFolder(opts: CreateProjectOptions): Promise<CreatedProject> {
+  try {
+    return await createEmptyProject(opts);
+  } catch (cause) {
+    if (cause instanceof ProjectCreationError || (cause instanceof DOMException && cause.name === "AbortError")) throw cause;
+    throw new ProjectCreationError(`Could not create the project: ${cause instanceof Error ? cause.message : String(cause)}. Inspect the selected folder and retry New Project in an empty folder.`, { cause });
+  }
+}
+
+async function createEmptyProject(opts: CreateProjectOptions): Promise<CreatedProject> {
+  const root = await (opts.picker ?? defaultPicker)({ mode: "readwrite" });
+  if (root.name.replace(/[ .]+$/, "").toLowerCase() === ".git") {
+    throw new ProjectCreationError("Git metadata cannot hold a new project. Choose an empty project folder and retry.");
+  }
+  const empty = async () => {
+    for await (const entry of root.values()) {
+      throw new ProjectCreationError(`The selected folder contains ${entry.name}. Choose an empty folder and retry.`);
+    }
+  };
+  await empty();
+  const plan = Object.entries(await opts.plan());
+  let bytes = 0;
+  const encoder = new TextEncoder();
+  for (const [path, text] of plan) {
+    const parts = path.split("/");
+    if (typeof text !== "string" || path.length > 240 || (path !== ".gitattributes" && parts.some((part) =>
+      !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part) || /[ .]$/.test(part)
+    ))) {
+      throw new ProjectCreationError("The starter plan contains an invalid path or text. Retry New Project with a current app version.");
+    }
+    bytes += encoder.encode(text).length;
+  }
+  if (!plan.some(([path]) => path === CONFIG_FILE) || plan.length > 64 || bytes > 2_000_000) {
+    throw new ProjectCreationError("The starter plan is missing starboard.yaml or exceeds the creation limit. Retry New Project with a current app version.");
+  }
+  await empty();
+  // Publish the config last: an incomplete starter must not look ready to open.
+  plan.sort(([a], [b]) => Number(a === CONFIG_FILE) - Number(b === CONFIG_FILE) || a.localeCompare(b));
+  try {
+    for (const [path, text] of plan) {
+      const parts = path.split("/");
+      const name = parts.pop() as string;
+      let dir = root;
+      for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+      let exists = false;
+      try {
+        await dir.getFileHandle(name);
+        exists = true;
+      } catch (cause) {
+        if (!(cause instanceof DOMException && cause.name === "NotFoundError")) throw cause;
+      }
+      if (exists) throw new ProjectCreationError(`${path} already exists.`);
+      await writeText(await dir.getFileHandle(name, { create: true }), text);
+    }
+  } catch (cause) {
+    throw new ProjectCreationError(`Could not finish creating the project: ${cause instanceof Error ? cause.message : String(cause)}. Inspect the selected folder for files already created, then retry in an empty folder.`, { cause });
+  }
+  const host = await FsAccessHost.load(root, opts.scope, "");
+  let warning: string | null = null;
+  try {
+    host.recentId = await remember(root, opts.store ?? idbRecentStore);
+  } catch (cause) {
+    warning = `Project created, but it could not be remembered: ${cause instanceof Error ? cause.message : String(cause)}. Use Open folder to reopen it later.`;
+  }
+  return { host, warning };
+}
+
+/** Creation was refused or failed; the message names the next recovery step. */
+export class ProjectCreationError extends Error {
+  override name = "ProjectCreationError";
+}
+
 /**
  * reconnect asks again for access to a remembered folder. Browsers allow
  * the request only during a user gesture, so call it from a click.

@@ -28,6 +28,7 @@ function unavailable(fn: string): Promise<never> {
 /** proxyCore is a StarboardCore over channel: the calls web/app makes go to the extension, the rest refuse. */
 export function proxyCore(channel: Channel): AuthoringCore {
   return {
+    init: () => Promise.reject(new PanelError("New Project is unavailable in the editor panel. Use the desktop app or an editable browser to create a project, then open it in the editor.")),
     model: (files: Files) => call<Model>(channel, "model", [files]),
     lint: (files: Files, strict?: boolean) => call<LintResult>(channel, "lint", strict === undefined ? [files] : [files, strict]),
     edit: (files: Files, ops: EditOp[]) => call<EditResult>(channel, "edit", [files, ops]),
