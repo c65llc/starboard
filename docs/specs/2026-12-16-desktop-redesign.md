@@ -6,8 +6,10 @@
 
 Starboard, Gantry and Airframe share the desktop titlebar and workspace
 bar while each window keeps its own file-backed project and view history.
-The titlebar uses the operating system's window controls, the suite app
-switcher and Search or jump. The workspace bar identifies the project,
+The titlebar shows the open project's folder path beside the operating
+system's window controls and Search or jump. Search opens in the current
+app. Companion records can be included when the same checkout supplies
+them, and existing project references can open a matching record. The workspace bar identifies the project,
 persistence mode and current view. Its status shows validation results,
 including checks that could not run. The inspector follows meaningful
 selection and can be opened for Agent. Presentation mode gives the

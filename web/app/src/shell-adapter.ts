@@ -84,7 +84,7 @@ export function starboardCommands(): MenuCommand[] {
 }
 
 /** The native workspace, installed by the Mac desktop entry point. */
-export const studioBridge = signal<Pick<ShellStudio, "persistence" | "switchApp"> | null>(null);
+export const studioBridge = signal<Pick<ShellStudio, "persistence" | "projectPath"> | null>(null);
 
 function* treeRegions(regions: Region[]): Generator<Region> {
   for (const region of regions) {
@@ -126,9 +126,9 @@ export function starboardStudioEntries(): StudioEntry[] {
 
 const studio: ShellStudio = {
   app: "starboard",
+  projectPath: () => studioBridge.value?.projectPath() ?? null,
   persistence: () => studioBridge.value?.persistence() ?? { label: "Disk", detail: "Changes are written to the opened folder." },
   entries: starboardStudioEntries,
-  switchApp: appName => studioBridge.value?.switchApp(appName),
   wideStage: r => r.name === "flowWalk",
   status: () => {
     const lint = app.lint.value;

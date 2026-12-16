@@ -37,7 +37,6 @@ import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
 import { studioBridge } from "./shell-adapter.ts";
-import { SUITE_APPS } from "./studio.ts";
 
 startRouter();
 const events = tauriEvents();
@@ -110,14 +109,20 @@ onMenuEdit(events, edits, document).catch((err: unknown) => {
 // but for in full screen, where macOS hides them.
 if (/Mac/.test(navigator.platform)) {
   const branch = signal<string | null>(null);
+  const projectPath = signal<string | null>(null);
   const bridge = tauriBridge();
   effect(() => {
     const host = app.host.value;
     branch.value = null;
+    projectPath.value = null;
     if (!(host instanceof TauriHost)) return;
     let request = 0;
     const refresh = () => {
       const at = ++request;
+      void bridge.invoke("studio_path", { rootId: host.rootId }).then(
+        value => { if (at === request) projectPath.value = typeof value === "string" ? value : null; },
+        error => console.warn("Starboard could not read the opened project’s folder path.", error),
+      );
       void bridge.invoke("studio_branch", { rootId: host.rootId }).then(
         value => {
           if (at === request) branch.value = typeof value === "string" ? value : null;
@@ -133,15 +138,10 @@ if (/Mac/.test(navigator.platform)) {
     };
   });
   studioBridge.value = {
+    projectPath: () => projectPath.value,
     persistence: () => app.host.value?.kind === "memory"
       ? { label: "Example Sandbox", detail: "Example edits are held in this session. Open a folder to save changes to disk." }
       : { label: branch.value ? "Disk · " + branch.value : "Disk", detail: "Changes are written to the opened project folder." },
-    switchApp: target => {
-      void bridge.invoke("studio_activate", { app: target }).catch((error: unknown) => {
-        const detail = typeof error === "object" && error !== null && "message" in error ? String(error.message) : String(error);
-        app.notice.value = 'Could not open ' + SUITE_APPS[target] + '. Check Applications, then retry. ' + detail;
-      });
-    },
   };
   followMacChrome(tauriWindow(), document.documentElement).catch((err: unknown) => {
     console.warn("Starboard could not follow the window into full screen; the toolbar keeps room for the window's buttons there.", err);
