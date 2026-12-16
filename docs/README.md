@@ -353,3 +353,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Implementation plan](plans/2026-12-16-desktop-redesign.md) | Live |
 | [Mac workspace verification](verification/2026-12-16-desktop-shell.md) | Live |
 | [Desktop Screen Studio verification](verification/2026-12-16-desktop-screen-studio.md) | Live |
+| [Same-project links verification](verification/2026-12-16-project-links.md) | Live |
