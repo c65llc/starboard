@@ -39,6 +39,8 @@ export const openError = signal<string | null>(null);
 export const opening = signal(false);
 // A picker is an open intent before it has a host for state's own session.
 const openIntent = signal(0);
+/** Current project ownership, including a pending folder picker. */
+export const currentProjectIntent = () => app.projectSession.value + openIntent.value;
 export const newProjectOpen = signal(false);
 
 const scope: ScopeFn = (files) => getCore().scope(files);

@@ -182,3 +182,20 @@ Creation is available in the desktop app and browsers with editable folder
 access. Other browsers can open a project created with the CLI. The editor panel
 leaves project creation to those hosts. Cancelling leaves the current project;
 an error names any partial destination files and explains how to retry.
+
+## Desktop project commands
+
+On a writable project in the desktop app, the Project menu provides:
+
+- **Capture Screens…** runs the configured capture.command after native confirmation.
+- **Base…** provides Status, Fetch and Vendor. Enter a full 40-digit commit hash and
+  preview it before Apply Update. Previews can fetch the Git cache.
+- **Set Up Agent Skills…** previews and installs managed skills for selected agents,
+  or detects existing agents when none are selected.
+
+Save or download pending edits before running commands. Cancel Operation requests
+cleanup while keeping the dialog open; completed or partial writes refresh only the
+project that started the operation. Diagnostics are escaped and retained within
+fixed limits, with bounded summaries and scrollable output. Browser projects and
+the editor panel do not advertise these native-only actions. Advanced capture
+options and symbolic base references remain available through the CLI.

@@ -26,6 +26,8 @@ import type { StudioEntry } from "./studio.ts";
 import { createSuiteLinks } from "./host/suite-catalog.ts";
 import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
+import { projectCommands, projectCommandDialog } from "./project-commands.ts";
+
 // The menu source owns one app's controller; its getters remain lazy until a project opens.
 const wireframeExport = createWireframeExportMenu({ state: () => app, core: getCore, route: () => route.value, choice: () => chosen.value, theme: () => wireframeTheme.theme.value });
 if (import.meta.hot) import.meta.hot.dispose(() => wireframeExport.dispose());
@@ -75,15 +77,20 @@ export function starboardCommands(): MenuCommand[] {
     },
     wireframeExport.command(),
   ];
-  const idle = (command: MenuCommand): MenuCommand => projectCreation.busy.value ? { ...command, enabled: false } : command;
+  const idle = (command: MenuCommand): MenuCommand => (projectCreation.busy.value || projectCommands.busy.value) ? { ...command, enabled: false } : command;
   if (host.kind === "vscode") return commands.map(idle);
-  const projectCommands: MenuCommand[] = [
+  const commandsWithProjectActions: MenuCommand[] = [
     ...commands,
+    ...(host.kind === "tauri" && host.canWrite && host.projectCommands ? [
+      { id: "capture-screens", label: "Capture Screens…", menu: "project" as const, enabled: !hasPendingChanges.value && !opening.value, run: () => { projectCommandDialog.value = "capture"; } },
+      { id: "base", label: "Base…", menu: "project" as const, enabled: !hasPendingChanges.value && !opening.value, run: () => { projectCommandDialog.value = "base"; } },
+      { id: "agent-skills", label: "Set Up Agent Skills…", menu: "project" as const, enabled: !hasPendingChanges.value && !opening.value, run: () => { projectCommandDialog.value = "skills"; } },
+    ] : []),
     { id: "fix", label: "Fix Problems", menu: "project", run: () => void projectCommand((c) => app.applyFix(c), "fixed") },
     { id: "format", label: "Format Files", menu: "project", run: () => void projectCommand((c) => app.applyFormat(c), "formatted") },
     { id: "generate", label: "Generate Pages", menu: "project", run: () => void projectCommand((c) => app.applyGenerate(c), "generated") },
   ];
-  return projectCommands.map(idle);
+  return commandsWithProjectActions.map(idle);
 }
 
 const suiteLinks = createSuiteLinks();

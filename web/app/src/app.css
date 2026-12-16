@@ -1135,3 +1135,9 @@ code {
   background: var(--search-field-bg);
   box-shadow: none;
 }
+
+/* Native project operations retain the existing dialog and field tokens. */
+.dialog.project-commands { width: min(42rem, calc(100vw - 2rem)); }
+.project-commands .dialog__problem { overflow-wrap: anywhere; }
+.project-commands pre { max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
+.project-commands__agent { display: inline-flex; align-items: center; gap: .4rem; margin: .35rem .8rem .35rem 0; }
