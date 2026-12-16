@@ -29,8 +29,10 @@ page's og:image and twitter:image.
 
 ## Not verified
 
-- `pnpm e2e` (Playwright against the built site) was not run: the cloud
-  container has no browser build matching `@playwright/test` 1.65. CI runs it.
+- The two release-history specs of `pnpm exec playwright test` (Chromium):
+  they fail locally because this sandbox's GitHub API call returns 401 and the
+  build writes an empty history; CI has a token. Every other spec passes,
+  after updating the social-card spec for pages that share their own art card.
 - Link previews on real services (Slack, LinkedIn, X) until the pages are live.
 - Screenshots were taken from the app built from main on 2026-12-16; a later
   app change needs `tutorial-tours.mjs` and `content-art.mjs` run again.
