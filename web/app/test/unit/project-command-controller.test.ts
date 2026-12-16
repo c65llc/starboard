@@ -4,7 +4,7 @@
 import { expect, it, vi } from "vitest";
 import { createProjectCommandController } from "../../src/project-command-controller.ts";
 import type { ProjectCommandPorts } from "../../src/project-command-controller.ts";
-import type { ProjectAction, ProjectCommandOutput } from "../../src/host/project-commands.ts";
+import type { ProjectAction, ProjectCommandOutput, ProjectCommands } from "../../src/host/project-commands.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
 import type { Host } from "../../src/host/host.ts";
 
@@ -19,8 +19,8 @@ function deferred<T>() {
 function setup() {
   const files = { "starboard.yaml": "version: 1\n" };
   const base = createMemoryHost(files, { name: "native" });
-  const run = vi.fn(async (_id: string, _config: string, _action: ProjectAction) => ({ ...success }));
-  const cancel = vi.fn(async (_id: string) => undefined);
+  const run = vi.fn<ProjectCommands["run"]>(async () => ({ ...success }));
+  const cancel = vi.fn<ProjectCommands["cancel"]>(async () => undefined);
   const host: Host = { kind: "tauri", name: base.name, canWrite: true, readAll: () => base.readAll(), stat: (path) => base.stat(path), write: (changes) => base.write(changes), projectCommands: { run, cancel } };
   const context = { session: 1, host: host as Host | null, files, hasPendingChanges: false };
   const notices: string[] = [];
@@ -103,11 +103,11 @@ it("cancels the exact native request and retains output after possible partial w
 
 it("does not start a native command cancelled while waiting in the application's save queue", async () => {
   const test = setup();
-  const wait = deferred<void>();
+  const wait = deferred<undefined>();
   test.ports.execute = async (_snapshot, _mutates, operation) => { await wait.promise; return { kind: "completed", value: await operation(test.host) }; };
   const pending = test.controller.run({ kind: "capture" });
   await test.controller.cancel();
-  wait.resolve();
+  wait.resolve(undefined);
   expect(await pending).toBe("cancelled");
   expect(test.run).not.toHaveBeenCalled();
 });
