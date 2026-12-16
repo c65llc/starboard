@@ -32,6 +32,8 @@ import type { Model } from "@c65llc/starboard-core";
 
 import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError, selectFiles } from "./host.ts";
 import type { CliSetup, Files, Host, NativeOpener, NativeRecent, ScopeFn, Stamp } from "./host.ts";
+import { isProjectCommandOutput } from "./project-commands.ts";
+import type { ProjectCommands } from "./project-commands.ts";
 
 /** The one end of Tauri the host needs: a command call. */
 export interface Bridge {
@@ -116,6 +118,7 @@ export class TauriHost implements Host {
   readonly canWrite = true;
   readonly name: string;
   readonly rootId: number;
+  readonly projectCommands: ProjectCommands;
   private content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   /** The folders the last readAll walked, and what each listed. */
@@ -132,6 +135,10 @@ export class TauriHost implements Host {
     this.rootId = opened.rootId;
     this.name = opened.name;
     this.scope = scope;
+    this.projectCommands = {
+      run: (requestId, expectedConfig, action) => this.call("project_command", { requestId, expectedConfig, action }, isProjectCommandOutput),
+      cancel: async (requestId) => { await this.call("cancel_project_command", { requestId }, isNull); },
+    };
   }
 
   /**
