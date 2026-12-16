@@ -29,3 +29,8 @@ identical export notice. The test-only probe now observes bounded DOM readiness
 and dismisses the previous notice through its real control. This changes no
 export authority or production command. The actual VS Code lane is rerun before
 the next full gate; the failed attempt is retained as failed evidence.
+
+The configuration type check uses the confined filesystem metadata API without
+opening file data first. A failing-first metadata-only fixture proves that a
+nonregular file can be classified even when data opens are refused. The complete
+filesystem and CLI suites passed after the boundary gained StatFS delegation.
