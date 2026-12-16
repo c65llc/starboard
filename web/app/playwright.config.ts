@@ -36,6 +36,7 @@ export default defineConfig({
       testMatch: [
         "open.spec.ts",
         "readonly-download.spec.ts",
+        "pending-panel.spec.ts",
         "offline.spec.ts",
         "sw-update.spec.ts",
         "map-find.spec.ts",
