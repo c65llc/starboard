@@ -29,8 +29,7 @@
 //! put there, or that has changed since, is replaced only when the user
 //! says so.
 //!
-//! This is the one part of the app, beside the updater, that runs a
-//! process: `osascript` on macOS and Windows PowerShell for the PATH, each
+//! This installer runs OS helper processes: `osascript` on macOS and Windows PowerShell for the PATH, each
 //! by its full system path, with every path passed as data (an AppleScript
 //! string, an environment variable), never spliced into a command.
 

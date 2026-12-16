@@ -10,9 +10,9 @@
 //! started with (open_arg), and project paths go through confine. SVG exports
 //! name only a basename: the native save dialog alone selects their destination. Core runs
 //! in the page, as in the browser; Rust does file I/O (and the agent
-//! panel's provider requests, agent.rs) and nothing else, and
-//! runs no process but the update's installer and, when the user installs
-//! the command line tools, osascript (macOS) or PowerShell (Windows). While a project is open, watch.rs follows its folder
+//! panel's provider requests, agent.rs), and
+//! runs the bundled CLI for fixed project actions after native authorization and
+//! confirmation, the local agent, the updater and command-line-tool installers. While a project is open, watch.rs follows its folder
 //! and sends files-changed, which runs the page's own check for changes on
 //! disk; the page moves the watch to another project (follow) once its
 //! open of that project has succeeded. The native menu bar (menu.rs, laid
@@ -39,13 +39,14 @@ mod fsops;
 mod menu;
 mod navigation;
 mod new_project;
+pub mod project_commands;
+mod project_jobs;
 mod recents;
 mod roots;
 mod studio;
 mod svg_export;
 mod update;
 mod watch;
-pub mod project_commands;
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -203,6 +204,13 @@ impl Desktop {
     /// root is the canonical path of the root id names.
     fn root(&self, id: u32) -> Result<PathBuf, Refusal> {
         Ok(self.lock().get(id)?.path.clone())
+    }
+
+    /// Resolve only a registered root and verify the exact config approved by the page.
+    fn project_command_root(&self, id: u32, expected: &str) -> Result<PathBuf, Refusal> {
+        let root = self.root(id)?;
+        project_jobs::check_config(&root, expected)?;
+        Ok(root)
     }
 
     /// open adds the folder at path as a root, once it is seen to be a
@@ -408,6 +416,78 @@ async fn open_dialog<R: tauri::Runtime>(
         .into_path()
         .map_err(|e| Refusal::new("IoError", e.to_string()))?;
     opened(&app, desktop.open(&path)?).map(Some)
+}
+
+/// Execute one fixed action in an authorized registered project, never a program
+/// or destination selected by the page. Confirmation and execution share a config.
+#[tauri::command]
+async fn project_command<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    desktop: tauri::State<'_, Desktop>,
+    jobs: tauri::State<'_, Arc<project_jobs::Jobs>>,
+    root_id: u32,
+    request_id: String,
+    expected_config: String,
+    action: project_commands::Action,
+) -> Reply<project_commands::CommandOutput> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    desktop.root(root_id)?;
+    action.arguments()?;
+    let Some(ticket) = jobs.begin(root_id, &request_id)? else {
+        return Ok(project_commands::CommandOutput::cancelled());
+    };
+    let authorize_app = app.clone();
+    let expected = expected_config.clone();
+    let root = blocking(move || {
+        authorize_app
+            .state::<Desktop>()
+            .project_command_root(root_id, &expected)
+    })
+    .await?;
+    let cancellation = ticket.cancellation();
+    if !cancellation.load(std::sync::atomic::Ordering::SeqCst) {
+        if let Some(message) = project_jobs::confirmation(&action, &root) {
+            let confirmed = app
+                .dialog()
+                .message(message)
+                .title("Run Project Command")
+                .kind(MessageDialogKind::Warning)
+                .buttons(MessageDialogButtons::OkCancelCustom(
+                    "Run".to_string(),
+                    "Cancel".to_string(),
+                ))
+                .blocking_show();
+            if !confirmed {
+                cancellation.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+    }
+    // The blocking task owns the ticket until child cleanup finishes, including
+    // when the invoking webview or its async response disappears.
+    blocking(move || {
+        if !ticket.start() {
+            return Ok(project_commands::CommandOutput::cancelled());
+        }
+        project_jobs::check_config(&root, &expected_config)?;
+        let output = project_commands::run(&root, &action, cancellation);
+        drop(ticket);
+        output
+    })
+    .await
+}
+
+/// Cancellation addresses only one registered root/request pair, including a
+/// request whose execution invocation has not arrived yet.
+#[tauri::command]
+async fn cancel_project_command(
+    desktop: tauri::State<'_, Desktop>,
+    jobs: tauri::State<'_, Arc<project_jobs::Jobs>>,
+    root_id: u32,
+    request_id: String,
+) -> Reply<()> {
+    desktop.root(root_id)?;
+    jobs.cancel(root_id, &request_id)
 }
 
 /// initialize_project creates starter files only in the native dialog's empty folder.
@@ -694,14 +774,23 @@ async fn acp_stop(acp: tauri::State<'_, Arc<acp::Acp>>) -> Reply<()> {
     Ok(())
 }
 
+fn notify_command_still_stopping<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+    app.dialog().message("The project command has not stopped within five seconds. Wait for it to finish, then close Starboard again. Reopen the project before another command to inspect any files already changed.")
+        .title("Project Command Still Stopping")
+        .kind(MessageDialogKind::Warning)
+        .show(|_| {});
+}
+
 fn main() {
+    use tauri::Manager;
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            use tauri::Manager;
             app.manage(agent::Agent::new(Box::new(agent::Keychain)));
             app.manage(Arc::new(acp::Acp::new(acp::settings_file())));
+            app.manage(Arc::new(project_jobs::Jobs::default()));
             app.manage(Desktop::new(
                 recents::recents_file(),
                 project_arg(std::env::args_os()),
@@ -741,12 +830,27 @@ fn main() {
             cli::refresh();
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if let Some(jobs) = window.try_state::<Arc<project_jobs::Jobs>>() {
+                    if !jobs.close(std::time::Duration::from_secs(5)) {
+                        api.prevent_close();
+                        notify_command_still_stopping(window.app_handle());
+                    }
+                }
+            }
+        })
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             open_dialog,
             studio::studio_branch,
             studio::studio_path,
             export_svg,
+            project_command,
+            cancel_project_command,
             initialize_project,
             open_recent,
             open_arg,
@@ -773,8 +877,18 @@ fn main() {
             cli::cli_install,
             menu::menu_commands
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Starboard");
+        .build(tauri::generate_context!())
+        .expect("error while building Starboard")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                if let Some(jobs) = app.try_state::<Arc<project_jobs::Jobs>>() {
+                    if !jobs.close(std::time::Duration::from_secs(5)) {
+                        api.prevent_exit();
+                        notify_command_still_stopping(app);
+                    }
+                }
+            }
+        });
 }
 
 #[cfg(test)]

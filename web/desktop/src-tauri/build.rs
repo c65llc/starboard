@@ -11,6 +11,8 @@ fn main() {
             "studio_branch",
             "studio_path",
             "export_svg",
+            "project_command",
+            "cancel_project_command",
             "initialize_project",
             "open_recent",
             "open_arg",

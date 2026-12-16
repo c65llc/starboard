@@ -38,10 +38,11 @@ symbolic base-update refs remain available through the CLI.
   keeps; a folder named on the command line opens at once.
 - **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
   installs the command line tools (`cli.rs`), and sends the agent panel's
-  provider requests (`agent.rs`) and runs its local agent (`acp.rs`), and
-  nothing else. It runs no process but the update's installer, for the
-  command line tools `osascript` (macOS) or Windows PowerShell, and the
-  user's own coding agent.
+  provider requests (`agent.rs`) and runs its local agent (`acp.rs`).
+  It runs the bundled CLI for fixed project actions through the registered-root,
+  configuration and confirmation boundary in `project_jobs.rs`. Other processes
+  are the update's installer, the command line tools' `osascript` (macOS) or
+  Windows PowerShell, and the user's own coding agent.
   - `agent.rs`: the agent panel's provider keys, in the OS keychain
     (`keyring`), and its requests: the page sends each without a key, and
     Rust adds the key saved for that origin and sends it with `reqwest`.
@@ -211,3 +212,18 @@ each write, and exclusively creates each file. Config is published last; failure
 preserve their original cause and explain how to inspect partial files. Successful
 creation opens the folder through the normal registered-root and Recent boundary.
 The app dialog and session lifecycle remain a separate delivery layer in #134.
+
+### Native project command authorization
+
+The project_command and cancel_project_command IPC pair accepts registered root
+IDs, fresh UUID request IDs, a fixed action and the app's exact current config.
+Native code checks the config before confirmation and before execution. Capture
+requires a native project-code confirmation; mutating base and skills actions
+also require confirmation. Status and dry-run previews do not change project files.
+
+One slot covers authorization, confirmation and execution. Cancellation addresses
+only its root/request pair and is remembered even if it arrives before execution.
+A blocking task retains its ticket through child cleanup. Close and quit cancel
+and wait; a cleanup timeout prevents shutdown and explains how to retry. No generic
+shell or program-selection capability is granted. Frontend controls are a separate
+#134 layer.
