@@ -46,6 +46,32 @@ test("desktop property edits preview without writing, then save the source and w
   await expect(add).toBeEnabled();
 });
 
+test("desktop Save Changes uses the current valid title and rejects an empty field", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, travelApp(), "travel-app");
+  await page.evaluate(() => {
+    const hook = (globalThis as unknown as { __starboardE2E: E2EHook }).__starboardE2E;
+    hook.desktopWorkspace();
+    location.hash = "#/screens/auth.sign-in";
+  });
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
+  await expect(title).toBeVisible();
+  const saved = (await hostFiles(page))[REGISTRY];
+  const save = page.getByRole("button", { name: "Save Changes" });
+  await title.fill("Intermediate title");
+  await expect(save).toBeEnabled();
+  await title.fill("   ");
+  await expect(save).toBeDisabled();
+  await expect(page.getByText("Enter a screen title before saving.", { exact: false })).toBeVisible();
+  await page.keyboard.press("Meta+s");
+  expect((await hostFiles(page))[REGISTRY]).toBe(saved);
+  await title.blur();
+  await expect(title).toHaveValue("");
+  await title.fill("Final screen title");
+  await page.keyboard.press("Meta+s");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Final screen title");
+});
+
 test("desktop App map fits the project and exposes the overview, zoom, and accessible table", async ({ page }) => {
   await page.goto("./");
   await openFiles(page, travelApp(), "travel-app");

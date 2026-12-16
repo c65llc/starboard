@@ -55,6 +55,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
   const [filter, setFilter] = useState("");
   const [preview, setPreview] = useState(false);
   const draft = studio ? screenDraft.value : null;
+  const draftTitle = draft?.ops.find(op => op.screen === screen.id && op.path === "" && op.key === "title")?.value;
   const files = app.files.value;
   const previewFiles = applicableDraft(draft, files)?.files ?? files;
   useEffect(() => {
@@ -192,6 +193,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
 
       <Inspector
         screen={screen}
+        screenTitleDraft={typeof draftTitle === "string" ? draftTitle : undefined}
         region={region}
         kinds={model.kinds}
         presentations={model.presentations}

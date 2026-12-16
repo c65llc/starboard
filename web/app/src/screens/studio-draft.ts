@@ -48,6 +48,10 @@ export async function stageScreenProperty(op: StudioProperty): Promise<void> {
   }
   const original = previous?.original ?? app.files.value;
   const ops = stageProperty(previous?.ops ?? [], op);
+  if (ops.some(edit => edit.path === "" && edit.key === "title" && typeof edit.value === "string" && !edit.value.trim())) {
+    pending.value = { host, original, ops, preview: null, phase: "error", message: "Enter a screen title before saving." };
+    return;
+  }
   const checking: Draft = { host, original, ops, preview: previous?.preview ?? null, phase: "checking", message: null };
   checking.validation = validateDraft(checking);
   pending.value = checking;

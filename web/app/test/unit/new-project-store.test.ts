@@ -15,7 +15,7 @@ import type { Files, Host, NativeOpener } from "../../src/host/host.ts";
 import { app, canCreateProject, nativeOpener, nativeRecentsChanged, newProjectOpen, openError, openNativeFolder, projectCreation } from "../../src/store.ts";
 import { shellHost } from "../../src/shell-adapter.ts";
 import { closeProject } from "../../src/shell.ts";
-import { discardScreenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
+import { discardScreenDraft, saveScreenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
 import { folder } from "./fake-fs.ts";
 
 function deferred<T>() {
@@ -138,6 +138,21 @@ it("keeps a desktop property draft when the user starts to create, switch, or cl
   await switching;
   expect(app.host.value).toBe(host);
   discardScreenDraft();
+});
+
+it("keeps saved files intact while a required screen title draft is empty", async () => {
+  const files = await getCore().init(["web"]);
+  const screen = await getCore().edit(files, [{ op: "addScreen", value: { id: "auth.sign-in", title: "Sign in" } }]);
+  await app.open(createMemoryHost({ ...files, ...screen.files }, { name: "title-validation" }));
+  const before = app.files.value;
+  const title = { op: "set", screen: "auth.sign-in", path: "", key: "title" } as const;
+  await stageScreenProperty({ ...title, value: "Intermediate title" });
+  await stageScreenProperty({ ...title, value: "   " });
+  await saveScreenDraft();
+  expect(app.files.value).toEqual(before);
+  await stageScreenProperty({ ...title, value: "Final screen title" });
+  await saveScreenDraft();
+  expect(app.model.value?.screens.find(entry => entry.id === "auth.sign-in")?.title).toBe("Final screen title");
 });
 
 it("refuses New Project while an editor-local draft remains unsaved", async () => {

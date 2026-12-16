@@ -37,7 +37,7 @@ interface SharedProps {
   liveDraft?: boolean;
 }
 
-type Props = SharedProps & ({ screen: Screen; widget?: never } | { widget: Widget; screen?: never });
+type Props = SharedProps & ({ screen: Screen; screenTitleDraft?: string | undefined; widget?: never } | { widget: Widget; screen?: never; screenTitleDraft?: never });
 
 interface TextProps {
   label: string;
@@ -61,6 +61,7 @@ interface TextProps {
 function TextField({ label, value, commit, list, required, hint, live }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const sent = useRef<string | null>(null);
+  const displayedText = live ? focusedText ?? value : value;
   const done = (e: TargetedEvent<HTMLInputElement>, enter: boolean) => {
     const next = e.currentTarget.value.trim();
     if (next === value || (!enter && next === sent.current)) return;
@@ -78,9 +79,10 @@ function TextField({ label, value, commit, list, required, hint, live }: TextPro
         type="text"
         aria-label={label}
         data-live-draft={live ? "" : undefined}
-        value={live ? focusedText ?? value : value}
+        value={displayedText}
         list={list}
         required={required}
+        aria-invalid={live && required && displayedText.trim() === "" ? true : undefined}
         aria-describedby={hint ? `${list ?? label}-hint` : undefined}
         onFocus={(e) => {
           if (!live) return;
@@ -95,7 +97,7 @@ function TextField({ label, value, commit, list, required, hint, live }: TextPro
           const next = e.currentTarget.value;
           const trimmed = next.trim();
           setFocusedText(next);
-          if ((required && trimmed === "") || trimmed === sent.current) return;
+          if (trimmed === sent.current) return;
           sent.current = trimmed;
           commit(trimmed);
         }}
@@ -179,7 +181,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft }: Props) {
+export function Inspector({ screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
@@ -202,7 +204,7 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
     <div class="inspector">
       {screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
         <h2 class="inspector__title">Screen · {screen.id}</h2>
-        <TextField label="Title" live={liveDraft} value={screen.title} required commit={(v) => set("", "title", v)} />
+        <TextField label="Title" live={liveDraft} value={screenTitleDraft ?? screen.title} required commit={(v) => set("", "title", v)} />
         <Select
           label="Presentation"
           value={screen.presentation}
