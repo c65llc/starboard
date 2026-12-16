@@ -65,7 +65,7 @@ export function createProjectCommandController(ports: ProjectCommandPorts) {
     try { await request.context.host?.projectCommands?.cancel(request.id); }
     catch (cause) {
       request.cancelCause = cause;
-      if (current(request.context)) problem.value = "Could not cancel: " + reason(cause) + ". Wait for completion, then retry.";
+      if (active === request && current(request.context)) problem.value = "Could not cancel: " + reason(cause) + ". Wait for completion, then retry.";
     }
   }
   async function run(input: ProjectAction): Promise<Outcome> {

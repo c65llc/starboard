@@ -27,3 +27,7 @@ Controller regressions distinguish read-only cancellation from mutation refresh 
 report unexplained termination without exposing a null exit code. Original native
 stderr and actionable recovery instructions remain available. Failure summaries are
 bounded excerpts; the complete retained diagnostics remain in the scrollable output.
+
+Delayed cancellation failures are published only while their exact request still
+owns the controller. Three failing-first regressions cover a successor that is
+still running, completed successfully, or failed with its own diagnostic.
