@@ -5,7 +5,7 @@
 - **Related:** [UIJIG #37](https://github.com/c65llc/ui-jig/issues/37)
 
 The shell keeps the three separate windows. Its launcher names fixed
-bundle IDs; search in this slice resolves screens, regions and flows
+bundle IDs. Search in this slice resolves screens, regions and flows
 from the project on screen. The project identity badge distinguishes a
 temporary example from a disk project, and reads the current branch
 from the opened project's Git metadata when available.

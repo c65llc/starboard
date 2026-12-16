@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { displayedInspector, searchStudio, shortcutFor } from "../../src/studio.ts";
+import { displayedInspector, searchStudio, shortcutFor, viewAccelerator } from "../../src/studio.ts";
 import type { StudioEntry } from "../../src/studio.ts";
 
 const entries: StudioEntry[] = [
@@ -51,4 +51,12 @@ describe("desktop workspace controls", () => {
     expect(shortcutFor({ ...mac, key: "k" }, false)).toBeUndefined();
     expect(shortcutFor({ ...mac, key: "k", metaKey: false, ctrlKey: true }, false)).toBe("search");
   });
+});
+
+it("reserves the first three Mac workspace shortcuts for switching suite apps", () => {
+  expect(viewAccelerator(0, true)).toBe("Alt+CmdOrCtrl+1");
+  expect(viewAccelerator(2, true)).toBe("Alt+CmdOrCtrl+3");
+  expect(viewAccelerator(3, true)).toBe("CmdOrCtrl+4");
+  expect(viewAccelerator(0, false)).toBe("CmdOrCtrl+1");
+  expect(viewAccelerator(9, true)).toBeUndefined();
 });

@@ -82,3 +82,9 @@ export function shortcutFor(event: Chord, mac: boolean): StudioShortcut | undefi
     default: return undefined;
   }
 }
+
+/** Keep Command-1 through Command-3 available to the Mac suite switcher. */
+export function viewAccelerator(index: number, suiteOnMac: boolean): string | undefined {
+  if (index > 8) return undefined;
+  return (suiteOnMac && index < 3 ? "Alt+" : "") + "CmdOrCtrl+" + (index + 1);
+}
