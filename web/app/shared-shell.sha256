@@ -15,4 +15,4 @@ d7549cf452438da8c96df9e38189ac4aa07fc774a43c786471d09e4c667ee3da  ../../tests/sc
 edee930bba18d99716fdecfe66dc3f7e4261a1c55219e1f463f106d0aaadf554  src/studio.ts
 b0c80faca3b0187e0363adf19098ea92f7954de564ad13375b35e77603a4cbb1  src/components/StudioChrome.tsx
 1ef9c74c2d47b5e455e793bc5a852a544bae3783ecce016d87d1520236f3dca2  src/components/studio.css
-e14aba893c58d8e9c782a747bfd10df45fed0b1b8930393090190843a2bd037b  test/unit/studio.test.ts
+289e614d567a14e2bfea4c665bac7e1893cb3cb2248e42995e60c4e88b357923  test/unit/studio.test.ts

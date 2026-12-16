@@ -24,7 +24,9 @@ describe("desktop workspace search", () => {
     expect(searchStudio(entries, ">present").map(({ id }) => id)).toEqual(["presentation"]);
   });
   it("caps large result sets and keeps deterministic order", () => {
-    const results = Array.from({ length: 65 }, (_, index) => ({ ...entries[0]!, id: String(index) }));
+    const results = Array.from({ length: 65 }, (_, index): StudioEntry => ({
+      app: "airframe", kind: "token", id: String(index), label: "Color", run: () => {},
+    }));
     expect(searchStudio(results, "")).toEqual(results.slice(0, 40));
   });
 });

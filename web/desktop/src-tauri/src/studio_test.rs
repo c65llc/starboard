@@ -29,3 +29,32 @@ fn head_decodes_branches_and_detached_commits() {
     assert_eq!(branch_from_head("ref: refs/tags/v1"), None);
     assert_eq!(branch_from_head("ref: refs/heads/../private"), None);
 }
+
+#[test]
+fn only_the_local_main_window_can_call_studio_commands() {
+    use std::collections::BTreeMap;
+    use tauri::ipc::Origin;
+    use tauri::utils::acl::{capability::Capability, manifest::Manifest, resolved::Resolved};
+    use tauri::utils::platform::Target;
+
+    let manifests: BTreeMap<String, Manifest> =
+        serde_json::from_str(include_str!("../gen/schemas/acl-manifests.json")).unwrap();
+    let capabilities: BTreeMap<String, Capability> =
+        serde_json::from_str(include_str!("../gen/schemas/capabilities.json")).unwrap();
+    let resolved = Resolved::resolve(&manifests, capabilities, Target::current()).unwrap();
+    let authority = tauri::runtime_authority!(manifests, resolved);
+    let remote = Origin::Remote {
+        url: "https://example.invalid".parse().unwrap(),
+    };
+    for command in ["studio_activate", "studio_branch"] {
+        assert!(authority
+            .resolve_access(command, "main", "main", &Origin::Local)
+            .is_some());
+        assert!(authority
+            .resolve_access(command, "other", "other", &Origin::Local)
+            .is_none());
+        assert!(authority
+            .resolve_access(command, "main", "main", &remote)
+            .is_none());
+    }
+}
