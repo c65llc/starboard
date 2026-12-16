@@ -38,10 +38,11 @@ symbolic base-update refs remain available through the CLI.
   keeps; a folder named on the command line opens at once.
 - **Rust** (`src-tauri/src/`) does file I/O, updates (`update.rs`) and
   installs the command line tools (`cli.rs`), and sends the agent panel's
-  provider requests (`agent.rs`) and runs its local agent (`acp.rs`), and
-  nothing else. It runs no process but the update's installer, for the
-  command line tools `osascript` (macOS) or Windows PowerShell, and the
-  user's own coding agent.
+  provider requests (`agent.rs`) and runs its local agent (`acp.rs`).
+  It runs the bundled CLI for fixed project actions through the registered-root,
+  configuration and confirmation boundary in `project_jobs.rs`. Other processes
+  are the update's installer, the command line tools' `osascript` (macOS) or
+  Windows PowerShell, and the user's own coding agent.
   - `agent.rs`: the agent panel's provider keys, in the OS keychain
     (`keyring`), and its requests: the page sends each without a key, and
     Rust adds the key saved for that origin and sends it with `reqwest`.
