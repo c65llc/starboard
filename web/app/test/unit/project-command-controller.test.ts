@@ -157,3 +157,15 @@ it("reports nonzero exits and deadlines while preserving original diagnostic out
   expect(await test.controller.run({ kind: "capture" })).toBe("failed");
   expect(test.controller.problem.value).toMatch(/five minutes.*retry/);
 });
+
+it("does not authorize apply after an unsuccessful preview or newer pending changes", async () => {
+  const test = setup();
+  const skills: ProjectAction = { kind: "skills", agents: [], preview: false };
+  test.run.mockResolvedValueOnce({ ...success, success: false, code: 2, stderr: "missing project agents" });
+  expect(await test.controller.run({ ...skills, preview: true })).toBe("failed");
+  expect(test.controller.canApply(skills)).toBe(false);
+  expect(await test.controller.run({ ...skills, preview: true })).toBe("completed");
+  test.context.hasPendingChanges = true;
+  expect(test.controller.canApply(skills)).toBe(false);
+  expect(await test.controller.run(skills)).toBe("refused");
+});

@@ -873,3 +873,20 @@ describe("serialized external project operations", () => {
     expect(state.reads.value).toBe(reads);
   });
 });
+
+it("refuses external execution while a newer project is still loading", async () => {
+  const state = createState(fakeCore());
+  const old = createMemoryHost(project, { name: "old" });
+  await state.open(old);
+  let release: (files: Files) => void = () => undefined;
+  const wait = new Promise<Files>(resolve => { release = resolve; });
+  const next = createMemoryHost(project, { name: "next" });
+  const host: Host = { kind: next.kind, name: next.name, canWrite: true, stat: path => next.stat(path), write: changes => next.write(changes), readAll: () => wait };
+  const opening = state.open(host);
+  const operation = vi.fn(async () => "must not execute on old root");
+  expect((await state.runExternal(state.files.value, true, operation)).kind).toBe("refused");
+  expect(operation).not.toHaveBeenCalled();
+  release(project);
+  await opening;
+  expect(state.host.value).toBe(host);
+});
