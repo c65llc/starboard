@@ -74,6 +74,8 @@ export interface NativeRecent {
  */
 export interface NativeOpener {
   readonly kind: "tauri";
+  /** Create the core starter plan in a native-selected empty folder; null on cancellation. */
+  createProject?(files: Files): Promise<Host | null>;
   pick(): Promise<Host | null>;
   recents(): Promise<NativeRecent[]>;
   reopen(path: string): Promise<Host>;

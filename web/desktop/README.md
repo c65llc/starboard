@@ -201,3 +201,13 @@ added; the only Tauri plugins are `tauri-plugin-dialog` and
 `tauri-plugin-updater`. The icons are made
 from `web/app/public/icons/icon-512.png` with `pnpm tauri icon`, keeping
 those `tauri.conf.json` names and `icon.png`.
+
+### New Project folder boundary
+
+The initialize_project command accepts a bounded pure-core starter plan and lets
+only the native folder picker choose its destination. It requires an empty folder
+including hidden entries, refuses Git metadata and non-scaffold paths, confines
+each write, and exclusively creates each file. Config is published last; failures
+preserve their original cause and explain how to inspect partial files. Successful
+creation opens the folder through the normal registered-root and Recent boundary.
+The app dialog and session lifecycle remain a separate delivery layer in #134.

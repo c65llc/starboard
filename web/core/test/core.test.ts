@@ -126,6 +126,17 @@ describe("starboard.wasm", () => {
   });
   afterAll(() => core.close());
 
+  it("initializes canonical starter files through the real worker with CLI parity", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "starboard-init-worker-"));
+    try {
+      execFileSync(cli, ["--dir", directory, "init", "--platform", "web", "--platform", "ios"]);
+      const initialized = await core.init(["web", "ios"]);
+      expect(initialized).toEqual(read(directory));
+      expect((await core.lint(initialized, true)).passed).toBe(true);
+      await expect(core.init(["../invalid"])).rejects.toThrow(/platform/);
+    } finally { rmSync(directory, { recursive: true, force: true }); }
+  });
+
   it("preserves parameter scalar sources across the real worker without changing navigation text", async () => {
     const scalarFiles: Files = {
       "starboard.yaml": "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [plans]\n",
