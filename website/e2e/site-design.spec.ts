@@ -7,6 +7,7 @@
 // footer.spec.ts check the same ground across more pages; these are the
 // checks every uijig site runs alike.
 
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -85,4 +86,6 @@ test("every page has a 1200 by 630 social card", async ({ page, request }) => {
   // The card itself, served from this site: its PNG header holds the size.
   const png = await (await request.get("/social-card.png")).body();
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  const brandCard = await readFile(new URL("../../docs/brand/starboard-social-card.png", import.meta.url));
+  expect(png.equals(brandCard), "published card matches the Starboard brand source").toBe(true);
 });

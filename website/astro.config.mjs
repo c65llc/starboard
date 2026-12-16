@@ -94,7 +94,7 @@ export default defineConfig({
         { label: 'More', items: [{ label: 'Release history', link: '/releases/' }, { label: 'Web app', link: '/app/' }, 'agpl'] },
       ],
       head: [
-        // The social card (ruling site-social-card); sync-content.sh copies it from the site kit.
+        // The social card (ruling site-social-card) is copied from the brand assets.
         ...socialCardHead(site, 'Starboard'),
         // The /llms.txt link, so crawlers and agents find it from every page.
         ...agentHead(),
