@@ -81,6 +81,8 @@ test("desktop Problems reports the flow preview error alongside its source findi
     location.hash = "#/flows/add-activity/edit";
   });
   await expect(page.getByRole("link", { name: /Flow diagram preview unavailable/ })).toContainText("1 preview error");
+  const titlebarSurface = await page.locator(".studio-titlebar").evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(page.locator(".window-toolbar")).toHaveCSS("background-color", titlebarSurface);
   const findings = page.getByRole("region", { name: "Findings in this file" });
   await findings.getByRole("button", { name: /Line \d+/ }).click();
   await expect(page.locator(".cm-content")).toBeFocused();
