@@ -23,6 +23,7 @@ import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
 import type { StudioEntry } from "./studio.ts";
+import { createSuiteLinks } from "./host/suite-catalog.ts";
 import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
 // The menu source owns one app's controller; its getters remain lazy until a project opens.
@@ -85,6 +86,9 @@ export function starboardCommands(): MenuCommand[] {
   return projectCommands.map(idle);
 }
 
+const suiteLinks = createSuiteLinks();
+export const { start: startStudioLinks, hasSuiteRecord, jumpToSuiteRecord } = suiteLinks;
+
 function* treeRegions(regions: Region[]): Generator<Region> {
   for (const region of regions) {
     yield region;
@@ -114,7 +118,7 @@ export function starboardStudioEntries(): StudioEntry[] {
         seen.add(region.name);
         const id = screen.id + "#" + region.name;
         entries.push({
-          app: "starboard", kind: "screen", id, label: region.label || region.name, detail: id,
+          app: "starboard", kind: "region", id, label: region.label || region.name, detail: id,
           run: () => goTo({ kind: "screen", screen: screen.id, region: region.path, formFactor }),
         });
       }
@@ -136,7 +140,7 @@ const studio: ShellStudio = {
   app: "starboard",
   projectPath: () => studioBridge.value?.projectPath() ?? null,
   persistence: () => studioBridge.value?.persistence() ?? { label: "Disk", detail: "Changes are written to the opened folder." },
-  entries: starboardStudioEntries,
+  entries: () => [...starboardStudioEntries(), ...suiteLinks.entries()],
   wideStage: r => r.name === "flowWalk" || r.name === "map",
   status: () => {
     const lint = app.lint.value;

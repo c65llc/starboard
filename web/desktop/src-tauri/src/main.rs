@@ -42,6 +42,8 @@ mod new_project;
 mod recents;
 mod roots;
 mod studio;
+mod studio_index;
+mod suite_index;
 mod svg_export;
 mod update;
 mod watch;
@@ -745,6 +747,10 @@ fn main() {
             open_dialog,
             studio::studio_branch,
             studio::studio_path,
+            studio_index::studio_publish,
+            studio_index::studio_read,
+            studio_index::studio_send,
+            studio_index::studio_take,
             export_svg,
             initialize_project,
             open_recent,
