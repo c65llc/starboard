@@ -36,6 +36,7 @@ import { app, cliSetup, fromMenu, nativeMenu, nativeOpener, openNativeArg, openN
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
+import { connectGitAccess, gitAccess } from "./host/git-access.ts";
 import { starboardStudioEntries, startStudioLinks } from "./shell-adapter.ts";
 import { studioBridge } from "./state/studio.ts";
 
@@ -56,6 +57,8 @@ nativeOpener.value = desktopOpener(tauriBridge(), (files) => getCore().scope(fil
 cliSetup.value = tauriCliSetup(tauriBridge(), events);
 // The menu bar shows the page's own commands (menu-commands.ts): the shell keeps it in step.
 nativeMenu.value = tauriNativeMenu(tauriBridge(), events);
+// Settings… holds the app-wide Git access switch, kept by Rust (src-tauri/src/git_access.rs).
+void connectGitAccess((cmd, args) => tauriBridge().invoke(cmd, args));
 
 // An agent or an editor may have changed the files: when Rust's watcher
 // says the open project changed on disk (files-changed), a file made or
@@ -124,6 +127,8 @@ if (/Mac/.test(navigator.platform)) {
   });
   effect(() => {
     const host = app.host.value;
+    // Turning Git access off or on shows or hides the branch at once.
+    void gitAccess.value?.denied;
     branch.value = null;
     projectPath.value = null;
     if (!(host instanceof TauriHost)) return;

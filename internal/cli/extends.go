@@ -19,6 +19,7 @@ import (
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/osfs"
 	"github.com/c65llc/starboard/internal/osfs/extends"
+	"github.com/c65llc/starboard/internal/osfs/gitfs"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 )
@@ -130,7 +131,10 @@ func runExtendsStatus(inv *invocation) int {
 			cache = "none (" + err.Error() + ")"
 		}
 		cached = "no"
-		if err == nil && extends.Cached(loc, e.Commit) {
+		switch {
+		case gitfs.Denied():
+			cached = "unknown (git access is turned off: " + gitfs.DenyEnv + " is set)"
+		case err == nil && extends.Cached(loc, e.Commit):
 			cached = "yes"
 		}
 	}

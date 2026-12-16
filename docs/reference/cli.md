@@ -485,6 +485,9 @@ needs no fetch. A fetch that fails prints the
 The cache is `$STARBOARD_CACHE`, or `starboard/extends` in the user cache
 folder (`~/.cache` on Linux). With `STARBOARD_OFFLINE` set, no command
 fetches; a commit that is not cached is unavailable.
+With `UIJIG_DENY_GIT=1` (what the desktop app sets when Git access is off
+in Settings) no command runs git at all: fetching fails, saying so, and
+`extends status` reports the cache as unknown.
 
 ## `starboard extends status`
 

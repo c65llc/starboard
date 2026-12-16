@@ -36,6 +36,7 @@ mod agent;
 mod cli;
 mod confine;
 mod fsops;
+mod git_access;
 mod menu;
 mod navigation;
 mod new_project;
@@ -436,6 +437,14 @@ async fn project_command<R: tauri::Runtime>(
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
     desktop.root(root_id)?;
     action.arguments()?;
+    // Refused before the confirmation: there is nothing to confirm.
+    let git = app
+        .state::<Arc<tarmac_desktop::git_access::GitAccess>>()
+        .inner()
+        .clone();
+    if let Some(name) = action.needs_git() {
+        git_access::check(&git, name)?;
+    }
     let Some(ticket) = jobs.begin(root_id, &request_id)? else {
         return Ok(project_commands::CommandOutput::cancelled());
     };
@@ -472,7 +481,7 @@ async fn project_command<R: tauri::Runtime>(
             return Ok(project_commands::CommandOutput::cancelled());
         }
         project_jobs::check_config(&root, &expected_config)?;
-        let output = project_commands::run(&root, &action, cancellation);
+        let output = project_commands::run(&root, &action, cancellation, &git);
         drop(ticket);
         output
     })
@@ -791,7 +800,11 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             app.manage(agent::Agent::new(Box::new(agent::Keychain)));
-            app.manage(Arc::new(acp::Acp::new(acp::settings_file())));
+            let git = git_access::load();
+            app.manage(git.clone());
+            app.manage(Arc::new(
+                acp::Acp::new(acp::settings_file()).with_git_access(git),
+            ));
             app.manage(Arc::new(project_jobs::Jobs::default()));
             app.manage(Desktop::new(
                 recents::recents_file(),
@@ -850,6 +863,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_dialog,
             studio::studio_branch,
+            git_access::git_access_state,
+            git_access::git_access_set,
             studio::studio_path,
             studio_index::studio_publish,
             studio_index::studio_read,

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/c65llc/starboard/internal/osfs/gitfs"
 	"github.com/c65llc/starboard/internal/registry"
 )
 
@@ -147,6 +148,17 @@ func TestExtendsCommands(t *testing.T) {
 	code, out, _ = f.run("extends", "status")
 	assert.Equal(t, ExitOK, code)
 	assert.Contains(t, out, "cached: yes")
+
+	// With git access turned off (as the desktop apps' setting does), the
+	// cache is not looked at, and fetching refuses with the setting's name.
+	t.Setenv(gitfs.DenyEnv, "1")
+	code, out, _ = f.run("extends", "status")
+	assert.Equal(t, ExitOK, code)
+	assert.Contains(t, out, "cached: unknown (git access is turned off: UIJIG_DENY_GIT is set)")
+	code, _, errOut = f.run("extends", "fetch")
+	assert.NotEqual(t, ExitOK, code)
+	assert.Contains(t, errOut, "git access is turned off")
+	t.Setenv(gitfs.DenyEnv, "")
 
 	// vendor, and vendor again with nothing to do.
 	code, out, _ = f.run("extends", "vendor")
