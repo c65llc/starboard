@@ -27,18 +27,23 @@ The hero plays once, then replays on mouse/pen or keyboard entry. Reduced motion
 prevents playback and stops an active animation. The app screenshot remains a
 normal link if JavaScript is unavailable. No canvas content is simulated in CSS.
 
-The screenshots are marketing assets, not visual-test baselines. Starboard’s synthetic Waypoint project and local capture script are in `hero/waypoint.json` and `scripts/capture-home.mjs`.
+Capture the desktop editor on the Waypoint project for
+`public/showcase/editor.png` and the Travel App project for
+`public/editor/screen-editor.webp`. Save the full desktop window at
+1600 × 1075. The window can show the project path, so open each demo
+from a folder suitable for publishing.
 
-Related: https://github.com/c65llc/starboard/issues/127
-
-To refresh Starboard’s hero from a built local site:
+The Waypoint source is in `hero/waypoint.json`. To refresh the two
+wireframe previews from a built local site:
 
 ```sh
 node e2e/server.mjs --port 4321
 # In a second terminal, from website/:
-node scripts/capture-home.mjs
+capture_directory="$(mktemp -d)"
+STARBOARD_CAPTURE_DIRECTORY="$capture_directory" node scripts/capture-home.mjs
+cp "$capture_directory/desktop.svg" "$capture_directory/phone.svg" public/showcase/
 ```
 
-The capture script accepts only a loopback preview URL (`STARBOARD_SITE_URL`).
-`STARBOARD_CAPTURE_DIRECTORY` redirects output for verification without replacing
-assets. It waits for each form factor’s rendered image before saving it.
+The capture command accepts a loopback preview URL in `STARBOARD_SITE_URL`.
+
+Related: https://github.com/c65llc/starboard/issues/127
