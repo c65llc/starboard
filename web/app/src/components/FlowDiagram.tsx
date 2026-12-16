@@ -10,18 +10,37 @@
 // when the set of screens changes. Each drawing is made with its own
 // stylesheet, and the shown drawing and its rules are swapped together
 // once it is done: typing never restyles the drawing on show, and one
-// that fails leaves the last good drawing in place, under the error.
+// that fails gives the designer a linked, ordered fallback.
 
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { FlowStep } from "@c65llc/starboard-core";
 
 import type { RefSyntax } from "../flows/refs.ts";
 import { hrefFor } from "../router.ts";
+import { RefText } from "./RefText.tsx";
 
 interface Props {
   source: string;
   syntax: RefSyntax;
   /** The registered screens' IDs: a node labelled with a reference to one is a link. */
   screens: ReadonlySet<string>;
+  steps: FlowStep[];
+  onFailure(failure: DiagramFailure | null): void;
+}
+
+/** A failure from a particular source revision and its Mermaid line, when available. */
+export interface DiagramFailure {
+  source: string;
+  detail: string;
+  line: number | null;
+}
+
+export const diagramRecovery = "Diagram preview unavailable. Check the Mermaid source and use the flow steps to continue.";
+
+function findFailure(source: string, error: unknown): DiagramFailure {
+  const detail = error instanceof Error ? error.message : String(error);
+  const line = Number(/(?:parse|lexical) error on line (\d+)/i.exec(detail)?.[1] ?? "0");
+  return { source, detail, line: line > 0 && Number.isSafeInteger(line) ? line : null };
 }
 
 /** How long the diagram waits after the last change before it redraws. */
@@ -52,9 +71,9 @@ a.diagram__link:focus-visible .node rect, a.diagram__link:focus-visible .node po
 a.diagram__link:hover text { text-decoration: underline; }
 `;
 
-type State = { kind: "busy" } | { kind: "drawn" } | { kind: "error"; message: string };
+type State = { kind: "busy" } | { kind: "drawn" } | { kind: "error"; failure: DiagramFailure };
 
-export function FlowDiagram({ source, syntax, screens }: Props) {
+export function FlowDiagram({ source, syntax, screens, steps, onFailure }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const sheets = useRef<{ mermaid: CSSStyleSheet; app: CSSStyleSheet; canvas: HTMLDivElement } | null>(null);
   const [state, setState] = useState<State>({ kind: "busy" });
@@ -98,31 +117,43 @@ export function FlowDiagram({ source, syntax, screens }: Props) {
           s.mermaid.replaceSync(d.css);
           s.app.replaceSync(overrides(d.id));
           s.canvas.replaceChildren(d.svg);
+          onFailure(null);
           setState({ kind: "drawn" });
         })
         .catch((err: unknown) => {
           if (!live) return;
-          // The last good drawing stays, under the error.
-          setState({ kind: "error", message: err instanceof Error ? err.message : String(err) });
+          const failure = findFailure(source, err);
+          onFailure(failure);
+          setState({ kind: "error", failure });
         });
     }, REDRAW_MS);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [source, syntax, screensKey]);
+  }, [source, syntax, screensKey, onFailure]);
 
   return (
     <figure class="diagram">
       <figcaption class="diagram__caption">Diagram · drawn from the mermaid block</figcaption>
       {state.kind === "busy" ? <p class="diagram__note">Drawing the diagram…</p> : null}
-      {state.kind === "error" ? (
-        <p class="diagram__note diagram__note--error" role="status">
-          The diagram could not be drawn: {state.message}
-          {sheets.current?.canvas.hasChildNodes() ? " The last drawing that worked is shown." : ""}
-        </p>
+      {state.kind === "error" && state.failure.source === source ? (
+        <>
+          <p class="diagram__note diagram__note--error" role="status">{diagramRecovery}</p>
+          <ol class="diagram__fallback" aria-label="Flow steps fallback">
+            {steps.map(step => (
+              <li key={step.number}>
+                <RefText text={step.text} syntax={syntax} known={screen => screens.has(screen)} />
+              </li>
+            ))}
+          </ol>
+          <details class="diagram__note">
+            <summary>Technical details</summary>
+            <p>{state.failure.detail}</p>
+          </details>
+        </>
       ) : null}
-      <div class="diagram__drawing" ref={host} />
+      <div class="diagram__drawing" ref={host} hidden={state.kind === "error"} />
     </figure>
   );
 }

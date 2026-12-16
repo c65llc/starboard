@@ -33,6 +33,9 @@ test("the app runs with Object.prototype frozen, as the desktop app's window has
       location.hash = h;
     }, hash);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 15_000 });
+    if (hash.endsWith("/edit")) {
+      await expect(page.getByRole("figure", { name: "Diagram" }).getByRole("link", { name: "Open screen activity.add" })).toBeVisible({ timeout: 30_000 });
+    }
   }
   // The map lays out in ELK's worker, then draws its screens.
   await expect(page.locator(".map-node").first()).toBeVisible({ timeout: 30_000 });

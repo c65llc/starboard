@@ -325,3 +325,19 @@ test("the diagram is drawn again when the screens it links to change", async ({ 
   await expect(diagram.getByRole("link", { name: "Open screen activity.place-search" })).toHaveCount(0, { timeout: 30_000 });
   await expect(diagram.getByRole("link", { name: "Open screen activity.add" })).toBeVisible();
 });
+
+test("a malformed diagram shows linked source diagnostics and the saved steps", async ({ page }) => {
+  const files = travelApp();
+  const source = files[FLOW] ?? "";
+  files[FLOW] = source.replace('timeline["@trip.timeline"]', 'timeline[');
+  await openFlow(page, files);
+
+  const fallback = page.getByRole("list", { name: "Flow steps fallback" });
+  await expect(fallback).toBeVisible({ timeout: 25_000 });
+  await expect(fallback.getByRole("link", { name: /trip.timeline/ }).first()).toHaveAttribute("href", /screens\/trip.timeline/);
+  const findings = page.getByRole("region", { name: "Findings in this file" });
+  await expect(findings).toContainText("Diagram preview unavailable");
+  await findings.getByRole("button", { name: /Line \d+/ }).click();
+  await expect(editor(page)).toBeFocused();
+  await expectNoAxeViolations(page);
+});
