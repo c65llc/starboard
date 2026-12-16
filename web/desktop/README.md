@@ -5,6 +5,20 @@ the web app (`web/app`), for macOS, Windows and Linux. It gives every
 platform, Safari's and Firefox's users included, editing in place through
 native file access confined to the project folder the user opened.
 
+### Project command execution boundary
+
+The src-tauri/src/project_commands.rs module defines the fixed Capture, Base and
+Skills action vocabulary and bundled-CLI runner. Arguments are validated data;
+commands never select an executable through the page or PATH. Diagnostic
+retention is bounded, stdin is closed, and cancellation/deadline handling uses OS
+process-tree termination. Raw output is returned for escaped display, never logged.
+
+This execution layer alone exposes no IPC or menu action. Registered-root and
+configuration checks, native confirmation, serialized jobs and session-safe app
+controls are separate acceptance layers in #134. Advanced capture options and
+symbolic base-update refs remain available through the CLI.
+
+
 ## How it fits together
 
 - **The page is the web app's own, built for the desktop.**
@@ -187,16 +201,3 @@ added; the only Tauri plugins are `tauri-plugin-dialog` and
 `tauri-plugin-updater`. The icons are made
 from `web/app/public/icons/icon-512.png` with `pnpm tauri icon`, keeping
 those `tauri.conf.json` names and `icon.png`.
-
-### Project command execution boundary
-
-The src-tauri/src/project_commands.rs module defines the fixed Capture, Base and
-Skills action vocabulary and bundled-CLI runner. Arguments are validated data;
-commands never select an executable through the page or PATH. Diagnostic
-retention is bounded, stdin is closed, and cancellation/deadline handling uses OS
-process-tree termination. Raw output is returned for escaped display, never logged.
-
-This execution layer alone exposes no IPC or menu action. Registered-root and
-configuration checks, native confirmation, serialized jobs and session-safe app
-controls are separate acceptance layers in #134. Advanced capture options and
-symbolic base-update refs remain available through the CLI.

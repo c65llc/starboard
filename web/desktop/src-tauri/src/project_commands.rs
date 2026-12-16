@@ -624,9 +624,18 @@ mod tests {
         root.write("starboard.yaml", "version: 1\n");
         root.write("AGENTS.md", "parent instructions\n");
         root.write("child/README.md", "selected folder\n");
-        let action = Action::Skills { agents: vec!["codex".into()], preview: false };
-        let output = run_program(&test_cli(), &root.path().join("child"),
-            &pinned_arguments(&action).unwrap(), Duration::from_secs(10), Arc::default()).unwrap();
+        let action = Action::Skills {
+            agents: vec!["codex".into()],
+            preview: false,
+        };
+        let output = run_program(
+            &test_cli(),
+            &root.path().join("child"),
+            &pinned_arguments(&action).unwrap(),
+            Duration::from_secs(10),
+            Arc::default(),
+        )
+        .unwrap();
         assert!(!output.success);
         assert!(output.stderr.contains("Reopen the selected project"));
         assert_eq!(root.read("AGENTS.md"), "parent instructions\n");

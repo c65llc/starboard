@@ -17,3 +17,8 @@ Not verified by an internal runner layer: Tauri IPC authorization, registered-ro
 selection, native confirmation, packaged GUI interaction or the rendered dialogs.
 These remain acceptance work for subsequent layers, as do native OS-specific
 process-tree behaviors that cannot be established on the current host.
+
+All native actions now prepend --exact-root. Go CLI and real bundled-CLI
+regressions prove a missing selected config cannot cause discovery or skill writes
+in a parent project; the normal interactive CLI still supports ancestor discovery.
+Ten native runner tests passed, alongside the CLI regression suite.

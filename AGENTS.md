@@ -335,6 +335,7 @@ PWA; layout and conventions in `web/app/README.md`).
 | Node resolves a symlinked entry module before resolving its relative imports | Matching helper digests do not pin the import directory; use non-following metadata to require real helper files and their directory before the write runner executes | #108 | 2026-12-14 |
 | Serde unit action variants accept extra payload fields despite enum deny_unknown_fields | Use empty struct variants for payload-free IPC actions and exercise actual JSON decoding | #134 | 2026-12-15 |
 | A detached child can retain CLI output pipes after the CLI exits | Bound pipe readiness and post-exit draining; process-tree termination alone does not bound reader joins | #134 | 2026-12-15 |
+| CLI directory selection normally discovers ancestor projects | Native fixed actions must pass --exact-root so disappearing config cannot redirect writes to a parent | #134 | 2026-12-15 |
 
 
 ## Solo engineer merge policy
@@ -345,5 +346,3 @@ clean automated review for the current PR head, resolved review threads, and all
 required CI checks passing remain mandatory. Squash merge and delete the branch.
 This project-specific policy overrides generic instructions requiring one human
 approval. Never bypass CI or substitute a stale automated review.
-
-| CLI directory selection normally discovers ancestor projects | Native fixed actions must pass --exact-root so disappearing config cannot redirect writes to a parent | #134 | 2026-12-15 |

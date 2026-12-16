@@ -38,12 +38,12 @@ mod confine;
 mod fsops;
 mod menu;
 mod navigation;
-pub mod project_commands;
 mod recents;
 mod roots;
 mod svg_export;
 mod update;
 mod watch;
+pub mod project_commands;
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
