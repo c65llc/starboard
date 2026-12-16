@@ -16,6 +16,7 @@ import type { EditOp, Files, Theme } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
 import { MemoryHost } from "./host/memory.ts";
+import { studioBridge } from "./state/studio.ts";
 import { app, openMemory } from "./store.ts";
 
 export interface E2EHook {
@@ -25,6 +26,7 @@ export interface E2EHook {
   commandCalls(): ProjectAction[];
   releaseCommand(): void;
   files(): Promise<Files | null>;
+  desktopWorkspace(): void;
   format(files: Files): Promise<Record<string, string>>;
   put(path: string, text: string): Promise<void>;
   /** Read-only authoring facade probe, limited to disposable memory projects. */
@@ -57,6 +59,13 @@ export function install(): void {
     commandCalls: () => calls.map(action => action.kind === "skills" ? { ...action, agents: [...action.agents] } : { ...action }),
     releaseCommand: () => release?.(),
     open: (files, name) => openMemory(files, name),
+    desktopWorkspace: () => {
+      if (!(app.host.peek() instanceof MemoryHost)) throw new Error("Open a disposable memory project before enabling the desktop test workspace.");
+      studioBridge.value = {
+        projectPath: () => null,
+        persistence: () => ({ label: "Example Sandbox", detail: "This fixture keeps changes in memory." }),
+      };
+    },
     files: async () => {
       const host = app.host.value;
       return host instanceof MemoryHost ? host.readAll() : null;

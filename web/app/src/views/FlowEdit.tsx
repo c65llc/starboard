@@ -6,15 +6,17 @@
 // diagram, live, and a chip per reference). Saving is src/flows/session.ts:
 // ⌘/Ctrl-S, the Save button, or 1.5 s after the last change.
 
-import { useEffect, useMemo } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { FlowDiagram } from "../components/FlowDiagram.tsx";
+import type { DiagramFailure } from "../components/FlowDiagram.tsx";
 import { errorsByFile, FlowList } from "../components/FlowList.tsx";
 import { InSidebar } from "../components/Slots.tsx";
 import { FlowModes } from "../components/FlowModes.tsx";
 import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
-import { extractDiagram } from "../flows/body.ts";
+import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
+import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
 import type { Route } from "../router.ts";
@@ -50,7 +52,20 @@ function Editor({ session }: { session: FlowSession }) {
   useSaveKey(session);
 
   const body = session.body.value;
-  const diagram = useMemo(() => extractDiagram(body), [body]);
+  const diagram = useMemo(() => extractDiagramBlock(body), [body]);
+  const [diagramFailure, setDiagramFailure] = useState<DiagramFailure | null>(null);
+  const failureLine = diagramFailure && diagram && diagram.source === diagramFailure.source
+    ? Math.min(body.split("\n").length, diagram.openingLine + (diagramFailure.line ?? 0))
+    : undefined;
+  const diagramIssue = failureLine === undefined ? undefined : { line: failureLine, fileLine: splitFlow(text ?? "").bodyLine + failureLine - 1 };
+  useEffect(() => {
+    if (failureLine === undefined || !flow) return;
+    const id = flow.id;
+    flowPreviewIssue.value = id;
+    return () => {
+      if (flowPreviewIssue.peek() === id) flowPreviewIssue.value = null;
+    };
+  }, [failureLine, flow?.id]);
   const pattern = model?.refPattern ?? "";
   const syntax = useMemo(() => refSyntax(pattern), [pattern]);
   const refs = useMemo(() => uniqueRefs(body, syntax), [body, syntax]);
@@ -75,10 +90,10 @@ function Editor({ session }: { session: FlowSession }) {
         </button>
       </div>
       <div class="flow-edit__panes">
-        <FlowSource session={session} flow={flow} model={model} />
+        <FlowSource session={session} flow={flow} model={model} diagramIssue={diagramIssue} />
         <section class="flow-preview" aria-label="Preview">
           {diagram !== null ? (
-            <FlowDiagram source={diagram} syntax={syntax} screens={screenIds} />
+            <FlowDiagram source={diagram.source} syntax={syntax} screens={screenIds} steps={flow.steps} onFailure={setDiagramFailure} />
           ) : (
             <p class="view__note">This flow has no diagram. Add a ```mermaid block to the body to draw one.</p>
           )}

@@ -8,6 +8,12 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "open_dialog",
+            "studio_branch",
+            "studio_path",
+            "studio_publish",
+            "studio_read",
+            "studio_send",
+            "studio_take",
             "export_svg",
             "project_command",
             "cancel_project_command",

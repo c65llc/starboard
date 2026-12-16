@@ -9,10 +9,11 @@
 // buttons are never disabled at an end of the range: a disabled button
 // drops the focus of someone pressing it again.
 
-import { stepZoom } from "../map/zoom.ts";
+import { MAX_ZOOM, MIN_ZOOM, stepZoom } from "../map/zoom.ts";
 
 interface Props {
   zoom: number;
+  slider?: boolean;
   /** The zoom the live status says. */
   announced: number;
   onZoom(z: number): void;
@@ -22,12 +23,16 @@ interface Props {
 
 export const zoomPercent = (z: number) => `${Math.round(z * 100)}%`;
 
-export function MapZoom({ zoom, announced, onZoom, onFit }: Props) {
+export function MapZoom({ zoom, announced, onZoom, onFit, slider }: Props) {
   return (
     <div class="map-zoom" role="group" aria-label="Zoom">
       <button type="button" class="button button--small map-zoom__button" aria-label="Zoom out" onClick={() => onZoom(stepZoom(zoom, -1))}>
         −
       </button>
+      {slider ? <input class="map-zoom__slider" type="range" aria-label="Map zoom level"
+        min={MIN_ZOOM} max={MAX_ZOOM} step={0.01} value={zoom} aria-valuetext={zoomPercent(zoom)}
+        onInput={event => onZoom(event.currentTarget.valueAsNumber)}
+      /> : null}
       <span class="map-zoom__level" aria-hidden="true">
         {zoomPercent(zoom)}
       </span>

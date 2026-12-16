@@ -92,9 +92,18 @@ describe("chrome contrast", () => {
     expect(opaque(colour("bg-window", "dark"))).toBe("#1e1e1e");
   });
 
-  it("has no hue but the status colours", () => {
+  it("keeps structural chrome achromatic outside the shared status, glyph and canvas focus roles", () => {
+    // The app-design chrome-no-hue invariant allows these small glyphs and
+    // focus indicators. Continue checking every other color in both modes.
+    const glyphAndFocus = new Set([
+      "airframe-glyph", "gantry-glyph", "starboard-glyph",
+      "suite-glyph-airframe", "suite-glyph-gantry", "suite-glyph-starboard",
+      "focus-canvas", "canvas-focus",
+    ]);
     for (const [name, t] of Object.entries(contract.tokens)) {
-      if (t.type !== "color" || name.startsWith("status-") || /^(red|orange|amber)-/.test(name)) continue;
+      const status = /^(?:status-|suite-status-|red-|orange-|amber-)/.test(name)
+        || /^(?:pass|warning|failure)-(?:glyph|text)$/.test(name);
+      if (t.type !== "color" || status || glyphAndFocus.has(name)) continue;
       for (const appearance of APPEARANCES) expect(colour(name, appearance).components[1], `${name} (${appearance})`).toBeLessThan(0.02);
     }
   });

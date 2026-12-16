@@ -6,10 +6,14 @@
 // of Starboard, and that the desktop app's opening goes through the store.
 
 import { render } from "preact";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { hrefFor } from "../../src/router.ts";
-import { shellHost } from "../../src/shell-adapter.ts";
+import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
+import { hrefFor, route } from "../../src/router.ts";
+import { chosen } from "../../src/screens/editor.ts";
+import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
+import { studioBridge } from "../../src/state/studio.ts";
 import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 
@@ -44,6 +48,75 @@ describe("Starboard's shell host", () => {
       ["App map", "#/map"],
     ]);
     expect(shellHost.problems).toEqual({ to: { name: "screens" }, isView: false });
+  });
+
+  it("jumps to a region in a displayed override when every form factor overrides the shared layout", () => {
+    const region = (name: string, path: string): Region => ({
+      name, path, kind: "field", label: name, to: "", requires: "", status: "",
+      platformNote: "", width: "", widget: "", inWidget: "", style: {}, set: {},
+      children: [], items: [], item: null, empty: null, line: 1,
+    });
+    const screen: Screen = {
+      id: "auth.sign-in",
+      title: "Sign in",
+      area: "auth",
+      purpose: "",
+      presentation: "push",
+      status: { ios: "shipped" },
+      platforms: ["ios"],
+      formFactors: ["phone"],
+      layout: [region("email", "layout[0]"), region("shared-only", "layout[1]")],
+      layouts: { phone: [region("email", "layouts.phone[0]")] },
+      edges: [],
+      files: {},
+      line: 1,
+    };
+    const model: Model = {
+      screens: [screen], flows: [], areas: ["auth"], idPattern: "", refPattern: "", flowIdPattern: "",
+      flowKeys: [], kinds: ["field"], presentations: ["push"], widgets: [], styleRoles: [], kindInfo: [],
+    };
+    const savedRoute = route.peek();
+    const savedUrl = location.href;
+    try {
+      app.model.value = model;
+      const entries = starboardStudioEntries();
+      expect(entries.map(entry => entry.id)).toEqual(["auth.sign-in", "auth.sign-in#email"]);
+      entries.find(entry => entry.id === "auth.sign-in#email")?.run();
+      expect(chosen.value?.formFactor).toBe("phone");
+      expect(app.selection.value).toEqual({ screen: "auth.sign-in", region: "layouts.phone[0]" });
+    } finally {
+      app.model.value = null;
+      app.selection.value = {};
+      chosen.value = null;
+      history.replaceState({}, "", savedUrl);
+      route.value = savedRoute;
+    }
+  });
+
+  it("surfaces a visible flow preview failure in desktop Problems and returns to that editor", () => {
+    const previousRoute = route.peek();
+    studioBridge.value = {
+      projectPath: () => null,
+      persistence: () => ({ label: "Example Sandbox", detail: "Example changes stay in memory." }),
+    };
+    try {
+      route.value = { name: "flowEdit", flow: "add-activity" };
+      flowPreviewIssue.value = "add-activity";
+      expect(shellHost.studio?.status?.()).toEqual({
+        text: "1 preview error",
+        label: "Flow diagram preview unavailable",
+        tone: "error",
+      });
+      expect(shellHost.problems.to).toEqual({ name: "flowEdit", flow: "add-activity" });
+
+      route.value = { name: "gallery" };
+      expect(shellHost.problems.to).toEqual({ name: "screens" });
+      expect(shellHost.studio?.status?.()).toBeUndefined();
+    } finally {
+      flowPreviewIssue.value = null;
+      studioBridge.value = null;
+      route.value = previousRoute;
+    }
   });
 
   it("says the view under the name, and View only for a view-only project", () => {

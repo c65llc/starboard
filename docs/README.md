@@ -360,3 +360,13 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Native verification](verification/2026-12-15-app-new-project-native.md) | Live; IPC and create-new writes, UI acceptance follows |
 | [Lifecycle verification](verification/2026-12-15-app-new-project-lifecycle.md) | Live; session ownership, UI acceptance follows |
 | [UI verification](verification/2026-12-15-app-new-project-ui.md) | Live; actual rendered creation and responsive QA |
+
+## Desktop redesign
+
+| Document | Status |
+| --- | --- |
+| [Suite redesign specification](specs/2026-12-16-desktop-redesign.md) | Live |
+| [Implementation plan](plans/2026-12-16-desktop-redesign.md) | Live |
+| [Mac workspace verification](verification/2026-12-16-desktop-shell.md) | Live |
+| [Desktop Screen Studio verification](verification/2026-12-16-desktop-screen-studio.md) | Live |
+| [Same-project links verification](verification/2026-12-16-project-links.md) | Live |

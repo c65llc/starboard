@@ -11,6 +11,7 @@ import {
   centredScroll,
   clampZoom,
   fitZoom,
+  overviewViewport,
   pinchZoom,
   revealScroll,
   stepZoom,
@@ -165,5 +166,17 @@ describe("pinchZoom", () => {
   it("keeps the start for a scale that is no number", () => {
     expect(pinchZoom(0.8, Number.NaN)).toBe(0.8);
     expect(pinchZoom(0.8, 0)).toBe(0.8);
+  });
+});
+
+describe("map overview", () => {
+  it("shows the actual scrolled viewport in the graph's coordinates", () => {
+    expect(overviewViewport({ width: 800, height: 600 }, { width: 400, height: 250, left: 60, top: 80 }, 2))
+      .toEqual({ x: 30, y: 40, width: 200, height: 125 });
+  });
+
+  it("keeps the viewport inside the graph after fitting or overscrolling", () => {
+    expect(overviewViewport({ width: 800, height: 600 }, { width: 600, height: 200, left: -8, top: 350 }, 0.5))
+      .toEqual({ x: 0, y: 200, width: 800, height: 400 });
   });
 });

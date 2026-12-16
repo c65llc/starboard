@@ -61,6 +61,8 @@ export interface FocusRequest {
 export interface ViewRequest {
   id: string | null;
   fit: boolean;
+  /** Fit the complete graph without the close-up zoom floor. */
+  fitFull?: boolean;
   /** The viewer chose a zoom while this view was owed: centre on id at that zoom, and leave it. */
   keepZoom?: boolean;
 }
@@ -362,7 +364,7 @@ export function MapCanvas({ layout, selected, onlySelected, errors, select, focu
       onViewed?.();
       const r = room(el);
       const large = layout.width > r.width || layout.height > r.height;
-      const z = view.keepZoom ? zoomNow.current : view.fit && r.width > 0 && r.height > 0 && large ? fitZoom(r, layout, NEW_VIEW_FLOOR) : 1;
+      const z = view.keepZoom ? zoomNow.current : view.fit && r.width > 0 && r.height > 0 && large ? fitZoom(r, layout, view.fitFull ? undefined : NEW_VIEW_FLOOR) : 1;
       anchor.current = { kind: "centre", id: view.id };
       // Another zoom waits for its render to centre. A Ctrl+wheel or a key
       // in between replaces this anchor, so the newer input wins over the

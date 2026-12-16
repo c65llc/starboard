@@ -17,6 +17,7 @@ import type { Plugin, Rollup } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import { appVersion, coreAssets } from "./vite.shared.ts";
+import { frozenMermaidMethods } from "./vite.frozen-methods.ts";
 
 const base = "/app/";
 
@@ -135,6 +136,7 @@ export default defineConfig({
   // is what test/unit/budget.test.ts measures the app shell by.
   build: { target: "es2022", sourcemap: true, assetsInlineLimit: 0, manifest: true },
   plugins: [
+    frozenMermaidMethods(),
     cspMeta(),
     coreAssets(base),
     deferMermaid(),

@@ -48,7 +48,7 @@ class Rows extends Batch<{ links: MapLink[] }> {
   }
 }
 
-export function MapTable({ graph }: { graph: MapGraph }) {
+export function MapTable({ graph, label = "Every link as a table" }: { graph: MapGraph; label?: string }) {
   const [open, setOpen] = useState(false);
   // How many rows are made: none while closed, then a batch more each turn.
   const [made, setMade] = useState(0);
@@ -75,7 +75,7 @@ export function MapTable({ graph }: { graph: MapGraph }) {
         if (!now) setMade(0);
       }}
     >
-      <summary>Every link as a table</summary>
+      <summary>{label}</summary>
       <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {open && made >= total ? `${total} of ${total} links shown` : ""}
       </p>
