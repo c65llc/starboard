@@ -858,7 +858,7 @@ mod tests {
             .unwrap();
         inbox.lock().unwrap();
         assert_eq!(index.take_jump(SuiteApp::Airframe, |_| true).unwrap(), None);
-        drop(inbox);
+        inbox.unlock().unwrap();
         assert_eq!(
             index.take_jump(SuiteApp::Airframe, |_| true).unwrap(),
             Some(entry.record),
