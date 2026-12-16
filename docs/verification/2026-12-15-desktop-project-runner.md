@@ -22,3 +22,10 @@ All native actions now prepend --exact-root. Go CLI and real bundled-CLI
 regressions prove a missing selected config cannot cause discovery or skill writes
 in a parent project; the normal interactive CLI still supports ancestor discovery.
 Ten native runner tests passed, alongside the CLI regression suite.
+
+A full gate caught the existing VS Code SVG menu probe waiting on a paint frame.
+Two failing-first regressions reproduce a stopped webview paint clock and a prior
+identical export notice. The test-only probe now observes bounded DOM readiness
+and dismisses the previous notice through its real control. This changes no
+export authority or production command. The actual VS Code lane is rerun before
+the next full gate; the failed attempt is retained as failed evidence.
