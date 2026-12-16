@@ -18,7 +18,7 @@ import { extractDiagram } from "../flows/body.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
 import type { Route } from "../router.ts";
-import { app } from "../store.ts";
+import { app, registerPendingDraft } from "../store.ts";
 import "./flows.css";
 
 /** useSaveKey saves on ⌘/Ctrl-S anywhere on the page while the flow editor shows. */
@@ -46,6 +46,7 @@ function Editor({ session }: { session: FlowSession }) {
   useEffect(() => session.sync(text, reads), [session, text, reads]);
   useEffect(() => session.relint(), [session, files]);
   useEffect(() => () => session.close(), [session]);
+  useEffect(() => registerPendingDraft(session.dirty), [session]);
   useSaveKey(session);
 
   const body = session.body.value;
