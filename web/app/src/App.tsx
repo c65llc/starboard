@@ -9,6 +9,7 @@ import type { ComponentType } from "preact";
 import { useEffect } from "preact/hooks";
 
 import { AppShell } from "./components/AppShell.tsx";
+import { ProjectCommands } from "./components/ProjectCommands.tsx";
 import { Toasts } from "./components/Toasts.tsx";
 import { NewProject, NewProjectStartAction } from "./components/NewProject.tsx";
 import { route } from "./router.ts";
@@ -54,6 +55,7 @@ export function App({ externalLinks = true }: { externalLinks?: boolean }) {
       </AppShell>
       {!inProject ? <NewProjectStartAction /> : null}
       <NewProject />
+      <ProjectCommands />
       <Toasts />
     </>
   );

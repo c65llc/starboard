@@ -2,7 +2,7 @@
 id: "005"
 title: Desktop project commands
 date: 2026-12-15
-status: open
+status: accepted
 ---
 
 Project commands open compact native HTML dialogs using the current dialog,
