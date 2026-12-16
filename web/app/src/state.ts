@@ -57,6 +57,14 @@ export interface FileChange {
  */
 export type EditOutcome = "saved" | "pending" | "reloaded" | "failed" | "discarded";
 
+/** An external operation retains original execution and refresh failures separately. */
+export type ExternalOutcome<T> =
+  | { kind: "completed"; value: T }
+  | { kind: "failed"; cause: unknown; reloadCause?: unknown }
+  | { kind: "reload-failed"; value: T; cause: unknown }
+  | { kind: "discarded" }
+  | { kind: "refused"; message: string };
+
 function reason(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err);
 }
@@ -449,6 +457,40 @@ export function createState(core: StateCore) {
     });
   }
 
+  /**
+   * Serialize a native operation with saves. expected is the exact current files
+   * snapshot. Mutating operations reload even after failure or cancellation;
+   * queued edits based on the older snapshot are discarded.
+   */
+  function runExternal<T>(expected: Files, mutates: boolean, operation: (host: Host) => Promise<T>): Promise<ExternalOutcome<T>> {
+    const gen = generation;
+    return serial(async (): Promise<ExternalOutcome<T>> => {
+      if (gen !== generation) return { kind: "discarded" };
+      const h = host.value;
+      if (!h || opening !== null || dirty.value.size || files.value !== expected) {
+        return { kind: "refused", message: "Save or download pending changes, finish opening the project, then retry." };
+      }
+      let result: { ok: true; value: T } | { ok: false; cause: unknown };
+      try { result = { ok: true, value: await operation(h) }; }
+      catch (cause) { result = { ok: false, cause }; }
+      if (gen !== generation || host.value !== h) return { kind: "discarded" };
+      if (mutates) {
+        const refresh = ++generation;
+        try {
+          await load(h, refresh);
+          if (refresh !== generation || host.value !== h) return { kind: "discarded" };
+        } catch (cause) {
+          if (refresh !== generation || host.value !== h) return { kind: "discarded" };
+          return result.ok ? { kind: "reload-failed", value: result.value, cause } : { kind: "failed", cause: result.cause, reloadCause: cause };
+        } finally {
+          // Edits queued while refresh awaits can still hold the old snapshot.
+          if (refresh === generation && host.value === h) generation++;
+        }
+      }
+      return result.ok ? { kind: "completed", value: result.value } : { kind: "failed", cause: result.cause };
+    });
+  }
+
   /** markDownloaded clears dirty once a view-only host's changes are downloaded. */
   function markDownloaded(): void {
     dirty.value = new Set();
@@ -495,6 +537,7 @@ export function createState(core: StateCore) {
     applyGenerate,
     retrySave,
     checkDisk,
+    runExternal,
     markDownloaded,
     close,
   };

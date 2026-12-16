@@ -332,6 +332,8 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Native verification](verification/2026-12-15-desktop-project-native.md) | Live; authorization/jobs, frontend acceptance follows |
 | [Host verification](verification/2026-12-15-desktop-project-host.md) | Live; typed root-bound IPC, application/UI acceptance follows |
 | [Command execution ADR](adr/2026-12-15-desktop-project-commands.md) | Live; fixed bundled CLI actions |
+| [Application verification](verification/2026-12-15-desktop-project-application.md) | Live; queued writes, previews and session ownership |
+
 
 
 ## Active widget token-link delivery
