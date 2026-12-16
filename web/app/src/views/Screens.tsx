@@ -60,7 +60,10 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
   useEffect(() => {
     if (!studio) return;
     const shortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !event.metaKey || event.altKey || event.key.toLowerCase() !== "s" || !screenDraft.value) return;
+      if (event.defaultPrevented || !event.metaKey || event.altKey || event.key.toLowerCase() !== "s") return;
+      const field = document.activeElement;
+      if (field instanceof HTMLElement && field.matches(".inspector .field input:not([data-live-draft])")) field.blur();
+      if (!screenDraft.value) return;
       event.preventDefault();
       if (event.shiftKey) setPreview(true);
       else void saveScreenDraft();
@@ -196,6 +199,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
         editWidget={openWidgetDefinition}
         bases={new Map(model.widgets.filter((w) => w.base).map((w) => [w.id, w.base]))}
         sourceVersion={previewFiles}
+        liveDraft={studio}
         previewSource={async (path, key, valueSource) => { await dryEdit(previewFiles, [{ op: "set", screen: screen.id, path, key, valueSource }]); }}
         setSource={(path, key, valueSource) => {
           const op = { op: "set", screen: screen.id, path, key, valueSource } as const;

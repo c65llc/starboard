@@ -24,6 +24,7 @@ interface Draft {
   preview: Preview | null;
   phase: "checking" | "ready" | "error" | "saving";
   message: string | null;
+  validation?: Promise<void>;
 }
 
 const pending = signal<Draft | null>(null);
@@ -42,7 +43,13 @@ export async function stageScreenProperty(op: StudioProperty): Promise<void> {
   const original = previous?.original ?? app.files.value;
   const ops = stageProperty(previous?.ops ?? [], op);
   const checking: Draft = { host, original, ops, preview: previous?.preview ?? null, phase: "checking", message: null };
+  checking.validation = validateDraft(checking);
   pending.value = checking;
+  return checking.validation;
+}
+
+async function validateDraft(checking: Draft): Promise<void> {
+  const { host, original, ops } = checking;
   try {
     const result = await dryEdit(original, ops);
     const writes = Object.fromEntries(Object.entries(result.files).filter(([path, text]) => original[path] !== text));
@@ -70,8 +77,13 @@ export function discardScreenDraft(): void {
 
 /** Commit the validated draft and its generated outputs through the normal write and undo queue. */
 export async function saveScreenDraft(): Promise<void> {
-  const draft = screenDraft.value;
-  if (!draft || draft.phase !== "ready") return;
+  let draft = screenDraft.value;
+  const host = draft?.host;
+  while (draft?.phase === "checking" && draft.host === host) {
+    await draft.validation;
+    draft = screenDraft.value;
+  }
+  if (draft?.phase !== "ready" || draft.host !== host) return;
   const source = app.files.value;
   const preview = applicableDraft(draft, source);
   if (!preview) {

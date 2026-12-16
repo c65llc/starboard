@@ -24,18 +24,19 @@ test("desktop property edits preview without writing, then save the source and w
   await expect(label).toBeVisible();
   const before = await hostFiles(page);
   await label.fill("Work email");
-  await label.press("Tab");
+  await expect(label).toBeFocused();
 
   const save = page.getByRole("button", { name: "Save Changes" });
   await expect(save).toBeEnabled();
   expect((await hostFiles(page))[REGISTRY]).toBe(before[REGISTRY]);
-  await page.getByRole("button", { name: "Preview Diff" }).click();
+  await page.keyboard.press("Meta+Shift+s");
   await expect(page.getByRole("region", { name: "Source diff" })).toContainText("Work email");
-  await save.click();
+  await label.fill("Work email address");
+  await page.keyboard.press("Meta+s");
 
   const svg = Object.keys(before).find(name => name.endsWith("/auth.sign-in.phone.svg"));
   if (!svg) throw new Error("The travel fixture must contain a generated phone wireframe.");
-  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Work email");
-  await expect.poll(async () => (await hostFiles(page))[svg]).toContain("Work email");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Work email address");
+  await expect.poll(async () => (await hostFiles(page))[svg]).toContain("Work email address");
   await expect(save).toHaveCount(0);
 });

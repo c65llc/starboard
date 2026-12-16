@@ -2,8 +2,8 @@
 // Copyright 2026 C65 LLC
 
 // The inspector: the screen's fields and the selected region's, each one a
-// `set` edit when it changes (on Enter, on leaving a text field, or on
-// choosing an option). An emptied field removes its key. kind and
+// `set` edit on typing in a live draft, on Enter or on leaving a text
+// field, or on choosing an option. An emptied field removes its key. kind and
 // presentation are selects of core.model's vocabularies; to is a combobox
 // of the project's screen IDs.
 
@@ -12,7 +12,7 @@ import { ParameterFields } from "./ParameterFields.tsx";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 import { layoutValue, regionPropertySource } from "../screens/logic.ts";
-import { useRef } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { instanceHint, regionName, widgetPartHint } from "../screens/logic.ts";
@@ -34,6 +34,7 @@ interface SharedProps {
   /** previewSource uses the authoritative dry-run transaction and never writes. */
   previewSource?(path: string, key: string, source: string): Promise<void>;
   sourceVersion?: object;
+  liveDraft?: boolean;
 }
 
 type Props = SharedProps & ({ screen: Screen; widget?: never } | { widget: Widget; screen?: never });
@@ -45,17 +46,20 @@ interface TextProps {
   list?: string;
   required?: boolean;
   hint?: string;
+  live?: boolean | undefined;
 }
 
 /**
- * TextField commits on Enter or blur, and only when the value differs.
+ * Live fields hold the exact text and cursor while validation redraws the canvas.
+ * Other fields commit on Enter or blur, and only when the value differs.
  * Enter always commits a differing value, so pressing it again retries an
  * edit that was refused or reloaded. The change event the browser fires
  * when the field then loses focus does not commit what Enter just did (the
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-function TextField({ label, value, commit, list, required, hint }: TextProps) {
+function TextField({ label, value, commit, list, required, hint, live }: TextProps) {
+  const [focusedText, setFocusedText] = useState<string | null>(null);
   const sent = useRef<string | null>(null);
   const done = (e: TargetedEvent<HTMLInputElement>, enter: boolean) => {
     const next = e.currentTarget.value.trim();
@@ -73,21 +77,39 @@ function TextField({ label, value, commit, list, required, hint }: TextProps) {
       <input
         type="text"
         aria-label={label}
-        value={value}
+        data-live-draft={live ? "" : undefined}
+        value={live ? focusedText ?? value : value}
         list={list}
         required={required}
         aria-describedby={hint ? `${list ?? label}-hint` : undefined}
-        onInput={() => {
-          sent.current = null;
+        onFocus={(e) => {
+          if (!live) return;
+          sent.current = value;
+          setFocusedText(e.currentTarget.value);
+        }}
+        onInput={(e) => {
+          if (!live) {
+            sent.current = null;
+            return;
+          }
+          const next = e.currentTarget.value;
+          const trimmed = next.trim();
+          setFocusedText(next);
+          if ((required && trimmed === "") || trimmed === sent.current) return;
+          sent.current = trimmed;
+          commit(trimmed);
         }}
         // A browser may fire change for native undo while focus stays here.
         // Persist on explicit Enter or blur; keep that local undo out of history.
-        onChange={(e) => { if (document.activeElement !== e.currentTarget) done(e, false); }}
-        onBlur={(e) => done(e, false)}
+        onChange={(e) => { if (!live && document.activeElement !== e.currentTarget) done(e, false); }}
+        onBlur={(e) => {
+          if (live) setFocusedText(null);
+          else done(e, false);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            done(e, true);
+            if (!live) done(e, true);
           }
         }}
       />
@@ -157,7 +179,7 @@ function PixelsField({ label, value, least, commit }: { label: string; value: nu
   );
 }
 
-export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion }: Props) {
+export function Inspector({ screen, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
@@ -180,14 +202,14 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
     <div class="inspector">
       {screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
         <h2 class="inspector__title">Screen · {screen.id}</h2>
-        <TextField label="Title" value={screen.title} required commit={(v) => set("", "title", v)} />
+        <TextField label="Title" live={liveDraft} value={screen.title} required commit={(v) => set("", "title", v)} />
         <Select
           label="Presentation"
           value={screen.presentation}
           options={presentations}
           commit={(v) => set("", "presentation", v)}
         />
-        <TextField label="Purpose" value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
+        <TextField label="Purpose" live={liveDraft} value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
         <details>
           <summary>More screen properties</summary>
           <p class="field__hint">Shared values and explicit platform maps. Blank optional fields restore defaults. Structured fields use JSON; the core validates the source.</p>
@@ -221,7 +243,7 @@ export function Inspector({ screen, widget, region, kinds, presentations, screen
           ) : (
             <>
               <Select label="Kind" value={region.kind} options={kinds} commit={(v) => set(region.path, "kind", v)} />
-              <TextField label="Label" value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
+              <TextField label="Label" live={liveDraft} value={region.label} commit={(v) => set(region.path, "label", orNull(v))} />
               {region.kind === "grid" ? (
                 <Select
                   label="Columns"
