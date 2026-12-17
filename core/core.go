@@ -564,7 +564,7 @@ type BaseInfo struct {
 // are null unless the region is a list that has them.
 //
 // In lists the screen states the region shows in, as written; omitted
-// when it shows in every state.
+// when it shows in every state. On is its interactions, omitted when none.
 //
 // Style maps a paint role to the design token it reads, as written. Widget
 // is set on an instance of a widget, which is drawn expanded: its Children
@@ -583,6 +583,7 @@ type Region struct {
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
 	In           []string             `json:"in,omitempty"`
+	On           []Interaction        `json:"on,omitempty"`
 	Width        string               `json:"width"`
 	Columns      int                  `json:"columns,omitempty"`
 	Align        string               `json:"align,omitempty"`
@@ -616,6 +617,27 @@ type SetFields struct {
 	ParamsSource map[string]string `json:"paramsSource,omitempty"`
 }
 
+// Interaction is one entry of a region's or nav item's on: its trigger,
+// its action (navigate when it has a to and no action), and the to, state
+// and target the action takes, each omitted when not written.
+type Interaction struct {
+	Trigger string `json:"trigger"`
+	Action  string `json:"action"`
+	To      string `json:"to,omitempty"`
+	State   string `json:"state,omitempty"`
+	Target  string `json:"target,omitempty"`
+	Line    int    `json:"line"`
+}
+
+// interactionsOf copies on, nil when it is empty.
+func interactionsOf(on []registry.Interaction) []Interaction {
+	var out []Interaction
+	for _, in := range on {
+		out = append(out, Interaction{Trigger: in.Trigger, Action: in.Action, To: in.To, State: in.State, Target: in.Target, Line: in.Line})
+	}
+	return out
+}
+
 // EmptyState is a list's empty state.
 type EmptyState struct {
 	Label string `json:"label"`
@@ -628,6 +650,7 @@ type NavItem struct {
 	Params   map[string]string `json:"params,omitempty"`
 	Requires string            `json:"requires"`
 	Status   string            `json:"status"`
+	On       []Interaction     `json:"on,omitempty"`
 	Path     string            `json:"path"`
 	Line     int               `json:"line"`
 
@@ -839,7 +862,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, In: r.In, Width: widthOf(r.Width), Columns: r.Columns,
+		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
@@ -859,7 +882,7 @@ func regionOf(r *registry.Region, at string) Region {
 	for i, it := range r.Items {
 		out.Items = append(out.Items, NavItem{
 			Label: it.Label, To: it.To, Params: it.Params, ParamsSource: it.ParamsSource, Requires: it.Requires, Status: it.Status,
-			Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
+			On: interactionsOf(it.On), Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
 	}
 	return out

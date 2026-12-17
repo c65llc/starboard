@@ -71,15 +71,28 @@ type node struct {
 	Line                 int
 }
 
-// nodes calls fn for every region and nav item in every tree of s. Path is
+// onNodes calls fn for each on entry of the region or nav item at path that
+// links somewhere: it is a node of its own, with only a to.
+func onNodes(owner *registry.Region, path string, on []registry.Interaction, fn func(n node)) {
+	for i, in := range on {
+		if in.To != "" {
+			fn(node{To: in.To, Owner: owner, Path: fmt.Sprintf("%s.on[%d]", path, i), Line: in.Line})
+		}
+	}
+}
+
+// nodes calls fn for every region and nav item in every tree of s, and
+// every on entry with a to. Path is
 // the full registry path, such as "screens.a.b.layout[0].items[1]".
 func nodes(s *registry.Screen, fn func(n node)) {
 	for _, t := range trees(s) {
 		registry.WalkFrom(t.regions, screenPath(s)+"."+t.path, func(r *registry.Region, p string) {
 			fn(node{To: r.To, Requires: r.Requires, Status: r.Status, Owner: r, Path: p, Line: r.Line})
+			onNodes(r, p, r.On, fn)
 			for i, it := range r.Items {
-				fn(node{To: it.To, Requires: it.Requires, Status: it.Status, Owner: r,
-					Path: fmt.Sprintf("%s.items[%d]", p, i), Line: it.Line})
+				at := fmt.Sprintf("%s.items[%d]", p, i)
+				fn(node{To: it.To, Requires: it.Requires, Status: it.Status, Owner: r, Path: at, Line: it.Line})
+				onNodes(r, at, it.On, fn)
 			}
 		})
 	}

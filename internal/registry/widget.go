@@ -272,7 +272,8 @@ func suggestWidget(reg *Registry, _ string) string {
 }
 
 // instantiate copies root as the instance inst of widget id: the copy's root
-// keeps inst's name and line, its in, and inst's width, position, status,
+// keeps inst's name and line, its in, the widget root's on followed by
+// inst's, and inst's width, position, status,
 // requires and platformNote where written; every region inside it is renamed
 // prefix/inner, marked InWidget, and given inst's line. set is applied by
 // each region's name in the widget.
@@ -295,7 +296,30 @@ func instantiate(inst, root *Region, id, prefix string) *Region {
 		out.PlatformNote = inst.PlatformNote
 	}
 	out.In = inst.In
+	if root.Name != "" {
+		renameTarget(out, prefix+"/"+root.Name, inst.Name)
+	}
+	out.On = append(out.On, inst.On...)
 	return out
+}
+
+// renameTarget points every on target in the expansion r that names from,
+// the widget root as copyRegion prefixed it, at to, the name instantiate
+// gives the root instead.
+func renameTarget(r *Region, from, to string) {
+	fix := func(on []Interaction) {
+		for i := range on {
+			if on[i].Target == from {
+				on[i].Target = to
+			}
+		}
+	}
+	Walk([]*Region{r}, func(x *Region, _ string) {
+		fix(x.On)
+		for _, it := range x.Items {
+			fix(it.On)
+		}
+	})
 }
 
 // copyRegion deep-copies r for an instance named prefix of widget id,
@@ -330,9 +354,28 @@ func copyRegion(r *Region, prefix, id string, line int, set map[string]WidgetSet
 		e := *r.Empty
 		c.Empty = &e
 	}
+	c.On = copyInteractions(r.On, prefix, line)
 	c.Items = slices.Clone(r.Items)
 	for i := range c.Items {
 		c.Items[i].Line = line
+		c.Items[i].On = copyInteractions(r.Items[i].On, prefix, line)
 	}
 	return &c
+}
+
+// copyInteractions copies a widget region's on for an instance named
+// prefix: a target names a region of the widget, so it is renamed
+// prefix/target as that region is.
+func copyInteractions(on []Interaction, prefix string, line int) []Interaction {
+	if on == nil {
+		return nil
+	}
+	out := slices.Clone(on)
+	for i := range out {
+		out[i].Line = line
+		if out[i].Target != "" {
+			out[i].Target = prefix + "/" + out[i].Target
+		}
+	}
+	return out
 }
