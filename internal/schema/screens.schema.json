@@ -110,7 +110,12 @@
           "description": "Default: every form factor of the screen's platforms. A subset draws the screen, and checks links to it, only at those.",
           "$ref": "#/$defs/stringList"
         },
-        "states": { "$ref": "#/$defs/stringList" },
+        "states": {
+          "description": "The states the screen can be in; the first is the one it opens in. A region's in shows it only in some.",
+          "type": ["array", "null"],
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stateName" }
+        },
         "files": {
           "description": "Source files per platform: exact repo-relative paths, not globs.",
           "type": ["object", "null"],
@@ -158,6 +163,17 @@
     "namedRegion": {
       "$ref": "#/$defs/region",
       "required": ["region"]
+    },
+    "stateName": {
+      "description": "Lowercase letters, digits and hyphens, starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "inStates": {
+      "description": "The screen states the region shows in; left out, it shows in every state. Not allowed inside a widget.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/string" }
     },
     "widgetID": {
       "description": "Lowercase letters, digits and hyphens, starting with a letter.",
@@ -211,6 +227,7 @@
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
+        "in": { "$ref": "#/$defs/inStates" },
         "width": { "$ref": "#/$defs/width" },
         "position": { "$ref": "#/$defs/position" },
         "set": {
@@ -272,6 +289,7 @@
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
+        "in": { "$ref": "#/$defs/inStates" },
         "width": { "$ref": "#/$defs/width" },
         "columns": {
           "description": "Allowed only on grid: how many columns its children fill, row by row. Default 2.",

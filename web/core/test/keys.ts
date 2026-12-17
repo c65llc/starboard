@@ -65,6 +65,7 @@ export const REGION: Fields<Region> = {
   requires: true,
   status: true,
   platformNote: true,
+  in: false,
   width: true,
   columns: false,
   align: false,

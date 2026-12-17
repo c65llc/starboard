@@ -212,6 +212,8 @@ export interface Region {
   requires: string;
   status: string;
   platformNote: string;
+  /** The screen states the region shows in, as written; absent when it shows in every state. */
+  in?: string[];
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */

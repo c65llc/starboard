@@ -96,6 +96,7 @@ var allRules = []Rule{
 	correctness("edge-unresolved", "A to link names a screen that is not registered.", ruleEdgeUnresolved),
 	correctness("edge-platform-mismatch", "A to link joins two screens that share no platform, and the linking node has no platformNote.", ruleEdgePlatformMismatch),
 	correctness("status-conflict", "A region or nav item says shipped under a screen that is proposed.", ruleStatusConflict),
+	correctness("state-unknown", "A region's in names a state its screen does not declare in states.", ruleStateUnknown),
 	correctness("ref-unresolved", "A flow's entry or @ reference names a screen or region that does not exist.", ruleRefUnresolved),
 	correctness("flow-id-mismatch", "A flow's id does not match its file name.", ruleFlowIDMismatch),
 	correctness("shipped-flow-proposed-ref", "A shipped flow refers to a screen or region that is proposed on one of the flow's platforms.", ruleShippedFlowProposedRef),

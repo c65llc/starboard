@@ -65,7 +65,9 @@ func (p *parser) widget(k, n *yaml.Node, path string, w *Widget) {
 		case "layout":
 			hasLayout = true
 			// Retain every source root so partial-model repair keeps its identities.
+			p.inWidget = true
 			w.Layout = p.tree(f.V, f.Field)
+			p.inWidget = false
 			if len(w.Layout) != 1 {
 				p.Invalidf(f.V, f.Field, "%s must hold exactly one region, the widget's root; wrap several in a column, row or section", f.Field)
 			}
@@ -270,8 +272,8 @@ func suggestWidget(reg *Registry, _ string) string {
 }
 
 // instantiate copies root as the instance inst of widget id: the copy's root
-// keeps inst's name and line, and inst's width, position, status, requires
-// and platformNote where written; every region inside it is renamed
+// keeps inst's name and line, its in, and inst's width, position, status,
+// requires and platformNote where written; every region inside it is renamed
 // prefix/inner, marked InWidget, and given inst's line. set is applied by
 // each region's name in the widget.
 func instantiate(inst, root *Region, id, prefix string) *Region {
@@ -292,6 +294,7 @@ func instantiate(inst, root *Region, id, prefix string) *Region {
 	if inst.PlatformNote != "" {
 		out.PlatformNote = inst.PlatformNote
 	}
+	out.In = inst.In
 	return out
 }
 

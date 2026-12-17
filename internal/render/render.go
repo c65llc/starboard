@@ -336,18 +336,24 @@ func axis(kind string) string {
 }
 
 // WireframeBoxes is Wireframe, which it returns byte for byte as svg, plus
-// the boxes it drew: root is the area the layout is laid out in, and regions
+// the boxes it drew, keyed by the paths of s itself, so a region its state
+// hides has Shown false: root is the area the layout is laid out in, and regions
 // has one Box per region in registry.WalkFrom order, with the paths
 // WalkFrom gives under s.LayoutPath(ffName). A list item's box is its first
 // drawn copy's. A box partly past the clip is cut to it.
 func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor, st Style) (svg []byte, root Box, regions []Box) {
 	r := draw(s, ffName, ff, "", 0, st)
+	_, drawn := s.InState(s.InitialState())
 	regions = []Box{} // never nil: a screen with no regions marshals as [], not null
 	base := s.LayoutPath(ffName)
 	root = Box{Path: base, X: r.root.x, Y: r.root.y, W: r.root.w, H: r.root.h, Axis: "column", Shown: true}
 	registry.WalkFrom(s.LayoutFor(ffName), base, func(rg *registry.Region, path string) {
 		b := Box{Path: path, Axis: axis(rg.Kind)}
-		if a, ok := r.rects[path]; ok {
+		at, shown := path, true
+		if drawn != nil {
+			at, shown = drawn[path]
+		}
+		if a, ok := r.rects[at]; ok && shown {
 			b.X, b.Y, b.W, b.H, b.Shown = a.x, a.y, a.w, a.h, true
 		}
 		regions = append(regions, b)
@@ -356,7 +362,9 @@ func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor, st 
 }
 
 // Wireframe draws s's layout for the form factor ffName, of size ff, in the
-// style st, as an SVG document. NeutralStyle is the grey-box wireframe.
+// style st, as an SVG document. NeutralStyle is the grey-box wireframe. A
+// screen with states is drawn in its first, the one it opens in; draw
+// s.InState(state) for another.
 func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor, st Style) []byte {
 	return render(s, ffName, ff, "", 0, st)
 }
@@ -377,6 +385,7 @@ func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight s
 }
 
 func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) *renderer {
+	s, _ = s.InState(s.InitialState())
 	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}, screen: s.ID}
 	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
 	width, height := frame.w+2*margin, frame.h+2*margin
