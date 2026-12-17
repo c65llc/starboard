@@ -14,7 +14,8 @@ another trigger, that has the same action and the same `to`, `state` and
 do it. On a screen whose regions show in some states only (`in`), the
 alternative must show in every state the gesture does. A `toggle` acts on
 the region or nav item it is on, so only another toggle on the same one
-counts.
+counts. A link that names the state its screen opens in anyway, the first,
+matches one that names no state.
 
 ## Why it matters
 

@@ -214,6 +214,24 @@ func TestRule_gesture_without_alternative(t *testing.T) {
 `},
 			want: []at{{screensYML, 11, "screens.a.one.layout[0].on[0].trigger"}},
 		},
+		{
+			name: "naming the state a screen opens in changes nothing",
+			files: map[string]string{screensYML: oneScreen + `    layout:
+      - region: row
+        kind: card
+        to: a.two
+        on:
+          - {trigger: swipe-left, action: navigate, to: a.two, state: list}
+          - {trigger: swipe-right, action: navigate, to: a.two, state: map}
+  a.two:
+    title: Two
+    area: trip
+    purpose: Two.
+    presentation: push
+    states: [list, map]
+`},
+			want: []at{{screensYML, 13, "screens.a.one.layout[0].on[1].trigger"}},
+		},
 	})
 }
 

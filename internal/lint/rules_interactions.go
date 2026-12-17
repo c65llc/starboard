@@ -141,7 +141,7 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 				if reached[i][tree] == nil {
 					reached[i][tree] = map[effect]bool{}
 				}
-				reached[i][tree][e] = true
+				reached[i][tree][opened(p, e)] = true
 			}
 		}
 		for _, t := range trees(s) {
@@ -170,7 +170,7 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 		})
 		for _, g := range gestures {
 			for i := range states {
-				if shown[i](g.At) && !reached[i][g.Tree.path][effectOf(g)] {
+				if shown[i](g.At) && !reached[i][g.Tree.path][opened(p, effectOf(g))] {
 					where := ""
 					if stateful {
 						where = " in state " + states[i]
@@ -184,6 +184,17 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 		}
 	})
 	return out
+}
+
+// opened drops e's state when it is the state e's to opens in anyway, its
+// first, so a link that names it and one that does not match.
+func opened(p *project.Project, e effect) effect {
+	if e.to != "" && e.state != "" {
+		if t := p.Registry.Screens[e.to]; t != nil && t.InitialState() == e.state {
+			e.state = ""
+		}
+	}
+	return e
 }
 
 // effectOf is what in does. A toggle names nothing and acts on the region
