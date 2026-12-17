@@ -203,6 +203,23 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
       });
     }
   }
+  // A form factor's override usually restates the default layout, so an
+  // override's link counts only when nothing else already joins its pair
+  // (a tabs link joins it either way), as the generated app map does.
+  const joined = new Set<string>();
+  const join = (l: MapLink) => {
+    joined.add(`${l.from}->${l.to}`);
+    if (l.twoWay) joined.add(`${l.to}->${l.from}`);
+  };
+  const isOverride = (l: MapLink) => l.path.startsWith("layouts.");
+  links.filter((l) => !isOverride(l)).forEach(join);
+  const counted = links.filter((l) => {
+    if (!isOverride(l)) return true;
+    if (joined.has(`${l.from}->${l.to}`)) return false;
+    join(l);
+    return true;
+  });
+  links.splice(0, links.length, ...counted);
   links.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.path, b.path));
 
   // A drawn edge joins two different drawn screens. Tabs links between the

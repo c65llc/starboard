@@ -100,6 +100,22 @@ describe("buildMap layout overrides", () => {
     expect(tab?.twoWay).toBe(true);
   });
 
+  it("draws an override link that repeats a default link only once", () => {
+    const a = screen("a");
+    a.layout = [region("action", "layout[0]"), region("tabs", "layout[1]")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]"), region("action", "layouts.wide[1]"), region("nav", "layouts.wide[2]")] };
+    a.edges = [
+      { from: "a", to: "c", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layout[1]", line: 2 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 3 },
+      { from: "a", to: "c", region: "action", path: "layouts.wide[1]", line: 4 },
+      { from: "a", to: "b", region: "nav", path: "layouts.wide[2]", line: 5 },
+    ];
+    const g = buildMap({ ...app(), screens: [a, screen("b"), screen("c")] }, { platform: "", showProposed: true });
+    expect(g.edges.map((e) => e.id)).toEqual(["a->c@layout[0]", "a<->b"]);
+    expect(g.links.map((l) => l.path)).toEqual(["layout[1]", "layout[0]"]);
+  });
+
   it("hides an override's proposed link when proposed content is hidden", () => {
     const g = buildMap(overridden(), { platform: "", showProposed: false });
     expect(g.links.map((l) => l.to)).not.toContain("c");
