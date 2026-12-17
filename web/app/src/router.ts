@@ -5,6 +5,7 @@
 //   #/                      Open a project
 //   #/gallery               Every screen as a thumbnail
 //   #/screens[/<id>]        Screen editor (Task 5)
+//   #/play/<id>             Play: the screens as a prototype, from screen id
 //   #/flows                 Flow list (Task 6)
 //   #/flows/<id>/edit|walk  Flow editor and walkthrough (Tasks 6 and 7)
 //   #/flows/<id>/walk/<n>   The walkthrough at step n (1-based)
@@ -21,6 +22,7 @@ export type Route =
   | { name: "open" }
   | { name: "gallery" }
   | { name: "screens"; screen?: string }
+  | { name: "play"; screen: string }
   | { name: "widgets"; widget: string }
   | { name: "flows" }
   | { name: "flowEdit"; flow: string }
@@ -56,6 +58,9 @@ export function parseRoute(hash: string): Route {
       return id === undefined ? { name: "screens" } : { name: "screens", screen: id };
     case "widgets":
       if (id !== undefined && mode === undefined) return { name: "widgets", widget: id };
+      break;
+    case "play":
+      if (id !== undefined && mode === undefined) return { name: "play", screen: id };
       break;
     case "flows":
       if (id === undefined) return { name: "flows" };
@@ -93,6 +98,8 @@ export function hrefFor(route: Route): string {
       return route.screen === undefined ? "#/screens" : `#/screens/${e(route.screen)}`;
     case "widgets":
       return `#/widgets/${e(route.widget)}`;
+    case "play":
+      return `#/play/${e(route.screen)}`;
     case "flows":
       return "#/flows";
     case "flowEdit":

@@ -170,6 +170,19 @@ screens:
             widget: group-box
             set:
               heading: {label: Set up the command line tools}
+  app.play:
+    title: Play
+    area: app
+    purpose: Try the screens as a clickable prototype, each change moving with its transition token.
+    presentation: route
+    files:
+      web: [web/app/src/views/Play.tsx]
+    comp: pending
+    layout:
+      - {region: controls, kind: bar, label: Back · Restart · Reduce motion}
+      - {region: stage, kind: media, label: The screen showing}
+      - {region: actions, kind: list, label: On this screen}
+      - {region: edit, kind: action, label: Edit screen, to: app.screens}
   app.project-window:
     title: Project window
     area: app
@@ -220,6 +233,11 @@ screens:
                       - {label: Go to screen…}
                       - {label: New screen…}
                   - {region: form-factors, widget: segmented}
+              - region: state-bar
+                kind: bar
+                children:
+                  - {region: state, kind: field, label: State}
+                  - {region: play, kind: action, label: Play, to: app.play}
               - {region: wireframes, kind: media, label: Wireframe canvas}
           - region: inspector
             widget: inspector-form

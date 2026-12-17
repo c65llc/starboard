@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+// Play: the screens as a clickable prototype. It starts on a screen in its
+// first state; a region's to, and its on entries, do what they say (go to a
+// screen, open one, go back, switch state), carried by the linked design
+// system's transition tokens. Reduce motion plays the tokens' reduced values
+// (theme mode motion: reduced) when the design system has them, and cuts
+// when it does not. Nothing is written: Play only reads the project.
+
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { Model, Motion, RegionBox, Screen, Theme } from "@c65llc/starboard-core";
+
+import { dataUrl } from "../components/Wireframe.tsx";
+import { getCore } from "../core.ts";
+import { actionsOf, afterDelay, apply, easingOf, keyframesOf, keyOf, matchesKey, movementOf, transitionFor } from "../play/engine.ts";
+import type { Frame, Movement, PlayAction } from "../play/engine.ts";
+import { hrefFor } from "../router.ts";
+import type { Route } from "../router.ts";
+import { formFactorOf } from "../screens/editor.ts";
+import { wireframeTheme } from "../state/theme.ts";
+import { app } from "../store.ts";
+import "./play.css";
+
+type Drawn = { key: string; src: string; width: number; height: number; boxes: RegionBox[] } | { key: string; error: string };
+
+/** describe says what a does, for its button. */
+export function describe(a: PlayAction): string {
+  const into = a.state ? ` in ${a.state}` : "";
+  switch (a.action) {
+    case "navigate":
+      return `go to ${a.to ?? "?"}${into}`;
+    case "open":
+      return `open ${a.to ?? "?"}${into}`;
+    case "back":
+      return "go back";
+    case "dismiss":
+      return "dismiss";
+    case "set-state":
+      return `switch to ${a.state ?? "?"}`;
+    case "reveal":
+      return `reveal ${a.target ?? "?"}`;
+    case "scroll-to":
+      return `scroll to ${a.target ?? "?"}`;
+  }
+  return a.action;
+}
+
+/** prefersReducedMotion is the system's reduced-motion setting, false where it cannot be read. */
+function prefersReducedMotion(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** usePlayMotion is the transitions Play animates with for the theme showing, reduced when asked and the design system can. */
+function usePlayMotion(reduce: boolean): { motion: Motion | null; cut: boolean } {
+  const files = app.files.value;
+  const themeKey = wireframeTheme.key.value;
+  const [motion, setMotion] = useState<Motion | null>(null);
+  const [reducedExists, setReducedExists] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const base = wireframeTheme.theme.peek();
+    const theme: Theme | undefined = reduce ? { modes: { ...(base?.modes ?? {}), motion: "reduced" } } : (base ?? undefined);
+    getCore()
+      .playMotion(files, theme)
+      .then((m) => {
+        if (!live) return;
+        setMotion(m);
+        setReducedExists(m.hasReduced);
+      })
+      .catch(() => live && setMotion(null));
+    return () => {
+      live = false;
+    };
+  }, [files, reduce, themeKey]);
+  // Asked for less motion, a design system with no reduced mode has nothing gentler to give: Play cuts.
+  return { motion, cut: reduce && !reducedExists };
+}
+
+function Stage({ model, start }: { model: Model; start: Screen }) {
+  const files = app.files.value;
+  const screens = useMemo(() => new Map(model.screens.map((s) => [s.id, s])), [model.screens]);
+  const [stack, setStack] = useState<Frame[]>([{ screen: start.id, state: "" }]);
+  const [note, setNote] = useState("");
+  const [reduce, setReduce] = useState(prefersReducedMotion);
+  const { motion, cut } = usePlayMotion(reduce);
+  const top = stack[stack.length - 1] ?? { screen: start.id, state: "" };
+  const screen = screens.get(top.screen);
+  const [factor, setFactor] = useState(() => formFactorOf(start));
+  const formFactor = screen && screen.formFactors.includes(factor) ? factor : (screen?.formFactors[0] ?? "");
+  const key = `${top.screen}\u0000${top.state}\u0000${formFactor}`;
+  const [drawn, setDrawn] = useState<Drawn | null>(null);
+  const themeKey = wireframeTheme.key.value;
+  const image = useRef<HTMLDivElement>(null);
+  // The movement the next drawing comes in with, set as an action changes the stack.
+  const pending = useRef<{ key: string; movement: Movement; duration: number; delay: number; easing: string } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    if (!screen || !formFactor) return;
+    getCore()
+      .renderLayout(files, top.screen, formFactor, wireframeTheme.theme.peek() ?? undefined, top.state || undefined)
+      .then((r) => live && setDrawn({ key, src: dataUrl(r.svg), width: r.width, height: r.height, boxes: r.regions }))
+      .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
+    return () => {
+      live = false;
+    };
+  }, [files, top.screen, top.state, formFactor, key, themeKey, screen]);
+
+  // The new drawing comes in the way its action moves, once it is on the page.
+  useEffect(() => {
+    const p = pending.current;
+    if (!p || !drawn || drawn.key !== p.key || "error" in drawn) return;
+    pending.current = null;
+    image.current?.animate(keyframesOf(p.movement), { duration: p.duration, delay: p.delay, easing: p.easing, fill: "backwards" });
+  }, [drawn]);
+
+  const actions = useMemo(() => (screen && formFactor ? actionsOf(screen, formFactor, top.state) : []), [screen, formFactor, top.state]);
+
+  const act = (a: PlayAction) => {
+    const out = apply(stack, a, screens);
+    if (out.note !== undefined) {
+      setNote(out.note);
+      return;
+    }
+    const next = out.stack[out.stack.length - 1];
+    if (!next || !out.from) return;
+    const back = a.action === "back" || a.action === "dismiss";
+    const moving = screens.get(back ? out.from.screen : next.screen);
+    const presentation = a.action === "set-state" ? "" : (moving?.presentation ?? "");
+    const t = cut ? null : transitionFor(a, presentation, motion);
+    const nextScreen = screens.get(next.screen);
+    const nextFactor = nextScreen && nextScreen.formFactors.includes(factor) ? factor : (nextScreen?.formFactors[0] ?? "");
+    pending.current = t && t.duration + t.delay > 0
+      ? { key: `${next.screen}\u0000${next.state}\u0000${nextFactor}`, movement: movementOf(a.action, moving?.presentation ?? ""), duration: t.duration, delay: t.delay, easing: easingOf(t) }
+      : null;
+    setStack(out.stack);
+    const title = nextScreen?.title || next.screen;
+    setNote(next.state ? `${title}, in ${next.state}` : title);
+  };
+  const actRef = useRef(act);
+  actRef.current = act;
+
+  // key: triggers act on their key; after: triggers on their delay, from when the frame shows.
+  useEffect(() => {
+    const keyed = actions.filter((a) => keyOf(a.trigger) !== "");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true]"))) return;
+      const hit = keyed.find((a) => matchesKey(keyOf(a.trigger), e));
+      if (!hit) return;
+      e.preventDefault();
+      actRef.current(hit);
+    };
+    document.addEventListener("keydown", onKey);
+    const timers = actions.flatMap((a) => {
+      const ms = afterDelay(a.trigger);
+      return ms === null ? [] : [setTimeout(() => actRef.current(a), ms)];
+    });
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      timers.forEach(clearTimeout);
+    };
+  }, [actions]);
+
+  // Each region a tap acts on gets a hotspot over its box: its first tap action.
+  const hotspots = useMemo(() => {
+    if (!drawn || drawn.key !== key || "error" in drawn) return [];
+    const byRegion = new Map<string, PlayAction>();
+    for (const a of actions) if (a.trigger === "tap" && a.source === a.region && !byRegion.has(a.region)) byRegion.set(a.region, a);
+    return drawn.boxes.flatMap((box) => {
+      const a = box.shown ? byRegion.get(box.path) : undefined;
+      return a ? [{ box, action: a }] : [];
+    });
+  }, [drawn, key, actions]);
+
+  const title = screen?.title || top.screen;
+  return (
+    <>
+      <div class="play__head">
+        <h1>
+          Play · {title}
+          {top.state ? <span class="play__state"> · {top.state}</span> : null}
+        </h1>
+        <div class="play__controls">
+          <button type="button" class="button button--small" disabled={stack.length < 2} onClick={() => act({ trigger: "tap", action: "back", source: "", region: "", label: "Back" })}>
+            Back
+          </button>
+          <button type="button" class="button button--small" disabled={stack.length < 2 && !top.state} onClick={() => { pending.current = null; setStack([{ screen: start.id, state: "" }]); setNote(`Restarted on ${start.title || start.id}`); }}>
+            Restart
+          </button>
+          {screen && screen.formFactors.length > 1 ? (
+            <label class="play__select">
+              Form factor
+              <select value={formFactor} onChange={(e) => setFactor((e.currentTarget as HTMLSelectElement).value)}>
+                {screen.formFactors.map((ff) => <option key={ff} value={ff}>{ff}</option>)}
+              </select>
+            </label>
+          ) : null}
+          <label class="play__check">
+            <input type="checkbox" checked={reduce} onChange={(e) => setReduce((e.currentTarget as HTMLInputElement).checked)} />
+            Reduce motion
+          </label>
+          <a class="button button--small" href={hrefFor({ name: "screens", screen: top.screen })}>Edit screen</a>
+        </div>
+      </div>
+      <p class="play__status" role="status" aria-live="polite" aria-atomic="true">{note}</p>
+      <div class="play__body">
+        <div class="play__stage">
+          {!screen ? (
+            <p class="view__note">There is no screen {top.screen} in this project.</p>
+          ) : !formFactor ? (
+            <p class="view__note">{top.screen} is on no form factor, so there is nothing to draw.</p>
+          ) : drawn && drawn.key === key && "error" in drawn ? (
+            <p class="view__note">The screen could not be drawn: {drawn.error}</p>
+          ) : drawn && "src" in drawn ? (
+            <div class="play__frame" ref={image} style={{ aspectRatio: `${drawn.width} / ${drawn.height}` }}>
+              <img class="play__image" src={drawn.src} alt={`${title} on ${formFactor}${top.state ? ` in ${top.state}` : ""}`} />
+              {hotspots.map(({ box, action }) => (
+                <button
+                  key={box.path}
+                  type="button"
+                  class="play__hotspot"
+                  style={{ left: `${(box.x / drawn.width) * 100}%`, top: `${(box.y / drawn.height) * 100}%`, width: `${(box.w / drawn.width) * 100}%`, height: `${(box.h / drawn.height) * 100}%` }}
+                  aria-label={`${action.label}: ${describe(action)}`}
+                  onClick={() => act(action)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p class="view__note">Drawing the screen…</p>
+          )}
+        </div>
+        <section class="play__actions" aria-labelledby="play-actions">
+          <h2 id="play-actions">On this screen</h2>
+          {actions.length === 0 ? (
+            <p class="view__note">Nothing here leads anywhere: add a to or an on entry to a region.</p>
+          ) : (
+            <ul>
+              {actions.map((a, i) => (
+                <li key={`${a.source}\u0000${i}`}>
+                  <button type="button" class="play__action" onClick={() => act(a)}>
+                    <span class="play__label">{a.label}</span> <span class="play__trigger">{a.trigger}</span> {describe(a)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+export function Play({ route }: { route: Route }) {
+  const model = app.model.value;
+  const id = route.name === "play" ? route.screen : "";
+  const start = model?.screens.find((s) => s.id === id);
+  return (
+    <main id="main" class="play">
+      {!model ? (
+        <p class="view__note">Reading the project…</p>
+      ) : !start ? (
+        <>
+          <h1>Play</h1>
+          <p class="view__note">There is no screen {id} in this project to play from.</p>
+        </>
+      ) : (
+        <Stage key={start.id} model={model} start={start} />
+      )}
+    </main>
+  );
+}

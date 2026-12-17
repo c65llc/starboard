@@ -16,6 +16,7 @@ flowchart LR
     app_map["app.map"]
     app_not__found["app.not-found"]
     app_open["app.open"]
+    app_play["app.play"]
     app_project__window["app.project-window"]
     app_screens["app.screens"]
     app_widgets["app.widgets"]
@@ -29,6 +30,7 @@ flowchart LR
   app_gallery --> app_screens
   app_not__found --> app_screens
   app_open --> app_gallery
+  app_play --> app_screens
   app_project__window --> app_about
   app_project__window --> app_flows
   app_project__window --> app_gallery
@@ -40,6 +42,7 @@ flowchart LR
   app_screens --> app_gallery
   app_screens --> app_map
   app_screens --> app_open
+  app_screens --> app_play
   app_screens --> app_screens
   app_screens --> app_widgets
   app_widgets --> app_screens

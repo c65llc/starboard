@@ -39,6 +39,9 @@ export function subtitleFor(r: Route, readonly: boolean): string {
   if (r.name === "screens") {
     const s = r.screen ? model?.screens.find((x) => x.id === r.screen) : model?.screens[0];
     if (s) what = s.title && s.title !== s.id ? `${s.title} · ${s.id}` : s.id;
+  } else if (r.name === "play") {
+    const s = model?.screens.find((x) => x.id === r.screen);
+    what = `Play · ${s?.title || r.screen}`;
   } else if (r.name === "widgets") {
     const widget = model?.widgets.find(w => w.id === r.widget);
     what = `Widget · ${widget?.title || r.widget}`;
@@ -148,7 +151,7 @@ const studio: ShellStudio = {
   projectPath: () => studioBridge.value?.projectPath() ?? null,
   persistence: () => studioBridge.value?.persistence() ?? { label: "Disk", detail: "Changes are written to the opened folder." },
   entries: () => [...starboardStudioEntries(), ...suiteLinks.entries()],
-  wideStage: r => r.name === "flowWalk" || r.name === "map",
+  wideStage: r => r.name === "flowWalk" || r.name === "map" || r.name === "play",
   status: () => {
     const lint = app.lint.value;
     if (visibleFlowPreviewIssue()) {
@@ -182,7 +185,7 @@ export const shellHost: ShellHost = {
 
   views: [
     { label: "Gallery", to: { name: "gallery" }, match: ["gallery"] },
-    { label: "Screens", to: { name: "screens" }, match: ["screens", "widgets"] },
+    { label: "Screens", to: { name: "screens" }, match: ["screens", "widgets", "play"] },
     { label: "Flows", to: { name: "flows" }, match: ["flows", "flowEdit", "flowWalk"] },
     { label: "App map", to: { name: "map" }, match: ["map"] },
   ],

@@ -384,3 +384,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [State wireframes verification](verification/2026-12-17-state-wireframes.md) | Live |
 | [State picker verification](verification/2026-12-17-state-picker.md) | Live |
 | [Play motion verification](verification/2026-12-17-play-motion.md) | Live |
+| [Play verification](verification/2026-12-17-play.md) | Live |

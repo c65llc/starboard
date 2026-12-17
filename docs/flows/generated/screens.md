@@ -329,6 +329,36 @@ Used in flows:
 - [Find the version, then close the project](../flows/about-and-close.md)
 - [Explore the example project](../flows/explore-example.md)
 
+### Play (`app.play`)
+
+- Purpose: Try the screens as a clickable prototype, each change moving with its transition token.
+- Presentation: route
+- Status: shipped
+- Platforms: web
+
+![app.play on web-narrow](wireframes/app.play.web-narrow.svg)
+![app.play on web-wide](wireframes/app.play.web-wide.svg)
+
+Files:
+
+- web: [web/app/src/views/Play.tsx](../../../web/app/src/views/Play.tsx)
+
+Screenshots: none.
+
+Comp: pending.
+
+Navigates to:
+
+- `app.screens`
+
+Reached from:
+
+- `app.screens`
+
+Used in flows:
+
+- [Try the screens as a prototype](../flows/play-prototype.md)
+
 ### Project window (`app.project-window`)
 
 - Purpose: The window every open project's views share; a sidebar, one toolbar with no app name or brand, and a right pane for the inspector and the agent.
@@ -399,6 +429,7 @@ Navigates to:
 - `app.gallery`
 - `app.map`
 - `app.open`
+- `app.play`
 - `app.screens`
 - `app.widgets`
 
@@ -406,6 +437,7 @@ Reached from:
 
 - `app.gallery`
 - `app.not-found`
+- `app.play`
 - `app.project-window`
 - `app.screens`
 - `app.widgets`
@@ -416,6 +448,7 @@ Used in flows:
 - [Edit a shared widget definition](../flows/edit-widget-definition.md)
 - [Explore the example project](../flows/explore-example.md)
 - [Place a widget from the library](../flows/place-from-library.md)
+- [Try the screens as a prototype](../flows/play-prototype.md)
 - [Recover from an invalid app address](../flows/recover-invalid-route.md)
 
 ### Widget definition (`app.widgets`)
