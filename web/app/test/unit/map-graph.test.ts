@@ -18,6 +18,7 @@ function screen(id: string, to: string[] = [], proposed = false): Screen {
     status: { web: state },
     platforms: ["web"],
     formFactors: ["phone"],
+    states: [],
     layout: [],
     layouts: {},
     edges: to.map((t, i) => ({ from: id, to: t, region: "r", path: `layout[${i}]`, line: 1 })),

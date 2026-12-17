@@ -43,6 +43,7 @@ const screen: Screen = {
   status: {},
   platforms: [],
   formFactors: ["phone"],
+  states: [],
   layout,
   layouts: {},
   edges: [],

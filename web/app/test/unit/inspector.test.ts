@@ -17,6 +17,7 @@ const screen: Screen = {
   status: { ios: "shipped" },
   platforms: ["ios"],
   formFactors: ["phone"],
+  states: [],
   layout: [],
   layouts: {},
   edges: [],

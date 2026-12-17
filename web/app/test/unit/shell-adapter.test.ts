@@ -65,6 +65,7 @@ describe("Starboard's shell host", () => {
       status: { ios: "shipped" },
       platforms: ["ios"],
       formFactors: ["phone"],
+      states: [],
       layout: [region("email", "layout[0]"), region("shared-only", "layout[1]")],
       layouts: { phone: [region("email", "layouts.phone[0]")] },
       edges: [],

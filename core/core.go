@@ -541,19 +541,22 @@ type DesignInfo struct {
 // layout's, as the app map draws them. Files are its implementation files
 // by platform, as written. Line is the line of its ID in screens.yaml.
 type Screen struct {
-	ID           string              `json:"id"`
-	Title        string              `json:"title"`
-	Area         string              `json:"area"`
-	Purpose      string              `json:"purpose"`
-	Presentation string              `json:"presentation"`
-	Status       map[string]string   `json:"status"`
-	Platforms    []string            `json:"platforms"`
-	FormFactors  []string            `json:"formFactors"`
-	Layout       []Region            `json:"layout"`
-	Layouts      map[string][]Region `json:"layouts"`
-	Edges        []Edge              `json:"edges"`
-	Files        map[string][]string `json:"files"`
-	Line         int                 `json:"line"`
+	ID           string            `json:"id"`
+	Title        string            `json:"title"`
+	Area         string            `json:"area"`
+	Purpose      string            `json:"purpose"`
+	Presentation string            `json:"presentation"`
+	Status       map[string]string `json:"status"`
+	Platforms    []string          `json:"platforms"`
+	FormFactors  []string          `json:"formFactors"`
+	// States are the screen's states, as declared; the first is the one it
+	// opens in, and the wireframe draws.
+	States  []string            `json:"states"`
+	Layout  []Region            `json:"layout"`
+	Layouts map[string][]Region `json:"layouts"`
+	Edges   []Edge              `json:"edges"`
+	Files   map[string][]string `json:"files"`
+	Line    int                 `json:"line"`
 	// Properties holds authored screen metadata; absent keys remain distinguishable from defaults.
 	Properties map[string]any `json:"properties"`
 }
@@ -832,6 +835,7 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 		Status:      map[string]string{},
 		Platforms:   nonNil(generate.Platforms(p, s)),
 		FormFactors: nonNil(generate.FormFactors(p, s)),
+		States:      nonNil(slices.Clone(s.States)),
 		Layout:      regionsOf(s.Layout, "layout"),
 		Layouts:     map[string][]Region{},
 		Edges:       []Edge{},

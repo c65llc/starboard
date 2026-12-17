@@ -355,6 +355,8 @@ widgets:
     expect(layout.regions.find((r) => r.path === "layout[2]")?.shown).toBe(false);
     await expect(core.render(states, "trip.timeline", "phone", undefined, undefined, "gone")).rejects.toThrow(/unknown state: gone/);
     await expect(core.renderLayout(states, "trip.timeline", "phone", undefined, "gone")).rejects.toThrow(/unknown state: gone/);
+    const model = await core.model(states);
+    expect(model.screens.find((s) => s.id === "trip.timeline")?.states).toEqual(["planning", "done"]);
   });
 
   it("returns a stable neutral scene matching actual renderer geometry through the real worker", async () => {

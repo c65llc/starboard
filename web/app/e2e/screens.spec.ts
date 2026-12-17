@@ -349,3 +349,15 @@ test("Down through the library: each focused row, and its ring, sits clear of th
   }
   expect(await pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
+
+test("draws a screen in the state chosen for it", async ({ page }) => {
+  await openTimeline(page);
+  const state = page.getByRole("combobox", { name: "State" });
+  await expect(state.getByRole("option")).toHaveText(["empty (opens in)", "ended", "read-only"]);
+  await expect(page.getByRole("img", { name: "Wireframe of trip.timeline on phone" })).toBeVisible();
+  await state.selectOption("ended");
+  await expect(page.getByRole("img", { name: "Wireframe of trip.timeline on phone in ended" })).toBeVisible();
+  await expect(tree(page)).toBeVisible();
+  await pickScreen(page, "activity.add");
+  await expect(page.getByRole("combobox", { name: "State" })).toHaveCount(0);
+});

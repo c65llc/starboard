@@ -17,6 +17,8 @@ interface Props {
   formFactor: string;
   /** The name of the region to outline: the one selected in the editor. */
   region?: string | undefined;
+  /** The screen state to draw it in; absent or "" is its first. */
+  state?: string | undefined;
 }
 
 type Drawn = { key: string; src: string; alt: string } | { key: string; error: string };
@@ -26,9 +28,9 @@ export function dataUrl(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-export function Wireframe({ files, screen, formFactor, region = "" }: Props) {
-  const key = `${screen}\u0000${formFactor}`;
-  const alt = `Wireframe of ${screen} on ${formFactor}`;
+export function Wireframe({ files, screen, formFactor, region = "", state = "" }: Props) {
+  const key = `${screen}\u0000${formFactor}\u0000${state}`;
+  const alt = `Wireframe of ${screen} on ${formFactor}${state ? ` in ${state}` : ""}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   // The theme the wireframe is drawn in; themeKey changes when, and only when, it does.
   const themeKey = wireframeTheme.key.value;
@@ -36,13 +38,13 @@ export function Wireframe({ files, screen, formFactor, region = "" }: Props) {
   useEffect(() => {
     let live = true;
     getCore()
-      .render(files, screen, formFactor, region, wireframeTheme.theme.peek() ?? undefined)
+      .render(files, screen, formFactor, region, wireframeTheme.theme.peek() ?? undefined, state || undefined)
       .then((svg) => live && setDrawn({ key, src: dataUrl(svg), alt }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [files, screen, formFactor, region, key, alt, themeKey]);
+  }, [files, screen, formFactor, region, state, key, alt, themeKey]);
 
   // Until the new drawing arrives the last one stays, under its own name.
   return (
