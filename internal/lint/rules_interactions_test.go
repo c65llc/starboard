@@ -171,6 +171,31 @@ func TestRule_gesture_without_alternative(t *testing.T) {
 `},
 			want: []at{{screensYML, 11, "screens.a.one.layout[0].on[0].trigger"}},
 		},
+		{
+			name: "an alternative counts only in the states it shows in",
+			files: map[string]string{screensYML: oneScreen + `    states: [ready, done]
+    layout:
+      - region: task
+        kind: card
+        in: [ready]
+        on: [{trigger: swipe-right, action: set-state, state: done}]
+      - region: undo
+        kind: action
+        in: [done]
+        on: [{trigger: tap, action: set-state, state: done}]
+      - region: menu
+        kind: card
+        children:
+          - region: inner
+            kind: card
+            on: [{trigger: swipe-left, action: set-state, state: ready}]
+          - region: back
+            kind: action
+            in: [ready, done]
+            on: [{trigger: tap, action: set-state, state: ready}]
+`},
+			want: []at{{screensYML, 12, "screens.a.one.layout[0].on[0].trigger"}},
+		},
 	})
 }
 

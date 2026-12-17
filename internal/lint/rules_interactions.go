@@ -102,18 +102,53 @@ func triggerWord(trigger string) string {
 type effect struct{ action, to, state, target string }
 
 // ruleGestureWithoutAlternative reports an entry whose trigger is a path
-// gesture (a swipe or drag) when nothing else in the same layout does the
-// same: no other entry with another trigger, and, for a navigate, no to.
+// gesture (a swipe or drag) when, in some state it shows in, nothing else
+// shown in the same layout does the same: no other entry with a trigger a
+// person operates, and, for a navigate, no to.
 func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
-		byTree := map[string]map[effect]bool{} // effects a non-path trigger reaches, by tree
+		states := s.States
+		if len(states) == 0 {
+			states = []string{""}
+		}
+		// shown[i] reports whether the region at a tree path shows in
+		// states[i]; Screen.InState drops hidden regions and all inside them.
+		shown := make([]func(string) bool, len(states))
+		stateful := false // some region has an in, so states differ
+		for i, st := range states {
+			_, paths := s.InState(st)
+			stateful = stateful || paths != nil
+			shown[i] = func(at string) bool {
+				if paths == nil {
+					return true
+				}
+				_, ok := paths[at]
+				return ok
+			}
+		}
+		// reached[i][tree] holds the effects a person can reach other than by
+		// a path gesture, in states[i] and that tree.
+		reached := make([]map[string]map[effect]bool, len(states))
+		add := func(tree, at string, e effect) {
+			for i := range states {
+				if !shown[i](at) {
+					continue
+				}
+				if reached[i] == nil {
+					reached[i] = map[string]map[effect]bool{}
+				}
+				if reached[i][tree] == nil {
+					reached[i][tree] = map[effect]bool{}
+				}
+				reached[i][tree][e] = true
+			}
+		}
 		for _, t := range trees(s) {
-			byTree[t.path] = map[effect]bool{}
-			registry.Walk(t.regions, func(r *registry.Region, _ string) {
+			registry.WalkFrom(t.regions, t.path, func(r *registry.Region, at string) {
 				link := func(to string) {
 					if to != "" {
-						byTree[t.path][effect{action: registry.ActionNavigate, to: to}] = true
+						add(t.path, at, effect{action: registry.ActionNavigate, to: to})
 					}
 				}
 				link(r.To)
@@ -131,13 +166,20 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 			if _, timed := registry.After(in.Trigger); timed {
 				return // a timer is no one's way to do it
 			}
-			byTree[in.Tree.path][effectOf(in.Interaction)] = true
+			add(in.Tree.path, in.At, effectOf(in.Interaction))
 		})
 		for _, g := range gestures {
-			if !byTree[g.Tree.path][effectOf(g.Interaction)] {
-				out = append(out, finding("gesture-without-alternative", registryFile(p), g.Line, g.Path+".trigger",
-					"%s is the only way to %s; add an entry with tap, long-press or a key that does the same, or a menu item",
-					g.Trigger, describe(g.Interaction)))
+			for i := range states {
+				if shown[i](g.At) && !reached[i][g.Tree.path][effectOf(g.Interaction)] {
+					where := ""
+					if stateful {
+						where = " in state " + states[i]
+					}
+					out = append(out, finding("gesture-without-alternative", registryFile(p), g.Line, g.Path+".trigger",
+						"%s is the only way to %s%s; add an entry with tap, long-press or a key that does the same, or a menu item",
+						g.Trigger, describe(g.Interaction), where))
+					break
+				}
 			}
 		}
 	})
