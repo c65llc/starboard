@@ -145,6 +145,26 @@ describe("buildMap layout overrides", () => {
     expect(buildMap(m, { platform: "", showProposed: true }).links.map((l) => l.path)).toEqual(["layout[0]", "layouts.wide[1]"]);
   });
 
+  it("a platform shows only the links of the layouts drawn on it", () => {
+    const a = screen("a");
+    a.platforms = ["ios", "android"];
+    a.status = { ios: "shipped", android: "shipped" };
+    a.platformFormFactors = { ios: ["iphone"], android: ["android-phone"] };
+    a.layout = [region("action", "layout[0]")];
+    a.layouts = { iphone: [region("action", "layouts.iphone[0]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "c", region: "action", path: "layouts.iphone[0]", line: 2 },
+    ];
+    const b = { ...screen("b"), platforms: ["ios", "android"], status: { ios: "shipped", android: "shipped" } };
+    const c = { ...screen("c"), platforms: ["ios", "android"], status: { ios: "shipped", android: "shipped" } };
+    const m = { ...app(), screens: [a, b, c] };
+    const to = (platform: string) => buildMap(m, { platform, showProposed: true }).links.map((l) => l.to);
+    expect(to("android")).toEqual(["b"]);
+    expect(to("ios")).toEqual(["c"]);
+    expect(to("")).toEqual(["b", "c"]);
+  });
+
   it("hides an override's proposed link when proposed content is hidden", () => {
     const g = buildMap(overridden(), { platform: "", showProposed: false });
     expect(g.links.map((l) => l.to)).not.toContain("c");

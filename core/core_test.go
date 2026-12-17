@@ -409,6 +409,7 @@ func TestModelTimeline(t *testing.T) {
 	assert.Equal(t, map[string]string{"ios": "shipped", "web": "shipped"}, tl.Status)
 	assert.Equal(t, []string{"ios", "web"}, tl.Platforms)
 	assert.Equal(t, []string{"phone", "web-wide"}, tl.FormFactors)
+	assert.Equal(t, map[string][]string{"ios": {"phone"}, "web": {"web-wide"}}, tl.PlatformFormFactors)
 	assert.Equal(t, 2, tl.Line)
 	assert.Equal(t, map[string][]string{}, tl.Files, "trip.txtar names no screen files")
 

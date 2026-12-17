@@ -114,6 +114,22 @@ function vias(s: Screen): Map<string, Via> {
 }
 
 /**
+ * drawnOn is the layouts of s drawn on platform: for each of its form
+ * factors, that form factor's override or else the default layout, as
+ * "layout" or "layouts.<formFactor>". Null means every layout: no platform
+ * is chosen, or the model doesn't say which form factors the platform has.
+ */
+function drawnOn(s: Screen, platform: string): Set<string> | null {
+  const ffs = platform ? s.platformFormFactors?.[platform] : undefined;
+  if (!ffs) return null;
+  if (ffs.length === 0) return new Set(["layout"]);
+  return new Set(ffs.map((ff) => (ff in s.layouts ? `layouts.${ff}` : "layout")));
+}
+
+/** layoutOf is the layout an edge's path is in: "layout" or "layouts.<formFactor>". */
+const layoutOf = (path: string) => (path.startsWith("layouts.") ? path.slice(0, path.indexOf("[")) : "layout");
+
+/**
  * neighbourhood is the IDs within steps links of id in graph, id included,
  * ignoring link direction: a screen you can only reach backwards is still
  * part of where you are. An id the graph lacks has no neighbourhood.
@@ -183,7 +199,9 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
     const from = shown.get(s.id);
     if (!from) continue;
     const at = vias(s);
+    const layouts = drawnOn(s, filters.platform);
     for (const e of s.edges) {
+      if (layouts && !layouts.has(layoutOf(e.path))) continue; // not drawn on the platform
       const target = all.get(e.to);
       const to = shown.get(e.to);
       if (target && !to) continue; // registered, but filtered out
