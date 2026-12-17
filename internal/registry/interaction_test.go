@@ -40,7 +40,7 @@ widgets:
     layout:
       - region: card
         kind: card
-        on: [{trigger: "after:motion.duration-long", action: scroll-to, target: more}]
+        on: [{trigger: "after:motion.duration-long", action: scroll-to, target: more}, {trigger: tap, action: reveal, target: card}]
         children:
           - {region: more, kind: text}
 `
@@ -59,9 +59,10 @@ func TestParseInteractions(t *testing.T) {
 	assert.Equal(t, ActionOpen, s.Layout[1].Items[0].On[0].Action)
 
 	promo := s.Layout[2]
-	require.Len(t, promo.On, 2, "the widget root's on, then the instance's")
+	require.Len(t, promo.On, 3, "the widget root's on, then the instance's")
 	assert.Equal(t, "promo/more", promo.On[0].Target, "a widget's target is renamed with its region")
-	assert.Equal(t, ActionToggle, promo.On[1].Action)
+	assert.Equal(t, "promo", promo.On[1].Target, "a target naming the widget's root names the instance")
+	assert.Equal(t, ActionToggle, promo.On[2].Action)
 	assert.Equal(t, "more", reg.Widgets["promo"].Root().On[0].Target, "the widget itself keeps its names")
 
 	edges := Edges(s, "phone")

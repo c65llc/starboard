@@ -152,6 +152,29 @@ func TestRule_unreachable_screen(t *testing.T) {
     presentation: push
 `, flowFile: "---\nid: add-activity\ntitle: T\nstatus: proposed\nentry: a.two\n---\n"},
 		},
+		{
+			name: "an inbound edge from an on entry",
+			files: map[string]string{screensYML: two + `    presentation: push
+    layout:
+      - region: x
+        kind: card
+        on: [{trigger: long-press, action: open, to: a.three}]
+      - region: t
+        kind: tabs
+        items:
+          - {label: B, on: [{trigger: tap, to: a.four}]}
+  a.three:
+    title: C
+    area: trip
+    purpose: p
+    presentation: sheet
+  a.four:
+    title: D
+    area: trip
+    purpose: p
+    presentation: push
+`, flowFile: "---\nid: add-activity\ntitle: T\nstatus: proposed\nentry: a.two\n---\n"},
+		},
 	})
 }
 
@@ -435,6 +458,16 @@ func TestRule_deep_nesting(t *testing.T) {
 
 func TestRule_edge_parity(t *testing.T) {
 	runQuality(t, "edge-parity", []ruleCase{
+		{
+			name: "an override keeps a link through an on entry",
+			files: map[string]string{screensYML: two + `    presentation: push
+    layout:
+      - {region: x, kind: action, to: a.one}
+    layouts:
+      phone:
+        - {region: x, kind: card, on: [{trigger: tap, action: navigate, to: a.one}]}
+`},
+		},
 		{
 			name: "a target drawn only at other form factors is not missed",
 			files: map[string]string{screensYML: two + `    presentation: sheet
