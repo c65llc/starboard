@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Model, Screen } from "@c65llc/starboard-core";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import { buildMap, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
@@ -75,6 +75,35 @@ describe("buildMap focus", () => {
     expect(links).not.toContain("c>d");
     expect(links).toContain("b>nowhere");
     expect(links).not.toContain("d>gone");
+  });
+});
+
+describe("buildMap layout overrides", () => {
+  const region = (kind: string, path: string, status = ""): Region =>
+    ({ name: kind, kind, label: "", to: "", requires: "", status, platformNote: "", width: "", path, items: [], children: [] }) as unknown as Region;
+
+  // A link that only a form factor's override has keeps its region's kind and status.
+  function overridden(): Model {
+    const a = screen("a");
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]"), region("action", "layouts.wide[1]", "proposed")] };
+    a.edges = [
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 1 },
+      { from: "a", to: "c", region: "action", path: "layouts.wide[1]", line: 2 },
+    ];
+    return { ...app(), screens: [a, screen("b"), screen("c")] };
+  }
+
+  it("draws an override's tabs link as two-way", () => {
+    const g = buildMap(overridden(), { platform: "", showProposed: true });
+    const tab = g.links.find((l) => l.to === "b");
+    expect(tab?.kind).toBe("tabs");
+    expect(tab?.twoWay).toBe(true);
+  });
+
+  it("hides an override's proposed link when proposed content is hidden", () => {
+    const g = buildMap(overridden(), { platform: "", showProposed: false });
+    expect(g.links.map((l) => l.to)).not.toContain("c");
+    expect(g.links.map((l) => l.to)).toContain("b");
   });
 });
 

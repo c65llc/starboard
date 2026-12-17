@@ -2,7 +2,7 @@
 // Copyright 2026 C65 LLC
 
 // The app map's graph, from core.model: navigation structure only. Every
-// to: in a screen's default layout is a link; a link between two drawn
+// to: in a screen's default layout or a form factor's override is a link; a link between two drawn
 // screens is an edge. A tabs region's links are two-way, so a pair of
 // screens joined by tabs is one edge with arrowheads at both ends. There is
 // no order and no action wording: an edge is labelled with the region that
@@ -93,7 +93,7 @@ interface Via {
   proposed: boolean;
 }
 
-/** vias maps each region and nav item path of s's default layout to its kind and whether it, or a region around it, is proposed. */
+/** vias maps each region and nav item path of s's default layout and every override to its kind and whether it, or a region around it, is proposed. */
 function vias(s: Screen): Map<string, Via> {
   const out = new Map<string, Via>();
   const walk = (regions: Region[], inherited: boolean) => {
@@ -109,6 +109,7 @@ function vias(s: Screen): Map<string, Via> {
     if (r.item) visit(r.item, proposed);
   };
   walk(s.layout, false);
+  for (const regions of Object.values(s.layouts)) walk(regions, false);
   return out;
 }
 
