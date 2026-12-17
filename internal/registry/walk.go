@@ -6,6 +6,7 @@ package registry
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -65,6 +66,21 @@ func IsExternal(to string) bool {
 	}
 	u, err := url.Parse(to)
 	return err == nil && u.Hostname() != ""
+}
+
+// AllEdges returns the edges of s's default layout and of every layout
+// override, sorted by To, then Path. An override may link somewhere the
+// default layout does not (a platform's own control), and that link is as
+// much the screen's as any other; each layout's edges keep their own Path.
+func AllEdges(s *Screen) []Edge {
+	out := Edges(s, "")
+	for _, ff := range slices.Sorted(maps.Keys(s.Layouts)) {
+		out = append(out, Edges(s, ff)...)
+	}
+	slices.SortFunc(out, func(a, b Edge) int {
+		return cmp.Or(strings.Compare(a.To, b.To), strings.Compare(a.Path, b.Path))
+	})
+	return out
 }
 
 // Edges returns every to in s's layout for formFactor that names a screen
