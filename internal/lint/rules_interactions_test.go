@@ -157,6 +157,20 @@ func TestRule_gesture_without_alternative(t *testing.T) {
 				{screensYML, 26, "screens.a.one.layouts.web-wide[0].on[0].trigger"},
 			},
 		},
+		{
+			name: "a timed entry is no alternative",
+			files: map[string]string{screensYML: oneScreen + `    layout:
+      - region: offers
+        kind: carousel
+        on:
+          - {trigger: swipe-left, action: scroll-to, target: b}
+          - {trigger: "after:5s", action: scroll-to, target: b}
+          - {trigger: tap, action: toggle}
+        children:
+          - {region: b, kind: card}
+`},
+			want: []at{{screensYML, 11, "screens.a.one.layout[0].on[0].trigger"}},
+		},
 	})
 }
 
@@ -196,6 +210,22 @@ func TestRule_after_without_pause(t *testing.T) {
 				{screensYML, 12, "screens.a.one.layout[0].on[0].trigger"},
 				{screensYML, 26, "screens.a.one.layout[3].item.on[0].trigger"},
 			},
+		},
+		{
+			name: "a nav item's own entries, not its region's",
+			files: map[string]string{screensYML: oneScreen + `    layout:
+      - region: tabs
+        kind: tabs
+        on: [{trigger: tap, action: toggle}]
+        items:
+          - label: News
+            on:
+              - {trigger: "after:5s", action: toggle}
+              - {trigger: focus, action: toggle}
+          - label: Live
+            on: [{trigger: "after:5s", action: toggle}]
+`},
+			want: []at{{screensYML, 17, "screens.a.one.layout[0].items[1].on[0].trigger"}},
 		},
 	})
 }

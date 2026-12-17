@@ -7,8 +7,8 @@ description: "Content moves on by itself on an after: trigger, and its region ha
 
 An `on` entry with an `after:` trigger whose action keeps the person on the
 screen (`set-state`, `scroll-to`, `reveal` or `toggle`), such as a carousel
-that advances every five seconds, on a region that has no `tap` or `focus`
-entry of its own.
+that advances every five seconds, on a region or nav item that has no `tap` or
+`focus` entry of its own.
 
 ## Why it matters
 

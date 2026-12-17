@@ -10,7 +10,8 @@ An `on` entry whose trigger follows a path across the screen
 nothing else in the same layout does the same thing: no other entry, with
 another trigger, that has the same action and the same `to`, `state` and
 `target`, and, for a `navigate`, no region or nav item linking there with
-`to`.
+`to`. An `after:` entry does not count: a timer is not a way a person can
+do it.
 
 ## Why it matters
 

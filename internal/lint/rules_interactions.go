@@ -128,6 +128,9 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 				gestures = append(gestures, in)
 				return
 			}
+			if _, timed := registry.After(in.Trigger); timed {
+				return // a timer is no one's way to do it
+			}
 			byTree[in.Tree.path][effectOf(in.Interaction)] = true
 		})
 		for _, g := range gestures {
@@ -166,8 +169,9 @@ var advancing = map[string]bool{
 }
 
 // ruleAfterWithoutPause reports content that moves on by itself (an after:
-// trigger whose action stays on the screen) on a region with no tap or
-// focus entry, by which a person could stop it (WCAG 2.2.2).
+// trigger whose action stays on the screen) on a region or nav item with
+// no tap or focus entry of its own, by which a person could stop it
+// (WCAG 2.2.2).
 func ruleAfterWithoutPause(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
@@ -175,7 +179,7 @@ func ruleAfterWithoutPause(p *project.Project, _ *Context) []diag.Diagnostic {
 			if _, timed := registry.After(in.Trigger); !timed || !advancing[in.Action] {
 				return
 			}
-			pausable := slices.ContainsFunc(in.Owner.On, func(o registry.Interaction) bool {
+			pausable := slices.ContainsFunc(in.Siblings, func(o registry.Interaction) bool {
 				return o.Trigger == "tap" || o.Trigger == "focus"
 			})
 			if !pausable {
