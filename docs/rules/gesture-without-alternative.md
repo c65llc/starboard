@@ -12,7 +12,9 @@ another trigger, that has the same action and the same `to`, `state` and
 `target`, and, for a `navigate`, no region or nav item linking there with
 `to`. An `after:` entry does not count: a timer is not a way a person can
 do it. On a screen whose regions show in some states only (`in`), the
-alternative must show in every state the gesture does.
+alternative must show in every state the gesture does. A `toggle` acts on
+the region or nav item it is on, so only another toggle on the same one
+counts.
 
 ## Why it matters
 

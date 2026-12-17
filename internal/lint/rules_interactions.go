@@ -99,7 +99,7 @@ func triggerWord(trigger string) string {
 
 // effect is what an on entry, or a link, does: two with the same effect
 // are alternatives to each other.
-type effect struct{ action, to, state, target string }
+type effect struct{ action, to, state, target, owner string }
 
 // ruleGestureWithoutAlternative reports an entry whose trigger is a path
 // gesture (a swipe or drag) when, in some state it shows in, nothing else
@@ -166,11 +166,11 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 			if _, timed := registry.After(in.Trigger); timed {
 				return // a timer is no one's way to do it
 			}
-			add(in.Tree.path, in.At, effectOf(in.Interaction))
+			add(in.Tree.path, in.At, effectOf(in))
 		})
 		for _, g := range gestures {
 			for i := range states {
-				if shown[i](g.At) && !reached[i][g.Tree.path][effectOf(g.Interaction)] {
+				if shown[i](g.At) && !reached[i][g.Tree.path][effectOf(g)] {
 					where := ""
 					if stateful {
 						where = " in state " + states[i]
@@ -186,8 +186,15 @@ func ruleGestureWithoutAlternative(p *project.Project, _ *Context) []diag.Diagno
 	return out
 }
 
-func effectOf(in registry.Interaction) effect {
-	return effect{in.Action, in.To, in.State, in.Target}
+// effectOf is what in does. A toggle names nothing and acts on the region
+// or nav item it is on, so its effect is that owner's: toggling one control
+// is no alternative to toggling another.
+func effectOf(in interaction) effect {
+	e := effect{action: in.Action, to: in.To, state: in.State, target: in.Target}
+	if in.Action == registry.ActionToggle {
+		e.owner = in.Path[:strings.LastIndex(in.Path, ".on[")]
+	}
+	return e
 }
 
 // describe says what an entry does, for a message.

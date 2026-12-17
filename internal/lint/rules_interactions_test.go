@@ -196,6 +196,24 @@ func TestRule_gesture_without_alternative(t *testing.T) {
 `},
 			want: []at{{screensYML, 12, "screens.a.one.layout[0].on[0].trigger"}},
 		},
+		{
+			name: "a toggle is an alternative only on the same control",
+			files: map[string]string{screensYML: oneScreen + `    layout:
+      - region: details
+        kind: card
+        on:
+          - {trigger: swipe-down, action: toggle}
+      - region: switch
+        kind: action
+        on: [{trigger: tap, action: toggle}]
+      - region: panel
+        kind: card
+        on:
+          - {trigger: swipe-up, action: toggle}
+          - {trigger: tap, action: toggle}
+`},
+			want: []at{{screensYML, 11, "screens.a.one.layout[0].on[0].trigger"}},
+		},
 	})
 }
 
