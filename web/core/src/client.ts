@@ -15,6 +15,7 @@ import type {
   FixResult,
   LintResult,
   Model,
+  Motion,
   RenderLayout,
   RenderReq,
   RenderResult,
@@ -75,6 +76,12 @@ export interface StarboardCore {
    * as render draws (none: the neutral wireframe).
    */
   walkthrough(files: Files, flow: string, formFactor: string, theme?: Theme): Promise<Walk>;
+  /**
+   * What Play animates with: the design system's transition tokens resolved
+   * for theme (none: its base modes; mode motion: reduced asks for less
+   * motion), design.transitions, and whether a reduced motion mode exists.
+   */
+  playMotion(files: Files, theme?: Theme): Promise<Motion>;
   /** Applies ops in order; returns the changed files and the lint of the result. */
   edit(files: Files, ops: EditOp[]): Promise<EditResult>;
   /**
@@ -264,6 +271,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     render: (files, screen, formFactor, region, theme, state) =>
       call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}), ...(state ? { state } : {}) }),
     model: (files) => call("model", { files }),
+    playMotion: (files, theme) => call("playMotion", theme ? { files, theme } : { files }),
     walkthrough: (files, flow, formFactor, theme) =>
       call("walkthrough", theme ? { files, flow, formFactor, theme } : { files, flow, formFactor }),
     edit: (files, ops) => call("edit", { files, ops }),

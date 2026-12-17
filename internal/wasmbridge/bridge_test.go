@@ -53,7 +53,7 @@ func want(t *testing.T, v any, err error) string {
 }
 
 func TestNamesAreTheBridge(t *testing.T) {
-	assert.Equal(t, []string{"init", "lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"}, Names)
+	assert.Equal(t, []string{"init", "lint", "format", "generate", "fix", "render", "model", "walkthrough", "edit", "scope", "renderMany", "renderLayout", "agentTools", "agentCall", "linkWidget", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "playMotion"}, Names)
 }
 
 func TestEachFunctionMatchesCore(t *testing.T) {
@@ -196,6 +196,7 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 	many, err3 := core.RenderMany(f, []core.RenderReq{{Screen: "trip.timeline", FormFactor: "phone"}}, core1)
 	layout, err4 := core.RenderLayout(f, "trip.timeline", "phone", core1)
 	walk, err6 := core.Walkthrough(f, "add-activity", "phone", core1)
+	motion, err7 := core.PlayMotion(f, core1)
 	plain, err5 := core.Render(f, "trip.timeline", "phone", nil)
 	require.NoError(t, err5)
 	assert.NotEqual(t, plain, svg)
@@ -210,6 +211,7 @@ func TestRenderCallsTakeATheme(t *testing.T) {
 		{"renderMany", "renderMany", map[string]any{"files": f, "requests": []map[string]any{{"screen": "trip.timeline", "formFactor": "phone"}}, "theme": theme}, want(t, many, err3)},
 		{"renderLayout", "renderLayout", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": theme}, want(t, layout, err4)},
 		{"walkthrough", "walkthrough", map[string]any{"files": f, "flow": "add-activity", "formFactor": "phone", "theme": theme}, want(t, walk, err6)},
+		{"playMotion", "playMotion", map[string]any{"files": f, "theme": theme}, want(t, motion, err7)},
 		{"null theme is none", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": nil}, want(t, plain, nil)},
 		{"empty theme is the base modes", "render", map[string]any{"files": f, "screen": "trip.timeline", "formFactor": "phone", "theme": map[string]any{}}, func() string {
 			s, e := core.Render(f, "trip.timeline", "phone", &core.Theme{})
@@ -253,7 +255,7 @@ func TestRenderWidgetMatchesCore(t *testing.T) {
 }
 
 func TestThemeRefusesUnknownFields(t *testing.T) {
-	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget", "renderWidgetLayout", "scene", "widgetScene"} {
+	for _, fn := range []string{"render", "renderMany", "renderLayout", "walkthrough", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "playMotion"} {
 		out := Call(fn, `{"files":{},"theme":{"modes":{},"mode":{}}}`)
 		var env map[string]any
 		require.NoError(t, json.Unmarshal([]byte(out), &env))

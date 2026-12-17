@@ -32,7 +32,7 @@ import { checkPath } from "./host.ts";
  * dryEdit, an edit asked only to learn whether core allows it, whose
  * result the page may never write). No other.
  */
-export const CORE_FNS = ["model", "lint", "edit", "linkWidget", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope"] as const;
+export const CORE_FNS = ["model", "lint", "edit", "linkWidget", "dryEdit", "previewWidget", "fix", "render", "renderMany", "renderLayout", "renderWidget", "renderWidgetLayout", "scene", "widgetScene", "walkthrough", "scope", "playMotion"] as const;
 export type CoreFn = (typeof CORE_FNS)[number];
 
 /** The most wireframes one renderMany call may ask for: the gallery asks for 12 (THUMB_BATCH). */
@@ -251,6 +251,8 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         rest[0].every(isRenderReq)
         ? undefined
         : `renderMany takes the files, a list of at most ${MAX_RENDER_REQUESTS} {screen, formFactor} and a theme`;
+    case "playMotion":
+      return rest.length === 0 || (rest.length === 1 && isTheme(rest[0])) ? undefined : "playMotion takes the files and a theme";
     case "walkthrough":
       return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined

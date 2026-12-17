@@ -336,6 +336,23 @@ export interface FlowStep {
   line: number;
 }
 
+/** design.Transition: a transition token's value as Play animates it, in milliseconds, with a cubic Bézier's x1, y1, x2, y2. */
+export interface Transition {
+  duration: number;
+  delay: number;
+  easing: [number, number, number, number];
+}
+
+/** core.Motion: what Play animates with. */
+export interface Motion {
+  /** The design system's transition tokens, resolved, by token name. */
+  transitions: Record<string, Transition>;
+  /** design.transitions: the token each presentation uses when a link names none. */
+  defaults: Record<string, string>;
+  /** Whether the design system has a reduced value on its motion axis. */
+  hasReduced: boolean;
+}
+
 /** core.Walk: a flow as a storyboard. */
 export interface Walk {
   steps: WalkStep[];

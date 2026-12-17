@@ -4,7 +4,7 @@
 // The messages between the client and the worker that hosts starboard.wasm.
 
 /** The functions cmd/starboard-wasm puts on globalThis.__starboard. */
-export type FnName = "init" | "lint" | "format" | "generate" | "fix" | "render" | "model" | "walkthrough" | "edit" | "scope" | "renderMany" | "renderLayout" | "agentTools" | "agentCall" | "linkWidget" | "renderWidget" | "renderWidgetLayout" | "scene" | "widgetScene";
+export type FnName = "init" | "lint" | "format" | "generate" | "fix" | "render" | "model" | "walkthrough" | "edit" | "scope" | "renderMany" | "renderLayout" | "agentTools" | "agentCall" | "linkWidget" | "renderWidget" | "renderWidgetLayout" | "scene" | "widgetScene" | "playMotion";
 
 /** The first message to a new worker: where to load the module from. */
 export interface InitMessage {

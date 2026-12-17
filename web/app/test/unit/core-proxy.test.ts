@@ -35,6 +35,13 @@ describe("proxyCore's theme", () => {
     expect(msgs[0]?.args).toEqual([{}, "a.b", "phone", "layout[0]", dark]);
   });
 
+  it("sends playMotion's theme only when there is one", async () => {
+    const { core, msgs } = sent();
+    await core.playMotion({});
+    await core.playMotion({}, dark);
+    expect(msgs.map((m) => [m.fn, m.args])).toEqual([["playMotion", [{}]], ["playMotion", [{}, dark]]]);
+  });
+
   it("sends a state last, with null for a theme it lacks", async () => {
     const { core, msgs } = sent();
     await core.render({}, "a.b", "phone", undefined, undefined, "busy");

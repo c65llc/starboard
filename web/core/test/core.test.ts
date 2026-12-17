@@ -20,7 +20,7 @@ import { createClient, StarboardCrashError, StarboardError } from "../src/client
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
-import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, MOTION, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -357,6 +357,12 @@ widgets:
     await expect(core.renderLayout(states, "trip.timeline", "phone", undefined, "gone")).rejects.toThrow(/unknown state: gone/);
     const model = await core.model(states);
     expect(model.screens.find((s) => s.id === "trip.timeline")?.states).toEqual(["planning", "done"]);
+  });
+
+  it("playMotion answers what Play animates with, and nothing without a design system", async () => {
+    const motion = await core.playMotion(files);
+    expect(motion).toEqual({ transitions: {}, defaults: {}, hasReduced: false });
+    expect(keysMatch(motion, MOTION)).toEqual({ unknown: [], missing: [] });
   });
 
   it("returns a stable neutral scene matching actual renderer geometry through the real worker", async () => {
