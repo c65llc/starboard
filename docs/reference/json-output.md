@@ -165,6 +165,7 @@ starboard rules
 <!-- output -->
 ```text
 RULE                       KIND         DEFAULT  SUMMARY
+action-target-unknown      correctness  error    A reveal or scroll-to names a region that is not in the same layout.
 comp-missing               quality      warn     A shipped screen has no comp while other screens in its area do.
 comp-source-invalid        correctness  error    A Figma comp source does not name a valid HTTPS frame URL.
 comp-unreadable            correctness  error    A comp named in screens.yaml does not exist or is not an image or HTML file.
@@ -201,7 +202,7 @@ ref-unresolved             correctness  error    A flow's entry or @ reference n
 schema-invalid             correctness  error    screens.yaml breaks the registry schema, such as a missing required field, an unknown key or a value of the wrong type.
 screenshot-missing         correctness  error    A screenshot named in screens.yaml does not exist.
 shipped-flow-proposed-ref  correctness  error    A shipped flow refers to a screen or region that is proposed on one of the flow's platforms.
-state-unknown              correctness  error    A region's in names a state its screen does not declare in states.
+state-unknown              correctness  error    A region's in, a set-state, or a navigate or open names a state its screen does not declare in states.
 status-conflict            correctness  error    A region or nav item says shipped under a screen that is proposed.
 step-without-ref           quality      warn     A flow step has no @screen reference saying where it happens.
 style-token-missing        quality      error    A region's style names a token the design system's contract does not have.
@@ -225,6 +226,7 @@ yaml-syntax                correctness  error    starboard.yaml or screens.yaml 
 ```
 
 The pages, by rule:
+[action-target-unknown](../../rules/action-target-unknown/),
 [comp-missing](../../rules/comp-missing/),
 [comp-source-invalid](../../rules/comp-source-invalid/),
 [comp-unreadable](../../rules/comp-unreadable/),

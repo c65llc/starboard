@@ -104,6 +104,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
 | `platformNote` | Why this region links to a screen on other platforms. |
 | `in` | The screen states the region shows in, such as `[filled]`; left out, it shows in every state. Each must be one of the screen's `states` ([state-unknown](../../rules/state-unknown/)). Not allowed inside a widget, which belongs to no screen: put it on the instance. See [Screen states](#screen-states). |
+| `on` | What happens when a person acts on the region besides following its `to`: a list of interactions, each a trigger and an action. See [Interactions](#interactions). |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
 | `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
@@ -119,9 +120,10 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `items` | `tabs`, `nav` and `menu` only: the entries. |
 
 Each entry of `items` has a `label` (required), and may have `to`,
-`params`, `requires` and `status`, which mean what they mean on a region.
+`params`, `requires`, `status` and `on`, which mean what they mean on a
+region.
 
-Every `to`, including those in `item` and `items`, is a link in the
+Every `to`, including those in `item`, `items` and `on`, is a link in the
 [app map](../../concepts/map-vs-flows/).
 
 A `layouts` override uses the same region names as the default layout for
@@ -151,6 +153,35 @@ screens:
 
 A region with no `in` shows in every state. The wireframe draws the first
 state, the one the screen opens in.
+
+## Interactions
+
+A region's `to` is followed on a tap. Anything else a person can do to it,
+and what follows, goes under `on`:
+
+```yaml
+- region: items
+  kind: list
+  in: [filled]
+  item:
+    kind: card
+    to: product.detail
+    on:
+      - {trigger: swipe-left, action: reveal, target: remove}
+      - {trigger: long-press, action: open, to: item.menu}
+      - {trigger: "key:delete", action: set-state, state: empty}
+```
+
+| Field | Value |
+| --- | --- |
+| `trigger` | Required. `tap`, `long-press`, `hover`, `focus`, `swipe-left`, `swipe-right`, `swipe-up`, `swipe-down`, `drag`, `scroll-past`, `key:<name>` (such as `key:escape` or `key:cmd+k`), or `after:<delay>`: milliseconds (`after:500ms`), seconds (`after:5s`) or a duration token's name. Quote `key:` and `after:` triggers inside `{…}`. |
+| `action` | `navigate`, `back`, `dismiss`, `open` (a sheet, dialog or popover screen), `toggle`, `set-state`, `reveal` or `scroll-to`. Left out on an entry with a `to`, it is `navigate`. |
+| `to` | `navigate` and `open` only, and required there: the screen it leads to. It is a link like a region's `to`: it joins the app map and is checked by [edge-unresolved](../../rules/edge-unresolved/). |
+| `state` | `set-state`: required, the state of this screen it sets. `navigate` and `open`: optional, the state the screen it leads to opens in. Either way, a declared state ([state-unknown](../../rules/state-unknown/)). |
+| `target` | `reveal` and `scroll-to` only, and required there: the region of the same layout it acts on ([action-target-unknown](../../rules/action-target-unknown/)). |
+
+An entry inside a widget may not name a `state`, as a widget belongs to no
+screen; its `target` names a region of the widget.
 
 ## Layout
 

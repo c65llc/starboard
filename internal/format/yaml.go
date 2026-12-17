@@ -44,14 +44,24 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "in", "width", "columns",
+		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "in", "on", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
-	navItemKeys  = []string{"label", "to", "params", "requires", "status"}
+	navItemKeys  = []string{"label", "to", "params", "requires", "status", "on"}
+	onKeys       = []string{"trigger", "action", "to", "state", "target"}
 	unmappedKeys = []string{"path", "reason"}
 	flowKeys     = []string{"id", "title", "status", "actors", "entry", "platforms"}
 )
+
+// interactions orders the keys of each entry of an on list and lets it go
+// in flow style.
+func interactions(on *yaml.Node, leaves leafSet) {
+	for _, e := range seqItems(on) {
+		reorder(e, onKeys)
+		leaves[e] = true
+	}
+}
 
 // leafSet holds the mappings that may be written in flow style: layout
 // regions with no children, item or items, and navigation items.
@@ -176,11 +186,16 @@ func region(n *yaml.Node, leaves leafSet) {
 				reorder(e, setKeys)
 				leaves[e] = true
 			}
+		case "on":
+			interactions(v, leaves)
 		case "items":
 			leaf = false
 			for _, it := range seqItems(v) {
 				reorder(it, navItemKeys)
 				leaves[it] = true
+				if on := lookupKey(it, "on"); on != nil {
+					interactions(on, leaves)
+				}
 			}
 		}
 	}
@@ -265,6 +280,16 @@ func mapValues(m *yaml.Node) []*yaml.Node {
 		out = append(out, m.Content[i])
 	}
 	return out
+}
+
+// lookupKey returns the value of key in mapping m, or nil.
+func lookupKey(m *yaml.Node, key string) *yaml.Node {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
+		}
+	}
+	return nil
 }
 
 // seqItems returns the items of sequence n.

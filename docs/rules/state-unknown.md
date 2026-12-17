@@ -1,13 +1,18 @@
 ---
 title: state-unknown
-description: A region's in names a state its screen does not declare in states.
+description: A region's in, a set-state, or a navigate or open names a state its screen does not declare in states.
 ---
 
 ## What it catches
 
-A region whose `in` names a state that its screen does not list under
-`states`. `in` says which of the screen's states a region shows in: an
-empty-cart note shows only in `empty`, the list of items only in `filled`.
+A state that is not listed under `states` of the screen it belongs to:
+
+- a region's `in`, which says which of its screen's states it shows in: an
+  empty-cart note shows only in `empty`, the list of items only in `filled`;
+- an `on` entry's `set-state`, which moves its own screen to a state;
+- a `navigate` or `open` entry's `state`, which opens the screen it leads to
+  in that state.
+
 Every layout tree is checked: the default `layout` and each override under
 `layouts`.
 

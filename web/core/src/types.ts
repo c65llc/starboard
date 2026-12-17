@@ -214,6 +214,8 @@ export interface Region {
   platformNote: string;
   /** The screen states the region shows in, as written; absent when it shows in every state. */
   in?: string[];
+  /** What happens when a person acts on the region, besides following its to; absent when none. */
+  on?: Interaction[];
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */
@@ -260,7 +262,22 @@ export interface NavItem {
   paramsSource?: Record<string, string>;
   requires: string;
   status: string;
+  /** What happens when a person acts on the item, besides following its to; absent when none. */
+  on?: Interaction[];
   path: string;
+  line: number;
+}
+
+/** core.Interaction: one on entry. action is navigate when the entry has a to and no action. */
+export interface Interaction {
+  trigger: string;
+  action: string;
+  /** navigate and open: the screen it leads to. */
+  to?: string;
+  /** set-state: the state it sets; navigate and open: the state the screen opens in. */
+  state?: string;
+  /** reveal and scroll-to: the region it acts on. */
+  target?: string;
   line: number;
 }
 
