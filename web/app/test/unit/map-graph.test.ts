@@ -165,6 +165,12 @@ describe("buildMap layout overrides", () => {
     expect(to("")).toEqual(["b", "c"]);
   });
 
+  it("a form factor named like an object property falls back to the default layout", () => {
+    const a = { ...screen("a", ["b"]), platformFormFactors: { web: ["constructor"] } };
+    const g = buildMap({ ...app(), screens: [a, screen("b")] }, { platform: "web", showProposed: true });
+    expect(g.links.map((l) => l.to)).toEqual(["b"]);
+  });
+
   it("hides an override's proposed link when proposed content is hidden", () => {
     const g = buildMap(overridden(), { platform: "", showProposed: false });
     expect(g.links.map((l) => l.to)).not.toContain("c");

@@ -123,7 +123,7 @@ function drawnOn(s: Screen, platform: string): Set<string> | null {
   const ffs = platform ? s.platformFormFactors?.[platform] : undefined;
   if (!ffs) return null;
   if (ffs.length === 0) return new Set(["layout"]);
-  return new Set(ffs.map((ff) => (ff in s.layouts ? `layouts.${ff}` : "layout")));
+  return new Set(ffs.map((ff) => (Object.hasOwn(s.layouts, ff) ? `layouts.${ff}` : "layout")));
 }
 
 /** layoutOf is the layout an edge's path is in: "layout" or "layouts.<formFactor>". */
