@@ -99,7 +99,7 @@ func Scene(files Files, screenID, formFactor string, theme *Theme) (SceneDocumen
 	_, root, boxes := render.WireframeBoxes(screen, factor, size, st.Style)
 	return SceneDocument{Modes: st.resolveModes(), Bindings: st.bindSurface(), Version: 1, Screen: screen.ID, FormFactor: factor, Title: screen.Title, Area: screen.Area, Presentation: screen.Presentation,
 		Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin, Surface: strings.ToLower(st.Surface), Root: root,
-		Regions: sceneRegions(screen.LayoutFor(factor), screen.LayoutPath(factor), st, sceneBoxes(boxes), "")}, nil
+		Regions: sceneRegions(screen.LayoutFor(factor), screen.LayoutPath(factor), st, sceneBoxes(boxes), "", screen.InitialState())}, nil
 }
 
 // WidgetScene returns widgetID's standalone design document in theme (nil is
@@ -113,7 +113,7 @@ func WidgetScene(files Files, widgetID string, theme *Theme) (SceneDocument, err
 	st := sceneStyleFor(p, theme)
 	_, root, boxes := render.WidgetBoxes(widget, render.WidgetWidth, st.Style)
 	return SceneDocument{Modes: st.resolveModes(), Bindings: st.bindSurface(), Version: 1, Widget: widget.ID, Title: widget.Title, Width: root.W + 2*root.X, Height: root.H + 2*root.Y, Surface: strings.ToLower(st.Surface), Root: root,
-		Regions: sceneRegions(widget.Layout, "layout", st, sceneBoxes(boxes), "")}, nil
+		Regions: sceneRegions(widget.Layout, "layout", st, sceneBoxes(boxes), "", "")}, nil
 }
 
 func sceneBoxes(boxes []render.Box) map[string]render.Box {
@@ -124,15 +124,21 @@ func sceneBoxes(boxes []render.Box) map[string]render.Box {
 	return out
 }
 
-func sceneRegions(regions []*registry.Region, path string, st sceneStyle, boxes map[string]render.Box, parentKind string) []SceneRegion {
+// sceneRegions exports the regions shown in state, keeping their authored
+// paths. An accordion's or tab-group's first shown child is its open panel,
+// as the wireframe draws it, so the others are collapsed.
+func sceneRegions(regions []*registry.Region, path string, st sceneStyle, boxes map[string]render.Box, parentKind, state string) []SceneRegion {
 	out := make([]SceneRegion, 0, len(regions))
 	for index, region := range regions {
-		out = append(out, sceneRegion(region, fmt.Sprintf("%s[%d]", path, index), st, boxes, parentKind == "bar" || parentKind == "footer", index > 0 && (parentKind == "accordion" || parentKind == "tab-group")))
+		if !region.ShowsIn(state) {
+			continue
+		}
+		out = append(out, sceneRegion(region, fmt.Sprintf("%s[%d]", path, index), st, boxes, parentKind == "bar" || parentKind == "footer", len(out) > 0 && (parentKind == "accordion" || parentKind == "tab-group"), state))
 	}
 	return out
 }
 
-func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[string]render.Box, inBar, isCollapsed bool) SceneRegion {
+func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[string]render.Box, inBar, isCollapsed bool, state string) SceneRegion {
 	st = st.applyRegionStyle(region, isCollapsed)
 	proposed := region.Status == registry.Proposed
 	if inBar && region.Kind == "menu" {
@@ -164,9 +170,9 @@ func sceneRegion(region *registry.Region, path string, st sceneStyle, boxes map[
 		out.Items = append(out.Items, NavItem{Label: item.Label, To: item.To, Params: maps.Clone(item.Params), Requires: item.Requires, Status: item.Status, Path: fmt.Sprintf("%s.items[%d]", path, index), Line: item.Line})
 	}
 	if region.Widget == "" {
-		out.Children = sceneRegions(region.Children, path+".children", st, boxes, region.Kind)
-		if region.Item != nil {
-			item := sceneRegion(region.Item, path+".item", st, boxes, false, false)
+		out.Children = sceneRegions(region.Children, path+".children", st, boxes, region.Kind, state)
+		if region.Item != nil && region.Item.ShowsIn(state) {
+			item := sceneRegion(region.Item, path+".item", st, boxes, false, false, state)
 			out.Item = &item
 		}
 	}

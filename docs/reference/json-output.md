@@ -201,6 +201,7 @@ ref-unresolved             correctness  error    A flow's entry or @ reference n
 schema-invalid             correctness  error    screens.yaml breaks the registry schema, such as a missing required field, an unknown key or a value of the wrong type.
 screenshot-missing         correctness  error    A screenshot named in screens.yaml does not exist.
 shipped-flow-proposed-ref  correctness  error    A shipped flow refers to a screen or region that is proposed on one of the flow's platforms.
+state-unknown              correctness  error    A region's in names a state its screen does not declare in states.
 status-conflict            correctness  error    A region or nav item says shipped under a screen that is proposed.
 step-without-ref           quality      warn     A flow step has no @screen reference saying where it happens.
 style-token-missing        quality      error    A region's style names a token the design system's contract does not have.
@@ -260,6 +261,7 @@ The pages, by rule:
 [schema-invalid](../../rules/schema-invalid/),
 [screenshot-missing](../../rules/screenshot-missing/),
 [shipped-flow-proposed-ref](../../rules/shipped-flow-proposed-ref/),
+[state-unknown](../../rules/state-unknown/),
 [status-conflict](../../rules/status-conflict/),
 [step-without-ref](../../rules/step-without-ref/),
 [style-token-missing](../../rules/style-token-missing/),

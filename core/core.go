@@ -563,6 +563,9 @@ type BaseInfo struct {
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
 //
+// In lists the screen states the region shows in, as written; omitted
+// when it shows in every state.
+//
 // Style maps a paint role to the design token it reads, as written. Widget
 // is set on an instance of a widget, which is drawn expanded: its Children
 // and its other fields come from the widget, and Set is what it changes,
@@ -579,6 +582,7 @@ type Region struct {
 	Requires     string               `json:"requires"`
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
+	In           []string             `json:"in,omitempty"`
 	Width        string               `json:"width"`
 	Columns      int                  `json:"columns,omitempty"`
 	Align        string               `json:"align,omitempty"`
@@ -835,7 +839,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
+		PlatformNote: r.PlatformNote, In: r.In, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),

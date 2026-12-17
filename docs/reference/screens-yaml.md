@@ -49,7 +49,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `platforms` | no | The platforms the screen is on. Default: every configured platform ([unknown-platform](../../rules/unknown-platform/)). |
 | `platformNote` | with a `platforms` subset | Why the screen is not on every platform ([platform-note-missing](../../rules/platform-note-missing/)). |
 | `formFactors` | no | The form factors the screen is drawn at, when it is not at every one of its platforms': a filters sheet that only phones have is `[web-narrow]`. Wireframes, captures and the editor draw it only there, a `layouts` override at any other is reported, and [edge-parity](../../rules/edge-parity/) does not expect links to it elsewhere ([unknown-form-factor](../../rules/unknown-form-factor/)). Default: every form factor of its platforms. |
-| `states` | no | Names of the states the screen can be in, such as `empty` or `read-only`, for readers. Starboard does not check them. |
+| `states` | no | The states the screen can be in, such as `[empty, filled]`: lowercase letters, digits and hyphens, each once. The first is the one the screen opens in, and the one its wireframe draws. A region's `in` shows it only in some states ([state-unknown](../../rules/state-unknown/)). See [Screen states](#screen-states). |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
 | `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a Figma frame and committed PNG; see [Figma comp sources](#figma-comp-sources). The catalog shows the local file. |
@@ -103,6 +103,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `requires` | One name for what a person must be allowed to do to see or use the region. Checked against the `requires` vocabulary when there is one ([vocabulary-unknown](../../rules/vocabulary-unknown/)). |
 | `status` | `shipped` or `proposed`. A proposed region on a shipped screen proposes a change; a shipped region on a proposed screen is an error ([status-conflict](../../rules/status-conflict/)). |
 | `platformNote` | Why this region links to a screen on other platforms. |
+| `in` | The screen states the region shows in, such as `[filled]`; left out, it shows in every state. Each must be one of the screen's `states` ([state-unknown](../../rules/state-unknown/)). Not allowed inside a widget, which belongs to no screen: put it on the instance. See [Screen states](#screen-states). |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
 | `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
@@ -128,6 +129,28 @@ the same parts of the screen, so a flow's `@screen#region` reference holds
 on every form factor. [edge-parity](../../rules/edge-parity/) warns when an
 override drops a link the default layout has. See
 [Desktop and web layouts](../../guides/desktop-and-web/).
+
+## Screen states
+
+A screen that looks different when it is empty, loading or read-only lists
+those states under `states`, and each region that shows only in some of them
+says which with `in`:
+
+```yaml
+screens:
+  shop.cart:
+    title: Cart
+    area: shop
+    presentation: root
+    states: [empty, filled]
+    layout:
+      - {region: note, kind: text, label: Your cart is empty, in: [empty]}
+      - {region: items, kind: list, in: [filled]}
+      - {region: checkout, kind: primary-action, label: Check out, in: [filled]}
+```
+
+A region with no `in` shows in every state. The wireframe draws the first
+state, the one the screen opens in.
 
 ## Layout
 

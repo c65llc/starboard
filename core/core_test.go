@@ -915,3 +915,17 @@ func TestModelPreservesPendingCompSentinel(t *testing.T) {
 	require.Len(t, model.Screens, 1)
 	assert.Equal(t, "pending", model.Screens[0].Properties["comp"])
 }
+
+// A region's in reaches the model as written; a region without one has none.
+func TestModelRegionIn(t *testing.T) {
+	m, err := Model(Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.cart:\n    title: Cart\n    area: shop\n    presentation: root\n    states: [empty, filled]\n" +
+			"    layout:\n      - {region: note, kind: text, in: [empty]}\n      - {region: title, kind: header}\n",
+	})
+	require.NoError(t, err)
+	require.Len(t, m.Screens, 1)
+	assert.Equal(t, []string{"empty"}, m.Screens[0].Layout[0].In)
+	assert.Nil(t, m.Screens[0].Layout[1].In)
+	assert.Equal(t, []string{"empty", "filled"}, m.Screens[0].Properties["states"])
+}

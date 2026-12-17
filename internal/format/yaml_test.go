@@ -722,3 +722,37 @@ func TestFormatConfigExtendsOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "version: 1\nextends:\n  name: shell\n  overrides: app-header\n", string(got))
 }
+
+func TestFormatRegionInStaysInline(t *testing.T) {
+	src := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    states: [empty, filled]
+    layout:
+      - region: note
+        in:
+          - empty
+        kind: text
+      - region: odd
+        kind: text
+        in: [{x: 1}]
+`
+	want := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    states: [empty, filled]
+    layout:
+      - {region: note, kind: text, in: [empty]}
+      - region: odd
+        kind: text
+        in:
+          - x: 1
+`
+	got, err := Screens([]byte(src), nil)
+	require.NoError(t, err)
+	assert.Equal(t, want, string(got))
+}

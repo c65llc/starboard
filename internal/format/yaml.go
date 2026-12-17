@@ -44,7 +44,7 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "width", "columns",
+		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "in", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
@@ -733,7 +733,7 @@ func block(n *yaml.Node) {
 // candidates collects, in document order, the outermost nodes that may go
 // in flow style: a non-empty sequence of scalars, or a non-empty leaf
 // mapping, that is plain, has no foot comment of its own and, for a
-// mapping, has no sequence under it.
+// mapping, has no sequence under it but a region's in.
 func candidates(n *yaml.Node, leaves leafSet, out *[]*yaml.Node) {
 	if len(n.Content) > 0 && n.FootComment == "" && plain(n) {
 		switch {
@@ -771,12 +771,18 @@ func scalars(ns []*yaml.Node) bool {
 }
 
 func hasSequence(n *yaml.Node) bool {
-	for _, c := range n.Content {
-		if c.Kind == yaml.SequenceNode || hasSequence(c) {
+	for i, c := range n.Content {
+		if c.Kind == yaml.SequenceNode && !inlineList(n, i) || hasSequence(c) {
 			return true
 		}
 	}
 	return false
+}
+
+// inlineList reports whether n.Content[i] is the value of a region's in, a
+// short list of state names that keeps a region on one line.
+func inlineList(n *yaml.Node, i int) bool {
+	return n.Kind == yaml.MappingNode && i%2 == 1 && n.Content[i-1].Value == "in" && scalars(n.Content[i].Content)
 }
 
 // flowColumns collects the 1-based column of every outermost non-empty

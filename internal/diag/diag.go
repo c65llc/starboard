@@ -94,6 +94,7 @@ var CorrectnessRules = map[string]bool{
 	"extends-unsupported":       true,
 	"extends-vendor-stale":      true,
 	"widget-base-collision":     true,
+	"state-unknown":             true,
 }
 
 // QualityRules maps each quality rule ID to its default severity. A project

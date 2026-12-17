@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,6 +24,8 @@ type parser struct {
 	// parent is the kind of the container whose children are being read,
 	// "list" in a list's item, and "" at the top of a layout tree.
 	parent string
+	// inWidget is set while a widget's layout is read.
+	inWidget bool
 }
 
 // Parse reads screens.yaml. The Registry is nil only when the YAML itself
@@ -166,7 +169,7 @@ func (p *parser) screen(k, n *yaml.Node, path string, s *Screen) {
 		case "formFactors":
 			s.FormFactors = yamlx.Values(p.StrList(f.V, f.Field))
 		case "states":
-			s.States = yamlx.Values(p.StrList(f.V, f.Field))
+			s.States = p.states(f.V, f.Field)
 		case "files":
 			s.Files = p.files(f)
 		case "screenshots":
@@ -198,6 +201,37 @@ func (p *parser) screen(k, n *yaml.Node, path string, s *Screen) {
 	if s.Fidelity == Waived && !present["fidelityNote"] {
 		p.Invalidf(k, path, "%s.fidelity is waived, so %s.fidelityNote is required: say why the build may differ from the comp", path, path)
 	}
+}
+
+// states reads a screen's states: a list of distinct state names.
+func (p *parser) states(n *yaml.Node, path string) []string {
+	var out []string
+	for _, v := range p.StrList(n, path) {
+		switch {
+		case !StatePattern.MatchString(v.Value):
+			p.Invalidf(v.Node, v.Path, "state %s must be lowercase letters, digits and hyphens, starting with a letter, such as read-only", v.Value)
+		case slices.Contains(out, v.Value):
+			p.Invalidf(v.Node, v.Path, "state %s is listed twice in %s", v.Value, path)
+		default:
+			out = append(out, v.Value)
+		}
+	}
+	return out
+}
+
+// in reads a region's in: the screen states it shows in. A widget's own
+// regions have no screen, so only an instance says where it shows.
+func (p *parser) in(f *yamlx.Entry) []string {
+	if p.inWidget {
+		p.Invalidf(f.K, f.Field, "%s is not allowed in a widget, which belongs to no screen; put in on the instance instead", f.Field)
+		return nil
+	}
+	vals := yamlx.Values(p.StrList(f.V, f.Field))
+	if len(vals) == 0 && f.V.Kind == yaml.SequenceNode {
+		p.Invalidf(f.V, f.Field, "%s must name at least one state, or be left out", f.Field)
+		return nil
+	}
+	return vals
 }
 
 // comp reads a scalar comp path or a mapping of form factor to path.
@@ -355,6 +389,7 @@ var regionKeys = map[string]bool{
 	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
 	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
+	"in": true,
 }
 
 // InstanceKeys are the keys an instance (a region with widget) may have
@@ -363,6 +398,7 @@ var regionKeys = map[string]bool{
 var InstanceKeys = map[string]bool{
 	"region": true, "widget": true, "set": true,
 	"requires": true, "status": true, "platformNote": true, "width": true, "position": true,
+	"in": true,
 }
 
 // region reads one region node; named says whether its region name is
@@ -405,6 +441,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.PlatformNote, _ = p.Str(f.V, f.Field)
 		case "status":
 			r.Status, _ = p.status(f.V, f.Field)
+		case "in":
+			r.In = p.in(f)
 		case "width":
 			r.Width = p.width(f.V, f.Field)
 		case "columns":
