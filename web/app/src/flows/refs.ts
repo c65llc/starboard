@@ -2,15 +2,16 @@
 // Copyright 2026 C65 LLC
 
 // @ references in a flow's text, read with core's own pattern
-// (model.refPattern, internal/flows.RefPattern): @screen.id or
-// @screen.id#region, not inside an e-mail address or a run of @ or dots.
+// (model.refPattern, internal/flows.RefPattern): @screen.id,
+// @screen.id#region, either followed by ~state, not inside an e-mail
+// address or a run of @ or dots.
 // Every regular expression here is derived from it, never restated, so the
 // editor's autocomplete, highlighting, chips and diagram links read
 // references exactly as lint does.
 
 import type { Region, Screen } from "@c65llc/starboard-core";
 
-/** A compiled reference pattern: group 1 precedes the @, 2 is the screen, 3 the region. */
+/** A compiled reference pattern: group 1 precedes the @, 2 is the screen, 3 the region, 4 the screen state. */
 export interface RefSyntax {
   readonly pattern: string;
   /** The pattern, global, for matchAll and CodeMirror's MatchDecorator. */
@@ -34,6 +35,8 @@ export function refSyntax(pattern: string): RefSyntax {
 export interface Ref {
   screen: string;
   region: string;
+  /** The screen state after ~, such as "empty" in @cart.main~empty, or "". */
+  state: string;
   text: string;
   from: number;
   to: number;
@@ -46,7 +49,7 @@ export function findRefs(text: string, syntax: RefSyntax): Ref[] {
     const lead = (m[1] ?? "").length;
     const from = (m.index ?? 0) + lead;
     const ref = m[0].slice(lead);
-    out.push({ screen: m[2] ?? "", region: m[3] ?? "", text: ref, from, to: from + ref.length });
+    out.push({ screen: m[2] ?? "", region: m[3] ?? "", state: m[4] ?? "", text: ref, from, to: from + ref.length });
   }
   return out;
 }

@@ -23,7 +23,7 @@ const flow = (screens: string[]): Flow =>
   ({
     id: "f",
     file: "docs/flows/flows/f.md",
-    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", branches: [], line: 10 + i })),
+    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", state: "", branches: [], line: 10 + i })),
   }) as unknown as Flow;
 
 describe("walkFormFactors", () => {
@@ -133,7 +133,7 @@ describe("the remembered form factor", () => {
 });
 
 describe("shownWalk", () => {
-  const step = (svg: string): WalkStep => ({ number: 1, text: "t", screen: "a.b", region: "r", presentation: "", next: "", branches: [], svg });
+  const step = (svg: string): WalkStep => ({ number: 1, text: "t", screen: "a.b", region: "r", state: "", presentation: "", next: "", branches: [], svg });
   const files = { "a.yaml": "x" };
   const asked = (formFactor: string, f: Record<string, string> = files, theme: Theme | null = null) => ({ flow: "f", formFactor, files: f, theme });
   const stand = [step("")];

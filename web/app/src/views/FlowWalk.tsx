@@ -36,6 +36,7 @@ function stand(flow: Flow, model: Model): WalkStep[] {
     text: s.text,
     screen: s.screen,
     region: s.region,
+    state: s.state,
     presentation: screens.get(s.screen)?.presentation ?? "",
     next: flow.steps[i + 1]?.screen ?? "",
     branches: s.branches,

@@ -320,12 +320,14 @@ export interface Flow {
   screens: string[];
 }
 
-/** core.FlowStep: screen and region are the step's first reference's, or "". */
+/** core.FlowStep: screen, region and state are the step's first reference's, or "". */
 export interface FlowStep {
   number: number;
   text: string;
   screen: string;
   region: string;
+  /** The screen state the reference names after ~, or "". */
+  state: string;
   branches: string[];
   line: number;
 }
@@ -341,6 +343,8 @@ export interface WalkStep {
   text: string;
   screen: string;
   region: string;
+  /** The state the wireframe draws the screen in, or "" for its first state. */
+  state: string;
   presentation: string;
   /** The next step's screen, or "". */
   next: string;
