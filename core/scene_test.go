@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/c65llc/starboard/internal/config"
 	"github.com/c65llc/starboard/internal/render"
 )
 
@@ -296,4 +297,30 @@ func TestNeutralScenesContainResolvedPaletteWithoutTokenNames(t *testing.T) {
 		assert.NotContains(t, string(encoded), "surface-raised", "neutral rendering ignores the authored token pick")
 		assert.Contains(t, string(encoded), "#ECECE6")
 	}
+}
+
+// The scene is the screen in its first state: hidden regions are left out,
+// shown ones keep their authored paths, and an accordion's first shown child
+// is its open panel even when an earlier one is hidden.
+func TestSceneFollowsTheFirstState(t *testing.T) {
+	f := Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.faq:\n    title: FAQ\n    area: shop\n    presentation: root\n    states: [guest, member]\n    layout:\n" +
+			"      - region: answers\n        kind: accordion\n        children:\n" +
+			"          - {region: perks, kind: section, in: [member]}\n" +
+			"          - {region: join, kind: section, in: [guest]}\n" +
+			"          - {region: help, kind: section}\n" +
+			"      - region: list\n        kind: list\n        item: {kind: card, in: [member]}\n",
+	}
+	got, err := Scene(f, "shop.faq", "", nil)
+	require.NoError(t, err)
+	require.Len(t, got.Regions, 2)
+	panels := got.Regions[0].Children
+	require.Len(t, panels, 2)
+	assert.Equal(t, "layout[0].children[1]", panels[0].Path)
+	assert.False(t, panels[0].IsCollapsed, "join is the open panel in guest")
+	assert.True(t, panels[0].Bounds.Shown)
+	assert.Equal(t, "layout[0].children[2]", panels[1].Path)
+	assert.True(t, panels[1].IsCollapsed)
+	assert.Nil(t, got.Regions[1].Item, "the list's item is hidden in guest")
 }
