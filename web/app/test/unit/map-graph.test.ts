@@ -128,6 +128,23 @@ describe("buildMap layout overrides", () => {
     expect(g.edges.some((e) => e.twoWay && e.from === "a" && e.to === "b")).toBe(true);
   });
 
+  it("a shipped override link keeps its pair shipped over a proposed one", () => {
+    const a = screen("a");
+    a.layout = [region("tabs", "layout[0]", "proposed")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]", "proposed"), region("tabs", "layouts.wide[1]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "tabs", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 2 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[1]", line: 3 },
+    ];
+    const m = { ...app(), screens: [a, screen("b")] };
+    for (const showProposed of [true, false]) {
+      const g = buildMap(m, { platform: "", showProposed });
+      expect(g.edges.map((e) => [e.id, e.proposed])).toEqual([["a<->b", false]]);
+    }
+    expect(buildMap(m, { platform: "", showProposed: true }).links.map((l) => l.path)).toEqual(["layout[0]", "layouts.wide[1]"]);
+  });
+
   it("hides an override's proposed link when proposed content is hidden", () => {
     const g = buildMap(overridden(), { platform: "", showProposed: false });
     expect(g.links.map((l) => l.to)).not.toContain("c");

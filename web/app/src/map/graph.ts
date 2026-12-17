@@ -204,22 +204,30 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
     }
   }
   // A form factor's override usually restates the default layout, so an
-  // override's link counts only when other links already go every way it
-  // does (a tabs link goes both ways), as the generated app map does.
-  const joined = new Set<string>();
+  // override's link counts only when other links, as shipped as it is,
+  // already go every way it does (a tabs link goes both ways), as the
+  // generated app map does. Shipped overrides are counted first, so a
+  // proposed one never stands in for them.
+  const joined = { any: new Set<string>(), shipped: new Set<string>() };
   const join = (l: MapLink) => {
-    joined.add(`${l.from}->${l.to}`);
-    if (l.twoWay) joined.add(`${l.to}->${l.from}`);
+    const ways = l.twoWay ? [`${l.from}->${l.to}`, `${l.to}->${l.from}`] : [`${l.from}->${l.to}`];
+    for (const w of ways) {
+      joined.any.add(w);
+      if (!l.proposed) joined.shipped.add(w);
+    }
   };
   const isOverride = (l: MapLink) => l.path.startsWith("layouts.");
   links.filter((l) => !isOverride(l)).forEach(join);
-  const counted = links.filter((l) => {
-    if (!isOverride(l)) return true;
-    const covered = joined.has(`${l.from}->${l.to}`) && (!l.twoWay || joined.has(`${l.to}->${l.from}`));
-    if (covered) return false;
-    join(l);
-    return true;
-  });
+  const overrides = links.filter(isOverride).sort((x, y) => Number(x.proposed) - Number(y.proposed));
+  const kept = new Set(
+    overrides.filter((l) => {
+      const by = l.proposed ? joined.any : joined.shipped;
+      if (by.has(`${l.from}->${l.to}`) && (!l.twoWay || by.has(`${l.to}->${l.from}`))) return false;
+      join(l);
+      return true;
+    }),
+  );
+  const counted = links.filter((l) => !isOverride(l) || kept.has(l));
   links.splice(0, links.length, ...counted);
   links.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.path, b.path));
 
