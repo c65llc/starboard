@@ -116,6 +116,18 @@ describe("buildMap layout overrides", () => {
     expect(g.links.map((l) => l.path)).toEqual(["layout[1]", "layout[0]"]);
   });
 
+  it("keeps an override's tabs link when the default goes only one way", () => {
+    const a = screen("a");
+    a.layout = [region("action", "layout[0]")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 2 },
+    ];
+    const g = buildMap({ ...app(), screens: [a, screen("b")] }, { platform: "", showProposed: true });
+    expect(g.edges.some((e) => e.twoWay && e.from === "a" && e.to === "b")).toBe(true);
+  });
+
   it("hides an override's proposed link when proposed content is hidden", () => {
     const g = buildMap(overridden(), { platform: "", showProposed: false });
     expect(g.links.map((l) => l.to)).not.toContain("c");

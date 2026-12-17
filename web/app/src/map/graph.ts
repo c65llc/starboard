@@ -204,8 +204,8 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
     }
   }
   // A form factor's override usually restates the default layout, so an
-  // override's link counts only when nothing else already joins its pair
-  // (a tabs link joins it either way), as the generated app map does.
+  // override's link counts only when other links already go every way it
+  // does (a tabs link goes both ways), as the generated app map does.
   const joined = new Set<string>();
   const join = (l: MapLink) => {
     joined.add(`${l.from}->${l.to}`);
@@ -215,7 +215,8 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
   links.filter((l) => !isOverride(l)).forEach(join);
   const counted = links.filter((l) => {
     if (!isOverride(l)) return true;
-    if (joined.has(`${l.from}->${l.to}`)) return false;
+    const covered = joined.has(`${l.from}->${l.to}`) && (!l.twoWay || joined.has(`${l.to}->${l.from}`));
+    if (covered) return false;
     join(l);
     return true;
   });
