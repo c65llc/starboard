@@ -948,3 +948,18 @@ func TestModelInteractions(t *testing.T) {
 	assert.Equal(t, []Interaction{{Trigger: "hover", Action: "reveal", Target: "note", Line: 16}}, l[1].Items[0].On)
 	assert.Nil(t, l[1].On)
 }
+
+// transition reaches the model as written on regions, nav items and on entries.
+func TestModelTransitions(t *testing.T) {
+	m, err := Model(Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.cart:\n    title: Cart\n    area: shop\n    presentation: root\n    layout:\n" +
+			"      - {region: go, kind: action, to: shop.cart, transition: \"@token:push-in\"}\n" +
+			"      - region: tabs\n        kind: tabs\n        items:\n          - {label: X, to: shop.cart, transition: \"@token:fade\", on: [{trigger: hover, action: toggle, transition: \"@token:pop\"}]}\n",
+	})
+	require.NoError(t, err)
+	l := m.Screens[0].Layout
+	assert.Equal(t, "@token:push-in", l[0].Transition)
+	assert.Equal(t, "@token:fade", l[1].Items[0].Transition)
+	assert.Equal(t, "@token:pop", l[1].Items[0].On[0].Transition)
+}

@@ -209,6 +209,7 @@ state-unreachable            quality      warn     A screen state other than the
 status-conflict              correctness  error    A region or nav item says shipped under a screen that is proposed.
 step-without-ref             quality      warn     A flow step has no @screen reference saying where it happens.
 style-token-missing          quality      error    A region's style names a token the design system's contract does not have.
+transition-token-missing     correctness  error    A transition names a token the linked design system's contract does not have, or one that is not a transition.
 trigger-platform-mismatch    quality      warn     A hover or key trigger is on a screen drawn only on touch form factors, or a swipe on one drawn only on desktops, and the region has no platformNote.
 unknown-area                 correctness  error    A screen's area is not listed under areas in starboard.yaml.
 unknown-form-factor          correctness  error    A platform, a layout override or a comp names a form factor that is not defined.
@@ -274,6 +275,7 @@ The pages, by rule:
 [status-conflict](../../rules/status-conflict/),
 [step-without-ref](../../rules/step-without-ref/),
 [style-token-missing](../../rules/style-token-missing/),
+[transition-token-missing](../../rules/transition-token-missing/),
 [trigger-platform-mismatch](../../rules/trigger-platform-mismatch/),
 [unknown-area](../../rules/unknown-area/),
 [unknown-form-factor](../../rules/unknown-form-factor/),

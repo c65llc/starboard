@@ -83,6 +83,7 @@ func (c Comp) Paths() [][2]string {
 // NavItem is one entry of a tabs, nav or menu region's items.
 type NavItem struct {
 	Label, To, Requires, Status string
+	Transition                  string
 	On                          []Interaction
 	Params                      map[string]string
 	ParamsSource                map[string]string
@@ -106,7 +107,9 @@ type Width struct{ Px, Num, Den int }
 //
 // In lists the screen states the region shows in; nil shows it in every
 // state. A widget's own regions have none: an instance says where it shows.
-// On is what happens when a person acts on it besides following its to.
+// On is what happens when a person acts on it besides following its to,
+// and Transition the token that carries following its to, as written
+// ("@token:checkout-push"), or "".
 //
 // A region written with widget is an instance of that widget. Parse expands
 // it: the instance takes the widget's root region's kind, fields and
@@ -118,6 +121,7 @@ type Width struct{ Px, Num, Den int }
 // set as written, by inner region name.
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
+	Transition                                            string
 	Width                                                 Width
 	Columns                                               int
 	In                                                    []string

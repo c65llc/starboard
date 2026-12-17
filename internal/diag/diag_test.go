@@ -120,7 +120,7 @@ func TestWriteJSONPropagatesWriteError(t *testing.T) {
 }
 
 func TestRuleTables(t *testing.T) {
-	assert.Len(t, CorrectnessRules, 42)
+	assert.Len(t, CorrectnessRules, 43)
 	for _, id := range []string{"comp-source-invalid", "config-invalid", "yaml-syntax", "yaml-alias-not-allowed", "generated-stale", "not-formatted"} {
 		assert.True(t, CorrectnessRules[id], id)
 	}

@@ -389,7 +389,7 @@ var regionKeys = map[string]bool{
 	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
 	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
-	"in": true, "on": true,
+	"in": true, "on": true, "transition": true,
 }
 
 // InstanceKeys are the keys an instance (a region with widget) may have
@@ -445,6 +445,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			r.In = p.in(f)
 		case "on":
 			r.On = p.interactions(f)
+		case "transition":
+			r.Transition = p.transition(*f)
 		case "width":
 			r.Width = p.width(f.V, f.Field)
 		case "columns":
@@ -793,7 +795,7 @@ func (p *parser) empty(n *yaml.Node, path string) *Empty {
 	return e
 }
 
-var navItemKeys = map[string]bool{"label": true, "to": true, "params": true, "requires": true, "status": true, "on": true}
+var navItemKeys = map[string]bool{"label": true, "to": true, "params": true, "requires": true, "status": true, "on": true, "transition": true}
 
 func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 	if yamlx.IsNull(n) {
@@ -829,6 +831,8 @@ func (p *parser) navItems(n *yaml.Node, path string) []NavItem {
 				it.Status, _ = p.status(f.V, f.Field)
 			case "on":
 				it.On = p.interactions(&f)
+			case "transition":
+				it.Transition = p.transition(f)
 			}
 		}
 		if !hasLabel {

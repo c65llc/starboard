@@ -21,7 +21,36 @@ import (
 // Each is "" where the action takes none. Line is the entry's line.
 type Interaction struct {
 	Trigger, Action, To, State, Target string
-	Line                               int
+	// Transition is the transition token that carries the entry's change,
+	// as written ("@token:sheet-enter"), or "".
+	Transition string
+	Line       int
+}
+
+// TokenPrefix starts a reference to a design token, as transition: writes
+// one.
+const TokenPrefix = "@token:"
+
+// tokenRefPattern is a transition: value: @token: and a token's name.
+var tokenRefPattern = regexp.MustCompile(`^@token:[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
+// TokenName returns the name of the token ref names ("sheet-enter" for
+// "@token:sheet-enter"), or "" when ref is not a token reference.
+func TokenName(ref string) string {
+	if !tokenRefPattern.MatchString(ref) {
+		return ""
+	}
+	return strings.TrimPrefix(ref, TokenPrefix)
+}
+
+// transition reads a transition: value, a token reference.
+func (p *parser) transition(e yamlx.Entry) string {
+	v, ok := p.Str(e.V, e.Field)
+	if ok && TokenName(v) == "" {
+		p.Invalidf(e.V, e.Field, "%s must name a transition token as @token:<name>, such as @token:sheet-enter", e.Field)
+		return ""
+	}
+	return v
 }
 
 // The actions an on entry may take.
@@ -82,7 +111,7 @@ func ValidTrigger(trigger string) bool {
 	return Triggers[trigger] || keyPattern.MatchString(trigger) || afterPattern.MatchString(trigger)
 }
 
-var interactionKeys = map[string]bool{"trigger": true, "action": true, "to": true, "state": true, "target": true}
+var interactionKeys = map[string]bool{"trigger": true, "action": true, "to": true, "state": true, "target": true, "transition": true}
 
 // interactions reads an on list.
 func (p *parser) interactions(f *yamlx.Entry) []Interaction {
@@ -105,6 +134,10 @@ func (p *parser) interactions(f *yamlx.Entry) []Interaction {
 		has := map[string]bool{}
 		for _, e := range fields {
 			has[e.Key] = true
+			if e.Key == "transition" {
+				in.Transition = p.transition(e)
+				continue
+			}
 			v, _ := p.Str(e.V, e.Field)
 			switch e.Key {
 			case "trigger":

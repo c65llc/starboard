@@ -41,8 +41,15 @@ type Design struct {
 	Path     string
 	Contract string
 	Tokens   map[string]string
-	Line     int
+	// Transitions maps a screen presentation to the transition token a link
+	// to a screen presented that way plays, unless it names its own.
+	Transitions map[string]string
+	Line        int
 }
+
+// Presentations are the screen presentations design.transitions may key,
+// as screens.yaml spells them.
+var Presentations = []string{"root", "push", "tab", "sheet", "dialog", "window", "route"}
 
 // Capture is how starboard capture gets screenshots of the running app:
 // Command, run through the shell in the project root, writes one PNG per
@@ -305,7 +312,7 @@ func (p *parser) areas(e *yamlx.Entry, cfg *Config) {
 	}
 }
 
-var designKeys = map[string]bool{"path": true, "contract": true, "tokens": true}
+var designKeys = map[string]bool{"path": true, "contract": true, "tokens": true, "transitions": true}
 
 func (p *parser) design(e *yamlx.Entry, cfg *Config) {
 	fields, ok := p.Mapping(e.V, e.Field, designKeys)
@@ -321,6 +328,8 @@ func (p *parser) design(e *yamlx.Entry, cfg *Config) {
 			d.Path, hasPath = p.Str(f.V, f.Field)
 		case "contract":
 			d.Contract, _ = p.Str(f.V, f.Field)
+		case "transitions":
+			d.Transitions = p.transitions(f)
 		case "tokens":
 			entries, _ := p.Mapping(f.V, f.Field, nil)
 			for _, te := range entries {
@@ -344,6 +353,26 @@ func (p *parser) design(e *yamlx.Entry, cfg *Config) {
 		return
 	}
 	cfg.Design = &d
+}
+
+// transitions reads design.transitions: a mapping of presentation to a
+// transition token's name.
+func (p *parser) transitions(f yamlx.Entry) map[string]string {
+	entries, _ := p.Mapping(f.V, f.Field, nil)
+	var out map[string]string
+	for _, te := range entries {
+		if !slices.Contains(Presentations, te.Key) {
+			p.Invalidf(te.K, te.Field, "unknown presentation %s; the presentations are %s", te.Key, strings.Join(Presentations, ", "))
+			continue
+		}
+		if s, ok := p.Str(te.V, te.Field); ok {
+			if out == nil {
+				out = map[string]string{}
+			}
+			out[te.Key] = s
+		}
+	}
+	return out
 }
 
 var captureKeys = map[string]bool{"command": true, "dir": true, "appearance": true}

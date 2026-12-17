@@ -292,6 +292,7 @@
         "platformNote": { "$ref": "#/$defs/string" },
         "in": { "$ref": "#/$defs/inStates" },
         "on": { "$ref": "#/$defs/on" },
+        "transition": { "$ref": "#/$defs/transition" },
         "width": { "$ref": "#/$defs/width" },
         "columns": {
           "description": "Allowed only on grid: how many columns its children fill, row by row. Default 2.",
@@ -366,8 +367,14 @@
         "params": { "$ref": "#/$defs/params" },
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
+        "transition": { "$ref": "#/$defs/transition" },
         "on": { "$ref": "#/$defs/on" }
       }
+    },
+    "transition": {
+      "description": "The Airframe transition token that carries the change, as @token:<name>. Default for a link: design.transitions for the target screen's presentation.",
+      "type": "string",
+      "pattern": "^@token:[A-Za-z0-9][A-Za-z0-9._-]*$"
     },
     "on": {
       "description": "What happens when a person acts on the region or item, besides following its to.",
@@ -391,7 +398,8 @@
         },
         "to": { "description": "navigate and open: the screen it leads to.", "$ref": "#/$defs/string" },
         "state": { "description": "set-state: the state it sets. navigate and open: the state the screen opens in.", "$ref": "#/$defs/stateName" },
-        "target": { "description": "reveal and scroll-to: the region it acts on.", "$ref": "#/$defs/string" }
+        "target": { "description": "reveal and scroll-to: the region it acts on.", "$ref": "#/$defs/string" },
+        "transition": { "$ref": "#/$defs/transition" }
       }
     }
   }

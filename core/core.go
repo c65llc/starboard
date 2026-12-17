@@ -564,7 +564,9 @@ type BaseInfo struct {
 // are null unless the region is a list that has them.
 //
 // In lists the screen states the region shows in, as written; omitted
-// when it shows in every state. On is its interactions, omitted when none.
+// when it shows in every state. On is its interactions, omitted when none,
+// and Transition the token that carries its to, as written, omitted when
+// unset.
 //
 // Style maps a paint role to the design token it reads, as written. Widget
 // is set on an instance of a widget, which is drawn expanded: its Children
@@ -584,6 +586,7 @@ type Region struct {
 	PlatformNote string               `json:"platformNote"`
 	In           []string             `json:"in,omitempty"`
 	On           []Interaction        `json:"on,omitempty"`
+	Transition   string               `json:"transition,omitempty"`
 	Width        string               `json:"width"`
 	Columns      int                  `json:"columns,omitempty"`
 	Align        string               `json:"align,omitempty"`
@@ -626,14 +629,17 @@ type Interaction struct {
 	To      string `json:"to,omitempty"`
 	State   string `json:"state,omitempty"`
 	Target  string `json:"target,omitempty"`
-	Line    int    `json:"line"`
+	// Transition is the token that carries the change, as written
+	// ("@token:sheet-enter"); omitted when the entry names none.
+	Transition string `json:"transition,omitempty"`
+	Line       int    `json:"line"`
 }
 
 // interactionsOf copies on, nil when it is empty.
 func interactionsOf(on []registry.Interaction) []Interaction {
 	var out []Interaction
 	for _, in := range on {
-		out = append(out, Interaction{Trigger: in.Trigger, Action: in.Action, To: in.To, State: in.State, Target: in.Target, Line: in.Line})
+		out = append(out, Interaction{Trigger: in.Trigger, Action: in.Action, To: in.To, State: in.State, Target: in.Target, Transition: in.Transition, Line: in.Line})
 	}
 	return out
 }
@@ -645,14 +651,15 @@ type EmptyState struct {
 
 // NavItem is one entry of a tabs, nav or menu region.
 type NavItem struct {
-	Label    string            `json:"label"`
-	To       string            `json:"to"`
-	Params   map[string]string `json:"params,omitempty"`
-	Requires string            `json:"requires"`
-	Status   string            `json:"status"`
-	On       []Interaction     `json:"on,omitempty"`
-	Path     string            `json:"path"`
-	Line     int               `json:"line"`
+	Label      string            `json:"label"`
+	To         string            `json:"to"`
+	Params     map[string]string `json:"params,omitempty"`
+	Requires   string            `json:"requires"`
+	Status     string            `json:"status"`
+	On         []Interaction     `json:"on,omitempty"`
+	Transition string            `json:"transition,omitempty"`
+	Path       string            `json:"path"`
+	Line       int               `json:"line"`
 
 	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
 	ParamsSource map[string]string `json:"paramsSource,omitempty"`
@@ -862,7 +869,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Width: widthOf(r.Width), Columns: r.Columns,
+		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Transition: r.Transition, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
@@ -882,7 +889,7 @@ func regionOf(r *registry.Region, at string) Region {
 	for i, it := range r.Items {
 		out.Items = append(out.Items, NavItem{
 			Label: it.Label, To: it.To, Params: it.Params, ParamsSource: it.ParamsSource, Requires: it.Requires, Status: it.Status,
-			On: interactionsOf(it.On), Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
+			On: interactionsOf(it.On), Transition: it.Transition, Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
 	}
 	return out
