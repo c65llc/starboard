@@ -59,12 +59,13 @@ var funcs = map[string]func(arg []byte) (any, error){
 			Screen     string      `json:"screen"`
 			FormFactor string      `json:"formFactor"`
 			Region     string      `json:"region"` // optional: the region to outline
+			State      string      `json:"state"`  // optional: one of the screen's states; "" is its first
 			Theme      *core.Theme `json:"theme"`  // optional: draw in the design system's tokens
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.RenderHighlighted(a.Files, a.Screen, a.FormFactor, a.Region, a.Theme)
+		return core.RenderInState(a.Files, a.Screen, a.FormFactor, a.Region, a.State, a.Theme)
 	},
 	"renderMany": func(arg []byte) (any, error) {
 		var a struct {
@@ -82,12 +83,13 @@ var funcs = map[string]func(arg []byte) (any, error){
 			Files      core.Files  `json:"files"`
 			Screen     string      `json:"screen"`
 			FormFactor string      `json:"formFactor"`
+			State      string      `json:"state"` // optional: one of the screen's states; "" is its first
 			Theme      *core.Theme `json:"theme"` // optional
 		}
 		if err := decode(arg, &a); err != nil {
 			return nil, err
 		}
-		return core.RenderLayout(a.Files, a.Screen, a.FormFactor, a.Theme)
+		return core.RenderLayoutInState(a.Files, a.Screen, a.FormFactor, a.State, a.Theme)
 	},
 	"renderWidget": func(arg []byte) (any, error) {
 		var a struct {

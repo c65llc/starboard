@@ -420,6 +420,8 @@ export interface ScopeResult {
 export interface RenderReq {
   screen: string;
   formFactor: string;
+  /** One of the screen's states; omitted or "" is its first. */
+  state?: string;
 }
 
 /** render.Box: one region's YAML path and bounds in the SVG's own coordinates. */
@@ -457,6 +459,8 @@ export interface RenderLayout {
 export interface RenderResult {
   screen: string;
   formFactor: string;
+  /** The request's state, when it named one. */
+  state?: string;
   svg: string;
   error: string;
 }

@@ -153,7 +153,12 @@ screens:
 ```
 
 A region with no `in` shows in every state. The wireframe draws the first
-state, the one the screen opens in.
+state, the one the screen opens in, and its title names it: "Cart (empty) —
+phone". `generate` also draws every other state, as
+`<id>~<state>.<form-factor>.svg` next to `<id>.<form-factor>.svg`, and the
+screen catalog shows them all. A screen whose states change no region keeps
+one wireframe per form factor. `starboard render --state S` and the MCP
+`starboard_render` tool's `state` draw one state.
 
 ## Interactions
 
