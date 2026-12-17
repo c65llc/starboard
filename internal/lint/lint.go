@@ -126,6 +126,10 @@ var allRules = []Rule{
 	quality("style-token-missing", "A region's style names a token the design system's contract does not have.", ruleStyleTokenMissing),
 	quality("widget-tokens-missing", "A widget's tokens names a set the design system's contract has no token of.", ruleWidgetTokensMissing),
 	quality("comp-missing", "A shipped screen has no comp while other screens in its area do.", ruleCompMissing),
+	quality("state-unreachable", "A screen state other than the first is set by no set-state on the screen and opened by no link.", ruleStateUnreachable),
+	quality("trigger-platform-mismatch", "A hover or key trigger is on a screen drawn only on touch form factors, or a swipe on one drawn only on desktops, and the region has no platformNote.", ruleTriggerPlatformMismatch),
+	quality("gesture-without-alternative", "A swipe or drag is the only way to do something in a layout, with no tap, key or menu that does the same.", ruleGestureWithoutAlternative),
+	quality("after-without-pause", "Content moves on by itself on an after: trigger, and its region has no tap or focus entry to stop it.", ruleAfterWithoutPause),
 	quality("step-without-ref", "A flow step has no @screen reference saying where it happens.", ruleStepWithoutRef),
 }
 

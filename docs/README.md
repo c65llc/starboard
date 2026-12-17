@@ -378,3 +378,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Specification](specs/2026-12-17-motion-and-play.md) | Live; #267 in progress |
 | [Screen states verification](verification/2026-12-17-screen-states.md) | Live; app UI follows |
 | [Interactions verification](verification/2026-12-17-interactions.md) | Live; Play follows |
+| [Interaction rules verification](verification/2026-12-17-interaction-rules.md) | Live |

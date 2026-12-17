@@ -186,6 +186,7 @@
     },
     "qualityRule": {
       "enum": [
+        "after-without-pause",
         "comp-missing",
         "deep-nesting",
         "design-missing",
@@ -195,11 +196,14 @@
         "edge-parity",
         "extends-local",
         "flow-ref-not-in-diagram",
+        "gesture-without-alternative",
         "label-too-long",
         "missing-purpose",
         "orphan-screen",
+        "state-unreachable",
         "step-without-ref",
         "style-token-missing",
+        "trigger-platform-mismatch",
         "unreachable-screen",
         "widget-tokens-missing"
       ]
