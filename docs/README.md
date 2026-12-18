@@ -1,6 +1,6 @@
 # Starboard's documentation
 
-The pages under `getting-started/`, `concepts/`, `reference/`, `guides/` and
+The pages under `getting-started/`, `agents/`, `concepts/`, `reference/`, `guides/` and
 `rules/` are the source of the docs at <https://starboard.uijig.com/>, which
 `website/scripts/sync-content.sh` copies into Sagegrouse's `<slug>/index.md`
 layout at build time. Read them there.

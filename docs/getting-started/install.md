@@ -62,3 +62,7 @@ the [CLI reference](../../reference/cli/) describes each one.
 
 [Start a project](../first-project/) in a repository, or add Starboard to an
 app you already have with the [adoption guide](../../guides/adopting/).
+
+To have a coding agent do the work, [get started with your
+agent](../../agents/get-started/): the skills and the MCP server take about
+ten minutes to set up.

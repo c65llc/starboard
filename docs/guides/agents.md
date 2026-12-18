@@ -13,6 +13,9 @@ This guide covers what the skills do, how to install them, the hooks that
 run `starboard fmt` and `starboard lint` after an agent's edits, the MCP
 server that gives an agent typed tools over the reference, how Starboard
 avoids overwriting your own changes, and how to update after an upgrade.
+It is the reference. To set an agent up step by step, start with
+[Get started with your agent](../../agents/get-started/), and see a whole
+session in the [walkthrough](../../agents/walkthrough/).
 
 ## The skills
 

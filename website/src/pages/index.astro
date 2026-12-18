@@ -24,6 +24,7 @@ import RelatedTools from '@uijig/site-kit/components/RelatedTools.astro';
 import SocialMeta from '@uijig/site-kit/components/SocialMeta.astro';
 import '../styles/home-redesign.css';
 import DesktopDownload from '@uijig/site-kit/components/DesktopDownload.astro';
+import AgentSetup from '@uijig/site-kit/components/AgentSetup.astro';
 // Written by scripts/version.mjs (sync-content.sh): the release the site was built for, or "dev".
 import built from '../generated/version.json';
 
@@ -39,7 +40,7 @@ const install = `go install github.com/c65llc/starboard/cmd/starboard@${goRef}`;
 const releaseLabel = released ? `Early release · ${version}` : 'Development build';
 const entry = await getEntry('site', 'landing');
 if (!entry) throw new Error('Add the homepage content at content/site/landing/index.md.');
-const { title, description, hero, features, editor, workflow, platforms: platformCopy } = entry.data;
+const { title, description, hero, features, editor, workflow, platforms: platformCopy, agents } = entry.data;
 
 const actionYaml = `- uses: c65llc/starboard@v0
   with:
@@ -323,6 +324,23 @@ const platforms = [
             </div></div>
       </section>
 
+      <AgentSetup
+        tools={['starboard']}
+        heading={agents.heading}
+        lede={agents.lede}
+        prompts={agents.prompts}
+        panel={{ text: 'Rather stay in the app? The web and desktop apps have an agent panel that uses your API key, or the Claude Code or Codex on your computer, and shows a diff of every change before it is applied.', href: '/guides/agent-panel/' }}
+        links={[
+          { href: '/agents/get-started/', label: 'Get started with your agent' },
+          { href: '/agents/skills/', label: 'The skills' },
+          { href: '/agents/mcp/', label: 'The MCP server' },
+          { href: '/agents/walkthrough/', label: 'A whole session' },
+        ]}
+        tone="light"
+        inner="container"
+        buttonClass="button button-primary"
+      />
+
       <section id="platforms" class="section section-mist" aria-labelledby="platforms-title">
         <div class="container">
           <p class="kicker">Platforms</p>
@@ -354,13 +372,11 @@ const platforms = [
               Starboard is one binary and a few plain files beside your code. There is no server and
               no account; reviews happen in pull requests.
             </p>
-            <h3>Built for agents</h3>
-            <ul class="checks">
-              <li><strong>Skills</strong> for Claude Code, Cursor, Copilot, Codex, Gemini and Aider, installed with <code>starboard skills install</code>.</li>
-              <li><strong><code>starboard lint --json</code></strong>: findings with stable rule IDs an agent can act on.</li>
-              <li><strong>Hooks</strong>: a Claude Code hook and a pre-commit hook that run <code>starboard fmt</code> and <code>starboard lint</code>; other agents get the same steps as instructions.</li>
-            </ul>
-            <a class="text-link text-link-dark" href="/guides/agents/">Working with coding agents <span aria-hidden="true">→</span></a>
+            <p>
+              Coding agents use the same command: <code>starboard lint --json</code> gives findings with stable
+              rule IDs an agent can act on, and the skills and MCP server take minutes to set up.
+            </p>
+            <a class="text-link text-link-dark" href="/agents/get-started/">Get started with your agent <span aria-hidden="true">→</span></a>
           </div>
           <div class="dx-side">
             <figure class="terminal">
