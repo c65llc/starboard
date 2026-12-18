@@ -918,3 +918,51 @@ func TestModelPreservesPendingCompSentinel(t *testing.T) {
 	require.Len(t, model.Screens, 1)
 	assert.Equal(t, "pending", model.Screens[0].Properties["comp"])
 }
+
+// A region's in reaches the model as written; a region without one has none.
+func TestModelRegionIn(t *testing.T) {
+	m, err := Model(Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.cart:\n    title: Cart\n    area: shop\n    presentation: root\n    states: [empty, filled]\n" +
+			"    layout:\n      - {region: note, kind: text, in: [empty]}\n      - {region: title, kind: header}\n",
+	})
+	require.NoError(t, err)
+	require.Len(t, m.Screens, 1)
+	assert.Equal(t, []string{"empty"}, m.Screens[0].Layout[0].In)
+	assert.Nil(t, m.Screens[0].Layout[1].In)
+	assert.Equal(t, []string{"empty", "filled"}, m.Screens[0].Properties["states"])
+}
+
+// A region's and a nav item's on reach the model, navigate filled in for an
+// entry with a to and no action.
+func TestModelInteractions(t *testing.T) {
+	m, err := Model(Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.cart:\n    title: Cart\n    area: shop\n    presentation: root\n    states: [empty, filled]\n" +
+			"    layout:\n      - region: note\n        kind: text\n        on:\n          - {trigger: tap, action: set-state, state: filled}\n          - {trigger: long-press, to: shop.cart}\n" +
+			"      - region: tabs\n        kind: tabs\n        items:\n          - {label: X, on: [{trigger: hover, action: reveal, target: note}]}\n",
+	})
+	require.NoError(t, err)
+	l := m.Screens[0].Layout
+	assert.Equal(t, []Interaction{
+		{Trigger: "tap", Action: "set-state", State: "filled", Line: 11},
+		{Trigger: "long-press", Action: "navigate", To: "shop.cart", Line: 12},
+	}, l[0].On)
+	assert.Equal(t, []Interaction{{Trigger: "hover", Action: "reveal", Target: "note", Line: 16}}, l[1].Items[0].On)
+	assert.Nil(t, l[1].On)
+}
+
+// transition reaches the model as written on regions, nav items and on entries.
+func TestModelTransitions(t *testing.T) {
+	m, err := Model(Files{
+		config.FileName: "version: 1\nplatforms:\n  ios:\n    formFactors: [phone]\nareas: [shop]\n",
+		"docs/flows/screens.yaml": "screens:\n  shop.cart:\n    title: Cart\n    area: shop\n    presentation: root\n    layout:\n" +
+			"      - {region: go, kind: action, to: shop.cart, transition: \"@token:push-in\"}\n" +
+			"      - region: tabs\n        kind: tabs\n        items:\n          - {label: X, to: shop.cart, transition: \"@token:fade\", on: [{trigger: hover, action: toggle, transition: \"@token:pop\"}]}\n",
+	})
+	require.NoError(t, err)
+	l := m.Screens[0].Layout
+	assert.Equal(t, "@token:push-in", l[0].Transition)
+	assert.Equal(t, "@token:fade", l[1].Items[0].Transition)
+	assert.Equal(t, "@token:pop", l[1].Items[0].On[0].Transition)
+}

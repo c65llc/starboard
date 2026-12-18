@@ -341,6 +341,22 @@ widgets:
     expect(layout.height).toBeGreaterThan(0);
   });
 
+  it("render and renderLayout draw a state the screen declares, and refuse one it lacks", async () => {
+    const reg = "docs/flows/screens.yaml";
+    const states = {
+      ...files,
+      [reg]: (files[reg] ?? "")
+        .replace("    presentation: root\n", "    presentation: root\n    states: [planning, done]\n")
+        .replace("      - region: add-activity\n", "      - region: add-activity\n        in: [planning]\n"),
+    };
+    const layout = await core.renderLayout(states, "trip.timeline", "phone", undefined, "done");
+    expect(layout.svg).toBe(await core.render(states, "trip.timeline", "phone", undefined, undefined, "done"));
+    expect(layout.svg).toContain("Timeline (done) — phone");
+    expect(layout.regions.find((r) => r.path === "layout[2]")?.shown).toBe(false);
+    await expect(core.render(states, "trip.timeline", "phone", undefined, undefined, "gone")).rejects.toThrow(/unknown state: gone/);
+    await expect(core.renderLayout(states, "trip.timeline", "phone", undefined, "gone")).rejects.toThrow(/unknown state: gone/);
+  });
+
   it("returns a stable neutral scene matching actual renderer geometry through the real worker", async () => {
     const document: SceneDocument = await core.scene(files, "trip.timeline", "");
     const layout = await core.renderLayout(files, "trip.timeline", "phone");

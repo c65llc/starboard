@@ -84,8 +84,8 @@ func AllEdges(s *Screen) []Edge {
 }
 
 // Edges returns every to in s's layout for formFactor that names a screen
-// (IsExternal ones left out), including those in list items and nav items,
-// sorted by To, then Path.
+// (IsExternal ones left out), including those in list items, nav items and
+// on entries ("….on[i]"), sorted by To, then Path.
 func Edges(s *Screen, formFactor string) []Edge {
 	var out []Edge
 	owner := map[*Region]string{} // a nameless item's nearest named ancestor
@@ -100,14 +100,29 @@ func Edges(s *Screen, formFactor string) []Edge {
 		if r.To != "" && !IsExternal(r.To) {
 			out = append(out, Edge{From: s.ID, To: r.To, Region: name, Path: path, Line: r.Line})
 		}
+		out = append(out, onEdges(s.ID, name, path, r.On)...)
 		for i, it := range r.Items {
+			at := fmt.Sprintf("%s.items[%d]", path, i)
 			if it.To != "" && !IsExternal(it.To) {
-				out = append(out, Edge{From: s.ID, To: it.To, Region: name, Path: fmt.Sprintf("%s.items[%d]", path, i), Line: it.Line})
+				out = append(out, Edge{From: s.ID, To: it.To, Region: name, Path: at, Line: it.Line})
 			}
+			out = append(out, onEdges(s.ID, name, at, it.On)...)
 		}
 	})
 	slices.SortFunc(out, func(a, b Edge) int {
 		return cmp.Or(strings.Compare(a.To, b.To), strings.Compare(a.Path, b.Path))
 	})
+	return out
+}
+
+// onEdges are the edges of the on entries of the node at path: those whose
+// to names a screen.
+func onEdges(from, region, path string, on []Interaction) []Edge {
+	var out []Edge
+	for i, in := range on {
+		if in.To != "" && !IsExternal(in.To) {
+			out = append(out, Edge{From: from, To: in.To, Region: region, Path: fmt.Sprintf("%s.on[%d]", path, i), Line: in.Line})
+		}
+	}
 	return out
 }

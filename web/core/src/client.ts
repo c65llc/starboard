@@ -39,9 +39,10 @@ export interface StarboardCore {
   /**
    * The SVG wireframe `starboard render` prints; "" formFactor is the
    * screen's first. With region, that region is outlined, as a walkthrough
-   * step's is, without a step badge.
+   * step's is, without a step badge. With state, one of the screen's
+   * states, only the regions in that state are drawn; none is its first.
    */
-  render(files: Files, screen: string, formFactor: string, region?: string, theme?: Theme): Promise<string>;
+  render(files: Files, screen: string, formFactor: string, region?: string, theme?: Theme, state?: string): Promise<string>;
   /**
    * Draws every request from one load of the project, in request order. A
    * screen that fails has its own error and an empty svg; the rest still
@@ -50,9 +51,11 @@ export interface StarboardCore {
   renderMany(files: Files, reqs: RenderReq[], theme?: Theme): Promise<RenderResult[]>;
   /**
    * render's svg plus each region's path and bounds, for a canvas laid over
-   * the wireframe; "" formFactor is the screen's first.
+   * the wireframe; "" formFactor is the screen's first. With state, the
+   * screen is drawn in it, as render draws it, and a region it hides has
+   * shown false.
    */
-  renderLayout(files: Files, screen: string, formFactor: string, theme?: Theme): Promise<RenderLayout>;
+  renderLayout(files: Files, screen: string, formFactor: string, theme?: Theme, state?: string): Promise<RenderLayout>;
   /**
    * The SVG of widget (an ID under widgets: in screens.yaml) drawn on its
    * own, as `starboard render --widget` prints it: no device frame, its root
@@ -252,14 +255,14 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
     generate: (files) => call("generate", { files }),
     fix: (files) => call("fix", { files }),
     renderMany: (files, reqs, theme) => call("renderMany", theme ? { files, requests: reqs, theme } : { files, requests: reqs }),
-    renderLayout: (files, screen, formFactor, theme) =>
-      call("renderLayout", theme ? { files, screen, formFactor, theme } : { files, screen, formFactor }),
+    renderLayout: (files, screen, formFactor, theme, state) =>
+      call("renderLayout", { files, screen, formFactor, ...(theme ? { theme } : {}), ...(state ? { state } : {}) }),
     renderWidget: (files, widget, theme) => call("renderWidget", theme ? { files, widget, theme } : { files, widget }),
     renderWidgetLayout: (files, widget, theme) => call("renderWidgetLayout", theme ? { files, widget, theme } : { files, widget }),
     scene: (files, screen, formFactor, theme) => call("scene", theme ? { files, screen, formFactor, theme } : { files, screen, formFactor }),
     widgetScene: (files, widget, theme) => call("widgetScene", theme ? { files, widget, theme } : { files, widget }),
-    render: (files, screen, formFactor, region, theme) =>
-      call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}) }),
+    render: (files, screen, formFactor, region, theme, state) =>
+      call("render", { files, screen, formFactor, ...(region ? { region } : {}), ...(theme ? { theme } : {}), ...(state ? { state } : {}) }),
     model: (files) => call("model", { files }),
     walkthrough: (files, flow, formFactor, theme) =>
       call("walkthrough", theme ? { files, flow, formFactor, theme } : { files, flow, formFactor }),

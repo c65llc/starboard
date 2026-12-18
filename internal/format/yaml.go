@@ -32,7 +32,7 @@ var (
 	extendsKeys  = []string{"name", "repo", "commit", "path", "overrides"}
 	overrideKeys = []string{"widget", "reason"}
 	platformKeys = []string{"formFactors", "roots", "screenFiles"}
-	designKeys   = []string{"path", "contract", "tokens"}
+	designKeys   = []string{"path", "contract", "tokens", "transitions"}
 	captureKeys  = []string{"command", "dir", "appearance"}
 	topKeys      = []string{"screens", "widgets", "unmapped"}
 	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
@@ -44,14 +44,24 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "width", "columns",
+		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
-	navItemKeys  = []string{"label", "to", "params", "requires", "status"}
+	navItemKeys  = []string{"label", "to", "params", "requires", "status", "transition", "on"}
+	onKeys       = []string{"trigger", "action", "to", "state", "target", "transition"}
 	unmappedKeys = []string{"path", "reason"}
 	flowKeys     = []string{"id", "title", "status", "actors", "entry", "platforms"}
 )
+
+// interactions orders the keys of each entry of an on list and lets it go
+// in flow style.
+func interactions(on *yaml.Node, leaves leafSet) {
+	for _, e := range seqItems(on) {
+		reorder(e, onKeys)
+		leaves[e] = true
+	}
+}
 
 // leafSet holds the mappings that may be written in flow style: layout
 // regions with no children, item or items, and navigation items.
@@ -176,11 +186,16 @@ func region(n *yaml.Node, leaves leafSet) {
 				reorder(e, setKeys)
 				leaves[e] = true
 			}
+		case "on":
+			interactions(v, leaves)
 		case "items":
 			leaf = false
 			for _, it := range seqItems(v) {
 				reorder(it, navItemKeys)
 				leaves[it] = true
+				if on := lookupKey(it, "on"); on != nil {
+					interactions(on, leaves)
+				}
 			}
 		}
 	}
@@ -265,6 +280,16 @@ func mapValues(m *yaml.Node) []*yaml.Node {
 		out = append(out, m.Content[i])
 	}
 	return out
+}
+
+// lookupKey returns the value of key in mapping m, or nil.
+func lookupKey(m *yaml.Node, key string) *yaml.Node {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
+		}
+	}
+	return nil
 }
 
 // seqItems returns the items of sequence n.
@@ -733,7 +758,7 @@ func block(n *yaml.Node) {
 // candidates collects, in document order, the outermost nodes that may go
 // in flow style: a non-empty sequence of scalars, or a non-empty leaf
 // mapping, that is plain, has no foot comment of its own and, for a
-// mapping, has no sequence under it.
+// mapping, has no sequence under it but a region's in.
 func candidates(n *yaml.Node, leaves leafSet, out *[]*yaml.Node) {
 	if len(n.Content) > 0 && n.FootComment == "" && plain(n) {
 		switch {
@@ -771,12 +796,18 @@ func scalars(ns []*yaml.Node) bool {
 }
 
 func hasSequence(n *yaml.Node) bool {
-	for _, c := range n.Content {
-		if c.Kind == yaml.SequenceNode || hasSequence(c) {
+	for i, c := range n.Content {
+		if c.Kind == yaml.SequenceNode && !inlineList(n, i) || hasSequence(c) {
 			return true
 		}
 	}
 	return false
+}
+
+// inlineList reports whether n.Content[i] is the value of a region's in, a
+// short list of state names that keeps a region on one line.
+func inlineList(n *yaml.Node, i int) bool {
+	return n.Kind == yaml.MappingNode && i%2 == 1 && n.Content[i-1].Value == "in" && scalars(n.Content[i].Content)
 }
 
 // flowColumns collects the 1-based column of every outermost non-empty

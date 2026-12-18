@@ -21,6 +21,7 @@ export const landingSchema = astroZod.object({
   editor: astroZod.object({ heading: landingText, lede: landingText, shotAlt: landingText }),
   workflow: astroZod.object({ heading: landingText }),
   platforms: astroZod.object({ heading: landingText }),
+  agents: astroZod.object({ heading: landingText, lede: landingText, prompts: astroZod.array(landingText).min(1) }),
 });
 
 // Astro uses Zod 4 and Sagegrouse 0.1 uses Zod 3. Validate the same
@@ -36,7 +37,7 @@ const landingCheck = z.unknown().superRefine((value, context) => {
 
 const text = z.string().trim().min(1);
 const docsLocation = 'src/content/docs';
-const docSections = ['getting-started', 'concepts', 'reference', 'guides', 'rules', 'examples'];
+const docSections = ['getting-started', 'agents', 'concepts', 'reference', 'guides', 'rules', 'examples'];
 const docSchema = z.object({ title: text, description: text.optional() });
 const docTypes = Object.fromEntries(docSections.map((section) => [
   section,

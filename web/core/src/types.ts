@@ -214,6 +214,12 @@ export interface Region {
   requires: string;
   status: string;
   platformNote: string;
+  /** The screen states the region shows in, as written; absent when it shows in every state. */
+  in?: string[];
+  /** What happens when a person acts on the region, besides following its to; absent when none. */
+  on?: Interaction[];
+  /** The transition token that carries the region's to, as written ("@token:checkout-push"); absent when unset. */
+  transition?: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */
@@ -260,7 +266,26 @@ export interface NavItem {
   paramsSource?: Record<string, string>;
   requires: string;
   status: string;
+  /** What happens when a person acts on the item, besides following its to; absent when none. */
+  on?: Interaction[];
+  /** The transition token that carries the item's to, as written; absent when unset. */
+  transition?: string;
   path: string;
+  line: number;
+}
+
+/** core.Interaction: one on entry. action is navigate when the entry has a to and no action. */
+export interface Interaction {
+  trigger: string;
+  action: string;
+  /** navigate and open: the screen it leads to. */
+  to?: string;
+  /** set-state: the state it sets; navigate and open: the state the screen opens in. */
+  state?: string;
+  /** reveal and scroll-to: the region it acts on. */
+  target?: string;
+  /** The transition token that carries the change, as written ("@token:sheet-enter"); absent when unset. */
+  transition?: string;
   line: number;
 }
 
@@ -297,12 +322,14 @@ export interface Flow {
   screens: string[];
 }
 
-/** core.FlowStep: screen and region are the step's first reference's, or "". */
+/** core.FlowStep: screen, region and state are the step's first reference's, or "". */
 export interface FlowStep {
   number: number;
   text: string;
   screen: string;
   region: string;
+  /** The screen state the reference names after ~, or "". */
+  state: string;
   branches: string[];
   line: number;
 }
@@ -318,6 +345,8 @@ export interface WalkStep {
   text: string;
   screen: string;
   region: string;
+  /** The state the wireframe draws the screen in, or "" for its first state. */
+  state: string;
   presentation: string;
   /** The next step's screen, or "". */
   next: string;
@@ -393,6 +422,8 @@ export interface ScopeResult {
 export interface RenderReq {
   screen: string;
   formFactor: string;
+  /** One of the screen's states; omitted or "" is its first. */
+  state?: string;
 }
 
 /** render.Box: one region's YAML path and bounds in the SVG's own coordinates. */
@@ -430,6 +461,8 @@ export interface RenderLayout {
 export interface RenderResult {
   screen: string;
   formFactor: string;
+  /** The request's state, when it named one. */
+  state?: string;
   svg: string;
   error: string;
 }

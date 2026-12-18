@@ -694,3 +694,46 @@ areas: [auth]
 	assert.Contains(t, screens, "Navigates to:\n\n- `auth.reset`")
 	assert.Contains(t, screens, "Reached from:\n\n- `auth.password`")
 }
+
+func TestAllDrawsEveryState(t *testing.T) {
+	files := rich()
+	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], `    presentation: sheet
+    status: proposed
+    layout:
+      - {region: save, kind: primary-action, label: Save, to: trip.timeline}`, `    presentation: sheet
+    status: proposed
+    states: [blank, saving, failed]
+    layout:
+      - {region: save, kind: primary-action, label: Save, to: trip.timeline, in: [blank, failed]}
+      - {region: spinner, kind: text, label: Saving, in: [saving]}`, 1)
+	// A screen whose states change nothing keeps one wireframe per form factor.
+	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], "    presentation: root\n", "    presentation: root\n    states: [loaded, empty]\n", 1)
+	p, _ := memProject(t, files)
+	got := All(p)
+	var editor []string
+	for name := range got {
+		if strings.Contains(name, "activity.editor") {
+			editor = append(editor, path.Base(name))
+		}
+	}
+	slices.Sort(editor)
+	assert.Equal(t, []string{
+		"activity.editor.phone.svg", "activity.editor.tablet.svg", "activity.editor.web-wide.svg",
+		"activity.editor~failed.phone.svg", "activity.editor~failed.tablet.svg", "activity.editor~failed.web-wide.svg",
+		"activity.editor~saving.phone.svg", "activity.editor~saving.tablet.svg", "activity.editor~saving.web-wide.svg",
+	}, editor)
+	assert.NotContains(t, got, "ref/generated/wireframes/trip.timeline~empty.phone.svg")
+
+	s := p.Registry.Screens["activity.editor"]
+	saving := string(got["ref/generated/wireframes/activity.editor~saving.phone.svg"])
+	assert.Equal(t, string(render.WireframeIn(s, "saving", "phone", p.Config.FormFactors["phone"], "", 0, render.NeutralStyle())), saving)
+	assert.Contains(t, saving, "<title>Activity editor (saving) — phone</title>")
+	assert.Contains(t, string(got["ref/generated/wireframes/activity.editor.phone.svg"]), "<title>Activity editor (blank) — phone</title>")
+	assert.True(t, Owned(p, "ref/generated/wireframes/activity.editor~saving.phone.svg"))
+
+	sc := string(got["ref/generated/screens.md"])
+	assert.Contains(t, sc, "![activity.editor on phone in blank](wireframes/activity.editor.phone.svg)\n"+
+		"![activity.editor on phone in saving](wireframes/activity.editor~saving.phone.svg)\n"+
+		"![activity.editor on phone in failed](wireframes/activity.editor~failed.phone.svg)\n")
+	assert.Contains(t, sc, "![trip.timeline on phone](wireframes/trip.timeline.phone.svg)\n")
+}

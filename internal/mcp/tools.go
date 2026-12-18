@@ -110,6 +110,7 @@ var tools = []tool{
 			"screen":     str("The screen ID."),
 			"formFactor": str("The form factor to draw, such as phone or web-wide. Default: the screen's first."),
 			"region":     str("A region name to outline, as the web app shows the selected region."),
+			"state":      str("One of the screen's states to draw it in, showing only the regions in that state. Default: its first state."),
 			"format":     enum("text (default) or image.", "text", "image"),
 		}),
 		run: render,
@@ -633,6 +634,7 @@ func render(s *server, raw json.RawMessage) (toolResult, error) {
 		Screen     string `json:"screen"`
 		FormFactor string `json:"formFactor"`
 		Region     string `json:"region"`
+		State      string `json:"state"`
 		Format     string `json:"format"`
 	}
 	if err := decodeArgs(raw, &a); err != nil {
@@ -645,7 +647,7 @@ func render(s *server, raw json.RawMessage) (toolResult, error) {
 	if err != nil {
 		return toolResult{}, err
 	}
-	svg, err := core.RenderHighlighted(sources(p), a.Screen, a.FormFactor, a.Region, nil)
+	svg, err := core.RenderInState(sources(p), a.Screen, a.FormFactor, a.Region, a.State, nil)
 	if err != nil {
 		return toolResult{}, err
 	}

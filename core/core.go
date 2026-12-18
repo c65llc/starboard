@@ -61,6 +61,8 @@ var (
 	ErrNoFormFactor = errors.New("screen has no form factor")
 	// ErrUnknownFlow: no flow has the ID asked for.
 	ErrUnknownFlow = errors.New("unknown flow")
+	// ErrUnknownState: the screen does not declare the state asked for.
+	ErrUnknownState = errors.New("unknown state")
 )
 
 // load checks f's names and loads it as a project. p is nil when
@@ -253,24 +255,44 @@ func Render(f Files, screenID, formFactor string, theme *Theme) (string, error) 
 // the web app's editor shows the selected region: a walkthrough step's
 // outline without its numbered badge. An empty region is Render.
 func RenderHighlighted(f Files, screenID, formFactor, region string, theme *Theme) (string, error) {
+	return RenderInState(f, screenID, formFactor, region, "", theme)
+}
+
+// RenderInState is RenderHighlighted with the screen drawn in state, one of
+// its states: only the regions that show in it. An empty state is the
+// screen's first, the one Render draws; a state the screen does not declare
+// is ErrUnknownState.
+func RenderInState(f Files, screenID, formFactor, region, state string, theme *Theme) (string, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return "", err
 	}
-	return renderOne(p, screenID, formFactor, region, style(p, theme))
+	return renderOne(p, screenID, formFactor, region, state, style(p, theme))
 }
 
 // renderOne draws one screen of the loaded project p in style st, as
-// RenderHighlighted does.
-func renderOne(p *project.Project, screenID, formFactor, region string, st render.Style) (string, error) {
+// RenderInState does.
+func renderOne(p *project.Project, screenID, formFactor, region, state string, st render.Style) (string, error) {
 	s, formFactor, size, err := resolveScreen(p, screenID, formFactor)
 	if err != nil {
 		return "", err
 	}
-	if region == "" {
-		return string(render.Wireframe(s, formFactor, size, st)), nil
+	if err := checkState(s, state); err != nil {
+		return "", err
 	}
-	return string(render.WireframeHighlighted(s, formFactor, size, region, 0, st)), nil
+	return string(render.WireframeIn(s, state, formFactor, size, region, 0, st)), nil
+}
+
+// checkState refuses a state s does not declare. An empty state is s's
+// first.
+func checkState(s *registry.Screen, state string) error {
+	switch {
+	case state == "" || slices.Contains(s.States, state):
+		return nil
+	case len(s.States) == 0:
+		return fmt.Errorf("%w: %s; %s declares no states, so leave the state out", ErrUnknownState, state, s.ID)
+	}
+	return unknown(ErrUnknownState, state, s.States)
 }
 
 // resolveScreen finds the screen screenID of p and the form factor to draw
@@ -312,6 +334,13 @@ type Layout struct {
 // RenderLayout is Render, plus each region's path and bounds, for a canvas
 // laid over the wireframe. Its SVG is Render's, byte for byte.
 func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, error) {
+	return RenderLayoutInState(f, screenID, formFactor, "", theme)
+}
+
+// RenderLayoutInState is RenderLayout with the screen drawn in state, as
+// RenderInState draws it. A region the state hides keeps its path, with
+// Shown false.
+func RenderLayoutInState(f Files, screenID, formFactor, state string, theme *Theme) (Layout, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return Layout{}, err
@@ -320,8 +349,11 @@ func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, e
 	if err != nil {
 		return Layout{}, err
 	}
+	if err := checkState(s, state); err != nil {
+		return Layout{}, err
+	}
 	st := style(p, theme)
-	svg, root, regions := render.WireframeBoxes(s, formFactor, size, st)
+	svg, root, regions := render.WireframeBoxesIn(s, state, formFactor, size, st)
 	return Layout{
 		SVG: string(svg), Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin,
 		Root: root, Regions: regions, Surface: strings.ToLower(st.Surface),
@@ -329,18 +361,20 @@ func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, e
 }
 
 // RenderReq asks for one wireframe: the screen on the form factor, "" being
-// the screen's first.
+// the screen's first, in State, "" being its first.
 type RenderReq struct {
 	Screen     string `json:"screen"`
 	FormFactor string `json:"formFactor"`
+	State      string `json:"state,omitempty"`
 }
 
-// RenderResult answers a RenderReq: the request's own Screen and
-// FormFactor, and either the SVG or, when the screen could not be drawn,
-// the message Render would have returned, with an empty SVG.
+// RenderResult answers a RenderReq: the request's own Screen, FormFactor
+// and State, and either the SVG or, when the screen could not be drawn,
+// the message RenderInState would have returned, with an empty SVG.
 type RenderResult struct {
 	Screen     string `json:"screen"`
 	FormFactor string `json:"formFactor"`
+	State      string `json:"state,omitempty"`
 	SVG        string `json:"svg"`
 	Error      string `json:"error"`
 }
@@ -357,8 +391,8 @@ func RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error)
 	st := style(p, theme)
 	out := make([]RenderResult, len(reqs))
 	for i, r := range reqs {
-		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor}
-		svg, err := renderOne(p, r.Screen, r.FormFactor, "", st)
+		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor, State: r.State}
+		svg, err := renderOne(p, r.Screen, r.FormFactor, "", r.State, st)
 		if err != nil {
 			out[i].Error = err.Error()
 			continue
@@ -566,6 +600,11 @@ type BaseInfo struct {
 // screens.yaml below the screen, such as "layout[1].item". Item and Empty
 // are null unless the region is a list that has them.
 //
+// In lists the screen states the region shows in, as written; omitted
+// when it shows in every state. On is its interactions, omitted when none,
+// and Transition the token that carries its to, as written, omitted when
+// unset.
+//
 // Style maps a paint role to the design token it reads, as written. Widget
 // is set on an instance of a widget, which is drawn expanded: its Children
 // and its other fields come from the widget, and Set is what it changes,
@@ -582,6 +621,9 @@ type Region struct {
 	Requires     string               `json:"requires"`
 	Status       string               `json:"status"`
 	PlatformNote string               `json:"platformNote"`
+	In           []string             `json:"in,omitempty"`
+	On           []Interaction        `json:"on,omitempty"`
+	Transition   string               `json:"transition,omitempty"`
 	Width        string               `json:"width"`
 	Columns      int                  `json:"columns,omitempty"`
 	Align        string               `json:"align,omitempty"`
@@ -615,6 +657,30 @@ type SetFields struct {
 	ParamsSource map[string]string `json:"paramsSource,omitempty"`
 }
 
+// Interaction is one entry of a region's or nav item's on: its trigger,
+// its action (navigate when it has a to and no action), and the to, state
+// and target the action takes, each omitted when not written.
+type Interaction struct {
+	Trigger string `json:"trigger"`
+	Action  string `json:"action"`
+	To      string `json:"to,omitempty"`
+	State   string `json:"state,omitempty"`
+	Target  string `json:"target,omitempty"`
+	// Transition is the token that carries the change, as written
+	// ("@token:sheet-enter"); omitted when the entry names none.
+	Transition string `json:"transition,omitempty"`
+	Line       int    `json:"line"`
+}
+
+// interactionsOf copies on, nil when it is empty.
+func interactionsOf(on []registry.Interaction) []Interaction {
+	var out []Interaction
+	for _, in := range on {
+		out = append(out, Interaction{Trigger: in.Trigger, Action: in.Action, To: in.To, State: in.State, Target: in.Target, Transition: in.Transition, Line: in.Line})
+	}
+	return out
+}
+
 // EmptyState is a list's empty state.
 type EmptyState struct {
 	Label string `json:"label"`
@@ -622,13 +688,15 @@ type EmptyState struct {
 
 // NavItem is one entry of a tabs, nav or menu region.
 type NavItem struct {
-	Label    string            `json:"label"`
-	To       string            `json:"to"`
-	Params   map[string]string `json:"params,omitempty"`
-	Requires string            `json:"requires"`
-	Status   string            `json:"status"`
-	Path     string            `json:"path"`
-	Line     int               `json:"line"`
+	Label      string            `json:"label"`
+	To         string            `json:"to"`
+	Params     map[string]string `json:"params,omitempty"`
+	Requires   string            `json:"requires"`
+	Status     string            `json:"status"`
+	On         []Interaction     `json:"on,omitempty"`
+	Transition string            `json:"transition,omitempty"`
+	Path       string            `json:"path"`
+	Line       int               `json:"line"`
 
 	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
 	ParamsSource map[string]string `json:"paramsSource,omitempty"`
@@ -665,13 +733,15 @@ type Flow struct {
 	Screens []string `json:"screens"`
 }
 
-// FlowStep is one numbered step. Screen and Region are its first
-// reference's, or "" when it has none. Branches are its sub-bullets.
+// FlowStep is one numbered step. Screen, Region and State are its first
+// reference's, or "" when it has none or names none: State is the screen
+// state the reference names after ~. Branches are its sub-bullets.
 type FlowStep struct {
 	Number   int      `json:"number"`
 	Text     string   `json:"text"`
 	Screen   string   `json:"screen"`
 	Region   string   `json:"region"`
+	State    string   `json:"state"`
 	Branches []string `json:"branches"`
 	Line     int      `json:"line"`
 }
@@ -842,7 +912,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, Width: widthOf(r.Width), Columns: r.Columns,
+		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Transition: r.Transition, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
@@ -862,7 +932,7 @@ func regionOf(r *registry.Region, at string) Region {
 	for i, it := range r.Items {
 		out.Items = append(out.Items, NavItem{
 			Label: it.Label, To: it.To, Params: it.Params, ParamsSource: it.ParamsSource, Requires: it.Requires, Status: it.Status,
-			Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
+			On: interactionsOf(it.On), Transition: it.Transition, Path: fmt.Sprintf("%s.items[%d]", at, i), Line: it.Line,
 		})
 	}
 	return out
@@ -923,7 +993,7 @@ func flowOf(stem, file string, p *project.Project) Flow {
 	for _, st := range fl.Steps {
 		step := FlowStep{Number: st.Number, Text: st.Text, Branches: nonNil(st.Branches), Line: st.Line}
 		if st.Ref != nil {
-			step.Screen, step.Region = st.Ref.Screen, st.Ref.Region
+			step.Screen, step.Region, step.State = st.Ref.Screen, st.Ref.Region, st.Ref.State
 		}
 		out.Steps = append(out.Steps, step)
 	}

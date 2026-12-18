@@ -772,3 +772,23 @@ func TestEditLayoutAndPosition(t *testing.T) {
 	}
 	assert.Contains(t, rules, "position-outside-freeform", "moved out of its freeform, the position is reported")
 }
+
+func TestEditMotionFields(t *testing.T) {
+	// states, in, on and transition need no ops of their own: set writes
+	// them, formatted, and the result lints clean of them.
+	got, err := Edit(editProject(t), []EditOp{
+		{Op: "set", Screen: "activity.editor", Key: "states", Value: []any{"blank", "saving"}},
+		{Op: "set", Screen: "activity.editor", Path: "layout[0]", Key: "in", Value: []any{"blank"}},
+		{Op: "set", Screen: "activity.editor", Path: "layout[0]", Key: "on", Value: []any{
+			map[string]any{"trigger": "tap", "action": "set-state", "state": "saving"},
+		}},
+	})
+	require.NoError(t, err)
+	src := got.Files[screensFile]
+	assert.Contains(t, src, "    states: [blank, saving]\n")
+	assert.Contains(t, src, "in: [blank]")
+	assert.Contains(t, src, "- {trigger: tap, action: set-state, state: saving}")
+	for _, d := range got.Diagnostics {
+		assert.NotContains(t, []string{"state-unknown", "schema-invalid", "action-target-unknown"}, d.Rule, d.Message)
+	}
+}

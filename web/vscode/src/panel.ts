@@ -570,14 +570,16 @@ class Panel {
       }
       case "render": {
         const receipt = revision === this.svgExportRevision ? this.svgExports.begin(read) : undefined;
-        const svg = await core.render(read, args[1] as string, args[2] as string, (args[3] as string | undefined) || undefined, args[4] as Theme | undefined);
+        const svg = await core.render(read, args[1] as string, args[2] as string, (args[3] as string | undefined) || undefined,
+          (args[4] as Theme | null | undefined) ?? undefined, (args[5] as string | undefined) || undefined);
         receipt?.record(svg);
         return svg;
       }
       case "renderMany":
         return core.renderMany(read, args[1] as RenderReq[], args[2] as Theme | undefined);
       case "renderLayout":
-        return core.renderLayout(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
+        return core.renderLayout(read, args[1] as string, args[2] as string, (args[3] as Theme | null | undefined) ?? undefined,
+          (args[4] as string | undefined) || undefined);
       case "scene":
         return core.scene(read, args[1] as string, args[2] as string, args[3] as Theme | undefined);
       case "widgetScene":

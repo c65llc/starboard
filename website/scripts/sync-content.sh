@@ -7,7 +7,7 @@
 # writes is committed (.gitignore); the repository's own files are the only
 # source:
 #
-#   docs/{getting-started,concepts,reference,guides,rules}
+#   docs/{getting-started,agents,concepts,reference,guides,rules}
 #                       -> src/content/docs/<section>/  (reference/kinds/*.yaml
 #                          stay behind: only the pictures they render are shown)
 #   examples/<name>/docs/flows/generated/
@@ -43,7 +43,7 @@ VERSION="$(node "$SCRIPT_DIR/version.mjs" --write)"
 echo "[sync-content] version: $VERSION"
 
 # Docs sections.
-for section in getting-started concepts reference guides rules; do
+for section in getting-started agents concepts reference guides rules; do
 	rm -rf "${CONTENT_DIR:?}/$section"
 	cp -R "$REPO_ROOT/docs/$section" "$CONTENT_DIR/$section"
 done
@@ -65,7 +65,7 @@ while IFS= read -r -d '' page; do
 	fi
 	mkdir -p "${page%.md}"
 	mv "$page" "${page%.md}/index.md"
-done < <(find "$CONTENT_DIR/getting-started" "$CONTENT_DIR/concepts" "$CONTENT_DIR/reference" "$CONTENT_DIR/guides" "$CONTENT_DIR/rules" -maxdepth 1 -name '*.md' -print0)
+done < <(find "$CONTENT_DIR/getting-started" "$CONTENT_DIR/agents" "$CONTENT_DIR/concepts" "$CONTENT_DIR/reference" "$CONTENT_DIR/guides" "$CONTENT_DIR/rules" -maxdepth 1 -name '*.md' -print0)
 
 # Brand assets.
 cp "$REPO_ROOT/docs/brand/starboard-favicon.svg" "$PUBLIC_DIR/favicon.svg"

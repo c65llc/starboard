@@ -159,11 +159,19 @@ function isFiles(v: unknown): v is Record<string, string> {
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
-/** isRenderReq reports whether v is a renderMany request: a screen and a form factor, and nothing else. */
+/** isState reports whether v is a screen state's name as core accepts it (registry.StatePattern): a lowercase letter, then lowercase letters, digits and hyphens. */
+const isState = (v: unknown): v is string => isString(v) && /^[a-z][a-z0-9-]*$/.test(v);
+
+/** isThemeOrNone reports whether v is a theme, or null for none: a call with a state sends null for a theme it lacks. */
+const isThemeOrNone = (v: unknown): boolean => v === null || isTheme(v);
+
+/** isRenderReq reports whether v is a renderMany request: a screen, a form factor and, optionally, a state ("" for the first), and nothing else. */
 function isRenderReq(v: unknown): boolean {
   if (!isObject(v)) return false;
   const keys = Object.keys(v);
-  return keys.length === 2 && isString(v["screen"]) && isString(v["formFactor"]);
+  if (!isString(v["screen"]) || !isString(v["formFactor"])) return false;
+  if (keys.length === 2) return true;
+  return keys.length === 3 && "state" in v && (v["state"] === "" || isState(v["state"]));
 }
 
 /** MAX_THEME_AXES and MAX_THEME_NAME bound a theme's modes: a design system has a few axes with short names. */
@@ -217,11 +225,16 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         ? undefined
         : "previewWidget takes the files, a list of ops, a widget and an optional theme";
     case "render":
-      return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
+      return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3])) ||
+        (rest.length === 5 && rest.slice(0, 3).every(isString) && isThemeOrNone(rest[3]) && isState(rest[4]))
         ? undefined
-        : "render takes the files, a screen, a form factor, a region and a theme";
-    case "scene":
+        : "render takes the files, a screen, a form factor, a region, a theme and a state";
     case "renderLayout":
+      return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2])) ||
+        (rest.length === 4 && isString(rest[0]) && isString(rest[1]) && isThemeOrNone(rest[2]) && isState(rest[3]))
+        ? undefined
+        : "renderLayout takes the files, a screen, a form factor, a theme and a state";
+    case "scene":
       return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined
         : `${fn} takes the files, a screen, a form factor and a theme`;

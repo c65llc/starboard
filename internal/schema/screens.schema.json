@@ -110,7 +110,12 @@
           "description": "Default: every form factor of the screen's platforms. A subset draws the screen, and checks links to it, only at those.",
           "$ref": "#/$defs/stringList"
         },
-        "states": { "$ref": "#/$defs/stringList" },
+        "states": {
+          "description": "The states the screen can be in; the first is the one it opens in. A region's in shows it only in some.",
+          "type": ["array", "null"],
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stateName" }
+        },
         "files": {
           "description": "Source files per platform: exact repo-relative paths, not globs.",
           "type": ["object", "null"],
@@ -158,6 +163,17 @@
     "namedRegion": {
       "$ref": "#/$defs/region",
       "required": ["region"]
+    },
+    "stateName": {
+      "description": "Lowercase letters, digits and hyphens, starting with a letter.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "inStates": {
+      "description": "The screen states the region shows in; left out, it shows in every state. Not allowed inside a widget.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/string" }
     },
     "widgetID": {
       "description": "Lowercase letters, digits and hyphens, starting with a letter.",
@@ -211,6 +227,8 @@
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
+        "in": { "$ref": "#/$defs/inStates" },
+        "on": { "$ref": "#/$defs/on" },
         "width": { "$ref": "#/$defs/width" },
         "position": { "$ref": "#/$defs/position" },
         "set": {
@@ -272,6 +290,9 @@
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
+        "in": { "$ref": "#/$defs/inStates" },
+        "on": { "$ref": "#/$defs/on" },
+        "transition": { "$ref": "#/$defs/transition" },
         "width": { "$ref": "#/$defs/width" },
         "columns": {
           "description": "Allowed only on grid: how many columns its children fill, row by row. Default 2.",
@@ -345,7 +366,40 @@
         "to": { "$ref": "#/$defs/string" },
         "params": { "$ref": "#/$defs/params" },
         "requires": { "$ref": "#/$defs/string" },
-        "status": { "$ref": "#/$defs/status" }
+        "status": { "$ref": "#/$defs/status" },
+        "transition": { "$ref": "#/$defs/transition" },
+        "on": { "$ref": "#/$defs/on" }
+      }
+    },
+    "transition": {
+      "description": "The Airframe transition token that carries the change, as @token:<name>. Default for a link: design.transitions for the target screen's presentation.",
+      "type": "string",
+      "pattern": "^@token:[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "on": {
+      "description": "What happens when a person acts on the region or item, besides following its to.",
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/interaction" }
+    },
+    "interaction": {
+      "type": "object",
+      "required": ["trigger"],
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["action"] }, { "required": ["to"] }],
+      "properties": {
+        "trigger": {
+          "description": "What a person does: tap, long-press, hover, focus, swipe-left, swipe-right, swipe-up, swipe-down, drag, scroll-past, key:<name> or after:<duration>.",
+          "type": "string",
+          "pattern": "^(tap|long-press|hover|focus|swipe-(left|right|up|down)|drag|scroll-past|key:[a-z0-9]+(\\+[a-z0-9]+)*|after:([0-9]+(\\.[0-9]+)?(ms|s)|[a-z][a-z0-9.-]*))$"
+        },
+        "action": {
+          "description": "What follows. Default with a to: navigate.",
+          "enum": ["navigate", "back", "dismiss", "open", "toggle", "set-state", "reveal", "scroll-to"]
+        },
+        "to": { "description": "navigate and open: the screen it leads to.", "$ref": "#/$defs/string" },
+        "state": { "description": "set-state: the state it sets. navigate and open: the state the screen opens in.", "$ref": "#/$defs/stateName" },
+        "target": { "description": "reveal and scroll-to: the region it acts on.", "$ref": "#/$defs/string" },
+        "transition": { "$ref": "#/$defs/transition" }
       }
     }
   }

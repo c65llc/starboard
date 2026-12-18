@@ -215,7 +215,7 @@ func TestCommandsTable(t *testing.T) {
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
-	assert.Equal(t, "render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>", Commands[5].Synopsis())
+	assert.Equal(t, "render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>", Commands[5].Synopsis())
 	assert.Equal(t, "capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]", Commands[6].Synopsis())
 	assert.Equal(t, "schema <config|scene|screens>", Commands[10].Synopsis())
 	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[8].Subcommands[0].Synopsis())
@@ -670,7 +670,7 @@ func TestOrList(t *testing.T) {
 func TestHelpShowsShortFlag(t *testing.T) {
 	code, out, _ := run("render", "--help")
 	assert.Equal(t, 0, code)
-	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>\n")
+	assert.Contains(t, out, "usage: starboard [--dir D] render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>\n")
 	assert.Contains(t, out, "  -o FILE ")
 }
 
@@ -966,4 +966,31 @@ func TestExactRootDoesNotDiscoverParentProject(t *testing.T) {
 	code, _, errOut = run("--dir", child, "--exact-root", "lint")
 	require.Equal(t, ExitUsage, code)
 	require.Contains(t, errOut, "Reopen the selected project")
+}
+
+func TestRenderState(t *testing.T) {
+	dir := themedProject(t)
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": strings.Replace(themedScreens, "    presentation: root\n",
+		"    presentation: root\n    states: [idle, busy]\n", 1) + "      - {region: spinner, kind: text, label: Working, in: [busy]}\n"})
+	code, idle, errOut := run("--dir", dir, "render", "home.main")
+	require.Equal(t, 0, code, errOut)
+	assert.Contains(t, idle, "<title>Home (idle) — phone</title>")
+	assert.NotContains(t, idle, ">Working</text>")
+
+	code, busy, errOut := run("--dir", dir, "render", "home.main", "--state", "busy")
+	require.Equal(t, 0, code, errOut)
+	assert.Contains(t, busy, "<title>Home (busy) — phone</title>")
+	assert.Contains(t, busy, ">Working</text>")
+
+	code, _, errOut = run("--dir", dir, "render", "home.main", "--state", "gone")
+	assert.Equal(t, 2, code)
+	assert.Equal(t, "starboard render: unknown state gone of home.main; use idle or busy\n", errOut)
+
+	write(t, dir, map[string]string{"docs/flows/screens.yaml": themedScreens + themedWidget})
+	code, _, errOut = run("--dir", dir, "render", "home.main", "--state", "busy")
+	assert.Equal(t, 2, code)
+	assert.Equal(t, "starboard render: home.main declares no states; leave --state out, or add states to the screen\n", errOut)
+	code, _, errOut = run("--dir", dir, "render", "--widget", "plan-card", "--state", "busy")
+	assert.Equal(t, 2, code)
+	assert.Equal(t, "starboard render: --state draws a screen in one of its states; a widget has none, so leave it out\n", errOut)
 }

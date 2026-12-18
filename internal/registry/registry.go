@@ -83,6 +83,8 @@ func (c Comp) Paths() [][2]string {
 // NavItem is one entry of a tabs, nav or menu region's items.
 type NavItem struct {
 	Label, To, Requires, Status string
+	Transition                  string
+	On                          []Interaction
 	Params                      map[string]string
 	ParamsSource                map[string]string
 	Line                        int
@@ -103,6 +105,12 @@ type Width struct{ Px, Num, Den int }
 // Style maps a style role (StyleRoles) to the design token that paints this
 // region and its children in place of the project's role token.
 //
+// In lists the screen states the region shows in; nil shows it in every
+// state. A widget's own regions have none: an instance says where it shows.
+// On is what happens when a person acts on it besides following its to,
+// and Transition the token that carries following its to, as written
+// ("@token:checkout-push"), or "".
+//
 // A region written with widget is an instance of that widget. Parse expands
 // it: the instance takes the widget's root region's kind, fields and
 // subtree, keeps its own name, width, status, requires and platformNote
@@ -110,11 +118,15 @@ type Width struct{ Px, Num, Den int }
 // Each region inside an expanded instance is renamed instance/inner and has
 // InWidget set to the widget's ID; it has no node of its own in
 // screens.yaml, so an editor treats it as read-only. Set is the instance's
-// set as written, by inner region name.
+// set as written, by inner region name. Expanded is true on an instance
+// Parse expanded; one of an unknown or cyclic widget stays as written.
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
+	Transition                                            string
 	Width                                                 Width
 	Columns                                               int
+	In                                                    []string
+	On                                                    []Interaction
 	Layout                                                Layout
 	Position                                              *Position
 	Style                                                 map[string]string
@@ -122,6 +134,7 @@ type Region struct {
 	ParamsSource                                          map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
+	Expanded                                              bool
 	Children                                              []*Region
 	Item                                                  *Region
 	Empty                                                 *Empty
@@ -201,7 +214,8 @@ func (w *Widget) Root() *Region {
 }
 
 // Screen is one registered screen. Files and Screenshots are keyed by
-// platform, Layouts by form factor. Line is the line of the screen's ID;
+// platform, Layouts by form factor. States are the states the screen can be
+// in, in file order: the first is the one it opens in. Line is the line of the screen's ID;
 // FieldLines holds the line of each field written, keyed by its name.
 type Screen struct {
 	ID, Title, Area, Purpose, Presentation, PlatformNote string
@@ -274,6 +288,25 @@ func (r *Registry) AllWidgetIDs() []string {
 
 // WidgetPattern is the form of a widget ID: one kebab-case word.
 var WidgetPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+// StatePattern is the form of a screen state's name: one kebab-case word,
+// as a flow's @screen~state reference spells it.
+var StatePattern = WidgetPattern
+
+// ShowsIn reports whether r shows when its screen is in state: always when
+// r lists no states, or when state is "" (no state chosen).
+func (r *Region) ShowsIn(state string) bool {
+	return state == "" || len(r.In) == 0 || slices.Contains(r.In, state)
+}
+
+// InitialState is the state the screen opens in, its first, or "" when it
+// declares none.
+func (s *Screen) InitialState() string {
+	if len(s.States) == 0 {
+		return ""
+	}
+	return s.States[0]
+}
 
 // Containers are the kinds that may hold children.
 var Containers = map[string]bool{

@@ -19,4 +19,11 @@ workflow:
   heading: One platform can lead. Every platform follows the reference.
 platforms:
   heading: One product. Multiple platforms.
+agents:
+  heading: Use with your agent.
+  lede: Claude Code, Codex, Cursor, Copilot, Gemini and Aider can read and edit your reference. Give your agent the command, the skills and the MCP server, and starboard lint checks every change it makes before you see it.
+  prompts:
+    - Which flows go through the trip timeline, and which platforms ship it?
+    - Propose a budget screen for a trip, reached from the trip info screen, and write the flow.
+    - Implement the packing list on web.
 ---

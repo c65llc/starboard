@@ -163,7 +163,7 @@ describe("buildMap", () => {
 
 describe("flowsThrough", () => {
   it("lists the flows whose steps reference the screen, at the first such step", () => {
-    const step = (number: number, text: string, screenId: string) => ({ number, text, screen: screenId, region: "", branches: [], line: 1 });
+    const step = (number: number, text: string, screenId: string) => ({ number, text, screen: screenId, region: "", state: "", branches: [], line: 1 });
     const flows = [
       { id: "f1", title: "One", steps: [step(1, "Open @home.list.", "home.list"), step(2, "Tap @trip.a#tabs to see @trip.b.", "trip.a")] },
       { id: "f2", title: "Two", steps: [step(1, "Open @trip.b.", "trip.b")] },

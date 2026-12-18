@@ -37,20 +37,26 @@ export function proxyCore(channel: Channel): AuthoringCore {
     previewWidget: (files: Files, ops: EditOp[], widget: string, theme?: Theme) =>
       call<string>(channel, "previewWidget", theme === undefined ? [files, ops, widget] : [files, ops, widget, theme]),
     fix: (files: Files) => call<FixResult>(channel, "fix", [files]),
-    // The theme is last, so a render with one and no region sends "" for the region (core reads "" as none).
-    render: (files: Files, screen: string, formFactor: string, region?: string, theme?: Theme) =>
+    // The state is last, then the theme, so a render with one and no region sends "" for the region
+    // (core reads "" as none), and one with a state and no theme sends null for the theme.
+    render: (files: Files, screen: string, formFactor: string, region?: string, theme?: Theme, state?: string) =>
       call<string>(
         channel,
         "render",
-        theme !== undefined ? [files, screen, formFactor, region ?? "", theme] : region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region],
+        state ? [files, screen, formFactor, region ?? "", theme ?? null, state]
+          : theme !== undefined ? [files, screen, formFactor, region ?? "", theme] : region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region],
       ),
     walkthrough: (files: Files, flow: string, formFactor: string, theme?: Theme) =>
       call<Walk>(channel, "walkthrough", theme === undefined ? [files, flow, formFactor] : [files, flow, formFactor, theme]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
     renderMany: (files: Files, reqs: RenderReq[], theme?: Theme) =>
       call<RenderResult[]>(channel, "renderMany", theme === undefined ? [files, reqs] : [files, reqs, theme]),
-    renderLayout: (files: Files, screen: string, formFactor: string, theme?: Theme) =>
-      call<RenderLayout>(channel, "renderLayout", theme === undefined ? [files, screen, formFactor] : [files, screen, formFactor, theme]),
+    renderLayout: (files: Files, screen: string, formFactor: string, theme?: Theme, state?: string) =>
+      call<RenderLayout>(
+        channel,
+        "renderLayout",
+        state ? [files, screen, formFactor, theme ?? null, state] : theme === undefined ? [files, screen, formFactor] : [files, screen, formFactor, theme],
+      ),
     renderWidget: (files: Files, widget: string, theme?: Theme) =>
       call<string>(channel, "renderWidget", theme === undefined ? [files, widget] : [files, widget, theme]),
     renderWidgetLayout: (files: Files, widget: string, theme?: Theme) =>

@@ -942,3 +942,58 @@ func TestParentBarGrowsWithTheStyle(t *testing.T) {
 	got := string(Wireframe(timeline("sheet"), "phone", formFactor(t, "phone"), st))
 	assert.Regexp(t, `<rect class="parent" x="[^"]+" y="[^"]+" width="[^"]+" height="`+num(h)+`"`, got)
 }
+
+// A screen with states draws its first: a region shown only in another is
+// left out, and its box is not shown; drawing InState gives another state.
+func TestWireframeDrawsTheFirstState(t *testing.T) {
+	s := &registry.Screen{ID: "a.cart", Title: "Cart", Presentation: "root", States: []string{"empty", "filled"},
+		Layout: []*registry.Region{
+			{Name: "note", Kind: "text", Label: "Nothing yet", In: []string{"empty"}},
+			{Name: "items", Kind: "text", Label: "Three items", In: []string{"filled"}},
+			{Name: "total", Kind: "text", Label: "Total"},
+		}}
+	ff := formFactor(t, "phone")
+	svg := string(Wireframe(s, "phone", ff, NeutralStyle()))
+	assert.Contains(t, svg, "Nothing yet")
+	assert.NotContains(t, svg, "Three items")
+
+	boxed, _, boxes := WireframeBoxes(s, "phone", ff, NeutralStyle())
+	assert.Equal(t, svg, string(boxed))
+	require.Len(t, boxes, 3)
+	assert.True(t, boxes[0].Shown)
+	assert.False(t, boxes[1].Shown)
+	assert.True(t, boxes[2].Shown)
+	assert.Equal(t, "layout[2]", boxes[2].Path)
+
+	assert.Contains(t, svg, "<title>Cart (empty) — phone</title>")
+}
+
+func TestWireframeInState(t *testing.T) {
+	s := &registry.Screen{ID: "a.cart", Title: "Cart", Presentation: "root", States: []string{"empty", "filled"},
+		Layout: []*registry.Region{
+			{Name: "note", Kind: "text", Label: "Nothing yet", In: []string{"empty"}},
+			{Name: "items", Kind: "text", Label: "Three items", In: []string{"filled"}},
+			{Name: "total", Kind: "text", Label: "Total"},
+		}}
+	ff := formFactor(t, "phone")
+	other := string(WireframeIn(s, "filled", "phone", ff, "items", 2, NeutralStyle()))
+	assert.Contains(t, other, "Three items")
+	assert.NotContains(t, other, "Nothing yet")
+	assert.Contains(t, other, "<title>Cart (filled) — phone</title>")
+	assert.Contains(t, other, ">2</text>", "the badge is drawn on a region the state shows")
+
+	assert.Equal(t, string(Wireframe(s, "phone", ff, NeutralStyle())), string(WireframeIn(s, "gone", "phone", ff, "", 0, NeutralStyle())),
+		"a state the screen does not declare draws the first")
+
+	svg, _, boxes := WireframeBoxesIn(s, "filled", "phone", ff, NeutralStyle())
+	assert.Equal(t, string(WireframeIn(s, "filled", "phone", ff, "", 0, NeutralStyle())), string(svg))
+	require.Len(t, boxes, 3)
+	assert.False(t, boxes[0].Shown)
+	assert.True(t, boxes[1].Shown)
+	assert.Equal(t, "layout[1]", boxes[1].Path, "boxes keep the screen's own paths")
+
+	plain := &registry.Screen{ID: "a.list", Title: "List", Presentation: "root", States: []string{"loaded", "empty"},
+		Layout: []*registry.Region{{Name: "rows", Kind: "text"}}}
+	assert.Contains(t, string(WireframeIn(plain, "empty", "phone", ff, "", 0, NeutralStyle())), "<title>List — phone</title>",
+		"a screen whose states change nothing does not name one")
+}

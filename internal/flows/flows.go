@@ -33,8 +33,10 @@ const invalid = "flow-frontmatter-invalid"
 // the whole file. InDiagram is true inside a ```mermaid block.
 type Ref struct {
 	Screen, Region string
-	Line           int
-	InDiagram      bool
+	// State is the screen state the reference names after ~, or "".
+	State     string
+	Line      int
+	InDiagram bool
 }
 
 // Step is one item of the list under the Steps heading. Number is its
@@ -79,10 +81,13 @@ func (f *Flow) Screens() []string {
 }
 
 // RefPattern finds references. The leading group stops e-mail addresses
-// (and @ or . run-ons) from matching; submatch 2 is the screen ID and
-// submatch 3 the region. A region inside a widget's instance is named
-// instance/inner, so the region may hold slashes.
-var RefPattern = regexp.MustCompile(`(^|[^\w@.])@([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*))?`)
+// (and @ or . run-ons) from matching; submatch 2 is the screen ID,
+// submatch 3 the region and submatch 4 the screen state: @cart.main,
+// @cart.main#checkout, @cart.main~empty, @cart.main#checkout~filled. A
+// region inside a widget's instance is named instance/inner, so the region
+// may hold slashes. The state goes last so the screen and region keep
+// their submatches.
+var RefPattern = regexp.MustCompile(`(^|[^\w@.])@([a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+)(?:#([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*))?(?:~([a-z][a-z0-9-]*))?`)
 
 var (
 	headingRE = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$`)
@@ -326,7 +331,7 @@ func indented(text string) bool {
 func (b *bodyScanner) collect(text string, n int, inDiagram bool) []Ref {
 	var out []Ref
 	for _, m := range RefPattern.FindAllStringSubmatch(text, -1) {
-		out = append(out, Ref{Screen: m[2], Region: m[3], Line: n, InDiagram: inDiagram})
+		out = append(out, Ref{Screen: m[2], Region: m[3], State: m[4], Line: n, InDiagram: inDiagram})
 	}
 	b.f.Refs = append(b.f.Refs, out...)
 	return out

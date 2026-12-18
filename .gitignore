@@ -48,6 +48,7 @@ coverage/
 /website/public/starboard-mark.svg
 /website/src/assets/
 /website/src/content/docs/getting-started/
+/website/src/content/docs/agents/
 /website/src/content/docs/concepts/
 /website/src/content/docs/reference/
 /website/src/content/docs/guides/

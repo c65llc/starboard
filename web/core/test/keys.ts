@@ -66,6 +66,9 @@ export const REGION: Fields<Region> = {
   requires: true,
   status: true,
   platformNote: true,
+  in: false,
+  on: false,
+  transition: false,
   width: true,
   columns: false,
   align: false,
@@ -116,6 +119,7 @@ export const WALK_STEP: Fields<WalkStep> = {
   text: true,
   screen: true,
   region: true,
+  state: true,
   presentation: true,
   next: true,
   branches: true,
@@ -124,7 +128,7 @@ export const WALK_STEP: Fields<WalkStep> = {
 
 export const REGION_BOX: Fields<RegionBox> = { path: true, x: true, y: true, w: true, h: true, axis: true, shown: true };
 export const RENDER_LAYOUT: Fields<RenderLayout> = { svg: true, width: true, height: true, root: true, regions: true, surface: true };
-export const RENDER_RESULT: Fields<RenderResult> = { screen: true, formFactor: true, svg: true, error: true };
+export const RENDER_RESULT: Fields<RenderResult> = { screen: true, formFactor: true, state: false, svg: true, error: true };
 
 export const SCOPE: Fields<ScopeResult> = { content: true, read: true, present: true, walk: true, named: true };
 

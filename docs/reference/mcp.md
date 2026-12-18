@@ -275,6 +275,7 @@ not its wording.
 | `screen` | The screen ID. Required. |
 | `formFactor` | The form factor to draw, such as `phone` or `web-wide`. Default: the screen's first. |
 | `region` | A region to outline, as the web app outlines the selected one. |
+| `state` | One of the screen's [states](../screens-yaml/#screen-states) to draw it in, showing only the regions in that state. Default: its first state. |
 | `format` | `text` (default) or `image`. |
 
 Returns the screen's wireframe SVG, the bytes `starboard render` prints.

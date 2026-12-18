@@ -60,6 +60,9 @@ func All(p *project.Project) map[string][]byte {
 	for _, s := range g.ordered {
 		for _, ff := range FormFactors(p, s) {
 			out[path.Join(dir, "wireframes", wireframe(s.ID, ff))] = render.Wireframe(s, ff, p.Config.FormFactors[ff], render.NeutralStyle())
+			for _, st := range laterStates(s) {
+				out[path.Join(dir, "wireframes", wireframe(s.ID+"~"+st, ff))] = render.WireframeIn(s, st, ff, p.Config.FormFactors[ff], "", 0, render.NeutralStyle())
+			}
 		}
 	}
 	return out
@@ -125,7 +128,20 @@ func Platforms(p *project.Project, s *registry.Screen) []string {
 	return out
 }
 
+// wireframe is the file name of a wireframe: <id>.<ff>.svg, or
+// <id>~<state>.<ff>.svg for a state other than the screen's first.
 func wireframe(id, ff string) string { return id + "." + ff + ".svg" }
+
+// laterStates are the states of s that get wireframes of their own: every
+// state but the first, which <id>.<ff>.svg draws, when s looks different
+// from one state to another. A screen whose states change nothing has one
+// wireframe per form factor, as before it had states.
+func laterStates(s *registry.Screen) []string {
+	if !s.StateDependent() {
+		return nil
+	}
+	return s.States[1:]
+}
 
 // Kind is how a generated file differs from the disk.
 type Kind string
@@ -358,7 +374,14 @@ func (g *graph) screen(b *strings.Builder, s *registry.Screen, dir string, flows
 
 	if ffs := FormFactors(g.p, s); len(ffs) > 0 {
 		for _, ff := range ffs {
-			fmt.Fprintf(b, "![%s on %s](wireframes/%s)\n", s.ID, ff, wireframe(s.ID, ff))
+			if !s.StateDependent() {
+				fmt.Fprintf(b, "![%s on %s](wireframes/%s)\n", s.ID, ff, wireframe(s.ID, ff))
+				continue
+			}
+			fmt.Fprintf(b, "![%s on %s in %s](wireframes/%s)\n", s.ID, ff, s.States[0], wireframe(s.ID, ff))
+			for _, st := range laterStates(s) {
+				fmt.Fprintf(b, "![%s on %s in %s](wireframes/%s)\n", s.ID, ff, st, wireframe(s.ID+"~"+st, ff))
+			}
 		}
 	} else {
 		b.WriteString("No form factor configured.\n")

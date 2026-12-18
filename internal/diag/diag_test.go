@@ -120,27 +120,31 @@ func TestWriteJSONPropagatesWriteError(t *testing.T) {
 }
 
 func TestRuleTables(t *testing.T) {
-	assert.Len(t, CorrectnessRules, 40)
+	assert.Len(t, CorrectnessRules, 43)
 	for _, id := range []string{"comp-source-invalid", "config-invalid", "yaml-syntax", "yaml-alias-not-allowed", "generated-stale", "not-formatted"} {
 		assert.True(t, CorrectnessRules[id], id)
 	}
 	assert.Equal(t, map[string]Severity{
-		"unreachable-screen":      Warn,
-		"comp-missing":            Warn,
-		"orphan-screen":           Warn,
-		"missing-purpose":         Warn,
-		"label-too-long":          Warn,
-		"flow-ref-not-in-diagram": Warn,
-		"duplicate-edge":          Warn,
-		"deep-nesting":            Warn,
-		"extends-local":           Warn,
-		"edge-parity":             Warn,
-		"step-without-ref":        Warn,
-		"design-missing":          Error,
-		"design-token-missing":    Error,
-		"design-token-invalid":    Error,
-		"style-token-missing":     Error,
-		"widget-tokens-missing":   Warn,
+		"unreachable-screen":          Warn,
+		"comp-missing":                Warn,
+		"orphan-screen":               Warn,
+		"missing-purpose":             Warn,
+		"label-too-long":              Warn,
+		"flow-ref-not-in-diagram":     Warn,
+		"duplicate-edge":              Warn,
+		"deep-nesting":                Warn,
+		"extends-local":               Warn,
+		"edge-parity":                 Warn,
+		"step-without-ref":            Warn,
+		"design-missing":              Error,
+		"design-token-missing":        Error,
+		"design-token-invalid":        Error,
+		"style-token-missing":         Error,
+		"widget-tokens-missing":       Warn,
+		"state-unreachable":           Warn,
+		"trigger-platform-mismatch":   Warn,
+		"gesture-without-alternative": Warn,
+		"after-without-pause":         Warn,
 	}, QualityRules)
 	for id := range QualityRules {
 		assert.False(t, CorrectnessRules[id], "%s is in both tables", id)

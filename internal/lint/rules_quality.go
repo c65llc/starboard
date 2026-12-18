@@ -38,13 +38,24 @@ func targets(regions []*registry.Region) map[string]bool {
 		if r.To != "" {
 			out[r.To] = true
 		}
+		onTargets(out, r.On)
 		for _, it := range r.Items {
 			if it.To != "" {
 				out[it.To] = true
 			}
+			onTargets(out, it.On)
 		}
 	})
 	return out
+}
+
+// onTargets adds the screens on entries link to, as registry.Edges does.
+func onTargets(out map[string]bool, on []registry.Interaction) {
+	for _, in := range on {
+		if in.To != "" && !registry.IsExternal(in.To) {
+			out[in.To] = true
+		}
+	}
 }
 
 func ruleUnreachableScreen(p *project.Project, _ *Context) []diag.Diagnostic {

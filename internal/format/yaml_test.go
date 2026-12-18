@@ -722,3 +722,80 @@ func TestFormatConfigExtendsOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "version: 1\nextends:\n  name: shell\n  overrides: app-header\n", string(got))
 }
+
+func TestFormatRegionInStaysInline(t *testing.T) {
+	src := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    states: [empty, filled]
+    layout:
+      - region: note
+        in:
+          - empty
+        kind: text
+      - region: odd
+        kind: text
+        in: [{x: 1}]
+`
+	want := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    states: [empty, filled]
+    layout:
+      - {region: note, kind: text, in: [empty]}
+      - region: odd
+        kind: text
+        in:
+          - x: 1
+`
+	got, err := Screens([]byte(src), nil)
+	require.NoError(t, err)
+	assert.Equal(t, want, string(got))
+}
+
+func TestFormatInteractions(t *testing.T) {
+	src := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    layout:
+      - region: card
+        on:
+          - target: x
+            action: reveal
+            trigger: swipe-left
+        kind: card
+      - region: tabs
+        kind: tabs
+        items:
+          - on: [{action: back, trigger: "key:escape"}]
+            label: One
+          - label: Two
+`
+	want := `screens:
+  a.b:
+    title: A
+    area: a
+    presentation: root
+    layout:
+      - region: card
+        kind: card
+        on:
+          - {trigger: swipe-left, action: reveal, target: x}
+      - region: tabs
+        kind: tabs
+        items:
+          - label: One
+            on:
+              - {trigger: "key:escape", action: back}
+          - {label: Two}
+`
+	got, err := Screens([]byte(src), nil)
+	require.NoError(t, err)
+	assert.Equal(t, want, string(got))
+}

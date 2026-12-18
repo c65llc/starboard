@@ -1,6 +1,6 @@
 # Starboard's documentation
 
-The pages under `getting-started/`, `concepts/`, `reference/`, `guides/` and
+The pages under `getting-started/`, `agents/`, `concepts/`, `reference/`, `guides/` and
 `rules/` are the source of the docs at <https://starboard.uijig.com/>, which
 `website/scripts/sync-content.sh` copies into Sagegrouse's `<slug>/index.md`
 layout at build time. Read them there.
@@ -370,3 +370,15 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Mac workspace verification](verification/2026-12-16-desktop-shell.md) | Live |
 | [Desktop Screen Studio verification](verification/2026-12-16-desktop-screen-studio.md) | Live |
 | [Same-project links verification](verification/2026-12-16-project-links.md) | Live |
+
+## Motion, interactions and Play
+
+| Document | Status |
+| --- | --- |
+| [Specification](specs/2026-12-17-motion-and-play.md) | Live; #267 in progress |
+| [Screen states verification](verification/2026-12-17-screen-states.md) | Live; app UI follows |
+| [Interactions verification](verification/2026-12-17-interactions.md) | Live; Play follows |
+| [Interaction rules verification](verification/2026-12-17-interaction-rules.md) | Live |
+| [Transitions verification](verification/2026-12-17-transitions.md) | Live |
+| [State references verification](verification/2026-12-17-state-refs.md) | Live |
+| [State wireframes verification](verification/2026-12-17-state-wireframes.md) | Live |
