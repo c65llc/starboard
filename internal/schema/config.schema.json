@@ -57,6 +57,12 @@
           "type": ["object", "null"],
           "propertyNames": { "enum": ["surface", "text", "border", "accent", "spacing", "radius", "font", "text-size"] },
           "additionalProperties": { "$ref": "#/$defs/string" }
+        },
+        "transitions": {
+          "description": "The transition token a link to a screen plays, keyed by the screen's presentation, unless the link names its own.",
+          "type": ["object", "null"],
+          "propertyNames": { "enum": ["root", "push", "tab", "sheet", "dialog", "window", "route"] },
+          "additionalProperties": { "$ref": "#/$defs/string" }
         }
       }
     },

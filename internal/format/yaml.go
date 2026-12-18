@@ -32,7 +32,7 @@ var (
 	extendsKeys  = []string{"name", "repo", "commit", "path", "overrides"}
 	overrideKeys = []string{"widget", "reason"}
 	platformKeys = []string{"formFactors", "roots", "screenFiles"}
-	designKeys   = []string{"path", "contract", "tokens"}
+	designKeys   = []string{"path", "contract", "tokens", "transitions"}
 	captureKeys  = []string{"command", "dir", "appearance"}
 	topKeys      = []string{"screens", "widgets", "unmapped"}
 	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
@@ -44,12 +44,12 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "in", "on", "width", "columns",
+		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}
-	navItemKeys  = []string{"label", "to", "params", "requires", "status", "on"}
-	onKeys       = []string{"trigger", "action", "to", "state", "target"}
+	navItemKeys  = []string{"label", "to", "params", "requires", "status", "transition", "on"}
+	onKeys       = []string{"trigger", "action", "to", "state", "target", "transition"}
 	unmappedKeys = []string{"path", "reason"}
 	flowKeys     = []string{"id", "title", "status", "actors", "entry", "platforms"}
 )

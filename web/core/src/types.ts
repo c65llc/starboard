@@ -216,6 +216,8 @@ export interface Region {
   in?: string[];
   /** What happens when a person acts on the region, besides following its to; absent when none. */
   on?: Interaction[];
+  /** The transition token that carries the region's to, as written ("@token:checkout-push"); absent when unset. */
+  transition?: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */
@@ -264,6 +266,8 @@ export interface NavItem {
   status: string;
   /** What happens when a person acts on the item, besides following its to; absent when none. */
   on?: Interaction[];
+  /** The transition token that carries the item's to, as written; absent when unset. */
+  transition?: string;
   path: string;
   line: number;
 }
@@ -278,6 +282,8 @@ export interface Interaction {
   state?: string;
   /** reveal and scroll-to: the region it acts on. */
   target?: string;
+  /** The transition token that carries the change, as written ("@token:sheet-enter"); absent when unset. */
+  transition?: string;
   line: number;
 }
 

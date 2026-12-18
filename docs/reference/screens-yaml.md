@@ -105,6 +105,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `platformNote` | Why this region links to a screen on other platforms. |
 | `in` | The screen states the region shows in, such as `[filled]`; left out, it shows in every state. Each must be one of the screen's `states` ([state-unknown](../../rules/state-unknown/)). Not allowed inside a widget, which belongs to no screen: put it on the instance. See [Screen states](#screen-states). |
 | `on` | What happens when a person acts on the region besides following its `to`: a list of interactions, each a trigger and an action. See [Interactions](#interactions). |
+| `transition` | The design system's `transition` token that carries following `to`, as `@token:<name>`. Left out, the link plays `design.transitions` for the presentation of the screen it leads to. See [Transitions](#transitions). |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
 | `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
@@ -120,8 +121,8 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `items` | `tabs`, `nav` and `menu` only: the entries. |
 
 Each entry of `items` has a `label` (required), and may have `to`,
-`params`, `requires`, `status` and `on`, which mean what they mean on a
-region.
+`params`, `requires`, `status`, `transition` and `on`, which mean what
+they mean on a region.
 
 Every `to`, including those in `item`, `items` and `on`, is a link in the
 [app map](../../concepts/map-vs-flows/).
@@ -179,9 +180,26 @@ and what follows, goes under `on`:
 | `to` | `navigate` and `open` only, and required there: the screen it leads to. It is a link like a region's `to`: it joins the app map and is checked by [edge-unresolved](../../rules/edge-unresolved/). |
 | `state` | `set-state`: required, the state of this screen it sets. `navigate` and `open`: optional, the state the screen it leads to opens in. Either way, a declared state ([state-unknown](../../rules/state-unknown/)). |
 | `target` | `reveal` and `scroll-to` only, and required there: the region of the same layout it acts on ([action-target-unknown](../../rules/action-target-unknown/)). |
+| `transition` | The `transition` token that carries the change, as `@token:<name>`. See [Transitions](#transitions). |
 
 An entry inside a widget may not name a `state`, as a widget belongs to no
 screen; its `target` names a region of the widget.
+
+## Transitions
+
+How a change moves comes from the linked design system: `transition` names
+one of its `transition` tokens (a duration, a delay and an easing curve,
+with a reduced-motion value when the design system has a `motion` axis):
+
+```yaml
+- {region: checkout, kind: primary-action, to: checkout.pay, transition: "@token:checkout-push"}
+```
+
+A link with no `transition` plays the default for the presentation of the
+screen it leads to, set under `design.transitions` in `starboard.yaml`.
+Every token named must be a transition token of the contract
+([transition-token-missing](../../rules/transition-token-missing/)).
+Keyframe animation, such as a loader, is not modelled.
 
 ## Layout
 

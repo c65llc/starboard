@@ -96,6 +96,7 @@ var CorrectnessRules = map[string]bool{
 	"widget-base-collision":     true,
 	"state-unknown":             true,
 	"action-target-unknown":     true,
+	"transition-token-missing":  true,
 }
 
 // QualityRules maps each quality rule ID to its default severity. A project

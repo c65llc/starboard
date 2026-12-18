@@ -253,6 +253,10 @@ func TestParseDesign(t *testing.T) {
 	require.Empty(t, ds)
 	assert.Equal(t, Design{Path: "brand", Contract: "out/t.json", Tokens: map[string]string{"accent": "brand-accent"}, Line: 2}, *cfg.Design)
 
+	cfg, ds = Parse([]byte("version: 1\ndesign:\n  path: brand\n  transitions: {sheet: sheet-enter, push: push-in}\n"))
+	require.Empty(t, ds)
+	assert.Equal(t, map[string]string{"sheet": "sheet-enter", "push": "push-in"}, cfg.Design.Transitions)
+
 	cfg, _ = Parse([]byte(minimal))
 	assert.Nil(t, cfg.Design)
 }
@@ -265,6 +269,9 @@ func TestParseDesignInvalid(t *testing.T) {
 		"unknown role": {"version: 1\ndesign: {path: a, tokens: {shadow: x}}\n", "design.tokens.shadow",
 			"unknown role shadow; the roles are surface, text, border, accent, spacing, radius, font, text-size"},
 		"token not string": {"version: 1\ndesign: {path: a, tokens: {accent: [x]}}\n", "design.tokens.accent", "design.tokens.accent must be a string"},
+		"unknown presentation": {"version: 1\ndesign: {path: a, transitions: {modal: x}}\n", "design.transitions.modal",
+			"unknown presentation modal; the presentations are root, push, tab, sheet, dialog, window, route"},
+		"transition not string": {"version: 1\ndesign: {path: a, transitions: {sheet: [x]}}\n", "design.transitions.sheet", "design.transitions.sheet must be a string"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			cfg, ds := Parse([]byte(tc.src))

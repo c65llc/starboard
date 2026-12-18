@@ -123,3 +123,35 @@ func TestParseInteractionsNull(t *testing.T) {
 	reg := parseOK(t, "screens:\n  a.b:\n    title: A\n    area: x\n    presentation: root\n    layout:\n      - region: a\n        kind: text\n        on:\n")
 	assert.Nil(t, reg.Screens["a.b"].Layout[0].On)
 }
+
+func TestParseTransitions(t *testing.T) {
+	reg := parseOK(t, `screens:
+  a.b:
+    title: A
+    area: x
+    presentation: root
+    layout:
+      - {region: go, kind: action, to: a.b, transition: "@token:push-in"}
+      - region: tabs
+        kind: tabs
+        items:
+          - {label: X, to: a.b, transition: "@token:tab.fade"}
+          - {label: Y, on: [{trigger: tap, action: set-state, state: s, transition: "@token:Pop_2"}]}
+`)
+	l := reg.Screens["a.b"].Layout
+	assert.Equal(t, "@token:push-in", l[0].Transition)
+	assert.Equal(t, "@token:tab.fade", l[1].Items[0].Transition)
+	assert.Equal(t, "@token:Pop_2", l[1].Items[1].On[0].Transition)
+	assert.Equal(t, "push-in", TokenName(l[0].Transition))
+	assert.Equal(t, "", TokenName("push-in"))
+	assert.Equal(t, "", TokenName("@token:"))
+
+	for _, bad := range []string{"push-in", "@token:", "@token:-x", "{motion.push}"} {
+		src := "screens:\n  a.b:\n    title: A\n    area: x\n    presentation: root\n    layout:\n      - {region: go, kind: action, transition: \"" + bad + "\"}\n"
+		reg, ds := Parse([]byte(src))
+		require.Len(t, ds, 1, bad)
+		assert.Equal(t, "screens.a.b.layout[0].transition", ds[0].Path)
+		assert.Contains(t, ds[0].Message, "@token:<name>")
+		assert.Empty(t, reg.Screens["a.b"].Layout[0].Transition)
+	}
+}

@@ -97,6 +97,7 @@ var allRules = []Rule{
 	correctness("edge-platform-mismatch", "A to link joins two screens that share no platform, and the linking node has no platformNote.", ruleEdgePlatformMismatch),
 	correctness("status-conflict", "A region or nav item says shipped under a screen that is proposed.", ruleStatusConflict),
 	correctness("state-unknown", "A region's in, a set-state, or a navigate or open names a state its screen does not declare in states.", ruleStateUnknown),
+	correctness("transition-token-missing", "A transition names a token the linked design system's contract does not have, or one that is not a transition.", ruleTransitionTokenMissing),
 	correctness("action-target-unknown", "A reveal or scroll-to names a region that is not in the same layout.", ruleActionTargetUnknown),
 	correctness("ref-unresolved", "A flow's entry or @ reference names a screen or region that does not exist.", ruleRefUnresolved),
 	correctness("flow-id-mismatch", "A flow's id does not match its file name.", ruleFlowIDMismatch),

@@ -135,6 +135,7 @@ design:
 | `path` | Required. The Airframe project folder, relative to the project root: the one holding `airframe.yaml`. It must stay inside the project. |
 | `contract` | The built token file, relative to `path`. Without it, Starboard reads `airframe.yaml` and takes the first platform, in file order, that emits `json`: its `out.json` if set, otherwise `<content>/generated/json/tokens.json`. |
 | `tokens` | Which token each role reads, keyed by role. A role not named reads its default token. A key that is not one of the roles below is a [config-invalid](../../rules/config-invalid/) error. |
+| `transitions` | The `transition` token a link plays by default, keyed by the presentation of the screen it leads to (`root`, `push`, `tab`, `sheet`, `dialog`, `window` or `route`), such as `{sheet: sheet-enter, push: push-in}`. A link that names its own `transition` plays that. Each must be a transition token of the contract ([transition-token-missing](../../rules/transition-token-missing/)); Airframe writes them from v0.27.0. |
 
 The roles, and the token each reads by default:
 
