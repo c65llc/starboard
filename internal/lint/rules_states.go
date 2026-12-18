@@ -22,23 +22,28 @@ func regions(s *registry.Screen, fn func(r *registry.Region, path string)) {
 }
 
 // interaction is one on entry met while walking a screen's trees: Path is
-// its full registry path, such as "screens.a.b.layout[0].on[1]", and Tree
-// the tree it is in.
+// its full registry path, such as "screens.a.b.layout[0].on[1]", Tree the
+// tree it is in, Siblings the on list it is in, the region's or a nav
+// item's (Owner is the region either way), and At the owner's path within
+// the tree, as WalkFrom from the tree's path gives it.
 type interaction struct {
 	registry.Interaction
-	Owner *registry.Region
-	Path  string
-	Tree  tree
+	Owner    *registry.Region
+	Path     string
+	Tree     tree
+	Siblings []registry.Interaction
+	At       string
 }
 
 // interactions calls fn for every on entry of every region and nav item in
 // every tree of s.
 func interactions(s *registry.Screen, fn func(in interaction)) {
 	for _, t := range trees(s) {
-		registry.WalkFrom(t.regions, screenPath(s)+"."+t.path, func(r *registry.Region, p string) {
+		registry.WalkFrom(t.regions, t.path, func(r *registry.Region, rp string) {
+			p := screenPath(s) + "." + rp
 			each := func(at string, on []registry.Interaction) {
 				for i, in := range on {
-					fn(interaction{in, r, fmt.Sprintf("%s.on[%d]", at, i), t})
+					fn(interaction{in, r, fmt.Sprintf("%s.on[%d]", at, i), t, on, rp})
 				}
 			}
 			each(p, r.On)
