@@ -58,6 +58,12 @@ describe("refContext", () => {
     expect(refContext("no at sign", 0, syntax)).toBeNull();
     expect(refContext("@trip.x#a#", 0, syntax)).toBeNull();
   });
+
+  it("offers no region once a state is being typed", () => {
+    expect(refContext("Tap @cart.main#checkout~f", 0, syntax)).toBeNull();
+    expect(refContext("Tap @cart.main#checkout~", 0, syntax)).toBeNull();
+    expect(refContext("Tap @cart.main~e", 0, syntax)).toBeNull();
+  });
 });
 
 describe("leadingRef", () => {

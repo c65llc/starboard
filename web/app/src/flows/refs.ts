@@ -78,12 +78,14 @@ export type RefContext =
  * after "@screen.id#" that screen's regions. Both are asked of the pattern:
  * a region is being typed when a reference ends at the cursor with a region
  * (or right before a closing "#"); a screen when the text after the last @
- * would become a reference with more typed after it.
+ * would become a reference with more typed after it. Nothing is offered
+ * for a ~state.
  */
 export function refContext(before: string, start: number, syntax: RefSyntax): RefContext {
   const refs = findRefs(before, syntax);
   const last = refs[refs.length - 1];
-  if (last && last.region && last.to === before.length) {
+  // Once a ~state is being typed the region is finished: offer nothing.
+  if (last && last.region && !last.state && last.to === before.length) {
     return { kind: "region", screen: last.screen, from: start + before.length - last.region.length, typed: last.region };
   }
   if (last && !last.region && last.to === before.length - 1 && before.endsWith("#")) {
