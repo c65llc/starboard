@@ -26,6 +26,7 @@ export interface WireframeExportMenuPorts {
   core(): Pick<StarboardCore, "render" | "renderWidget">;
   route(): Route;
   choice(): { screen: string; formFactor: string } | null;
+  stateChoice(): { screen: string; state: string } | null;
   theme(): Theme | null;
 }
 
@@ -43,7 +44,7 @@ export function createWireframeExportMenu(ports: WireframeExportMenuPorts): { co
     const files = state.files.value;
     const model = state.model.value;
     void state.reads.value;
-    const target = wireframeExportTarget(model, ports.route(), ports.choice());
+    const target = wireframeExportTarget(model, ports.route(), ports.choice(), ports.stateChoice());
     const theme = ports.theme();
     if (!host || !target || ((host.kind === "tauri" || host.kind === "vscode") && !host.exportSvg)) return undefined;
     return { host, files, target, ...(theme ? { theme } : {}) };

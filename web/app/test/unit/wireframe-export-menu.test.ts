@@ -13,16 +13,17 @@ function fixture() {
   const exportSvg = vi.fn(async (filename: string, text: string) => { saved.push({ filename, text }); return true; });
   const host = signal<{ kind: "tauri" | "vscode" | "readonly"; exportSvg?: typeof exportSvg } | null>({ kind: "tauri", exportSvg });
   const files = signal<Files>({ "screens.yaml": "original" });
-  const model = signal<WireframeExportDocuments | null>({ screens: [{ id: "demo.first", formFactors: ["phone", "tablet"] }], widgets: [{ id: "toolbar" }, { id: "base-card" }] });
+  const model = signal<WireframeExportDocuments | null>({ screens: [{ id: "demo.first", formFactors: ["phone", "tablet"], states: ["idle", "busy"] }], widgets: [{ id: "toolbar" }, { id: "base-card" }] });
   const reads = signal(1); const notice = signal<string | null>(null);
   const route = signal<Route>({ name: "screens" });
   const choice = signal<{ screen: string; formFactor: string } | null>(null);
+  const stateChoice = signal<{ screen: string; state: string } | null>(null);
   const theme = signal<Theme | null>(null);
   const render = vi.fn().mockResolvedValue("<svg>screen</svg>");
   const renderWidget = vi.fn().mockResolvedValue("<svg>widget</svg>");
   const core: Pick<StarboardCore, "render" | "renderWidget"> = { render, renderWidget };
-  const menu = createWireframeExportMenu({ state: () => ({ host, files, model, reads, notice }), core: () => core, route: () => route.value, choice: () => choice.value, theme: () => theme.value });
-  return { menu, host, files, model, reads, notice, route, choice, theme, render, renderWidget, saved };
+  const menu = createWireframeExportMenu({ state: () => ({ host, files, model, reads, notice }), core: () => core, route: () => route.value, choice: () => choice.value, stateChoice: () => stateChoice.value, theme: () => theme.value });
+  return { menu, host, files, model, reads, notice, route, choice, stateChoice, theme, render, renderWidget, saved };
 }
 
 describe("current-view SVG menu binding", () => {
@@ -33,6 +34,14 @@ describe("current-view SVG menu binding", () => {
     command.run();
     await vi.waitFor(() => expect(f.saved).toEqual([{ filename: "demo.first.tablet.svg", text: "<svg>screen</svg>" }]));
     expect(f.render).toHaveBeenCalledExactlyOnceWith(f.files.value, "demo.first", "tablet", undefined, f.theme.value);
+    f.menu.dispose();
+  });
+
+  it("exports the state the screen is drawn in", async () => {
+    const f = fixture(); f.stateChoice.value = { screen: "demo.first", state: "busy" };
+    f.menu.command().run();
+    await vi.waitFor(() => expect(f.saved).toEqual([{ filename: "demo.first.busy.phone.svg", text: "<svg>screen</svg>" }]));
+    expect(f.render).toHaveBeenCalledExactlyOnceWith(f.files.value, "demo.first", "phone", undefined, undefined, "busy");
     f.menu.dispose();
   });
 
@@ -60,7 +69,7 @@ describe("current-view SVG menu binding", () => {
     f.menu.dispose();
   });
 
-  it.each(["host", "files", "model", "reads", "route", "choice", "theme"])("tracks %s changes before saving, even when changed away and back", async field => {
+  it.each(["host", "files", "model", "reads", "route", "choice", "stateChoice", "theme"])("tracks %s changes before saving, even when changed away and back", async field => {
     const f = fixture(); let resolve!: (value: string) => void;
     f.render.mockImplementation(() => new Promise<string>(yes => { resolve = yes; }));
     f.menu.command().run();
@@ -71,6 +80,7 @@ describe("current-view SVG menu binding", () => {
     if (field === "reads") { f.reads.value++; }
     if (field === "route") { const old = f.route.value; f.route.value = { name: "gallery" }; f.route.value = old; }
     if (field === "choice") { f.choice.value = { screen: "demo.first", formFactor: "tablet" }; f.choice.value = null; }
+    if (field === "stateChoice") { f.stateChoice.value = { screen: "demo.first", state: "busy" }; f.stateChoice.value = null; }
     if (field === "theme") { f.theme.value = { modes: { appearance: "dark" } }; f.theme.value = null; }
     expect(f.menu.command().enabled).toBe(true);
     resolve("<svg>late</svg>");
