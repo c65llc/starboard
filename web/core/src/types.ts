@@ -182,10 +182,12 @@ export interface Screen {
   formFactors: string[];
   /** The screen's states, as declared; the first is the one it opens in, which the wireframe draws. */
   states: string[];
+  /** The form factors it is drawn on for each of platforms; absent from models made before it existed. */
+  platformFormFactors?: Record<string, string[]>;
   layout: Region[];
   /** Per-form-factor layout overrides. */
   layouts: Record<string, Region[]>;
-  /** The default layout's navigation edges. */
+  /** The navigation edges of the default layout and every override. */
   edges: Edge[];
   /** Implementation files by platform, as written. */
   files: Record<string, string[]>;

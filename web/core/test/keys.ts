@@ -49,6 +49,7 @@ export const SCREEN: Fields<Screen> = {
   platforms: true,
   formFactors: true,
   states: true,
+  platformFormFactors: true,
   layout: true,
   layouts: true,
   edges: true,

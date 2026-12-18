@@ -409,6 +409,7 @@ func TestModelTimeline(t *testing.T) {
 	assert.Equal(t, map[string]string{"ios": "shipped", "web": "shipped"}, tl.Status)
 	assert.Equal(t, []string{"ios", "web"}, tl.Platforms)
 	assert.Equal(t, []string{"phone", "web-wide"}, tl.FormFactors)
+	assert.Equal(t, map[string][]string{"ios": {"phone"}, "web": {"web-wide"}}, tl.PlatformFormFactors)
 	assert.Equal(t, 2, tl.Line)
 	assert.Equal(t, map[string][]string{}, tl.Files, "trip.txtar names no screen files")
 
@@ -448,6 +449,8 @@ func TestModelTimeline(t *testing.T) {
 	assert.Equal(t, []Edge{
 		{From: "trip.timeline", To: "activity.editor", Region: "activities", Path: "layout[1].item", Line: 14},
 		{From: "trip.timeline", To: "activity.editor", Region: "add-activity", Path: "layout[2]", Line: 16},
+		// The web-wide override's own link counts too.
+		{From: "trip.timeline", To: "activity.editor", Region: "add-activity", Path: "layouts.web-wide[0].children[1]", Line: 28},
 		{From: "trip.timeline", To: "trip.timeline", Region: "tabs", Path: "layout[3].items[0]", Line: 20},
 		{From: "trip.timeline", To: "trip.timeline", Region: "tabs", Path: "layout[3].items[1]", Line: 21},
 	}, tl.Edges)

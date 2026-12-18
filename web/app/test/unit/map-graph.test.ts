@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import type { Model, Screen } from "@c65llc/starboard-core";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import { buildMap, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
@@ -76,6 +76,106 @@ describe("buildMap focus", () => {
     expect(links).not.toContain("c>d");
     expect(links).toContain("b>nowhere");
     expect(links).not.toContain("d>gone");
+  });
+});
+
+describe("buildMap layout overrides", () => {
+  const region = (kind: string, path: string, status = ""): Region =>
+    ({ name: kind, kind, label: "", to: "", requires: "", status, platformNote: "", width: "", path, items: [], children: [] }) as unknown as Region;
+
+  // A link that only a form factor's override has keeps its region's kind and status.
+  function overridden(): Model {
+    const a = screen("a");
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]"), region("action", "layouts.wide[1]", "proposed")] };
+    a.edges = [
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 1 },
+      { from: "a", to: "c", region: "action", path: "layouts.wide[1]", line: 2 },
+    ];
+    return { ...app(), screens: [a, screen("b"), screen("c")] };
+  }
+
+  it("draws an override's tabs link as two-way", () => {
+    const g = buildMap(overridden(), { platform: "", showProposed: true });
+    const tab = g.links.find((l) => l.to === "b");
+    expect(tab?.kind).toBe("tabs");
+    expect(tab?.twoWay).toBe(true);
+  });
+
+  it("draws an override link that repeats a default link only once", () => {
+    const a = screen("a");
+    a.layout = [region("action", "layout[0]"), region("tabs", "layout[1]")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]"), region("action", "layouts.wide[1]"), region("nav", "layouts.wide[2]")] };
+    a.edges = [
+      { from: "a", to: "c", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layout[1]", line: 2 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 3 },
+      { from: "a", to: "c", region: "action", path: "layouts.wide[1]", line: 4 },
+      { from: "a", to: "b", region: "nav", path: "layouts.wide[2]", line: 5 },
+    ];
+    const g = buildMap({ ...app(), screens: [a, screen("b"), screen("c")] }, { platform: "", showProposed: true });
+    expect(g.edges.map((e) => e.id)).toEqual(["a->c@layout[0]", "a<->b"]);
+    expect(g.links.map((l) => l.path)).toEqual(["layout[1]", "layout[0]"]);
+  });
+
+  it("keeps an override's tabs link when the default goes only one way", () => {
+    const a = screen("a");
+    a.layout = [region("action", "layout[0]")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 2 },
+    ];
+    const g = buildMap({ ...app(), screens: [a, screen("b")] }, { platform: "", showProposed: true });
+    expect(g.edges.some((e) => e.twoWay && e.from === "a" && e.to === "b")).toBe(true);
+  });
+
+  it("a shipped override link keeps its pair shipped over a proposed one", () => {
+    const a = screen("a");
+    a.layout = [region("tabs", "layout[0]", "proposed")];
+    a.layouts = { wide: [region("tabs", "layouts.wide[0]", "proposed"), region("tabs", "layouts.wide[1]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "tabs", path: "layout[0]", line: 1 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[0]", line: 2 },
+      { from: "a", to: "b", region: "tabs", path: "layouts.wide[1]", line: 3 },
+    ];
+    const m = { ...app(), screens: [a, screen("b")] };
+    for (const showProposed of [true, false]) {
+      const g = buildMap(m, { platform: "", showProposed });
+      expect(g.edges.map((e) => [e.id, e.proposed])).toEqual([["a<->b", false]]);
+    }
+    expect(buildMap(m, { platform: "", showProposed: true }).links.map((l) => l.path)).toEqual(["layout[0]", "layouts.wide[1]"]);
+  });
+
+  it("a platform shows only the links of the layouts drawn on it", () => {
+    const a = screen("a");
+    a.platforms = ["ios", "android"];
+    a.status = { ios: "shipped", android: "shipped" };
+    a.platformFormFactors = { ios: ["iphone"], android: ["android-phone"] };
+    a.layout = [region("action", "layout[0]")];
+    a.layouts = { iphone: [region("action", "layouts.iphone[0]")] };
+    a.edges = [
+      { from: "a", to: "b", region: "action", path: "layout[0]", line: 1 },
+      { from: "a", to: "c", region: "action", path: "layouts.iphone[0]", line: 2 },
+    ];
+    const b = { ...screen("b"), platforms: ["ios", "android"], status: { ios: "shipped", android: "shipped" } };
+    const c = { ...screen("c"), platforms: ["ios", "android"], status: { ios: "shipped", android: "shipped" } };
+    const m = { ...app(), screens: [a, b, c] };
+    const to = (platform: string) => buildMap(m, { platform, showProposed: true }).links.map((l) => l.to);
+    expect(to("android")).toEqual(["b"]);
+    expect(to("ios")).toEqual(["c"]);
+    expect(to("")).toEqual(["b", "c"]);
+  });
+
+  it("a form factor named like an object property falls back to the default layout", () => {
+    const a = { ...screen("a", ["b"]), platformFormFactors: { web: ["constructor"] } };
+    const g = buildMap({ ...app(), screens: [a, screen("b")] }, { platform: "web", showProposed: true });
+    expect(g.links.map((l) => l.to)).toEqual(["b"]);
+  });
+
+  it("hides an override's proposed link when proposed content is hidden", () => {
+    const g = buildMap(overridden(), { platform: "", showProposed: false });
+    expect(g.links.map((l) => l.to)).not.toContain("c");
+    expect(g.links.map((l) => l.to)).toContain("b");
   });
 });
 
