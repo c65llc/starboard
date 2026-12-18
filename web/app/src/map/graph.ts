@@ -2,7 +2,7 @@
 // Copyright 2026 C65 LLC
 
 // The app map's graph, from core.model: navigation structure only. Every
-// to: in a screen's default layout is a link; a link between two drawn
+// to: in a screen's default layout or a form factor's override is a link; a link between two drawn
 // screens is an edge. A tabs region's links are two-way, so a pair of
 // screens joined by tabs is one edge with arrowheads at both ends. There is
 // no order and no action wording: an edge is labelled with the region that
@@ -93,7 +93,7 @@ interface Via {
   proposed: boolean;
 }
 
-/** vias maps each region and nav item path of s's default layout to its kind and whether it, or a region around it, is proposed. */
+/** vias maps each region and nav item path of s's default layout and every override to its kind and whether it, or a region around it, is proposed. */
 function vias(s: Screen): Map<string, Via> {
   const out = new Map<string, Via>();
   const walk = (regions: Region[], inherited: boolean) => {
@@ -109,8 +109,25 @@ function vias(s: Screen): Map<string, Via> {
     if (r.item) visit(r.item, proposed);
   };
   walk(s.layout, false);
+  for (const regions of Object.values(s.layouts)) walk(regions, false);
   return out;
 }
+
+/**
+ * drawnOn is the layouts of s drawn on platform: for each of its form
+ * factors, that form factor's override or else the default layout, as
+ * "layout" or "layouts.<formFactor>". Null means every layout: no platform
+ * is chosen, or the model doesn't say which form factors the platform has.
+ */
+function drawnOn(s: Screen, platform: string): Set<string> | null {
+  const ffs = platform ? s.platformFormFactors?.[platform] : undefined;
+  if (!ffs) return null;
+  if (ffs.length === 0) return new Set(["layout"]);
+  return new Set(ffs.map((ff) => (Object.hasOwn(s.layouts, ff) ? `layouts.${ff}` : "layout")));
+}
+
+/** layoutOf is the layout an edge's path is in: "layout" or "layouts.<formFactor>". */
+const layoutOf = (path: string) => (path.startsWith("layouts.") ? path.slice(0, path.indexOf("[")) : "layout");
 
 /**
  * neighbourhood is the IDs within steps links of id in graph, id included,
@@ -182,7 +199,9 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
     const from = shown.get(s.id);
     if (!from) continue;
     const at = vias(s);
+    const layouts = drawnOn(s, filters.platform);
     for (const e of s.edges) {
+      if (layouts && !layouts.has(layoutOf(e.path))) continue; // not drawn on the platform
       const target = all.get(e.to);
       const to = shown.get(e.to);
       if (target && !to) continue; // registered, but filtered out
@@ -202,6 +221,32 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
       });
     }
   }
+  // A form factor's override usually restates the default layout, so an
+  // override's link counts only when other links, as shipped as it is,
+  // already go every way it does (a tabs link goes both ways), as the
+  // generated app map does. Shipped overrides are counted first, so a
+  // proposed one never stands in for them.
+  const joined = { any: new Set<string>(), shipped: new Set<string>() };
+  const join = (l: MapLink) => {
+    const ways = l.twoWay ? [`${l.from}->${l.to}`, `${l.to}->${l.from}`] : [`${l.from}->${l.to}`];
+    for (const w of ways) {
+      joined.any.add(w);
+      if (!l.proposed) joined.shipped.add(w);
+    }
+  };
+  const isOverride = (l: MapLink) => l.path.startsWith("layouts.");
+  links.filter((l) => !isOverride(l)).forEach(join);
+  const overrides = links.filter(isOverride).sort((x, y) => Number(x.proposed) - Number(y.proposed));
+  const kept = new Set(
+    overrides.filter((l) => {
+      const by = l.proposed ? joined.any : joined.shipped;
+      if (by.has(`${l.from}->${l.to}`) && (!l.twoWay || by.has(`${l.to}->${l.from}`))) return false;
+      join(l);
+      return true;
+    }),
+  );
+  const counted = links.filter((l) => !isOverride(l) || kept.has(l));
+  links.splice(0, links.length, ...counted);
   links.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.path, b.path));
 
   // A drawn edge joins two different drawn screens. Tabs links between the

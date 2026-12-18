@@ -648,6 +648,53 @@ func TestScreensCompNotJudged(t *testing.T) {
 	assert.Contains(t, string(All(p)["ref/generated/screens.md"]), "\nFidelity: not judged\n")
 }
 
+// A link that only a form factor's layout override has is still a link of
+// the screen: the app map draws it and the catalog lists both ends.
+func TestOverrideOnlyLinksAreEdges(t *testing.T) {
+	p, _ := memProject(t, map[string]string{
+		"starboard.yaml": `version: 1
+content: ref
+platforms:
+  ios:
+    formFactors: [iphone]
+  android:
+    formFactors: [android-phone]
+formFactors:
+  iphone: {width: 393, height: 852}
+  android-phone: {width: 412, height: 915}
+areas: [auth]
+`,
+		"ref/screens.yaml": `screens:
+  auth.password:
+    title: Password
+    area: auth
+    presentation: push
+    layout:
+      - {region: form, kind: form, label: Email and password}
+    layouts:
+      iphone:
+        - {region: form, kind: form, label: Email and password}
+        - {region: forgot, kind: action, label: Forgot, to: auth.reset}
+      android-phone:
+        - {region: form, kind: form, label: Email and password}
+        - {region: forgot, kind: action, label: Send a reset email}
+  auth.reset:
+    title: Reset
+    area: auth
+    presentation: sheet
+    platforms: [ios]
+    platformNote: Android resets inline
+    layout:
+      - {region: email, kind: form, label: Email}
+`,
+	})
+	got := All(p)
+	assert.Contains(t, string(got["ref/generated/app-map.md"]), "auth_password --> auth_reset")
+	screens := string(got["ref/generated/screens.md"])
+	assert.Contains(t, screens, "Navigates to:\n\n- `auth.reset`")
+	assert.Contains(t, screens, "Reached from:\n\n- `auth.password`")
+}
+
 func TestAllDrawsEveryState(t *testing.T) {
 	files := rich()
 	files["ref/screens.yaml"] = strings.Replace(files["ref/screens.yaml"], `    presentation: sheet

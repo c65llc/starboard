@@ -240,7 +240,7 @@ func ownedFiles(p *project.Project, dir string) ([]string, error) {
 type edge struct{ from, to string }
 
 // graph is the project's screens in catalog order and the edges of their
-// default layouts.
+// layouts: the default and every form factor's override.
 type graph struct {
 	p       *project.Project
 	areas   []string                      // config areas with screens, then other areas, sorted
@@ -256,7 +256,7 @@ func newGraph(p *project.Project) *graph {
 	for _, id := range slices.Sorted(maps.Keys(p.Registry.Screens)) {
 		s := p.Registry.Screens[id]
 		g.byArea[s.Area] = append(g.byArea[s.Area], s)
-		for _, e := range registry.Edges(s, "") {
+		for _, e := range registry.AllEdges(s) {
 			if !slices.Contains(g.to[id], e.To) {
 				g.to[id] = append(g.to[id], e.To)
 			}

@@ -536,24 +536,27 @@ type DesignInfo struct {
 
 // Screen is one registered screen. Status is its status on each of
 // Platforms, the configured platforms it is on in config order.
-// FormFactors are those it is drawn on. Layout is the default region tree
-// and Layouts the per-form-factor overrides. Edges are the default
-// layout's, as the app map draws them. Files are its implementation files
+// FormFactors are those it is drawn on, and PlatformFormFactors those of
+// each platform. Layout is the default region tree
+// and Layouts the per-form-factor overrides. Edges are those of the
+// default layout and every override, as the app map draws them. Files are its implementation files
 // by platform, as written. Line is the line of its ID in screens.yaml.
 type Screen struct {
-	ID           string              `json:"id"`
-	Title        string              `json:"title"`
-	Area         string              `json:"area"`
-	Purpose      string              `json:"purpose"`
-	Presentation string              `json:"presentation"`
-	Status       map[string]string   `json:"status"`
-	Platforms    []string            `json:"platforms"`
-	FormFactors  []string            `json:"formFactors"`
-	Layout       []Region            `json:"layout"`
-	Layouts      map[string][]Region `json:"layouts"`
-	Edges        []Edge              `json:"edges"`
-	Files        map[string][]string `json:"files"`
-	Line         int                 `json:"line"`
+	ID           string            `json:"id"`
+	Title        string            `json:"title"`
+	Area         string            `json:"area"`
+	Purpose      string            `json:"purpose"`
+	Presentation string            `json:"presentation"`
+	Status       map[string]string `json:"status"`
+	Platforms    []string          `json:"platforms"`
+	FormFactors  []string          `json:"formFactors"`
+	// PlatformFormFactors are the form factors it is drawn on for each of Platforms.
+	PlatformFormFactors map[string][]string `json:"platformFormFactors"`
+	Layout              []Region            `json:"layout"`
+	Layouts             map[string][]Region `json:"layouts"`
+	Edges               []Edge              `json:"edges"`
+	Files               map[string][]string `json:"files"`
+	Line                int                 `json:"line"`
 	// Properties holds authored screen metadata; absent keys remain distinguishable from defaults.
 	Properties map[string]any `json:"properties"`
 }
@@ -829,14 +832,18 @@ func copyAxes(a []design.Axis) []design.Axis {
 func screenOf(p *project.Project, s *registry.Screen) Screen {
 	out := Screen{
 		ID: s.ID, Title: s.Title, Area: s.Area, Purpose: s.Purpose, Presentation: s.Presentation,
-		Status:      map[string]string{},
-		Platforms:   nonNil(generate.Platforms(p, s)),
-		FormFactors: nonNil(generate.FormFactors(p, s)),
-		Layout:      regionsOf(s.Layout, "layout"),
-		Layouts:     map[string][]Region{},
-		Edges:       []Edge{},
-		Files:       map[string][]string{},
-		Line:        s.Line,
+		Status:              map[string]string{},
+		Platforms:           nonNil(generate.Platforms(p, s)),
+		FormFactors:         nonNil(generate.FormFactors(p, s)),
+		PlatformFormFactors: map[string][]string{},
+		Layout:              regionsOf(s.Layout, "layout"),
+		Layouts:             map[string][]Region{},
+		Edges:               []Edge{},
+		Files:               map[string][]string{},
+		Line:                s.Line,
+	}
+	for _, pl := range out.Platforms {
+		out.PlatformFormFactors[pl] = nonNil(generate.PlatformFormFactors(p, s, pl))
 	}
 	out.Properties = map[string]any{}
 	var status any = s.Status.All
@@ -879,7 +886,7 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 	for ff, tree := range s.Layouts {
 		out.Layouts[ff] = regionsOf(tree, "layouts."+ff)
 	}
-	for _, e := range registry.Edges(s, "") {
+	for _, e := range registry.AllEdges(s) {
 		out.Edges = append(out.Edges, Edge{From: e.From, To: e.To, Region: e.Region, Path: e.Path, Line: e.Line})
 	}
 	return out
