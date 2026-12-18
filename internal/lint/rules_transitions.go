@@ -49,32 +49,28 @@ func ruleTransitionTokenMissing(p *project.Project, c *Context) []diag.Diagnosti
 			}
 		}
 	}
-	tree := func(regions []*registry.Region, base string) {
-		registry.WalkFrom(regions, base, func(r *registry.Region, at string) {
-			if r.InWidget != "" {
-				return // reported where the widget is written
+	for _, id := range p.Registry.WidgetOrder {
+		transitionRefs(p, p.Registry.Widgets[id].Layout, "widgets."+id+".layout", check)
+	}
+	// A base widget's refs are the base's, but the tokens they name must be
+	// in this project's contract: reported on the extends line.
+	for _, id := range p.Registry.BaseWidgetOrder {
+		w := p.Registry.Widgets[id]
+		transitionRefs(p, w.Layout, "layout", func(ref, path string, _ int) {
+			name := registry.TokenName(ref)
+			if name == "" {
+				return
 			}
-			check(r.Transition, at+".transition", r.Line)
-			ons := func(prefix string, on []registry.Interaction) {
-				for i, in := range on {
-					check(in.Transition, fmt.Sprintf("%s.on[%d].transition", prefix, i), in.Line)
-				}
-			}
-			// An instance's on starts with its widget root's, reported in the widget.
-			ons(at, r.On[widgetRootOn(p, r):])
-			for i, it := range r.Items {
-				itemAt := fmt.Sprintf("%s.items[%d]", at, i)
-				check(it.Transition, itemAt+".transition", it.Line)
-				ons(itemAt, it.On)
+			if msg := transitionProblem(st, name); msg != "" {
+				out = append(out, onExtends(p, "transition-token-missing",
+					"base widget %s (base %q) has a transition at %s that %s; add the token to the design system, or change the base",
+					id, w.Base, path, msg))
 			}
 		})
 	}
-	for _, id := range p.Registry.WidgetOrder {
-		tree(p.Registry.Widgets[id].Layout, "widgets."+id+".layout")
-	}
 	screens(p, func(s *registry.Screen) {
 		for _, t := range trees(s) {
-			tree(t.regions, screenPath(s)+"."+t.path)
+			transitionRefs(p, t.regions, screenPath(s)+"."+t.path, check)
 		}
 	})
 	for _, pres := range config.Presentations {
@@ -91,10 +87,35 @@ func ruleTransitionTokenMissing(p *project.Project, c *Context) []diag.Diagnosti
 	return out
 }
 
+// transitionRefs calls fn with every transition written in regions, at
+// base: on regions, nav items and on entries. What a widget expands into is
+// left out, as it is checked where the widget is written.
+func transitionRefs(p *project.Project, regions []*registry.Region, base string, fn func(ref, path string, line int)) {
+	registry.WalkFrom(regions, base, func(r *registry.Region, at string) {
+		if r.InWidget != "" {
+			return
+		}
+		fn(r.Transition, at+".transition", r.Line)
+		ons := func(prefix string, on []registry.Interaction) {
+			for i, in := range on {
+				fn(in.Transition, fmt.Sprintf("%s.on[%d].transition", prefix, i), in.Line)
+			}
+		}
+		// An instance's on starts with its widget root's, checked in the widget.
+		ons(at, r.On[widgetRootOn(p, r):])
+		for i, it := range r.Items {
+			itemAt := fmt.Sprintf("%s.items[%d]", at, i)
+			fn(it.Transition, itemAt+".transition", it.Line)
+			ons(itemAt, it.On)
+		}
+	})
+}
+
 // widgetRootOn is how many of an instance's on entries come from its
-// widget's root, which go first; 0 for a region that is no instance.
+// widget's root, which go first; 0 for a region that is no instance, or
+// an instance left unexpanded (an unknown or cyclic widget).
 func widgetRootOn(p *project.Project, r *registry.Region) int {
-	if r.Widget == "" {
+	if !r.Expanded {
 		return 0
 	}
 	w := p.Registry.Widgets[r.Widget]

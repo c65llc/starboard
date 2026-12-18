@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/c65llc/starboard/internal/project"
 )
 
 // motionContract has a transition, a duration and a typeless token.
@@ -70,4 +72,57 @@ func TestRule_transition_token_missing(t *testing.T) {
 func TestRule_transition_token_missing_without_design(t *testing.T) {
 	p := mkProject(t, with(map[string]string{screensYML: transitionScreens, flowFile: ""}))
 	require.Empty(t, rule(t, "transition-token-missing").Run(p, &Context{}))
+}
+
+func TestRule_transition_token_missing_cyclic_widget(t *testing.T) {
+	screensWithCycle := `screens:
+  a.one:
+    title: A
+    area: trip
+    presentation: root
+    layout:
+      - {region: loop, widget: ping}
+widgets:
+  ping:
+    title: Ping
+    layout:
+      - region: root
+        kind: card
+        on: [{trigger: tap, action: toggle, transition: "@token:sheet-enter"}]
+        children:
+          - {region: back, widget: pong}
+  pong:
+    title: Pong
+    layout:
+      - {region: root, kind: card, children: [{region: again, widget: ping}]}
+`
+	files := designFiles(t, designConfig(""), map[string]string{contractPath: motionContract, screensYML: screensWithCycle, flowFile: ""})
+	fsys := project.MemFS{}
+	for name, data := range with(files) {
+		fsys[name] = []byte(data)
+	}
+	p, _, err := project.Load(fsys) // widget-cycle is a load diagnostic
+	require.NoError(t, err)
+	assert.Empty(t, rule(t, "transition-token-missing").Run(p, &Context{}), "a cyclic instance keeps its own on and does not panic")
+}
+
+func TestBaseWidgetTransitions(t *testing.T) {
+	files, line := withBase(designFiles(t, designConfig(""), map[string]string{contractPath: motionContract}), "")
+	shell := strings.Replace(shellWidgets,
+		"        style: {surface: header-bg}\n",
+		"        on: [{trigger: tap, action: toggle, transition: \"@token:gone\"}]\n", 1)
+	files[".starboard/base/shell/screens.yaml"] = shell
+	digest := project.BaseDigest(map[string][]byte{"screens.yaml": []byte(shell)})
+	files[project.LockFile] = string(project.LockFor(project.BaseInfo{Name: "shell", Repo: "../shell", Commit: basePin, Digest: digest}))
+	files[screensYML] = strings.Replace(transitionScreens, "    layout:\n", "    layout:\n      - {region: shell-top, widget: app-header}\n", 1)
+	p := mkProject(t, with(files))
+	var got []string
+	for _, d := range rule(t, "transition-token-missing").Run(p, &Context{}) {
+		if d.Path == "extends" {
+			assert.Equal(t, line, d.Line)
+			got = append(got, d.Message)
+		}
+	}
+	require.Len(t, got, 1)
+	assert.Contains(t, got[0], `base widget app-header (base "shell") has a transition at layout[0].on[0].transition that names token gone`)
 }

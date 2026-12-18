@@ -14,7 +14,9 @@ A `transition` that the linked design system cannot play:
 
 It reports a token the design system's token contract does not have, and a
 token that is not of type `transition`, such as a bare `duration`. A
-transition in a widget is reported once, where the widget is written.
+transition in a widget is reported once, where the widget is written; one
+in a widget from an extended base is reported on the `extends` line, since
+the base's widgets must use this project's tokens.
 
 Nothing is reported when no design system is linked, or when its contract
 cannot be used ([design-missing](../design-missing/) says why).

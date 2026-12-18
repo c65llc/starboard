@@ -118,7 +118,8 @@ type Width struct{ Px, Num, Den int }
 // Each region inside an expanded instance is renamed instance/inner and has
 // InWidget set to the widget's ID; it has no node of its own in
 // screens.yaml, so an editor treats it as read-only. Set is the instance's
-// set as written, by inner region name.
+// set as written, by inner region name. Expanded is true on an instance
+// Parse expanded; one of an unknown or cyclic widget stays as written.
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
 	Transition                                            string
@@ -133,6 +134,7 @@ type Region struct {
 	ParamsSource                                          map[string]string
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
+	Expanded                                              bool
 	Children                                              []*Region
 	Item                                                  *Region
 	Empty                                                 *Empty

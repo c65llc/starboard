@@ -280,6 +280,7 @@ func suggestWidget(reg *Registry, _ string) string {
 func instantiate(inst, root *Region, id, prefix string) *Region {
 	out := copyRegion(root, prefix, id, inst.Line, inst.Set)
 	out.Name, out.Widget, out.InWidget, out.Set = inst.Name, id, "", inst.Set
+	out.Expanded = true
 	if inst.Width != (Width{}) {
 		out.Width = inst.Width
 	}
