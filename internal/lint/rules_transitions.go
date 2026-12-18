@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/c65llc/starboard/internal/config"
+	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
@@ -21,6 +22,9 @@ func transitionProblem(st designState, name string) string {
 		return fmt.Sprintf("names token %s, which the design system's contract does not have; name one of its transition tokens, or rebuild the contract if the token is new", name)
 	case tok.Type != "transition":
 		return fmt.Sprintf("names token %s, which is a %s token, not a transition; name a transition token (Airframe v0.27.0 or later writes them)", name, cmpOr(tok.Type, "typeless"))
+	}
+	if err := design.TransitionInvalid(tok); err != nil {
+		return fmt.Sprintf("names token %s, whose value Play cannot read: %s; fix the token in the design system and rebuild the contract", name, err)
 	}
 	return ""
 }

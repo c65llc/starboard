@@ -52,6 +52,8 @@ describe("checkToExtension", () => {
       { type: "core", id: 22, fn: "walkthrough", args: [{}, "sign-in", "phone", { modes: { appearance: "dark" } }] },
       { type: "core", id: 23, fn: "renderWidget", args: [{}, "price-card"] },
       { type: "core", id: 24, fn: "renderWidget", args: [{}, "price-card", { modes: { appearance: "dark" } }] },
+      { type: "core", id: 29, fn: "playMotion", args: [{}] },
+      { type: "core", id: 30, fn: "playMotion", args: [{}, { modes: { motion: "reduced" } }] },
       { type: "core", id: 25, fn: "render", args: [{}, "auth.sign-in", "phone", "", null, "signed-out"] },
       { type: "core", id: 26, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }, "error"] },
       { type: "core", id: 27, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", null, "signed-out"] },
@@ -93,7 +95,7 @@ describe("checkToExtension", () => {
   });
 
   it("refuses a core function the web app never calls", () => {
-    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "linkWidget", "lint", "model", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
+    expect([...CORE_FNS].sort()).toEqual(["dryEdit", "edit", "fix", "linkWidget", "lint", "model", "playMotion", "previewWidget", "render", "renderLayout", "renderMany", "renderWidget", "renderWidgetLayout", "scene", "scope", "walkthrough", "widgetScene"]);
     for (const fn of ["format", "generate", "close", "constructor", "__proto__", "toString"]) {
       refused(checkToExtension({ type: "core", id: 1, fn, args: [{}] }));
     }
@@ -155,6 +157,8 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", null, 7] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", 1, null, "busy"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "scene", args: [{}, "a", "b", null, "busy"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "playMotion", args: [{}, null] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "playMotion", args: [{}, { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", state: "Not a state" }]] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", state: 7 }]] }));

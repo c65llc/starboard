@@ -154,3 +154,21 @@ widgets:
 		{screensYML, 18, "widgets.menu.layout[0].items[0].transition"},
 	}, runDesign(t, "transition-token-missing", files))
 }
+
+func TestRule_transition_token_missing_unreadable_value(t *testing.T) {
+	contract := `{"version":1,"modes":{"motion":{"values":["standard","reduced"],"base":"standard"}},"tokens":{
+"broken":{"type":"transition","value":{"duration":{"value":1,"unit":"min"},"timingFunction":[0,0,1,1]}},
+"reduced-broken":{"type":"transition","value":{"duration":{"value":1,"unit":"s"},"timingFunction":[0,0,1,1]},
+  "modes":{"motion:reduced":{"duration":{"value":1e308,"unit":"s"},"timingFunction":[0,0,1,1]}}}}}`
+	cfg := designConfig("  transitions:\n    sheet: broken\n    push: reduced-broken\n")
+	files := designFiles(t, cfg, map[string]string{contractPath: contract, screensYML: "screens: {}\n", flowFile: ""})
+	p := mkProject(t, with(files))
+	msgs := map[string]string{}
+	for _, d := range rule(t, "transition-token-missing").Run(p, &Context{}) {
+		msgs[d.Path] = d.Message
+	}
+	assert.Equal(t, map[string]string{
+		"design.transitions.sheet": `design.transitions.sheet names token broken, whose value Play cannot read: its duration: the unit "min" is not supported; use ms or s; fix the token in the design system and rebuild the contract`,
+		"design.transitions.push":  "design.transitions.push names token reduced-broken, whose value Play cannot read: in mode motion:reduced, its duration: the duration is too long; fix the token in the design system and rebuild the contract",
+	}, msgs)
+}

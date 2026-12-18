@@ -6,7 +6,7 @@
 // type's keys, so tsc fails when a field is added to or removed from a type
 // without this file; the test fails when Go marshals a field the type lacks.
 
-import type { BaseInfo, DesignAxis, DesignInfo, Diagnostic, Flow, KindInfo, LintResult, Model, Region, RegionBox, RenderLayout, RenderResult, SceneDocument, SceneRegion, SceneLayout, ScenePaint, SceneTokenBinding, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
+import type { BaseInfo, DesignAxis, DesignInfo, Diagnostic, Flow, KindInfo, LintResult, Model, Motion, Region, RegionBox, RenderLayout, RenderResult, SceneDocument, SceneRegion, SceneLayout, ScenePaint, SceneTokenBinding, Screen, ScopeResult, WalkStep, Widget } from "../src/types.ts";
 
 /** fields lists T's keys; `true` marks a field Go always sends, `false` one it may omit (omitempty). */
 type Fields<T> = Record<keyof T, boolean>;
@@ -130,6 +130,8 @@ export const WALK_STEP: Fields<WalkStep> = {
 export const REGION_BOX: Fields<RegionBox> = { path: true, x: true, y: true, w: true, h: true, axis: true, shown: true };
 export const RENDER_LAYOUT: Fields<RenderLayout> = { svg: true, width: true, height: true, root: true, regions: true, surface: true };
 export const RENDER_RESULT: Fields<RenderResult> = { screen: true, formFactor: true, state: false, svg: true, error: true };
+
+export const MOTION: Fields<Motion> = { transitions: true, defaults: true, hasReduced: true, problems: true };
 
 export const SCOPE: Fields<ScopeResult> = { content: true, read: true, present: true, walk: true, named: true };
 

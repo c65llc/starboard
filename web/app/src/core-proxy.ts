@@ -9,7 +9,7 @@
 // read of the project, never the files the page sends; it answers only
 // the calls web/app makes (CORE_FNS), and the rest are refused here.
 
-import type { EditOp, EditResult, FixResult, Files, LintResult, Model, RenderLayout, RenderReq, RenderResult, SceneDocument, ScopeResult, Theme, Walk } from "@c65llc/starboard-core";
+import type { EditOp, EditResult, FixResult, Files, LintResult, Model, Motion, RenderLayout, RenderReq, RenderResult, SceneDocument, ScopeResult, Theme, Walk } from "@c65llc/starboard-core";
 
 import type { AuthoringCore } from "./edits/validate.ts";
 
@@ -46,6 +46,7 @@ export function proxyCore(channel: Channel): AuthoringCore {
         state ? [files, screen, formFactor, region ?? "", theme ?? null, state]
           : theme !== undefined ? [files, screen, formFactor, region ?? "", theme] : region === undefined ? [files, screen, formFactor] : [files, screen, formFactor, region],
       ),
+    playMotion: (files: Files, theme?: Theme) => call<Motion>(channel, "playMotion", theme === undefined ? [files] : [files, theme]),
     walkthrough: (files: Files, flow: string, formFactor: string, theme?: Theme) =>
       call<Walk>(channel, "walkthrough", theme === undefined ? [files, flow, formFactor] : [files, flow, formFactor, theme]),
     scope: (files: Files) => call<ScopeResult>(channel, "scope", [files]),
