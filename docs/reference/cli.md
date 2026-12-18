@@ -230,7 +230,7 @@ own, as the web app's library shows it.
 | Flag | Meaning |
 | --- | --- |
 | `--form-factor F` | Draw form factor F (default: the screen's first). Any configured form factor works, not only the screen's own. |
-| `--state S` | Draw the screen in its [state](screens-yaml.md#screen-states) S: only the regions whose `in` names it, or that have no `in` (default: the screen's first state). S must be one the screen declares. |
+| `--state S` | Draw the screen in its [state](../screens-yaml/#screen-states) S: only the regions whose `in` names it, or that have no `in` (default: the screen's first state). S must be one the screen declares. |
 | `-o FILE` | Write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout. |
 | `--theme` | Draw in the linked design system's token values, at the contract's base modes. |
 | `--mode AXIS=VALUE` | Draw in the design system's tokens with mode axis AXIS set to VALUE, such as `--mode appearance=dark`. Repeat it for more axes; an axis it does not name takes its base. It implies `--theme`. |
