@@ -83,6 +83,12 @@ export default defineConfig({
           label: 'Getting Started',
           items: ['getting-started/install', 'getting-started/first-project', 'getting-started/ci'],
         },
+        // Using Starboard with coding agents (docs/agents/): set-up, the command
+        // line, the skills, the MCP server and a whole session, in reading order.
+        {
+          label: 'Use with agents',
+          items: ['agents/get-started', 'agents/command-line', 'agents/skills', 'agents/mcp', 'agents/walkthrough'],
+        },
         // One tutorial per feature of the app (src/content/docs/tutorials/), each
         // with screenshots replayed by scripts/tutorial-tours.mjs.
         { label: 'Tutorials', items: [{ autogenerate: { directory: 'tutorials' } }] },

@@ -76,6 +76,11 @@ Agent skills: `starboard skills install [--agent A]...` installs `starboard`, `s
 - [Install](https://starboard.uijig.com/getting-started/install/): release archives, go install and the desktop app
 - [First project](https://starboard.uijig.com/getting-started/first-project/): starboard init, a screen, a flow, lint and generate
 - [CI](https://starboard.uijig.com/getting-started/ci/): the GitHub Action and the lint gate
+- [Get started with your agent](https://starboard.uijig.com/agents/get-started/): install the command, the skills and the MCP server, then ask for a first change
+- [The command line for agents](https://starboard.uijig.com/agents/command-line/): installing where an agent finds it, lint --json, exit codes, rules and schemas
+- [Install and use the skills](https://starboard.uijig.com/agents/skills/): the four skills for each agent, hooks, and prompts that use each skill
+- [Connect the MCP server](https://starboard.uijig.com/agents/mcp/): configuration for each agent, preview then write, read-only for CI
+- [Walkthrough: plan and build a screen with an agent](https://starboard.uijig.com/agents/walkthrough/): a whole session from an empty folder to a shipped screen
 - [CLI reference](https://starboard.uijig.com/reference/cli/): every command and flag
 - [MCP server reference](https://starboard.uijig.com/reference/mcp/): each tool's arguments and results
 - [screens.yaml](https://starboard.uijig.com/reference/screens-yaml/): screens, regions, layouts, widgets and navigation
