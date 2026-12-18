@@ -62,7 +62,15 @@ ways to install it.
 ## 2. Open a project
 
 Work in a repository that has a `starboard.yaml`. To try this on a new one,
-make an empty folder and create a project for the web:
+make an empty folder. If you use Claude Code and have not run it there yet,
+create its `.claude/` folder, which is how Starboard tells which agent you
+use (step 3):
+
+```bash
+mkdir .claude
+```
+
+Then create a project for the web:
 
 <!-- verified: empty mkdir .claude -->
 ```bash

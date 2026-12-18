@@ -12,7 +12,12 @@ uses each skill.
 
 It assumes `starboard` is installed ([the command line for agents](../command-line/))
 and that you are in a project with a `starboard.yaml`. To follow along in an
-empty folder, create one first:
+empty folder, create Claude Code's `.claude/` folder (so `skills install`
+detects Claude Code) and a project first:
+
+```bash
+mkdir .claude
+```
 
 <!-- verified: empty mkdir .claude -->
 ```bash

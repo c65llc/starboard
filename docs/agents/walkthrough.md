@@ -16,7 +16,13 @@ file is the one the agent writes.
 
 ## Set up the project
 
-Make an empty folder and start a Starboard project for a web app:
+Make an empty folder, create Claude Code's `.claude/` folder in it (Claude
+Code makes it on first run; making it now tells Starboard which agent you
+use), and start a Starboard project for a web app:
+
+```bash
+mkdir .claude
+```
 
 <!-- verified: empty mkdir .claude -->
 ```bash
