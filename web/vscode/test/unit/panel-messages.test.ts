@@ -56,6 +56,9 @@ describe("checkToExtension", () => {
       { type: "core", id: 26, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }, "error"] },
       { type: "core", id: 27, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", null, "signed-out"] },
       { type: "core", id: 28, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: { appearance: "dark" } }, "error"] },
+      { type: "core", id: 30, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", null, "loading-"] },
+      { type: "core", id: 31, fn: "render", args: [{}, "auth.sign-in", "phone", "", null, "signed--out"] },
+      { type: "core", id: 32, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", state: "s" + "a".repeat(80) }]] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -147,7 +150,7 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "Not a state"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x", "y"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null, ""] }));
-    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null, "a".repeat(65)] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null, "1st"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", null, 7] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", 1, null, "busy"] }));

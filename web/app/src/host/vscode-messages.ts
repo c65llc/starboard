@@ -159,8 +159,8 @@ function isFiles(v: unknown): v is Record<string, string> {
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
-/** isState reports whether v is a screen state's name: kebab-case, as screens.yaml writes it, at most 64 characters. */
-const isState = (v: unknown): v is string => isString(v) && v.length <= 64 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(v);
+/** isState reports whether v is a screen state's name as core accepts it (registry.StatePattern): a lowercase letter, then lowercase letters, digits and hyphens. */
+const isState = (v: unknown): v is string => isString(v) && /^[a-z][a-z0-9-]*$/.test(v);
 
 /** isThemeOrNone reports whether v is a theme, or null for none: a call with a state sends null for a theme it lacks. */
 const isThemeOrNone = (v: unknown): boolean => v === null || isTheme(v);
