@@ -126,3 +126,31 @@ func TestBaseWidgetTransitions(t *testing.T) {
 	require.Len(t, got, 1)
 	assert.Contains(t, got[0], `base widget app-header (base "shell") has a transition at layout[0].on[0].transition that names token gone`)
 }
+
+func TestRule_transition_token_missing_once_per_widget(t *testing.T) {
+	screensYAML := `screens:
+  a.one:
+    title: A
+    area: trip
+    presentation: root
+    layout:
+      - {region: first, widget: menu}
+      - {region: second, widget: menu, on: [{trigger: focus, action: toggle, transition: "@token:fast"}]}
+widgets:
+  menu:
+    title: Menu
+    layout:
+      - region: root
+        kind: tabs
+        to: a.one
+        transition: "@token:gone"
+        items:
+          - {label: X, to: a.one, transition: "@token:odd"}
+`
+	files := designFiles(t, designConfig(""), map[string]string{contractPath: motionContract, screensYML: screensYAML, flowFile: ""})
+	assert.Equal(t, []at{
+		{screensYML, 8, "screens.a.one.layout[1].on[0].transition"},
+		{screensYML, 13, "widgets.menu.layout[0].transition"},
+		{screensYML, 18, "widgets.menu.layout[0].items[0].transition"},
+	}, runDesign(t, "transition-token-missing", files))
+}

@@ -95,14 +95,20 @@ func transitionRefs(p *project.Project, regions []*registry.Region, base string,
 		if r.InWidget != "" {
 			return
 		}
-		fn(r.Transition, at+".transition", r.Line)
 		ons := func(prefix string, on []registry.Interaction) {
 			for i, in := range on {
 				fn(in.Transition, fmt.Sprintf("%s.on[%d].transition", prefix, i), in.Line)
 			}
 		}
-		// An instance's on starts with its widget root's, checked in the widget.
-		ons(at, r.On[widgetRootOn(p, r):])
+		if r.Expanded {
+			// An expanded instance's transition and items are its widget
+			// root's, and its on starts with the root's: all checked in the
+			// widget. Only the on entries the instance adds are its own.
+			ons(at, r.On[widgetRootOn(p, r):])
+			return
+		}
+		fn(r.Transition, at+".transition", r.Line)
+		ons(at, r.On)
 		for i, it := range r.Items {
 			itemAt := fmt.Sprintf("%s.items[%d]", at, i)
 			fn(it.Transition, itemAt+".transition", it.Line)
