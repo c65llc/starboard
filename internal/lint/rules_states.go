@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/c65llc/starboard/internal/diag"
+	"github.com/c65llc/starboard/internal/flows"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 )
@@ -55,8 +56,9 @@ func interactions(s *registry.Screen, fn func(in interaction)) {
 }
 
 // ruleStateUnknown reports a state that is not declared where it is used:
-// a region's in, or a set-state, naming one its screen lacks, and a
-// navigate or open naming one the screen it leads to lacks.
+// a region's in, or a set-state, naming one its screen lacks, a navigate or
+// open naming one the screen it leads to lacks, and a flow reference's
+// ~state naming one its screen lacks.
 func ruleStateUnknown(p *project.Project, _ *Context) []diag.Diagnostic {
 	var out []diag.Diagnostic
 	screens(p, func(s *registry.Screen) {
@@ -83,6 +85,16 @@ func ruleStateUnknown(p *project.Project, _ *Context) []diag.Diagnostic {
 					"%s names state %s, which %s does not declare; %s", in.Action, in.State, target.ID, declaredStates(target)))
 			}
 		})
+	})
+	flowEach(p, func(file, _ string, f *flows.Flow) {
+		for _, ref := range f.Refs {
+			s := p.Registry.Screens[ref.Screen]
+			if ref.State == "" || s == nil || slices.Contains(s.States, ref.State) {
+				continue // ref-unresolved reports an unknown screen
+			}
+			out = append(out, finding("state-unknown", file, ref.Line, "",
+				"@%s~%s: %s does not declare state %s; %s", ref.Screen, ref.State, s.ID, ref.State, declaredStates(s)))
+		}
 	})
 	return out
 }

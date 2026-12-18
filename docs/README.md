@@ -380,3 +380,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Interactions verification](verification/2026-12-17-interactions.md) | Live; Play follows |
 | [Interaction rules verification](verification/2026-12-17-interaction-rules.md) | Live |
 | [Transitions verification](verification/2026-12-17-transitions.md) | Live |
+| [State references verification](verification/2026-12-17-state-refs.md) | Live |

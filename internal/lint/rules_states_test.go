@@ -143,3 +143,27 @@ func TestRule_edge_unresolved_on(t *testing.T) {
 		},
 	})
 }
+
+func TestRule_state_unknown_flow_refs(t *testing.T) {
+	front := "id: add-activity\ntitle: T\nstatus: proposed\nentry: a.one\n"
+	runRule(t, "state-unknown", []ruleCase{
+		{
+			name: "a flow names a state its screen lacks",
+			files: map[string]string{
+				screensYML: screen + `    states: [empty, filled]
+    layout:
+      - {region: note, kind: text}
+`,
+				flowFile: flow(front,
+					"1. Open @a.one~filled.\n2. See @a.one#note~busy.\n3. Open @no.where~gone and @a.one.\n"),
+			},
+			want: []at{{flowFile, 9, ""}},
+		},
+	})
+	p := mkProject(t, with(map[string]string{
+		screensYML: screen + "    layout:\n      - {region: note, kind: text}\n",
+		flowFile:   flow(front, "Open @a.one~empty.\n"),
+	}))
+	ds := rule(t, "state-unknown").Run(p, &Context{})
+	assert.Equal(t, "@a.one~empty: a.one does not declare state empty; add it to the screen's states", ds[0].Message)
+}

@@ -47,6 +47,13 @@ region must be in one of its layouts
 letter, a digit, `_`, `@` or `.` does not start a reference, so e-mail
 addresses are left alone.
 
+A reference can end in `~state` to name one of the screen's
+[states](../screens-yaml/#screen-states): `@cart.main~empty`,
+`@cart.main#checkout~filled`. The state goes after the region. The screen
+must declare it ([state-unknown](../../rules/state-unknown/)). The
+walk-through draws a step whose reference names a state with the screen in
+that state; a reference without one shows the screen's first state.
+
 ## Body
 
 The body is ordinary Markdown. Starboard reads these parts of it:

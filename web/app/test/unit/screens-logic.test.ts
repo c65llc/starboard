@@ -273,7 +273,7 @@ describe("references", () => {
     });
     const flows: Flow[] = [
       flow("a", "trip.timeline", ["trip.timeline"]),
-      flow("b", "x.y", ["x.y", "trip.timeline"], [{ number: 1, text: "", screen: "trip.timeline", region: "", branches: [], line: 1 }]),
+      flow("b", "x.y", ["x.y", "trip.timeline"], [{ number: 1, text: "", screen: "trip.timeline", region: "", state: "", branches: [], line: 1 }]),
       flow("c", "x.y", ["x.y"]),
       flow("d", "x.y", ["x.y", "trip.timeline"]),
     ];

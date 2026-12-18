@@ -19,8 +19,15 @@ describe("findRefs", () => {
   it("finds @screen and @screen#region as core's RefPattern does, with offsets", () => {
     const text = "1. Tap @trip.timeline#add-activity, then @activity.add.\nMail me@example.com or @@x.y or a.@b.c";
     expect(findRefs(text, syntax)).toEqual([
-      { screen: "trip.timeline", region: "add-activity", text: "@trip.timeline#add-activity", from: 7, to: 34 },
-      { screen: "activity.add", region: "", text: "@activity.add", from: 41, to: 54 },
+      { screen: "trip.timeline", region: "add-activity", state: "", text: "@trip.timeline#add-activity", from: 7, to: 34 },
+      { screen: "activity.add", region: "", state: "", text: "@activity.add", from: 41, to: 54 },
+    ]);
+  });
+
+  it("reads a screen state after ~, alone or after a region", () => {
+    expect(findRefs("Open @cart.main~empty, then @cart.main#checkout~filled.", syntax)).toEqual([
+      { screen: "cart.main", region: "", state: "empty", text: "@cart.main~empty", from: 5, to: 21 },
+      { screen: "cart.main", region: "checkout", state: "filled", text: "@cart.main#checkout~filled", from: 28, to: 54 },
     ]);
   });
 
@@ -50,6 +57,12 @@ describe("refContext", () => {
     expect(refContext("Tap @trip.timeline ", 0, syntax)).toBeNull();
     expect(refContext("no at sign", 0, syntax)).toBeNull();
     expect(refContext("@trip.x#a#", 0, syntax)).toBeNull();
+  });
+
+  it("offers no region once a state is being typed", () => {
+    expect(refContext("Tap @cart.main#checkout~f", 0, syntax)).toBeNull();
+    expect(refContext("Tap @cart.main#checkout~", 0, syntax)).toBeNull();
+    expect(refContext("Tap @cart.main~e", 0, syntax)).toBeNull();
   });
 });
 

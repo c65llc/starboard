@@ -17,7 +17,7 @@ import { Storyboard } from "../components/Storyboard.tsx";
 import { WalkCurrent } from "../components/WalkCurrent.tsx";
 import { getCore } from "../core.ts";
 import { refSyntax } from "../flows/refs.ts";
-import { clampStep, keyStep, rememberedFormFactor, rememberFormFactor, shownWalk, splitRefs, stepWarning, walkFormFactors } from "../flows/walk.ts";
+import { clampStep, keyStep, placesCallout, rememberedFormFactor, rememberFormFactor, shownWalk, splitRefs, stepWarning, walkFormFactors } from "../flows/walk.ts";
 import type { Answer, Asked } from "../flows/walk.ts";
 import { replaceRoute } from "../router.ts";
 import type { Route } from "../router.ts";
@@ -36,6 +36,7 @@ function stand(flow: Flow, model: Model): WalkStep[] {
     text: s.text,
     screen: s.screen,
     region: s.region,
+    state: s.state,
     presentation: screens.get(s.screen)?.presentation ?? "",
     next: flow.steps[i + 1]?.screen ?? "",
     branches: s.branches,
@@ -94,9 +95,9 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
     ? treeRows(activeScreen.layouts[shown.formFactor] ?? activeScreen.layout).find(row => row.region.name === current.region)?.region.path
     : undefined;
   const [beacon, setBeacon] = useState<{ key: string; x: number; y: number } | null>(null);
-  const beaconKey = current?.screen + " " + shown.formFactor + " " + highlightedPath + " " + themeKey;
+  const beaconKey = current?.screen + "~" + current?.state + " " + shown.formFactor + " " + highlightedPath + " " + themeKey;
   useEffect(() => {
-    if (!studio || !current?.svg || !highlightedPath || shown.stale) return;
+    if (!studio || !current?.svg || !highlightedPath || shown.stale || !placesCallout({ region: current.region, state: current.state })) return;
     let live = true;
     void getCore().renderLayout(files, current.screen, shown.formFactor, asked.theme ?? undefined).then(layout => {
       const box = layout.regions.find(region => region.path === highlightedPath && region.shown);
@@ -106,7 +107,7 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
       if (live) console.warn("Starboard could not place the walkthrough callout.", error);
     });
     return () => { live = false; };
-  }, [studio, current?.screen, current?.svg, shown.formFactor, shown.stale, highlightedPath, files, asked.theme, beaconKey]);
+  }, [studio, current?.screen, current?.region, current?.state, current?.svg, shown.formFactor, shown.stale, highlightedPath, files, asked.theme, beaconKey]);
 
   const go = (n: number) => replaceRoute({ name: "flowWalk", flow: flow.id, step: n });
 

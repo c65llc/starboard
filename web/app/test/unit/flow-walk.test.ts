@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   clampStep,
   keyStep,
+  placesCallout,
   rememberFormFactor,
   rememberedFormFactor,
   shownWalk,
@@ -23,7 +24,7 @@ const flow = (screens: string[]): Flow =>
   ({
     id: "f",
     file: "docs/flows/flows/f.md",
-    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", branches: [], line: 10 + i })),
+    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", state: "", branches: [], line: 10 + i })),
   }) as unknown as Flow;
 
 describe("walkFormFactors", () => {
@@ -133,7 +134,7 @@ describe("the remembered form factor", () => {
 });
 
 describe("shownWalk", () => {
-  const step = (svg: string): WalkStep => ({ number: 1, text: "t", screen: "a.b", region: "r", presentation: "", next: "", branches: [], svg });
+  const step = (svg: string): WalkStep => ({ number: 1, text: "t", screen: "a.b", region: "r", state: "", presentation: "", next: "", branches: [], svg });
   const files = { "a.yaml": "x" };
   const asked = (formFactor: string, f: Record<string, string> = files, theme: Theme | null = null) => ({ flow: "f", formFactor, files: f, theme });
   const stand = [step("")];
@@ -180,5 +181,13 @@ describe("shownWalk", () => {
   it("reports core's error for the walk asked", () => {
     expect(shownWalk({ asked: asked("phone"), error: "boom" }, asked("phone"), stand)).toMatchObject({ steps: stand, drawn: true, error: "boom" });
     expect(shownWalk({ asked: asked("phone"), error: "boom" }, asked("web-wide"), stand)).toMatchObject({ drawn: false, error: "" });
+  });
+});
+
+describe("placesCallout", () => {
+  it("points at a region only in the state renderLayout draws", () => {
+    expect(placesCallout({ region: "add", state: "" })).toBe(true);
+    expect(placesCallout({ region: "", state: "" })).toBe(false);
+    expect(placesCallout({ region: "add", state: "empty" })).toBe(false);
   });
 });

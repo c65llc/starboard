@@ -118,6 +118,7 @@ export const WALK_STEP: Fields<WalkStep> = {
   text: true,
   screen: true,
   region: true,
+  state: true,
   presentation: true,
   next: true,
   branches: true,
