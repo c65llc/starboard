@@ -159,6 +159,12 @@ function isFiles(v: unknown): v is Record<string, string> {
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
+/** isState reports whether v is a screen state's name: kebab-case, as screens.yaml writes it, at most 64 characters. */
+const isState = (v: unknown): v is string => isString(v) && v.length <= 64 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(v);
+
+/** isThemeOrNone reports whether v is a theme, or null for none: a call with a state sends null for a theme it lacks. */
+const isThemeOrNone = (v: unknown): boolean => v === null || isTheme(v);
+
 /** isRenderReq reports whether v is a renderMany request: a screen and a form factor, and nothing else. */
 function isRenderReq(v: unknown): boolean {
   if (!isObject(v)) return false;
@@ -217,11 +223,16 @@ function checkCoreArgs(fn: CoreFn, args: unknown[]): string | undefined {
         ? undefined
         : "previewWidget takes the files, a list of ops, a widget and an optional theme";
     case "render":
-      return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3]))
+      return (rest.length >= 2 && rest.length <= 3 && rest.every(isString)) || (rest.length === 4 && rest.slice(0, 3).every(isString) && isTheme(rest[3])) ||
+        (rest.length === 5 && rest.slice(0, 3).every(isString) && isThemeOrNone(rest[3]) && isState(rest[4]))
         ? undefined
-        : "render takes the files, a screen, a form factor, a region and a theme";
-    case "scene":
+        : "render takes the files, a screen, a form factor, a region, a theme and a state";
     case "renderLayout":
+      return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2])) ||
+        (rest.length === 4 && isString(rest[0]) && isString(rest[1]) && isThemeOrNone(rest[2]) && isState(rest[3]))
+        ? undefined
+        : "renderLayout takes the files, a screen, a form factor, a theme and a state";
+    case "scene":
       return (rest.length === 2 && rest.every(isString)) || (rest.length === 3 && isString(rest[0]) && isString(rest[1]) && isTheme(rest[2]))
         ? undefined
         : `${fn} takes the files, a screen, a form factor and a theme`;

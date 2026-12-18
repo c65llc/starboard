@@ -51,6 +51,10 @@ describe("checkToExtension", () => {
       { type: "core", id: 22, fn: "walkthrough", args: [{}, "sign-in", "phone", { modes: { appearance: "dark" } }] },
       { type: "core", id: 23, fn: "renderWidget", args: [{}, "price-card"] },
       { type: "core", id: 24, fn: "renderWidget", args: [{}, "price-card", { modes: { appearance: "dark" } }] },
+      { type: "core", id: 25, fn: "render", args: [{}, "auth.sign-in", "phone", "", null, "signed-out"] },
+      { type: "core", id: 26, fn: "render", args: [{}, "auth.sign-in", "phone", "credentials", { modes: {} }, "error"] },
+      { type: "core", id: 27, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", null, "signed-out"] },
+      { type: "core", id: 28, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: { appearance: "dark" } }, "error"] },
     ]) {
       expect(checkToExtension(msg), JSON.stringify(msg)).toEqual({ ok: true, value: msg });
     }
@@ -139,11 +143,18 @@ describe("checkToExtension", () => {
       expect(({} as Record<string, unknown>)["dark"]).toBeUndefined();
     }
     expect(Object.prototype.hasOwnProperty.call(Object.prototype, "dark")).toBe(false);
-    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "Not a state"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", { modes: {} }, "x", "y"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null, ""] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null, "a".repeat(65)] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderLayout", args: [{}, "a", "b", null] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", null, 7] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", 1, null, "busy"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "scene", args: [{}, "a", "b", null, "busy"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", { modes: {} }] }));
-    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x", "y"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", { modes: {} }] }));
   });
 

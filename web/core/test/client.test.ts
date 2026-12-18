@@ -76,6 +76,9 @@ describe("createClient", () => {
     void core.fix(files);
     void core.render(files, "home", "phone");
     void core.render(files, "home", "phone", "app-bar");
+    void core.render(files, "home", "phone", undefined, undefined, "empty");
+    void core.renderLayout(files, "home", "phone");
+    void core.renderLayout(files, "home", "phone", { modes: { appearance: "dark" } }, "empty");
     void core.model(files);
     void core.walkthrough(files, "add-activity", "phone");
     void core.walkthrough(files, "add-activity", "phone", { modes: { appearance: "dark" } });
@@ -97,6 +100,9 @@ describe("createClient", () => {
       { fn: "fix", arg: { files } },
       { fn: "render", arg: { files, screen: "home", formFactor: "phone" } },
       { fn: "render", arg: { files, screen: "home", formFactor: "phone", region: "app-bar" } },
+      { fn: "render", arg: { files, screen: "home", formFactor: "phone", state: "empty" } },
+      { fn: "renderLayout", arg: { files, screen: "home", formFactor: "phone" } },
+      { fn: "renderLayout", arg: { files, screen: "home", formFactor: "phone", theme: { modes: { appearance: "dark" } }, state: "empty" } },
       { fn: "model", arg: { files } },
       { fn: "walkthrough", arg: { files, flow: "add-activity", formFactor: "phone" } },
       { fn: "walkthrough", arg: { files, flow: "add-activity", formFactor: "phone", theme: { modes: { appearance: "dark" } } } },
