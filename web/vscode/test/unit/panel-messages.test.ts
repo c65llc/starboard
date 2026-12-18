@@ -42,6 +42,7 @@ describe("checkToExtension", () => {
       { type: "core", id: 12, fn: "scope", args: [{}] },
       { type: "core", id: 13, fn: "renderMany", args: [{}, [{ screen: "auth.sign-in", formFactor: "phone" }, { screen: "trip.map", formFactor: "" }]] },
       { type: "core", id: 14, fn: "renderMany", args: [{}, []] },
+      { type: "core", id: 29, fn: "renderMany", args: [{}, [{ screen: "auth.sign-in", formFactor: "phone", state: "error" }, { screen: "trip.map", formFactor: "", state: "" }]] },
       { type: "core", id: 15, fn: "renderLayout", args: [{}, "auth.sign-in", "phone"] },
       { type: "core", id: 17, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: { appearance: "dark" } }] },
       { type: "core", id: 18, fn: "renderLayout", args: [{}, "auth.sign-in", "phone", { modes: {} }] },
@@ -152,6 +153,9 @@ describe("checkToExtension", () => {
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", 1, null, "busy"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "scene", args: [{}, "a", "b", null, "busy"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [], { modes: {} }, "x"] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", state: "Not a state" }]] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", state: 7 }]] }));
+    refused(checkToExtension({ type: "core", id: 1, fn: "renderMany", args: [{}, [{ screen: "a", formFactor: "", region: "r" }]] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", "b", { modes: {} }, "x"] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "walkthrough", args: [{}, "a", { modes: {} }] }));
     refused(checkToExtension({ type: "core", id: 1, fn: "render", args: [{}, "a", "b", "", { modes: {} }, "x", "y"] }));

@@ -35,6 +35,22 @@ describe("proxyCore's theme", () => {
     expect(msgs[0]?.args).toEqual([{}, "a.b", "phone", "layout[0]", dark]);
   });
 
+  it("sends a state last, with null for a theme it lacks", async () => {
+    const { core, msgs } = sent();
+    await core.render({}, "a.b", "phone", undefined, undefined, "busy");
+    await core.render({}, "a.b", "phone", "r", dark, "busy");
+    await core.renderLayout({}, "a.b", "phone", undefined, "busy");
+    await core.renderLayout({}, "a.b", "phone", dark, "busy");
+    await core.renderLayout({}, "a.b", "phone", undefined, "");
+    expect(msgs.map((m) => m.args)).toEqual([
+      [{}, "a.b", "phone", "", null, "busy"],
+      [{}, "a.b", "phone", "r", dark, "busy"],
+      [{}, "a.b", "phone", null, "busy"],
+      [{}, "a.b", "phone", dark, "busy"],
+      [{}, "a.b", "phone"],
+    ]);
+  });
+
   it("sends renderLayout, renderMany, walkthrough and renderWidget's theme last, and nothing extra without one", async () => {
     const { core, msgs } = sent();
     const reqs = [{ screen: "a.b", formFactor: "" }];

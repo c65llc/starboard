@@ -165,11 +165,13 @@ const isState = (v: unknown): v is string => isString(v) && v.length <= 64 && /^
 /** isThemeOrNone reports whether v is a theme, or null for none: a call with a state sends null for a theme it lacks. */
 const isThemeOrNone = (v: unknown): boolean => v === null || isTheme(v);
 
-/** isRenderReq reports whether v is a renderMany request: a screen and a form factor, and nothing else. */
+/** isRenderReq reports whether v is a renderMany request: a screen, a form factor and, optionally, a state ("" for the first), and nothing else. */
 function isRenderReq(v: unknown): boolean {
   if (!isObject(v)) return false;
   const keys = Object.keys(v);
-  return keys.length === 2 && isString(v["screen"]) && isString(v["formFactor"]);
+  if (!isString(v["screen"]) || !isString(v["formFactor"])) return false;
+  if (keys.length === 2) return true;
+  return keys.length === 3 && "state" in v && (v["state"] === "" || isState(v["state"]));
 }
 
 /** MAX_THEME_AXES and MAX_THEME_NAME bound a theme's modes: a design system has a few axes with short names. */
