@@ -22,7 +22,10 @@ const motionContract = `{"version": 1,
     "bad-delay": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "delay": {"value": -1, "unit": "ms"}, "timingFunction": [0, 0, 1, 1]}},
     "no-duration": {"type": "transition", "value": {"timingFunction": [0, 0, 1, 1]}},
     "bad-curve": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [0, 0, 1]}},
-    "bad-x": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [1.2, 0, 1, 1]}}
+    "bad-x": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [1.2, 0, 1, 1]}},
+    "overflow": {"type": "transition", "value": {"duration": {"value": 1e308, "unit": "s"}, "timingFunction": [0, 0, 1, 1]}},
+    "bad-mode": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [0, 0, 1, 1]},
+      "modes": {"motion:reduced": {"duration": {"value": 1, "unit": "min"}, "timingFunction": [0, 0, 1, 1]}}}
   }}`
 
 func TestTransitions(t *testing.T) {
@@ -32,6 +35,7 @@ func TestTransitions(t *testing.T) {
 	assert.Equal(t, map[string]Transition{
 		"transition-sheet": {Duration: 250, Delay: 20, Easing: [4]float64{0.2, 0, 0, 1}},
 		"transition-pop":   {Duration: 150, Easing: [4]float64{0.3, 1.3, 0.6, 1}},
+		"bad-mode":         {Duration: 1000, Easing: [4]float64{0, 0, 1, 1}},
 	}, got)
 	messages := map[string]string{}
 	for _, p := range problems {
@@ -46,15 +50,25 @@ func TestTransitions(t *testing.T) {
 		"no-duration":  "its duration: the value is not a duration",
 		"bad-curve":    "its timing function is not four numbers",
 		"bad-x":        "its timing function's x values are outside 0 to 1",
-	}, messages)
+		"overflow":     "its duration: the duration is too long",
+	}, messages, "bad-mode's base value reads")
 
 	reduced, _ := Transitions(c, map[string]string{"motion": "reduced"})
 	assert.Equal(t, Transition{Easing: [4]float64{0, 0, 1, 1}}, reduced["transition-sheet"])
 	assert.Equal(t, got["transition-pop"], reduced["transition-pop"], "a token with no reduced value keeps its own")
+	assert.NotContains(t, reduced, "bad-mode")
 
 	none, problems := Transitions(nil, nil)
 	assert.Empty(t, none)
 	assert.Empty(t, problems)
+}
+
+func TestTransitionInvalid(t *testing.T) {
+	c, err := Parse([]byte(motionContract))
+	require.NoError(t, err)
+	assert.NoError(t, TransitionInvalid(c.Tokens["transition-sheet"]))
+	assert.EqualError(t, TransitionInvalid(c.Tokens["overflow"]), "its duration: the duration is too long")
+	assert.EqualError(t, TransitionInvalid(c.Tokens["bad-mode"]), `in mode motion:reduced, its duration: the unit "min" is not supported; use ms or s`)
 }
 
 func TestHasReducedMotion(t *testing.T) {

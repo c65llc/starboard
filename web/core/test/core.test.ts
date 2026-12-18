@@ -361,7 +361,7 @@ widgets:
 
   it("playMotion answers what Play animates with, and nothing without a design system", async () => {
     const motion = await core.playMotion(files);
-    expect(motion).toEqual({ transitions: {}, defaults: {}, hasReduced: false });
+    expect(motion).toEqual({ transitions: {}, defaults: {}, hasReduced: false, problems: [] });
     expect(keysMatch(motion, MOTION)).toEqual({ unknown: [], missing: [] });
   });
 

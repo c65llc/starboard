@@ -5,6 +5,7 @@ package core
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/c65llc/starboard/internal/design"
 )
@@ -21,17 +22,21 @@ type Motion struct {
 	Transitions map[string]design.Transition `json:"transitions"`
 	Defaults    map[string]string            `json:"defaults"`
 	HasReduced  bool                         `json:"hasReduced"`
+	// Problems say, one per token, why a transition token was left out of
+	// Transitions, so that a link naming it, which then cuts, can be traced.
+	Problems []string `json:"problems"`
 }
 
 // PlayMotion returns f's Motion for theme, nil being the design system's
-// base modes. A token whose value does not parse is left out; Play treats a
-// link naming it as naming none.
+// base modes. A token whose value does not parse is left out, with a
+// Problem saying why (lint's transition-token-missing reports it too); Play
+// treats a link naming it as naming none.
 func PlayMotion(f Files, theme *Theme) (Motion, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return Motion{}, err
 	}
-	out := Motion{Transitions: map[string]design.Transition{}, Defaults: map[string]string{}}
+	out := Motion{Transitions: map[string]design.Transition{}, Defaults: map[string]string{}, Problems: []string{}}
 	d := p.Config.Design
 	if d == nil {
 		return out, nil
@@ -45,7 +50,12 @@ func PlayMotion(f Files, theme *Theme) (Motion, error) {
 	if theme != nil {
 		modes = theme.Modes
 	}
-	out.Transitions, _ = design.Transitions(o.Contract, modes)
+	var problems []design.Problem
+	out.Transitions, problems = design.Transitions(o.Contract, modes)
+	for _, pr := range problems {
+		out.Problems = append(out.Problems, "transition token "+pr.Token+": "+pr.Message)
+	}
+	slices.Sort(out.Problems)
 	out.HasReduced = design.HasReducedMotion(o.Contract)
 	return out, nil
 }

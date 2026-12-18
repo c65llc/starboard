@@ -351,6 +351,8 @@ export interface Motion {
   defaults: Record<string, string>;
   /** Whether the design system has a reduced value on its motion axis. */
   hasReduced: boolean;
+  /** Why each transition token left out of transitions was, one message per token; a link naming one cuts. */
+  problems: string[];
 }
 
 /** core.Walk: a flow as a storyboard. */

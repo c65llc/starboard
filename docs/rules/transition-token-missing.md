@@ -12,8 +12,12 @@ A `transition` that the linked design system cannot play:
 - under `design.transitions` in `starboard.yaml`, the default for links to
   screens of one presentation.
 
-It reports a token the design system's token contract does not have, and a
-token that is not of type `transition`, such as a bare `duration`. A
+It reports a token the design system's token contract does not have, a
+token that is not of type `transition`, such as a bare `duration`, and a
+transition token whose value Play cannot read, in its base value or in any
+mode's: a duration in a unit other than `ms` or `s`, or one too long to
+hold, or a timing function that is not four numbers with x values from 0
+to 1. A
 transition in a widget is reported once, where the widget is written; one
 in a widget from an extended base is reported on the `extends` line, since
 the base's widgets must use this project's tokens.

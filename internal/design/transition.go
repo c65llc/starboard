@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"slices"
 )
 
 // Transition is a transition token's value as Play animates it: how long it
@@ -67,6 +69,26 @@ func Transitions(c *Contract, modes map[string]string) (map[string]Transition, [
 	return out, problems
 }
 
+// TransitionInvalid says why Play cannot read transition token t, in its
+// base value or in any mode's (the mode named first), or returns nil when
+// every value parses.
+func TransitionInvalid(t Token) error {
+	if _, err := transitionValue(t.Value); err != nil {
+		return err
+	}
+	keys := make([]string, 0, len(t.Modes))
+	for k := range t.Modes {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		if _, err := transitionValue(t.Modes[k]); err != nil {
+			return fmt.Errorf("in mode %s, %w", k, err)
+		}
+	}
+	return nil
+}
+
 func transitionValue(raw json.RawMessage) (Transition, error) {
 	var v struct {
 		Duration       json.RawMessage `json:"duration"`
@@ -107,11 +129,18 @@ func durationValue(raw json.RawMessage) (float64, error) {
 	if *v.Value < 0 {
 		return 0, errors.New("the duration is negative")
 	}
+	var ms float64
 	switch v.Unit {
 	case "ms":
-		return *v.Value, nil
+		ms = *v.Value
 	case "s":
-		return *v.Value * 1000, nil
+		ms = *v.Value * 1000
+	default:
+		return 0, fmt.Errorf("the unit %q is not supported; use ms or s", v.Unit)
 	}
-	return 0, fmt.Errorf("the unit %q is not supported; use ms or s", v.Unit)
+	// A value in seconds can be finite and still overflow in milliseconds.
+	if math.IsInf(ms, 0) || math.IsNaN(ms) {
+		return 0, errors.New("the duration is too long")
+	}
+	return ms, nil
 }

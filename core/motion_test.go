@@ -24,7 +24,7 @@ func TestPlayMotion(t *testing.T) {
 	f := trip(t)
 	got, err := PlayMotion(f, nil)
 	require.NoError(t, err)
-	assert.Equal(t, Motion{Transitions: map[string]design.Transition{}, Defaults: map[string]string{}}, got, "no design system: nothing to animate")
+	assert.Equal(t, Motion{Transitions: map[string]design.Transition{}, Defaults: map[string]string{}, Problems: []string{}}, got, "no design system: nothing to animate")
 
 	f["starboard.yaml"] += "design:\n  path: brand\n  contract: build/tokens.json\n  transitions: {sheet: transition-sheet}\n"
 	got, err = PlayMotion(f, nil)
@@ -38,6 +38,7 @@ func TestPlayMotion(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]design.Transition{"transition-sheet": {Duration: 250, Easing: [4]float64{0.2, 0, 0, 1}}}, got.Transitions)
 	assert.True(t, got.HasReduced)
+	assert.Equal(t, []string{`transition token transition-broken: its duration: the unit "min" is not supported; use ms or s`}, got.Problems)
 
 	got, err = PlayMotion(f, &Theme{Modes: map[string]string{"motion": "reduced"}})
 	require.NoError(t, err)
