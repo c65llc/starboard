@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   clampStep,
   keyStep,
+  placesCallout,
   rememberFormFactor,
   rememberedFormFactor,
   shownWalk,
@@ -180,5 +181,13 @@ describe("shownWalk", () => {
   it("reports core's error for the walk asked", () => {
     expect(shownWalk({ asked: asked("phone"), error: "boom" }, asked("phone"), stand)).toMatchObject({ steps: stand, drawn: true, error: "boom" });
     expect(shownWalk({ asked: asked("phone"), error: "boom" }, asked("web-wide"), stand)).toMatchObject({ drawn: false, error: "" });
+  });
+});
+
+describe("placesCallout", () => {
+  it("points at a region only in the state renderLayout draws", () => {
+    expect(placesCallout({ region: "add", state: "" })).toBe(true);
+    expect(placesCallout({ region: "", state: "" })).toBe(false);
+    expect(placesCallout({ region: "add", state: "empty" })).toBe(false);
   });
 });
