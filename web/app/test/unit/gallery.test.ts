@@ -20,6 +20,7 @@ function screen(id: string, area: string, status: Record<string, string> = { ios
     status,
     platforms: Object.keys(status),
     formFactors: ["phone"],
+    states: [],
     layout: [],
     layouts: {},
     edges: [],

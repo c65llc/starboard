@@ -37,6 +37,8 @@ interface Props {
   document: LayoutDocument;
   target: LayoutTarget;
   formFactor: string;
+  /** The screen state to draw it in; absent or "" is its first. A region the state hides has no box to select. */
+  state?: string | undefined;
   /** The path of the layout's root: "" or `layouts.<formFactor>`. */
   root: string;
   /** The layout shown: what the regions' boxes are looked up in. */
@@ -80,10 +82,10 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, document, target, formFactor, root, layout, selected, onSelect, onLabel, zoom, layoutLocked }: Props) {
-  const key = `${targetKey(target)}\u0000${formFactor}`;
+export function Canvas({ files, document, target, formFactor, state = "", root, layout, selected, onSelect, onLabel, zoom, layoutLocked }: Props) {
+  const key = `${targetKey(target)}\u0000${formFactor}\u0000${state}`;
   const title = document.title || document.id;
-  const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}` : `Wireframe of widget ${document.id}`;
+  const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}${state ? ` in ${state}` : ""}` : `Wireframe of widget ${document.id}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const chrome = useChrome();
   // The wireframe theme this is drawn in; themeKey changes when, and only when, it does. A new theme
@@ -108,13 +110,13 @@ export function Canvas({ files, document, target, formFactor, root, layout, sele
     let live = true;
     const core = getCore();
     const theme = wireframeTheme.theme.peek() ?? undefined;
-    const drawing = target.widget === undefined ? core.renderLayout(files, target.screen, formFactor, theme) : core.renderWidgetLayout(files, target.widget, theme);
+    const drawing = target.widget === undefined ? core.renderLayout(files, target.screen, formFactor, theme, state || undefined) : core.renderWidgetLayout(files, target.widget, theme);
     drawing.then((r) => live && setDrawn({ key, files, theme: themeKey, surface: r.surface, src: dataUrl(r.svg), alt, width: r.width, height: r.height, root: r.root, boxes: r.regions }))
       .catch((err: unknown) => live && setDrawn({ key, error: err instanceof Error ? err.message : String(err) }));
     return () => {
       live = false;
     };
-  }, [files, target.screen, target.widget, formFactor, key, alt, themeKey]);
+  }, [files, target.screen, target.widget, formFactor, state, key, alt, themeKey]);
 
   const byPath = useMemo(() => new Map(treeRows(layout).map((r) => [r.region.path, r.region])), [layout]);
   // The regions core drew, in tree order, that the layout still has: until a

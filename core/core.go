@@ -550,6 +550,9 @@ type Screen struct {
 	Status       map[string]string `json:"status"`
 	Platforms    []string          `json:"platforms"`
 	FormFactors  []string          `json:"formFactors"`
+	// States are the screen's states, as declared; the first is the one it
+	// opens in, and the wireframe draws.
+	States []string `json:"states"`
 	// PlatformFormFactors are the form factors it is drawn on for each of Platforms.
 	PlatformFormFactors map[string][]string `json:"platformFormFactors"`
 	Layout              []Region            `json:"layout"`
@@ -835,6 +838,7 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 		Status:              map[string]string{},
 		Platforms:           nonNil(generate.Platforms(p, s)),
 		FormFactors:         nonNil(generate.FormFactors(p, s)),
+		States:              nonNil(slices.Clone(s.States)),
 		PlatformFormFactors: map[string][]string{},
 		Layout:              regionsOf(s.Layout, "layout"),
 		Layouts:             map[string][]Region{},

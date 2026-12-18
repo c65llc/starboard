@@ -6,12 +6,12 @@ import type { Route } from "../router.ts";
 
 /** The document identity used for a whole screen or standalone widget export. */
 export type WireframeExportTarget =
-  | { kind: "screen"; id: string; formFactor: string }
+  | { kind: "screen"; id: string; formFactor: string; state?: string }
   | { kind: "widget"; id: string };
 
 /** The model fields needed to resolve the document currently shown. */
 export interface WireframeExportDocuments {
-  screens: readonly Pick<Screen, "id" | "formFactors">[];
+  screens: readonly (Pick<Screen, "id" | "formFactors"> & Partial<Pick<Screen, "states">>)[];
   widgets: readonly Pick<Widget, "id">[];
 }
 
@@ -32,12 +32,14 @@ export class WireframeExportError extends Error {
  * @param documents Current model identities, or null while no model is loaded.
  * @param currentRoute Current app route; other views have no export target.
  * @param choice Screen form-factor choice, with the same first-factor fallback as the canvas.
+ * @param stateChoice Screen state choice, with the canvas's fallback: a state the screen no longer declares, or its first, is none.
  * @returns A valid current target, or undefined to disable the menu command.
  */
 export function wireframeExportTarget(
   documents: WireframeExportDocuments | null,
   currentRoute: Route,
   choice: { screen: string; formFactor: string } | null,
+  stateChoice: { screen: string; state: string } | null = null,
 ): WireframeExportTarget | undefined {
   if (!documents) return undefined;
   if (currentRoute.name === "widgets") {
@@ -47,14 +49,17 @@ export function wireframeExportTarget(
   const screen = currentRoute.screen === undefined ? documents.screens[0] : documents.screens.find(screen => screen.id === currentRoute.screen);
   if (!screen) return undefined;
   const formFactor = choice?.screen === screen.id && screen.formFactors.includes(choice.formFactor) ? choice.formFactor : screen.formFactors[0];
-  return formFactor ? { kind: "screen", id: screen.id, formFactor } : undefined;
+  if (!formFactor) return undefined;
+  const states = screen.states ?? [];
+  const state = stateChoice?.screen === screen.id && states.indexOf(stateChoice.state) > 0 ? stateChoice.state : "";
+  return state ? { kind: "screen", id: screen.id, formFactor, state } : { kind: "screen", id: screen.id, formFactor };
 }
 
 /**
  * Render exactly the SVG the CLI would produce; never writes files or changes selection.
  * @param core The canonical renderer, supplied by the caller's worker/core port.
  * @param files Current project source snapshot.
- * @param target Whole screen/form factor or widget to render.
+ * @param target Whole screen/form factor (and state, if not its first) or widget to render.
  * @param theme Current wireframe theme; omitted means the neutral wireframe.
  * @returns Original SVG text, MIME type and a safe suggested basename for saving.
  * @throws WireframeExportError for missing fields or a render failure, with the original cause.
@@ -72,10 +77,12 @@ export async function renderWireframeExport(
   try {
     // A screen's fourth argument is a region highlight, not the theme.
     const text = target.kind === "screen"
-      ? await core.render(files, target.id, target.formFactor, undefined, theme)
+      ? await (target.state ? core.render(files, target.id, target.formFactor, undefined, theme, target.state) : core.render(files, target.id, target.formFactor, undefined, theme))
       : await core.renderWidget(files, target.id, theme);
     const suffix = target.kind === "screen" ? target.formFactor : "widget";
-    const filename = `${target.id}.${suffix}.svg`.replace(/[^\p{L}\p{N}._-]/gu, "-").replace(/^\.+/u, "");
+    // A state goes between the id and the form factor; "~", which generate's file names use, is not a safe save name on every host.
+    const name = target.kind === "screen" && target.state ? `${target.id}.${target.state}` : target.id;
+    const filename = `${name}.${suffix}.svg`.replace(/[^\p{L}\p{N}._-]/gu, "-").replace(/^\.+/u, "");
     return { filename, mimeType: "image/svg+xml", text };
   } catch (cause) {
     const detail = cause instanceof Error ? cause.message : String(cause);

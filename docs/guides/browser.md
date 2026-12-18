@@ -69,11 +69,17 @@ problems count, which opens the lint panel under Screens.
   **Cmd+P** (**Ctrl+P**): it lists every screen by area, filters as you
   type (the ID or title, or `status:proposed`), and Enter opens the one
   highlighted. **New screen…** is at its foot and in the project menu.
-  `#/screens/<id>` links still open a screen directly.
+  `#/screens/<id>` links still open a screen directly. A screen with
+  [states](../../reference/screens-yaml/#screen-states) has a **State**
+  menu above its wireframe (beside the zoom in the desktop app) that draws
+  it in another state, showing only the regions in it; it opens in the
+  first. A region the state hides cannot be selected on the canvas, but
+  stays in the region tree.
 - **Flows:** each flow with its diagram drawn and its references
   clickable, in two modes: **Edit**, the Markdown beside the diagram, and
   **Walk through**, a storyboard of the steps, each showing its screen with
-  the step's region highlighted.
+  the step's region highlighted, in the state the step's reference names
+  (`@cart.main~filled`).
 - **App map:** every link between screens. Select a screen to see its links
   in and out. **Find a screen**, in the map's header, lists the screens whose
   ID or title contains what you type (ID matches first); choose one, with

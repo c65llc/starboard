@@ -84,12 +84,12 @@ export function clampStep(step: number | undefined, count: number): number {
 
 /**
  * placesCallout reports whether the walkthrough can point its numbered
- * callout at step's region: it needs a region, and the region boxes come
- * from renderLayout, which lays a screen out in its first state only, so a
- * step that names a state gets none rather than one in the wrong place.
+ * callout at step's region: it needs one. The region boxes come from
+ * renderLayout in the step's state, so a region shown only in that state
+ * gets its callout too.
  */
 export function placesCallout(step: Pick<WalkStep, "region" | "state">): boolean {
-  return step.region !== "" && step.state === "";
+  return step.region !== "";
 }
 
 /** keyStep is the step key moves the storyboard strip to from current, or null when the strip does not handle key. */

@@ -29,6 +29,17 @@ describe("wireframe export selection", () => {
     expect(wireframeExportTarget(documents, { name: "screens" }, { screen: "demo.first", formFactor: "removed" }))
       .toEqual({ kind: "screen", id: "demo.first", formFactor: "phone" });
   });
+  it("carries a chosen state other than the screen's first, with the canvas's fallbacks", () => {
+    const states = { screens: [{ id: "demo.first", formFactors: ["phone"], states: ["idle", "busy"] }, { id: "demo.second", formFactors: ["desktop"] }], widgets: [] };
+    expect(wireframeExportTarget(states, { name: "screens" }, null, { screen: "demo.first", state: "busy" }))
+      .toEqual({ kind: "screen", id: "demo.first", formFactor: "phone", state: "busy" });
+    expect(wireframeExportTarget(states, { name: "screens" }, null, { screen: "demo.first", state: "idle" }))
+      .toEqual({ kind: "screen", id: "demo.first", formFactor: "phone" });
+    expect(wireframeExportTarget(states, { name: "screens" }, null, { screen: "demo.first", state: "removed" }))
+      .toEqual({ kind: "screen", id: "demo.first", formFactor: "phone" });
+    expect(wireframeExportTarget(states, { name: "screens", screen: "demo.second" }, null, { screen: "demo.first", state: "busy" }))
+      .toEqual({ kind: "screen", id: "demo.second", formFactor: "desktop" });
+  });
   it("selects whole widget definitions, including inherited ones", () => {
     for (const widget of documents.widgets) expect(wireframeExportTarget(documents, { name: "widgets", widget: widget.id }, null)).toEqual({ kind: "widget", id: widget.id });
   });
@@ -50,6 +61,12 @@ describe("renderWireframeExport", () => {
       .toEqual({ filename: "demo.first.tablet.svg", mimeType: "image/svg+xml", text: svg });
     expect(calls).toEqual([{ kind: "screen", args: [files, "demo.first", "tablet", undefined, theme] }]);
     expect(files["docs/screens.yaml"]).toBe("fixture\n");
+  });
+  it("draws a target's state and names the file after it", async () => {
+    const { core, calls, svg } = renderer();
+    expect(await renderWireframeExport(core, files, { kind: "screen", id: "demo.first", formFactor: "phone", state: "busy" }))
+      .toEqual({ filename: "demo.first.busy.phone.svg", mimeType: "image/svg+xml", text: svg });
+    expect(calls).toEqual([{ kind: "screen", args: [files, "demo.first", "phone", undefined, undefined, "busy"] }]);
   });
   it("uses the standalone widget renderer and preserves every output byte", async () => {
     const { core, calls, svg } = renderer('<?xml version="1.0"?>\n<svg>雪</svg>\n');

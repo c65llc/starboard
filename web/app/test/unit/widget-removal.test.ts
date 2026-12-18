@@ -12,7 +12,7 @@ function widget(id: string, more: Partial<Widget> = {}): Widget {
   return { id, title: id, purpose: "", tokens: "", base: "", layout: [region()], line: 1, ...more };
 }
 function screen(more: Partial<Screen> = {}): Screen {
-  return { id: "outline.editor", title: "Outline", area: "outline", purpose: "", presentation: "", status: {}, platforms: ["macos", "android"], formFactors: ["desktop", "phone"], layout: [], layouts: {}, edges: [], files: {}, line: 1, ...more };
+  return { id: "outline.editor", title: "Outline", area: "outline", purpose: "", presentation: "", status: {}, platforms: ["macos", "android"], formFactors: ["desktop", "phone"], states: [], layout: [], layouts: {}, edges: [], files: {}, line: 1, ...more };
 }
 function model(screens: Screen[] = [], widgets: Widget[] = [widget("note-row")]): Pick<Model, "screens" | "widgets"> { return { screens, widgets }; }
 

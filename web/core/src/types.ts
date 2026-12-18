@@ -180,6 +180,8 @@ export interface Screen {
   /** The configured platforms the screen is on, in config order. */
   platforms: string[];
   formFactors: string[];
+  /** The screen's states, as declared; the first is the one it opens in, which the wireframe draws. */
+  states: string[];
   /** The form factors it is drawn on for each of platforms; absent from models made before it existed. */
   platformFormFactors?: Record<string, string[]>;
   layout: Region[];

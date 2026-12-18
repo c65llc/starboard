@@ -50,6 +50,7 @@ function screen(id: string, area: string, more: Partial<Screen> = {}): Screen {
     status: { ios: "shipped", web: "shipped" },
     platforms: ["ios", "web"],
     formFactors: ["phone"],
+    states: [],
     layout: [],
     layouts: {},
     edges: [],

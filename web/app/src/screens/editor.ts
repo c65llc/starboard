@@ -94,6 +94,15 @@ effect(() => {
     .catch(() => undefined); // starboard.yaml does not parse: lint says so, and the default stands
 });
 
+/** The state chosen for a screen's wireframe; another screen starts in its first. */
+export const chosenState = signal<{ screen: string; state: string } | null>(null);
+
+/** stateOf is the state s is drawn in: the one chosen for it while s still declares it, else "" (its first). */
+export function stateOf(s: Screen): string {
+  const c = chosenState.value;
+  return c && c.screen === s.id && s.states.includes(c.state) ? c.state : "";
+}
+
 /** formFactorOf is the form factor showing for s. */
 export function formFactorOf(s: Screen): string {
   const c = chosen.value;

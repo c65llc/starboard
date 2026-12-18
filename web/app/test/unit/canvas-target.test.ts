@@ -41,6 +41,20 @@ beforeEach(() => {
 afterEach(() => { act(() => render(null, host)); host.remove(); vi.unstubAllGlobals(); });
 
 describe("canvas document targets", () => {
+  it("draws a screen in the state asked for, and redraws when it changes", async () => {
+    const draw = async (state?: string) => {
+      await act(async () => { render(h(Canvas, { files, document: model, target: { screen: "same" }, formFactor: "phone", state, root: "", layout: model.layout, onSelect: vi.fn() }), host); });
+      await settle();
+    };
+    await draw();
+    expect(calls.screen).toHaveBeenLastCalledWith({}, "same", "phone", undefined, undefined);
+    expect(host.querySelector("img")?.getAttribute("alt")).toBe("Wireframe of same on phone");
+    await draw("busy");
+    expect(calls.screen).toHaveBeenLastCalledWith({}, "same", "phone", undefined, "busy");
+    expect(host.querySelector("img")?.getAttribute("alt")).toBe("Wireframe of same on phone in busy");
+    expect(calls.screen).toHaveBeenCalledTimes(2);
+  });
+
   it("draws a widget without screen metadata and adds inside its single root", async () => {
     await show({ widget: "same" });
     await settle();

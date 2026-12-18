@@ -30,7 +30,7 @@ import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
 import type { Route } from "../router.ts";
-import { chosen, formFactorOf, openWidgetDefinition, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
+import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { brokenRegistry, filterTreeRows, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
@@ -49,6 +49,28 @@ const PANEL = "screen-panel";
 const isMod = (e: KeyboardEvent, key: string) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === key;
 
 /** The region tree, its buttons and the inspector, for one screen on one form factor. */
+/** StatePicker chooses the state s's wireframe is drawn in; a screen with fewer than two states has nothing to choose. */
+function StatePicker({ screen }: { screen: Screen }) {
+  if (screen.states.length < 2) return null;
+  return (
+    <label class="screens__state">
+      State
+      <select
+        value={stateOf(screen) || screen.states[0]}
+        onChange={(e) => {
+          chosenState.value = { screen: screen.id, state: (e.currentTarget as HTMLSelectElement).value };
+        }}
+      >
+        {screen.states.map((state, i) => (
+          <option key={state} value={state}>
+            {i === 0 ? `${state} (opens in)` : state}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFactor: string; model: Model; outline?: boolean }) {
   const studio = outline !== undefined;
   const [inspector, setInspector] = useState<"Properties" | "Code & Links" | "History">("Properties");
@@ -244,6 +266,7 @@ export function Screens({ route }: { route: Route }) {
   }, [shownId]);
 
   const formFactor = screen ? formFactorOf(screen) : "";
+  const state = screen ? stateOf(screen) : "";
   const sel = app.selection.value;
   const hasOwn = screen ? formFactor in screen.layouts : false;
   const shownLayout = screen ? (hasOwn ? (screen.layouts[formFactor] ?? []) : screen.layout) : [];
@@ -334,6 +357,7 @@ export function Screens({ route }: { route: Route }) {
           design={model?.design}
           viewportControls={studio && screen && !showSource && !activeSplit ? (
             <div class="studio-viewport__zoom">
+              <StatePicker screen={screen} />
               <label>
                 <span class="visually-hidden">Canvas zoom</span>
                 <select value={zoom ?? "fit"} onChange={event => {
@@ -408,16 +432,19 @@ export function Screens({ route }: { route: Route }) {
             />
           ) : screen && activeSplit ? (
             <div class="studio-split" aria-label="Form factor previews">
-              {screen.formFactors.map(factor => <Wireframe key={factor} files={files} screen={screen.id} formFactor={factor} />)}
+              <StatePicker screen={screen} />
+              {screen.formFactors.map(factor => <Wireframe key={factor} files={files} screen={screen.id} formFactor={factor} state={state} />)}
             </div>
           ) : screen ? (
             <div class="screens__canvas">
+              {studio ? null : <StatePicker screen={screen} />}
               {formFactor ? (
                 <Canvas
                   files={files}
                   document={screen}
                   target={{ screen: screen.id }}
                   formFactor={formFactor}
+                  state={state}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
                   zoom={studio ? zoom : undefined}

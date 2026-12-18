@@ -99,7 +99,7 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
   useEffect(() => {
     if (!studio || !current?.svg || !highlightedPath || shown.stale || !placesCallout({ region: current.region, state: current.state })) return;
     let live = true;
-    void getCore().renderLayout(files, current.screen, shown.formFactor, asked.theme ?? undefined).then(layout => {
+    void getCore().renderLayout(files, current.screen, shown.formFactor, asked.theme ?? undefined, current.state || undefined).then(layout => {
       const box = layout.regions.find(region => region.path === highlightedPath && region.shown);
       if (!live || !box || !(layout.width && layout.height)) return;
       setBeacon({ key: beaconKey, x: 100 * (box.x + box.w) / layout.width, y: 100 * (box.y + box.h / 2) / layout.height });

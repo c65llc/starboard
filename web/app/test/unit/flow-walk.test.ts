@@ -185,9 +185,9 @@ describe("shownWalk", () => {
 });
 
 describe("placesCallout", () => {
-  it("points at a region only in the state renderLayout draws", () => {
+  it("points at a region, in whatever state the step names", () => {
     expect(placesCallout({ region: "add", state: "" })).toBe(true);
     expect(placesCallout({ region: "", state: "" })).toBe(false);
-    expect(placesCallout({ region: "add", state: "empty" })).toBe(false);
+    expect(placesCallout({ region: "add", state: "empty" })).toBe(true);
   });
 });

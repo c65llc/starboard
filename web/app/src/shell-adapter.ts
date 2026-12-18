@@ -14,7 +14,7 @@ import { flowPreviewIssue } from "./flows/preview-state.ts";
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route } from "./router.ts";
 import type { Route } from "./router.ts";
-import { chosen, goTo, newScreenOpen } from "./screens/editor.ts";
+import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
@@ -29,7 +29,7 @@ import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeO
 import { projectCommands, projectCommandDialog } from "./project-commands.ts";
 
 // The menu source owns one app's controller; its getters remain lazy until a project opens.
-const wireframeExport = createWireframeExportMenu({ state: () => app, core: getCore, route: () => route.value, choice: () => chosen.value, theme: () => wireframeTheme.theme.value });
+const wireframeExport = createWireframeExportMenu({ state: () => app, core: getCore, route: () => route.value, choice: () => chosen.value, stateChoice: () => chosenState.value, theme: () => wireframeTheme.theme.value });
 if (import.meta.hot) import.meta.hot.dispose(() => wireframeExport.dispose());
 
 /** subtitleFor is what the toolbar says under the project's name: the selection, or the view. */
