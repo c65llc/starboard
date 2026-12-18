@@ -93,7 +93,7 @@ func transitionValue(raw json.RawMessage) (Transition, error) {
 	var v struct {
 		Duration       json.RawMessage `json:"duration"`
 		Delay          json.RawMessage `json:"delay"`
-		TimingFunction []float64       `json:"timingFunction"`
+		TimingFunction []*float64      `json:"timingFunction"`
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return Transition{}, errors.New("the value is not a transition")
@@ -108,13 +108,18 @@ func transitionValue(raw json.RawMessage) (Transition, error) {
 			return Transition{}, fmt.Errorf("its delay: %w", err)
 		}
 	}
-	if len(v.TimingFunction) != 4 {
+	// Pointers tell a null, which JSON would otherwise read as 0, from a number.
+	if len(v.TimingFunction) != 4 || slices.Contains(v.TimingFunction, nil) {
 		return Transition{}, errors.New("its timing function is not four numbers")
 	}
-	if v.TimingFunction[0] < 0 || v.TimingFunction[0] > 1 || v.TimingFunction[2] < 0 || v.TimingFunction[2] > 1 {
+	var easing [4]float64
+	for i, n := range v.TimingFunction {
+		easing[i] = *n
+	}
+	if easing[0] < 0 || easing[0] > 1 || easing[2] < 0 || easing[2] > 1 {
 		return Transition{}, errors.New("its timing function's x values are outside 0 to 1")
 	}
-	return Transition{Duration: duration, Delay: delay, Easing: [4]float64(v.TimingFunction)}, nil
+	return Transition{Duration: duration, Delay: delay, Easing: easing}, nil
 }
 
 // durationValue is a DTCG duration in milliseconds.

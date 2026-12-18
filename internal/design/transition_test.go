@@ -23,6 +23,7 @@ const motionContract = `{"version": 1,
     "no-duration": {"type": "transition", "value": {"timingFunction": [0, 0, 1, 1]}},
     "bad-curve": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [0, 0, 1]}},
     "bad-x": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [1.2, 0, 1, 1]}},
+    "null-curve": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [null, null, null, null]}},
     "overflow": {"type": "transition", "value": {"duration": {"value": 1e308, "unit": "s"}, "timingFunction": [0, 0, 1, 1]}},
     "bad-mode": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [0, 0, 1, 1]},
       "modes": {"motion:reduced": {"duration": {"value": 1, "unit": "min"}, "timingFunction": [0, 0, 1, 1]}}}
@@ -51,6 +52,7 @@ func TestTransitions(t *testing.T) {
 		"bad-curve":    "its timing function is not four numbers",
 		"bad-x":        "its timing function's x values are outside 0 to 1",
 		"overflow":     "its duration: the duration is too long",
+		"null-curve":   "its timing function is not four numbers",
 	}, messages, "bad-mode's base value reads")
 
 	reduced, _ := Transitions(c, map[string]string{"motion": "reduced"})
