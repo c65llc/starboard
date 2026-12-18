@@ -165,6 +165,7 @@ var Commands = []Command{
 		Summary: "Print one screen's, or with --widget one widget's, wireframe SVG.",
 		Flags: []Flag{
 			{Name: "form-factor", Arg: "F", Summary: "draw form factor F (default: the screen's first)"},
+			{Name: "state", Arg: "S", Summary: "draw the screen in its state S, showing only the regions in it (default: the screen's first state)"},
 			{Name: "o", Arg: "FILE", Summary: "write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout"},
 			{Name: "theme", Summary: "draw in the linked design system's tokens, at its base modes"},
 			{Name: "mode", Arg: "AXIS=VALUE", Repeat: true, Summary: "draw in the design system's tokens with mode axis AXIS set to VALUE; repeat for more axes; implies --theme"},
@@ -892,6 +893,9 @@ func runRender(inv *invocation) int {
 	if widget && inv.value("form-factor") != "" {
 		return inv.renderError("--form-factor draws a screen; a widget is drawn on its own, so leave it out")
 	}
+	if widget && inv.value("state") != "" {
+		return inv.renderError("--state draws a screen in one of its states; a widget has none, so leave it out")
+	}
 	// -o is a path the person typed, so it is theirs to place anywhere; the
 	// .svg suffix keeps a slip from overwriting starboard.yaml or a source.
 	if out := inv.value("o"); out != "" && !strings.HasSuffix(strings.ToLower(out), ".svg") {
@@ -927,11 +931,18 @@ func runRender(inv *invocation) int {
 		names := slices.Sorted(maps.Keys(p.Config.FormFactors))
 		return inv.renderError("unknown form factor %s; use %s", ff, orList(names))
 	}
+	state := inv.value("state")
+	if state != "" && !slices.Contains(s.States, state) {
+		if len(s.States) == 0 {
+			return inv.renderError("%s declares no states; leave --state out, or add states to the screen", id)
+		}
+		return inv.renderError("unknown state %s of %s; use %s", state, id, orList(s.States))
+	}
 	st, code := inv.renderStyle(p)
 	if code != ExitOK {
 		return code
 	}
-	return inv.writeSVG(render.Wireframe(s, ff, size, st))
+	return inv.writeSVG(render.WireframeIn(s, state, ff, size, "", 0, st))
 }
 
 // renderWidget prints, or writes to -o, the widget id of p drawn on its own.

@@ -32,6 +32,10 @@ func (s *Screen) InState(state string) (shown *Screen, paths map[string]string) 
 	return &out, paths
 }
 
+// StateDependent reports whether s looks different from one state to
+// another: it declares states and a region of one of its trees has an in.
+func (s *Screen) StateDependent() bool { return len(s.States) > 0 && s.hasIn() }
+
 // hasIn reports whether any region of any of s's trees has an in.
 func (s *Screen) hasIn() bool {
 	found := false

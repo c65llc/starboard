@@ -632,6 +632,19 @@ func TestRender(t *testing.T) {
 	assert.Contains(t, fails(t, fsys, "starboard_render", map[string]any{"screen": "trip.nope"}), "that screen is not registered")
 	assert.Contains(t, fails(t, fsys, "starboard_render", map[string]any{"screen": "trip.timeline", "formFactor": "watch"}), "unknown form factor;")
 	assert.Contains(t, fails(t, fsys, "starboard_render", map[string]any{"screen": "trip.timeline", "format": "png"}), `invalid format "png"`)
+
+	// trip.timeline's states change no region, so each draws the same.
+	r = callTool(t, fsys, Options{}, "starboard_render", map[string]any{"screen": "trip.timeline", "state": "ended"})
+	require.False(t, r.IsError)
+	assert.Equal(t, string(fsys["docs/flows/generated/wireframes/trip.timeline.phone.svg"]), unfence(t, r, "svg"))
+	assert.Contains(t, fails(t, fsys, "starboard_render", map[string]any{"screen": "trip.timeline", "state": "gone"}),
+		"the screen does not declare that state")
+
+	fsys["docs/flows/screens.yaml"] = []byte(strings.Replace(string(fsys["docs/flows/screens.yaml"]),
+		"    states: [empty, ended, read-only]\n", "    states: [empty, ended, read-only]\n    layout:\n      - {region: closed, kind: text, label: Trip over, in: [ended]}\n", 1))
+	r = callTool(t, fsys, Options{}, "starboard_render", map[string]any{"screen": "trip.timeline", "state": "ended"})
+	require.False(t, r.IsError)
+	assert.Contains(t, unfence(t, r, "svg"), "(ended)")
 }
 
 func TestRules(t *testing.T) {

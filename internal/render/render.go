@@ -342,8 +342,15 @@ func axis(kind string) string {
 // WalkFrom gives under s.LayoutPath(ffName). A list item's box is its first
 // drawn copy's. A box partly past the clip is cut to it.
 func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor, st Style) (svg []byte, root Box, regions []Box) {
-	r := draw(s, ffName, ff, "", 0, st)
-	_, drawn := s.InState(s.InitialState())
+	return WireframeBoxesIn(s, "", ffName, ff, st)
+}
+
+// WireframeBoxesIn is WireframeBoxes with s drawn in state, as WireframeIn
+// draws it: a region state hides has Shown false.
+func WireframeBoxesIn(s *registry.Screen, state, ffName string, ff config.FormFactor, st Style) (svg []byte, root Box, regions []Box) {
+	state = drawnState(s, state)
+	r := draw(s, state, ffName, ff, "", 0, st)
+	_, drawn := s.InState(state)
 	regions = []Box{} // never nil: a screen with no regions marshals as [], not null
 	base := s.LayoutPath(ffName)
 	root = Box{Path: base, X: r.root.x, Y: r.root.y, W: r.root.w, H: r.root.h, Axis: "column", Shown: true}
@@ -363,10 +370,10 @@ func WireframeBoxes(s *registry.Screen, ffName string, ff config.FormFactor, st 
 
 // Wireframe draws s's layout for the form factor ffName, of size ff, in the
 // style st, as an SVG document. NeutralStyle is the grey-box wireframe. A
-// screen with states is drawn in its first, the one it opens in; draw
-// s.InState(state) for another.
+// screen with states is drawn in its first, the one it opens in;
+// WireframeIn draws another.
 func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor, st Style) []byte {
-	return render(s, ffName, ff, "", 0, st)
+	return WireframeIn(s, "", ffName, ff, "", 0, st)
 }
 
 // WireframeHighlighted is Wireframe with a 2 px outline around the region
@@ -377,24 +384,39 @@ func Wireframe(s *registry.Screen, ffName string, ff config.FormFactor, st Style
 // layout has no such region, or the region is clipped away, it equals
 // Wireframe.
 func WireframeHighlighted(s *registry.Screen, ffName string, ff config.FormFactor, region string, badge int, st Style) []byte {
-	return render(s, ffName, ff, region, badge, st)
+	return WireframeIn(s, "", ffName, ff, region, badge, st)
 }
 
-func render(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) []byte {
-	return []byte(draw(s, ffName, ff, highlight, badge, st).b.String())
+// WireframeIn is WireframeHighlighted with s drawn in state: only the
+// regions that show in it (registry.Region.ShowsIn). An empty state, or one
+// s does not declare, is its first. When s is StateDependent, the title
+// names the state drawn.
+func WireframeIn(s *registry.Screen, state, ffName string, ff config.FormFactor, region string, badge int, st Style) []byte {
+	return []byte(draw(s, drawnState(s, state), ffName, ff, region, badge, st).b.String())
 }
 
-func draw(s *registry.Screen, ffName string, ff config.FormFactor, highlight string, badge int, st Style) *renderer {
-	s, _ = s.InState(s.InitialState())
-	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}, screen: s.ID}
-	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
-	width, height := frame.w+2*margin, frame.h+2*margin
-	radius := frameRadius(ffName)
+// drawnState is the state of s that drawing it in state draws.
+func drawnState(s *registry.Screen, state string) string {
+	if slices.Contains(s.States, state) {
+		return state
+	}
+	return s.InitialState()
+}
+
+func draw(s *registry.Screen, state, ffName string, ff config.FormFactor, highlight string, badge int, st Style) *renderer {
 	title := s.Title
 	if title == "" {
 		title = s.ID
 	}
+	if s.StateDependent() {
+		title += " (" + state + ")"
+	}
 	title += " — " + ffName
+	s, _ = s.InState(state)
+	r := &renderer{st: st, highlight: highlight, badge: badge, rects: map[string]rect{}, screen: s.ID}
+	frame := rect{margin, margin, float64(ff.Width), float64(ff.Height)}
+	width, height := frame.w+2*margin, frame.h+2*margin
+	radius := frameRadius(ffName)
 	layout := s.LayoutFor(ffName)
 
 	r.open("svg", "xmlns", "http://www.w3.org/2000/svg", "width", num(width), "height", num(height),

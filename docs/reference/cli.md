@@ -26,7 +26,7 @@ Commands:
   lint [--json] [--fix] [--strict]                                                                                 Check the project and report its errors and warnings.
   rules [--json]                                                                                                   List every lint rule: its ID, kind, default severity and summary.
   generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
-  render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                              Print one screen's, or with --widget one widget's, wireframe SVG.
+  render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                  Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
   comps pull [--screen ID]... [--json]                                                                             Pull original Figma PNGs and record their file versions without overwriting newer edits.
   comps check [--screen ID]... [--json]                                                                            Check recorded Figma file versions without rendering or changing files.
@@ -219,7 +219,7 @@ starboard generate --check
 ## `starboard render`
 
 ```text
-starboard [--dir D] render [--form-factor F] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>
+starboard [--dir D] render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>
 ```
 
 Prints one screen's wireframe as SVG, the same bytes `generate` writes for
@@ -230,6 +230,7 @@ own, as the web app's library shows it.
 | Flag | Meaning |
 | --- | --- |
 | `--form-factor F` | Draw form factor F (default: the screen's first). Any configured form factor works, not only the screen's own. |
+| `--state S` | Draw the screen in its [state](../screens-yaml/#screen-states) S: only the regions whose `in` names it, or that have no `in` (default: the screen's first state). S must be one the screen declares. |
 | `-o FILE` | Write the SVG to FILE, an .svg path relative to the working directory or absolute, instead of stdout. |
 | `--theme` | Draw in the linked design system's token values, at the contract's base modes. |
 | `--mode AXIS=VALUE` | Draw in the design system's tokens with mode axis AXIS set to VALUE, such as `--mode appearance=dark`. Repeat it for more axes; an axis it does not name takes its base. It implies `--theme`. |

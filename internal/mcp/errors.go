@@ -44,6 +44,8 @@ func public(err error) string {
 		return "that flow does not exist; starboard_query lists the flows"
 	case errors.Is(err, core.ErrUnknownFormFactor):
 		return "unknown form factor; starboard_screen_get lists the screen's formFactors"
+	case errors.Is(err, core.ErrUnknownState):
+		return "the screen does not declare that state; starboard_screen_get lists the screen's states"
 	case errors.Is(err, core.ErrNoFormFactor):
 		return "the screen has no form factor of its own; pass formFactor"
 	case errors.Is(err, core.ErrNoContract):

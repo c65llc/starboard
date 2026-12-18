@@ -63,10 +63,7 @@ func Walkthrough(f Files, flowID, formFactor string, theme *Theme) (Walk, error)
 		}
 		if s, ok := p.Registry.Screens[st.Screen]; ok {
 			ws.Presentation = s.Presentation
-			if st.State != "" && slices.Contains(s.States, st.State) {
-				s, _ = s.InState(st.State)
-			}
-			ws.SVG = string(render.WireframeHighlighted(s, formFactor, size, st.Region, st.Number, style))
+			ws.SVG = string(render.WireframeIn(s, st.State, formFactor, size, st.Region, st.Number, style))
 		}
 		w.Steps = append(w.Steps, ws)
 	}

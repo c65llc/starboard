@@ -61,6 +61,8 @@ var (
 	ErrNoFormFactor = errors.New("screen has no form factor")
 	// ErrUnknownFlow: no flow has the ID asked for.
 	ErrUnknownFlow = errors.New("unknown flow")
+	// ErrUnknownState: the screen does not declare the state asked for.
+	ErrUnknownState = errors.New("unknown state")
 )
 
 // load checks f's names and loads it as a project. p is nil when
@@ -253,24 +255,44 @@ func Render(f Files, screenID, formFactor string, theme *Theme) (string, error) 
 // the web app's editor shows the selected region: a walkthrough step's
 // outline without its numbered badge. An empty region is Render.
 func RenderHighlighted(f Files, screenID, formFactor, region string, theme *Theme) (string, error) {
+	return RenderInState(f, screenID, formFactor, region, "", theme)
+}
+
+// RenderInState is RenderHighlighted with the screen drawn in state, one of
+// its states: only the regions that show in it. An empty state is the
+// screen's first, the one Render draws; a state the screen does not declare
+// is ErrUnknownState.
+func RenderInState(f Files, screenID, formFactor, region, state string, theme *Theme) (string, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return "", err
 	}
-	return renderOne(p, screenID, formFactor, region, style(p, theme))
+	return renderOne(p, screenID, formFactor, region, state, style(p, theme))
 }
 
 // renderOne draws one screen of the loaded project p in style st, as
-// RenderHighlighted does.
-func renderOne(p *project.Project, screenID, formFactor, region string, st render.Style) (string, error) {
+// RenderInState does.
+func renderOne(p *project.Project, screenID, formFactor, region, state string, st render.Style) (string, error) {
 	s, formFactor, size, err := resolveScreen(p, screenID, formFactor)
 	if err != nil {
 		return "", err
 	}
-	if region == "" {
-		return string(render.Wireframe(s, formFactor, size, st)), nil
+	if err := checkState(s, state); err != nil {
+		return "", err
 	}
-	return string(render.WireframeHighlighted(s, formFactor, size, region, 0, st)), nil
+	return string(render.WireframeIn(s, state, formFactor, size, region, 0, st)), nil
+}
+
+// checkState refuses a state s does not declare. An empty state is s's
+// first.
+func checkState(s *registry.Screen, state string) error {
+	switch {
+	case state == "" || slices.Contains(s.States, state):
+		return nil
+	case len(s.States) == 0:
+		return fmt.Errorf("%w: %s; %s declares no states, so leave the state out", ErrUnknownState, state, s.ID)
+	}
+	return unknown(ErrUnknownState, state, s.States)
 }
 
 // resolveScreen finds the screen screenID of p and the form factor to draw
@@ -312,6 +334,13 @@ type Layout struct {
 // RenderLayout is Render, plus each region's path and bounds, for a canvas
 // laid over the wireframe. Its SVG is Render's, byte for byte.
 func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, error) {
+	return RenderLayoutInState(f, screenID, formFactor, "", theme)
+}
+
+// RenderLayoutInState is RenderLayout with the screen drawn in state, as
+// RenderInState draws it. A region the state hides keeps its path, with
+// Shown false.
+func RenderLayoutInState(f Files, screenID, formFactor, state string, theme *Theme) (Layout, error) {
 	p, err := loadAny(f)
 	if err != nil {
 		return Layout{}, err
@@ -320,8 +349,11 @@ func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, e
 	if err != nil {
 		return Layout{}, err
 	}
+	if err := checkState(s, state); err != nil {
+		return Layout{}, err
+	}
 	st := style(p, theme)
-	svg, root, regions := render.WireframeBoxes(s, formFactor, size, st)
+	svg, root, regions := render.WireframeBoxesIn(s, state, formFactor, size, st)
 	return Layout{
 		SVG: string(svg), Width: float64(size.Width) + 2*render.Margin, Height: float64(size.Height) + 2*render.Margin,
 		Root: root, Regions: regions, Surface: strings.ToLower(st.Surface),
@@ -329,18 +361,20 @@ func RenderLayout(f Files, screenID, formFactor string, theme *Theme) (Layout, e
 }
 
 // RenderReq asks for one wireframe: the screen on the form factor, "" being
-// the screen's first.
+// the screen's first, in State, "" being its first.
 type RenderReq struct {
 	Screen     string `json:"screen"`
 	FormFactor string `json:"formFactor"`
+	State      string `json:"state,omitempty"`
 }
 
-// RenderResult answers a RenderReq: the request's own Screen and
-// FormFactor, and either the SVG or, when the screen could not be drawn,
-// the message Render would have returned, with an empty SVG.
+// RenderResult answers a RenderReq: the request's own Screen, FormFactor
+// and State, and either the SVG or, when the screen could not be drawn,
+// the message RenderInState would have returned, with an empty SVG.
 type RenderResult struct {
 	Screen     string `json:"screen"`
 	FormFactor string `json:"formFactor"`
+	State      string `json:"state,omitempty"`
 	SVG        string `json:"svg"`
 	Error      string `json:"error"`
 }
@@ -357,8 +391,8 @@ func RenderMany(f Files, reqs []RenderReq, theme *Theme) ([]RenderResult, error)
 	st := style(p, theme)
 	out := make([]RenderResult, len(reqs))
 	for i, r := range reqs {
-		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor}
-		svg, err := renderOne(p, r.Screen, r.FormFactor, "", st)
+		out[i] = RenderResult{Screen: r.Screen, FormFactor: r.FormFactor, State: r.State}
+		svg, err := renderOne(p, r.Screen, r.FormFactor, "", r.State, st)
 		if err != nil {
 			out[i].Error = err.Error()
 			continue
