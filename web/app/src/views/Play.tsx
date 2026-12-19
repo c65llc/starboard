@@ -159,6 +159,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
   }, [actions]);
 
   // An after: delay counts from when the frame's drawing is on the page, so the frame shows for all of it.
+  // It restarts for each frame entered, even one showing the same screen and state as the last.
   const isFrameDrawn = drawn !== null && drawn.key === key && !("error" in drawn);
   useEffect(() => {
     if (!isFrameDrawn) return;
@@ -167,7 +168,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
       return ms === null ? [] : [setTimeout(() => actRef.current(a), ms)];
     });
     return () => timers.forEach(clearTimeout);
-  }, [actions, isFrameDrawn]);
+  }, [actions, isFrameDrawn, top]);
 
   // Each region a tap acts on gets a hotspot over its box: its first tap action.
   const hotspots = useMemo(() => {

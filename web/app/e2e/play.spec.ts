@@ -72,3 +72,22 @@ test("a link's transition token animates the change, and Reduce motion cuts when
   await expect(page.getByRole("img", { name: "Your trips on phone" })).toBeVisible();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test("an after: link to its own screen fires again from each frame it enters", async ({ page }) => {
+  const files = travelApp();
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("label: Sign in, to: home.trips}", "label: Sign in, to: home.trips, on: [{trigger: \"after:1s\", to: auth.sign-in}]}");
+  await page.clock.install();
+  await page.goto("./");
+  await openFiles(page, files, "travel-app");
+  await page.evaluate(() => { location.hash = "#/play/auth.sign-in"; });
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await expect(page.getByRole("img", { name: "Sign in on phone" })).toBeVisible();
+  await expect(back).toBeDisabled();
+  await page.clock.runFor(1100);
+  await expect(back).toBeEnabled();
+  await expect(page.getByRole("img", { name: "Sign in on phone" })).toBeVisible();
+  // The second frame shows the same screen and state; its own timer still runs, putting a third frame on the stack.
+  await page.clock.runFor(1100);
+  await back.click();
+  await expect(back).toBeEnabled();
+});
