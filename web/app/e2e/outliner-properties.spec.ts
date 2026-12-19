@@ -126,7 +126,7 @@ test("screen form factors and motion fields survive variant copy, inheritance an
   await more(details, "More region properties");
   await details.getByLabel("Interactions", { exact: true }).fill('[{"trigger":"tap","action":"set-state","state":"editing"}]');
   await details.getByRole("button", { name: "Apply Interactions", exact: true }).click();
-  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("trigger: tap");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toMatch(/(?:"trigger"|trigger):\s*(?:"tap"|tap)(?=[,\s}])/);
   await more(details, "More region properties");
   await details.getByLabel("Transition token", { exact: true }).fill("@token:slide");
   await details.getByRole("button", { name: "Apply Transition token", exact: true }).click();
@@ -155,8 +155,8 @@ test("screen form factors and motion fields survive variant copy, inheritance an
   await expect(page.getByRole("tab", { name: "tablet · override", exact: true })).toBeVisible();
   const saved = await hostFiles(page);
   const registry = saved[REGISTRY] ?? "";
-  expect(registry.match(/trigger: hover/g)).toHaveLength(1);
-  expect(registry.match(/trigger: long-press/g)).toHaveLength(2);
+  expect(registry.match(/(?:"trigger"|trigger):\s*(?:"hover"|hover)(?=[,\s}])/g)).toHaveLength(1);
+  expect(registry.match(/(?:"trigger"|trigger):\s*(?:"long-press"|long-press)(?=[,\s}])/g)).toHaveLength(2);
   expect(registry.match(/width: 180/g)).toHaveLength(1);
 
   await openFiles(page, saved, "outline motion reopened");

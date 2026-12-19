@@ -131,6 +131,12 @@
   margin-bottom: 2px;
 }
 
+.inspector__form > details > summary {
+  min-height: 24px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
 /* A form row: the label right-aligned in its column, the control beside it. */
 .inspector .field {
   display: grid;
