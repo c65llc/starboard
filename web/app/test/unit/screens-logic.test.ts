@@ -456,3 +456,35 @@ describe("source-valued layout copies", () => {
     expect(source).not.toContain("paramsSource");
   });
 });
+
+it("copies motion and state fields without pinning inherited widget values", () => {
+  const definitionAction = { trigger: "hover", action: "toggle", line: 5 };
+  const instanceAction = { trigger: "long-press", action: "set-state", state: "editing", line: 10 };
+  const regionAction = { trigger: "tap", action: "set-state", state: "editing", transition: "@token:slide", line: 18 };
+  const inherited = region("inherited", "layout[0]", {
+    widget: "row", width: "180", status: "proposed", requires: "base-capability", on: [definitionAction], instanceProperties: {},
+  });
+  const instance = region("placed", "layout[1]", {
+    widget: "row", width: "180", status: "proposed", requires: "base-capability", on: [definitionAction, instanceAction],
+    instanceProperties: { in: ["editing"], on: [instanceAction], position: { x: 5, y: 6, width: 20, height: 30 } },
+  });
+  const action = region("open", "layout[2]", { kind: "action", to: "outline.detail", in: ["empty", "editing"], on: [regionAction], transition: "@token:push" });
+  const navigation = region("tabs", "layout[3]", {
+    kind: "tabs", items: [{ label: "Detail", to: "outline.detail", requires: "", status: "", path: "layout[3].items[0]", line: 20,
+      on: [{ trigger: "focus", action: "reveal", target: "open", line: 20 }], transition: "@token:fade" }],
+  });
+  const layout = [inherited, instance, action, navigation];
+  expect(layoutValue(layout)).toEqual([
+    { region: "inherited", widget: "row" },
+    { region: "placed", widget: "row", in: ["editing"], on: [{ trigger: "long-press", action: "set-state", state: "editing" }], position: { x: 5, y: 6, width: 20, height: 30 } },
+    { region: "open", kind: "action", to: "outline.detail", in: ["empty", "editing"], on: [{ trigger: "tap", action: "set-state", state: "editing", transition: "@token:slide" }], transition: "@token:push" },
+    { region: "tabs", kind: "tabs", items: [{ label: "Detail", to: "outline.detail", on: [{ trigger: "focus", action: "reveal", target: "open" }], transition: "@token:fade" }] },
+  ]);
+  const source = layoutSourceValue(layout);
+  expect(source).toContain("long-press");
+  expect(source).toContain("@token:push");
+  expect(source).toContain("@token:fade");
+  expect(source).not.toContain("hover");
+  expect(source).not.toContain("base-capability");
+  expect(source).not.toContain("line:");
+});

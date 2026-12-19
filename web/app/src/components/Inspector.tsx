@@ -187,7 +187,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
   const noSubmit = (e: Event) => e.preventDefault();
   const screenFields: [string, string, PropertyKind][] = [
     ["area", "Area", "text"], ["status", "Status (shared value or platform map)", "status"],
-    ["platforms", "Platforms", "strings"], ["platformNote", "Platform note", "text"],
+    ["platforms", "Platforms", "strings"], ["formFactors", "Form factors", "strings"], ["platformNote", "Platform note", "text"],
     ["states", "States", "strings"], ["files", "Implementation files by platform", "files"],
     ["screenshots", "Screenshots by platform", "stringMap"], ["comp", "Design comp by form factor", "comp"],
     ["fidelity", "Fidelity", "fidelity"], ["fidelityNote", "Fidelity note", "text"],
@@ -196,6 +196,17 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
     ["width", "Width", "width"], ["platformNote", "Region platform note", "text"],
     ...(region?.widget ? [["set", "Widget property overrides", "object"] as [string, string, PropertyKind]] : [["style", "Style tokens", "stringMap"] as [string, string, PropertyKind]]),
   ];
+  if (region && screen) regionFields.push(["in", "Visible in states", "strings"]);
+  if (region) regionFields.push(["on", "Interactions", "array"]);
+  if (region && !region.widget) regionFields.push(["transition", "Transition token", "text"]);
+  const instance = region?.widget ? region.instanceProperties : undefined;
+  const authoredRequires = instance ? instance.requires ?? "" : region?.requires ?? "";
+  const selectedStatus = instance ? instance.status ?? "inherit" : region?.status || "shipped";
+  const inheritedValues = instance && region ? [
+    !instance.width && region.width ? `width ${region.width}` : "",
+    !instance.requires && region.requires ? `capability ${region.requires}` : "",
+    !instance.platformNote && region.platformNote ? `note ${region.platformNote}` : "",
+  ].filter(Boolean).join(" · ") : "";
   if (region && !region.widget && CONTAINERS.has(region.kind)) regionFields.push(["children", "Child regions", "array"]);
   if (region?.kind === "list" && !region.widget) regionFields.push(["item", "List row", "object"], ["empty", "Empty state", "object"]);
   if (region && !region.widget && ["tabs", "nav", "menu"].includes(region.kind)) regionFields.push(["items", "Navigation items", "array"]);
@@ -291,6 +302,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
               {setSource && previewSource ? <ParameterFields key={`${region.path}:${region.to}:${JSON.stringify(region.paramsSource ?? region.params)}`} to={region.to} params={region.params} sources={region.paramsSource} version={sourceVersion} preview={source => previewSource(region.path, "params", source)} commit={source => setSource(region.path, "params", source)} /> : null}
             </>
           )}
+          {instance ? <p class="inspector__hint">Empty overrides follow the widget definition.{inheritedValues ? ` Inherited values are ${inheritedValues}.` : ""} The Interactions field adds actions to the definition’s interactions.</p> : null}
           {region.position ? (
             <fieldset class="inspector__position">
               <legend>Position in the freeform</legend>
@@ -298,22 +310,27 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
               <PixelsField label="Y" value={region.position.y} commit={(v) => v !== null && set(region.path, "position.y", v)} />
               <PixelsField label="Width" least={1} value={region.position.width} commit={(v) => set(region.path, "position.width", v)} />
               <PixelsField label="Height" least={1} value={region.position.height} commit={(v) => set(region.path, "position.height", v)} />
+              {!instance || instance.position ? <button type="button" class="button button--small" onClick={() => set(region.path, "position", null)}>Clear position</button> : null}
             </fieldset>
           ) : null}
           <TextField
             label="Requires capability"
-            value={region.requires}
+            value={authoredRequires}
             commit={(v) => set(region.path, "requires", orNull(v))}
           />
           <fieldset class="inspector__status">
             <legend>Status</legend>
+            {instance ? <label class="radio">
+              <input type="radio" name={`status-${region.path}`} value="inherit" checked={selectedStatus === "inherit"} onChange={() => set(region.path, "status", null)} />{" "}
+              Inherit widget status ({region.status || "shipped"})
+            </label> : null}
             {(["shipped", "proposed"] as const).map((st) => (
               <label key={st} class="radio">
                 <input
                   type="radio"
                   name={`status-${region.path}`}
                   value={st}
-                  checked={(region.status || "shipped") === st}
+                  checked={selectedStatus === st}
                   onChange={() => set(region.path, "status", st)}
                 />{" "}
                 {st === "shipped" ? "shipped" : "proposed — drawn dashed; an agent pass builds it"}
