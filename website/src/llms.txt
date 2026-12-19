@@ -91,6 +91,7 @@ Agent skills: `starboard skills install [--agent A]...` installs `starboard`, `s
 - [Adopting Starboard in an existing app](https://starboard.uijig.com/guides/adopting/)
 - [Design systems](https://starboard.uijig.com/guides/design-systems/): drawing wireframes in an Airframe project's tokens
 - [Layout](https://starboard.uijig.com/guides/layout/) and [widgets](https://starboard.uijig.com/guides/widgets/)
+- [States, interactions and motion](https://starboard.uijig.com/guides/motion/): screen states, `on:` triggers, `@token:` transitions and Play
 - Lint rules: one page per rule ID at https://starboard.uijig.com/rules/<id>/ (`starboard rules` lists them)
 
 ## The UI Jig family
