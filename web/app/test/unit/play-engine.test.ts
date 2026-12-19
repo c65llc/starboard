@@ -4,7 +4,7 @@
 import type { Motion, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { actionsOf, afterDelay, apply, easingOf, keyframesOf, keyOf, matchesKey, movementOf, tokenName, transitionFor } from "../../src/play/engine.ts";
+import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyframesOf, keyOf, matchesKey, movementOf, tokenName, transitionFor } from "../../src/play/engine.ts";
 import type { Frame, Movement, PlayAction } from "../../src/play/engine.ts";
 
 const region = (name: string, path: string, more: Partial<Region> = {}): Region => ({
@@ -128,6 +128,10 @@ describe("transitions", () => {
     expect(movementOf("open", "dialog")).toBe("zoom-in");
     expect(movementOf("back", "window")).toBe("zoom-out");
     expect(movementOf("set-state", "root")).toBe("fade");
+    // A state change on a sheet, dialog or window stays on that screen: it fades, not replays the entry.
+    expect(movementOf("set-state", "sheet")).toBe("fade");
+    expect(movementOf("set-state", "dialog")).toBe("fade");
+    expect(movementOf("set-state", "window")).toBe("fade");
     for (const m of ["push", "pop", "rise", "fall", "zoom-in", "zoom-out", "fade"] as Movement[]) {
       const frames = keyframesOf(m);
       expect(frames, m).toHaveLength(2);
@@ -158,5 +162,38 @@ describe("triggers", () => {
     expect(matchesKey("shift+alt+left", press("ArrowLeft", { shiftKey: true, altKey: true }))).toBe(true);
     expect(matchesKey("space", press(" "))).toBe(true);
     expect(matchesKey("a", press("b"))).toBe(false);
+  });
+});
+
+describe("FrameMotion", () => {
+  const element = () => {
+    const played: { frames: Keyframe[]; cancelled: boolean }[] = [];
+    return {
+      played,
+      animate(frames: Keyframe[]) {
+        const a = { frames, cancelled: false };
+        played.push(a);
+        return { cancel: () => (a.cancelled = true) };
+      },
+    };
+  };
+
+  it("should cancel the movement still playing when the next one starts", () => {
+    const el = element();
+    const fm = new FrameMotion();
+    fm.play(el, "push", { duration: 300 });
+    fm.play(el, "fade", { duration: 300 });
+    expect(el.played.map((a) => a.cancelled)).toEqual([true, false]);
+    expect(el.played[1]?.frames).toEqual(keyframesOf("fade"));
+  });
+
+  it("should cancel the movement still playing when stopped, and stop twice safely", () => {
+    const el = element();
+    const fm = new FrameMotion();
+    fm.stop();
+    fm.play(el, "rise", { duration: 300 });
+    fm.stop();
+    fm.stop();
+    expect(el.played.map((a) => a.cancelled)).toEqual([true]);
   });
 });

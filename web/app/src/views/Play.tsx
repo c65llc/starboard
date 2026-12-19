@@ -13,7 +13,7 @@ import type { Model, Motion, RegionBox, Screen, Theme } from "@c65llc/starboard-
 
 import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
-import { actionsOf, afterDelay, apply, easingOf, keyframesOf, keyOf, matchesKey, movementOf, transitionFor } from "../play/engine.ts";
+import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyOf, matchesKey, movementOf, transitionFor } from "../play/engine.ts";
 import type { Frame, Movement, PlayAction } from "../play/engine.ts";
 import { hrefFor } from "../router.ts";
 import type { Route } from "../router.ts";
@@ -94,6 +94,13 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
   const image = useRef<HTMLDivElement>(null);
   // The movement the next drawing comes in with, set as an action changes the stack.
   const pending = useRef<{ key: string; movement: Movement; duration: number; delay: number; easing: string } | null>(null);
+  const frameMotion = useRef(new FrameMotion());
+
+  // Asked for less motion mid-movement, the frame cuts to its end now.
+  useEffect(() => {
+    if (cut || reduce) frameMotion.current.stop();
+  }, [cut, reduce]);
+  useEffect(() => () => frameMotion.current.stop(), []);
 
   useEffect(() => {
     let live = true;
@@ -112,7 +119,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
     const p = pending.current;
     if (!p || !drawn || drawn.key !== p.key || "error" in drawn) return;
     pending.current = null;
-    image.current?.animate(keyframesOf(p.movement), { duration: p.duration, delay: p.delay, easing: p.easing, fill: "backwards" });
+    if (image.current) frameMotion.current.play(image.current, p.movement, { duration: p.duration, delay: p.delay, easing: p.easing, fill: "backwards" });
   }, [drawn]);
 
   const actions = useMemo(() => (screen && formFactor ? actionsOf(screen, formFactor, top.state) : []), [screen, formFactor, top.state]);
@@ -125,6 +132,8 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
     }
     const next = out.stack[out.stack.length - 1];
     if (!next || !out.from) return;
+    // A movement still playing belongs to the frame this action leaves.
+    frameMotion.current.stop();
     const back = a.action === "back" || a.action === "dismiss";
     const moving = screens.get(back ? out.from.screen : next.screen);
     const presentation = a.action === "set-state" ? "" : (moving?.presentation ?? "");

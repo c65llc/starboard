@@ -143,6 +143,8 @@ export type Movement = "push" | "pop" | "rise" | "fall" | "zoom-in" | "zoom-out"
  * way the screen leaving came in; a state change fades.
  */
 export function movementOf(action: string, presentation: string): Movement {
+  // A state change stays on the same screen, so it fades whatever the screen's presentation.
+  if (action === "set-state") return "fade";
   const back = action === "back" || action === "dismiss";
   switch (presentation) {
     case "sheet":
@@ -151,7 +153,6 @@ export function movementOf(action: string, presentation: string): Movement {
     case "window":
       return back ? "zoom-out" : "zoom-in";
   }
-  if (action === "set-state") return "fade";
   return back ? "pop" : "push";
 }
 
@@ -202,4 +203,30 @@ export function matchesKey(key: string, e: Pick<KeyboardEvent, "key" | "metaKey"
   const pressed = e.key.toLowerCase();
   const names: Record<string, string> = { esc: "escape", " ": "space", arrowleft: "left", arrowright: "right", arrowup: "up", arrowdown: "down" };
   return (names[pressed] ?? pressed) === main || pressed === main;
+}
+
+/** The part of an element a FrameMotion animates. */
+export interface Animatable {
+  animate(keyframes: Keyframe[], options: KeyframeAnimationOptions): { cancel(): void };
+}
+
+/**
+ * FrameMotion plays one movement at a time on the reused frame element.
+ * Starting a movement, or stopping, cancels the one still playing, so it
+ * never carries over onto the next screen or past a switch to Reduce motion.
+ */
+export class FrameMotion {
+  #playing: { cancel(): void } | null = null;
+
+  /** play cancels any movement still playing and starts m on el. */
+  play(el: Animatable, m: Movement, options: KeyframeAnimationOptions): void {
+    this.stop();
+    this.#playing = el.animate(keyframesOf(m), options);
+  }
+
+  /** stop cancels the movement still playing, if any. */
+  stop(): void {
+    this.#playing?.cancel();
+    this.#playing = null;
+  }
 }
