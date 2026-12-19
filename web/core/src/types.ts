@@ -351,7 +351,9 @@ export interface Motion {
   defaults: Record<string, string>;
   /** Whether the design system has a reduced value on its motion axis. */
   hasReduced: boolean;
-  /** Why each transition token left out of transitions was, one message per token; a link naming one cuts. */
+  /** The design system's duration tokens, resolved, in milliseconds by token name: the delays of after: triggers that name one. */
+  durations: Record<string, number>;
+  /** Why each transition or duration token was left out, one message per token; a link naming one cuts, an after: trigger naming one never fires. */
   problems: string[];
 }
 

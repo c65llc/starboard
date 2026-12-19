@@ -161,15 +161,17 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
 
   // An after: delay counts from when the frame's drawing is on the page, so the frame shows for all of it.
   // It restarts for each frame entered, even one showing the same screen and state as the last.
+  // A delay naming a duration token waits for the design system's tokens, resolved for the motion setting showing.
   const isFrameDrawn = drawn !== null && drawn.key === key && !("error" in drawn);
+  const durations = motion?.durations;
   useEffect(() => {
     if (!isFrameDrawn) return;
     const timers = actions.flatMap((a) => {
-      const ms = afterDelay(a.trigger);
+      const ms = afterDelay(a.trigger, durations);
       return ms === null ? [] : [setTimeout(() => actRef.current(a), ms)];
     });
     return () => timers.forEach(clearTimeout);
-  }, [actions, isFrameDrawn, top]);
+  }, [actions, isFrameDrawn, top, durations]);
 
   // Each region a tap acts on gets a hotspot over its box: its first tap action.
   const hotspots = useMemo(() => {

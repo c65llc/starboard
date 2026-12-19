@@ -106,3 +106,19 @@ test("a link to the same screen and state still plays its transition", async ({ 
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
   await expect.poll(() => page.evaluate(() => document.getAnimations().map((a) => (a.effect as KeyframeEffect).getTiming().duration))).toContain(5000);
 });
+
+test("an after: trigger naming a duration token fires after the token's value", async ({ page }) => {
+  const files = travelApp();
+  files["starboard.yaml"] = `${files["starboard.yaml"] ?? ""}design:\n  path: brand\n  contract: tokens.json\n`;
+  files["brand/tokens.json"] = JSON.stringify({ version: 1, modes: {}, tokens: { breath: { type: "duration", value: { value: 3, unit: "s" } } } });
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("label: Sign in, to: home.trips}", "label: Sign in, to: home.trips, on: [{trigger: \"after:breath\", to: auth.sign-up}]}");
+  await page.clock.install();
+  await page.goto("./");
+  await openFiles(page, files, "travel-app");
+  await page.evaluate(() => { location.hash = "#/play/auth.sign-in"; });
+  await expect(page.getByRole("img", { name: "Sign in on phone" })).toBeVisible();
+  await page.clock.runFor(2000);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play · Sign in");
+  await page.clock.runFor(1500);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play · Create an account");
+});

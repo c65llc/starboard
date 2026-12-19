@@ -131,7 +131,7 @@ export const REGION_BOX: Fields<RegionBox> = { path: true, x: true, y: true, w: 
 export const RENDER_LAYOUT: Fields<RenderLayout> = { svg: true, width: true, height: true, root: true, regions: true, surface: true };
 export const RENDER_RESULT: Fields<RenderResult> = { screen: true, formFactor: true, state: false, svg: true, error: true };
 
-export const MOTION: Fields<Motion> = { transitions: true, defaults: true, hasReduced: true, problems: true };
+export const MOTION: Fields<Motion> = { transitions: true, durations: true, defaults: true, hasReduced: true, problems: true };
 
 export const SCOPE: Fields<ScopeResult> = { content: true, read: true, present: true, walk: true, named: true };
 
