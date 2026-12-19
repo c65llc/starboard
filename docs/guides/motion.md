@@ -119,11 +119,13 @@ entry:
 ```
 
 A link with no `transition` plays its default for the presentation of the
-screen it opens, set in `starboard.yaml`:
+screen it opens, set in `starboard.yaml`. As with any linked design system,
+`path` is the Airframe project folder and must sit inside the Starboard
+project:
 
 ```yaml
 design:
-  path: ../brand
+  path: design
   transitions:
     push: page-push
     sheet: sheet-rise
