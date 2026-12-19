@@ -37,3 +37,22 @@ Go's JSON decoder, duplicate root and bounds fields, case-sensitive bound
 variable maps and rejection of unrelated Unicode field names. The streaming
 pass now uses Unicode simple-fold equivalence for typed fields; focused race
 coverage, vet and lint pass.
+
+## Offline projection
+
+The planner's failing-first tests cover authored region names, kinds, interactions
+and widget metadata, preserving the original JSON types while keeping expanded
+widget drawings out of the proposed tree. Hand-built frame fixtures map column,
+row, wrap, grid, freeform, text and accent-bound action layouts. New region
+names are deterministic and avoid reserved authored names, all new regions are
+proposed, and unsupported layers, sizing, spacing and bindings receive ordered
+review findings. The hand-built fixture passes the actual registry parser.
+
+A further failing test verified that a selection with no importable regions
+must be refused before it can propose a replacement. Conflicting authored
+screen identities and duplicate authored region names are also refused.
+Tests pass with 100% statement coverage in the Figma package, including the
+projection, and vet and golangci-lint report no issues.
+
+Core target-specific edit validation, CLI/MCP integration, full project lint
+and actual plugin round-trip remain to be verified in subsequent layers.
