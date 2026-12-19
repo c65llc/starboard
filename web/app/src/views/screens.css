@@ -147,9 +147,16 @@
   gap: var(--space-8);
 }
 
-/* The state picker sits on its own line above the wireframe. */
-.screens__state {
+/* The state picker and Play sit on their own line above the wireframe. */
+.screens__state-bar {
   flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.screens__state {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -800,9 +807,4 @@
 /* In the split view the state picker spans every column. */
 .studio-split > .screens__state {
   grid-column: 1 / -1;
-}
-
-/* In the studio's viewport bar it sits beside the zoom. */
-.studio-viewport__zoom > .screens__state {
-  flex-basis: auto;
 }

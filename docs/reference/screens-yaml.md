@@ -206,6 +206,13 @@ Every token named must be a transition token of the contract
 ([transition-token-missing](../../rules/transition-token-missing/)).
 Keyframe animation, such as a loader, is not modelled.
 
+The web and desktop apps' [Play](../../guides/browser/#what-you-see) mode
+animates each change with its transition: a pushed screen slides in, a
+sheet rises, a dialog or window zooms in, going back reverses the way the
+screen leaving came in, and a state change fades. Going back plays the
+default of the presentation of the screen leaving. A state change plays only
+its own `transition`, never a presentation's default.
+
 ## Layout
 
 A container lays out its children the way a design tool's auto layout does,

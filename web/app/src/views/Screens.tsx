@@ -29,6 +29,7 @@ import { Wireframe } from "../components/Wireframe.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
+import { hrefFor } from "../router.ts";
 import type { Route } from "../router.ts";
 import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
@@ -68,6 +69,15 @@ function StatePicker({ screen }: { screen: Screen }) {
         ))}
       </select>
     </label>
+  );
+}
+
+/** PlayLink starts Play on s. */
+function PlayLink({ screen }: { screen: Screen }) {
+  return (
+    <a class="button button--small screens__play" href={hrefFor({ name: "play", screen: screen.id })}>
+      Play
+    </a>
   );
 }
 
@@ -357,6 +367,7 @@ export function Screens({ route }: { route: Route }) {
           design={model?.design}
           viewportControls={studio && screen && !showSource && !activeSplit ? (
             <div class="studio-viewport__zoom">
+              <PlayLink screen={screen} />
               <StatePicker screen={screen} />
               <label>
                 <span class="visually-hidden">Canvas zoom</span>
@@ -437,7 +448,12 @@ export function Screens({ route }: { route: Route }) {
             </div>
           ) : screen ? (
             <div class="screens__canvas">
-              {studio ? null : <StatePicker screen={screen} />}
+              {studio ? null : (
+                <div class="screens__state-bar">
+                  <StatePicker screen={screen} />
+                  <PlayLink screen={screen} />
+                </div>
+              )}
               {formFactor ? (
                 <Canvas
                   files={files}

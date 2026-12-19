@@ -40,6 +40,7 @@ import { FlowWalk } from "./views/FlowWalk.tsx";
 import { Gallery } from "./views/Gallery.tsx";
 import { LazyAppMap } from "./views/LazyAppMap.tsx";
 import { NotFound } from "./views/NotFound.tsx";
+import { Play } from "./views/Play.tsx";
 import { Screens } from "./views/Screens.tsx";
 import { Widgets } from "./views/Widgets.tsx";
 
@@ -47,6 +48,7 @@ import { Widgets } from "./views/Widgets.tsx";
 const views: Record<Exclude<RouteName, "open">, ComponentType<{ route: Route }>> = {
   gallery: Gallery,
   screens: Screens,
+  play: Play,
   widgets: Widgets,
   flows: Flows,
   flowEdit: FlowEdit,

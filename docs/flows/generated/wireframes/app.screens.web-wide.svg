@@ -69,10 +69,19 @@
 <text class="label" x="590.5" y="160" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">First</text>
 <rect class="item" x="836" y="152" width="246" height="8" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="844" y="160" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Second</text>
-<rect class="region" x="398" y="176" width="692" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<path class="placeholder" d="M398 176 L1090 336 M1090 176 L398 336" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="406" y="260" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe canvas</text>
-<text class="name" x="1084" y="186" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">wireframes</text>
+<rect class="region" x="398" y="176" width="692" height="48" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="406" y="189" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">state-bar</text>
+<text class="name" x="1084" y="186" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">state-bar</text>
+<rect class="region" x="402" y="192" width="338" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="410" y="210" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">State</text>
+<text class="name" x="734" y="202" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">state</text>
+<rect class="region" x="748" y="192" width="338" height="28" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="756" y="210" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Play</text>
+<text class="name" x="1080" y="202" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">play</text>
+<rect class="region" x="398" y="232" width="692" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<path class="placeholder" d="M398 232 L1090 392 M1090 232 L398 392" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="406" y="316" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe canvas</text>
+<text class="name" x="1084" y="242" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">wireframes</text>
 <rect class="region" x="1102" y="104" width="350" height="808" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="1110" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Screen inspector</text>
 <text class="name" x="1446" y="114" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inspector</text>

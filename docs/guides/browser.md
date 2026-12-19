@@ -75,6 +75,19 @@ problems count, which opens the lint panel under Screens.
   it in another state, showing only the regions in it; it opens in the
   first. A region the state hides cannot be selected on the canvas, but
   stays in the region tree.
+- **Play:** the **Play** link beside a screen's wireframe opens the screens
+  as a clickable prototype, starting on that screen in its first state
+  (`#/play/<id>`). Click a region to do what its `to` or its first `tap`
+  entry says: go to a screen, open one, go back, or switch state. **On
+  this screen** lists everything the screen offers, every trigger
+  included, as buttons; `key:` triggers answer their keys and `after:`
+  triggers with a delay in `ms` or `s` fire on their own. A change moves
+  with the [transition](../../reference/screens-yaml/#transitions) the link
+  names, or its presentation's default in `design.transitions`, as the
+  linked design system's tokens time it; with none, it cuts. **Reduce
+  motion**, on when the system asks for less motion, plays the tokens'
+  `motion: reduced` values, or cuts when the design system has none. Play
+  writes nothing.
 - **Flows:** each flow with its diagram drawn and its references
   clickable, in two modes: **Edit**, the Markdown beside the diagram, and
   **Walk through**, a storyboard of the steps, each showing its screen with

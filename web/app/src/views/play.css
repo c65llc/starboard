@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright 2026 C65 LLC */
+
+/* Play: the screen as a prototype (left) and what can be done on it
+   (right), wrapping on narrow windows. Colours, type and spacing come only
+   from the chrome tokens. */
+
+.play {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.play__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.play__head h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.play__state {
+  color: var(--color-secondary);
+}
+
+.play__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.play__select,
+.play__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-secondary);
+}
+
+.play__select select {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.play__status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--color-secondary);
+}
+
+.play__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.play__stage {
+  flex: 1 1 320px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.play__frame {
+  position: relative;
+  width: min(100%, 440px);
+}
+
+.play__image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.play__hotspot {
+  position: absolute;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.play__hotspot:hover,
+.play__hotspot:focus-visible {
+  border-color: var(--color-focus);
+  outline: none;
+}
+
+.play__actions {
+  flex: 0 1 300px;
+}
+
+.play__actions h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.play__actions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.play__action {
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.play__action:hover,
+.play__action:focus-visible {
+  border-color: var(--color-focus);
+}
+
+.play__label {
+  font-weight: 600;
+}
+
+.play__trigger {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-secondary);
+}
