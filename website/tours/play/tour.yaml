@@ -1,0 +1,46 @@
+project: {repo: c65llc/ui-jig, commit: b07e7bc844799878c07b70c4a045b7a4e93bff7b, path: examples/lull}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: start
+    app: starboard
+    route: "#/play/welcome.intro"
+    steps:
+      - wait: 800
+      - click: &standard "text=Reduce motion"
+    alt: Play on the welcome screen in its breathe state, hotspots over the card and the Next button, and the list of what this screen does beside it.
+  - id: next
+    app: starboard
+    route: "#/play/welcome.intro"
+    steps: &next
+      - wait: 800
+      - click: *standard
+      - click: ".play__hotspot[aria-label^='Next'] >> nth=0"
+      - wait: 800
+      - eval: &top "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; })"
+    alt: After choosing Next, the welcome screen in its focus state, and the status line naming the change.
+  - id: today
+    app: starboard
+    route: "#/play/welcome.intro"
+    steps:
+      - *next
+      - click: ".play__hotspot[aria-label^='Next'] >> nth=0"
+      - wait: 800
+      - click: ".play__hotspot[aria-label^='Start'] >> nth=0"
+      - wait: 800
+      - eval: *top
+    alt: Start leads to the Today screen, and Back is now enabled.
+  - id: timers
+    app: starboard
+    route: "#/play/session.breathe"
+    steps:
+      - wait: 800
+      - click: *standard
+    alt: Play on the breathe screen in its inhale state; the list shows the after timer that moves it to hold.
+  - id: reduce
+    app: starboard
+    route: "#/play/session.breathe"
+    steps:
+      - wait: 600
+      - click: ".play__hotspot >> nth=0"
+      - wait: 800
+    alt: With Reduce motion on, tapping the orb pauses the session with the reduced fade.

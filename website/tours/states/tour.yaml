@@ -1,0 +1,30 @@
+project: {repo: c65llc/ui-jig, commit: b07e7bc844799878c07b70c4a045b7a4e93bff7b, path: examples/lull}
+viewport: {width: 1400, height: 880}
+shots:
+  - id: picker
+    app: starboard
+    route: "#/screens/welcome.intro"
+    steps:
+      - wait: 600
+    alt: The welcome screen in its first state, breathe, with the State picker in the canvas toolbar.
+  - id: focus
+    app: starboard
+    route: "#/screens/welcome.intro"
+    steps:
+      - select: {selector: "select:near(:text('State'))", value: focus}
+      - wait: 600
+    alt: The welcome screen in its focus state, the Focus card shown and the Back and Next buttons for that state.
+  - id: source
+    app: starboard
+    route: "#/screens/welcome.intro"
+    steps:
+      - click: "text=Source >> nth=0"
+      - wait: 600
+    alt: "The Source tab: the welcome screen's states, and its cards, each shown in one state, swiping left to the next state on the step token."
+  - id: flow
+    app: starboard
+    route: "#/flows"
+    steps:
+      - click: "role=link[name=/Meet Lull/i]"
+      - wait: 600
+    alt: The Meet Lull flow, its diagram stepping through the welcome screen's breathe, focus and wind-down states.
