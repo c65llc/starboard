@@ -22,8 +22,14 @@ type Motion struct {
 	Transitions map[string]design.Transition `json:"transitions"`
 	Defaults    map[string]string            `json:"defaults"`
 	HasReduced  bool                         `json:"hasReduced"`
-	// Problems say, one per token, why a transition token was left out of
-	// Transitions, so that a link naming it, which then cuts, can be traced.
+	// Durations are the design system's duration tokens, resolved for the
+	// same modes, in milliseconds by token name: the delays of after:
+	// triggers that name a token.
+	Durations map[string]float64 `json:"durations"`
+	// Problems say, one per token, why a transition or duration token was
+	// left out of Transitions or Durations, so that a link naming it, which
+	// then cuts, or an after: trigger naming it, which then never fires, can
+	// be traced.
 	Problems []string `json:"problems"`
 }
 
@@ -36,7 +42,7 @@ func PlayMotion(f Files, theme *Theme) (Motion, error) {
 	if err != nil {
 		return Motion{}, err
 	}
-	out := Motion{Transitions: map[string]design.Transition{}, Defaults: map[string]string{}, Problems: []string{}}
+	out := Motion{Transitions: map[string]design.Transition{}, Durations: map[string]float64{}, Defaults: map[string]string{}, Problems: []string{}}
 	d := p.Config.Design
 	if d == nil {
 		return out, nil
@@ -54,6 +60,10 @@ func PlayMotion(f Files, theme *Theme) (Motion, error) {
 	out.Transitions, problems = design.Transitions(o.Contract, modes)
 	for _, pr := range problems {
 		out.Problems = append(out.Problems, "transition token "+pr.Token+": "+pr.Message)
+	}
+	out.Durations, problems = design.Durations(o.Contract, modes)
+	for _, pr := range problems {
+		out.Problems = append(out.Problems, "duration token "+pr.Token+": "+pr.Message)
 	}
 	slices.Sort(out.Problems)
 	out.HasReduced = design.HasReducedMotion(o.Contract)

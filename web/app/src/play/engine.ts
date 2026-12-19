@@ -181,11 +181,17 @@ export function easingOf(t: Transition): string {
   return `cubic-bezier(${t.easing.join(", ")})`;
 }
 
-/** afterDelay is an after: trigger's delay in milliseconds, or null when it is not one Play can time ("after:motion.long" names a token Play does not resolve). */
-export function afterDelay(trigger: string): number | null {
+/**
+ * afterDelay is an after: trigger's delay in milliseconds: written out
+ * ("after:500ms", "after:1.5s"), or a duration token of durations, the
+ * design system's resolved for the motion setting showing ("after:breath").
+ * It is null for any other trigger, and for a token durations lacks.
+ */
+export function afterDelay(trigger: string, durations: Readonly<Record<string, number>> = {}): number | null {
   const m = /^after:([0-9]+(?:\.[0-9]+)?)(ms|s)$/.exec(trigger);
-  if (!m) return null;
-  return Number(m[1]) * (m[2] === "s" ? 1000 : 1);
+  if (m) return Number(m[1]) * (m[2] === "s" ? 1000 : 1);
+  const name = trigger.startsWith("after:") ? trigger.slice(6) : "";
+  return name !== "" && Object.hasOwn(durations, name) ? (durations[name] ?? null) : null;
 }
 
 /** keyOf is the key a key: trigger names ("escape" for "key:escape", "cmd+k"), or "". */

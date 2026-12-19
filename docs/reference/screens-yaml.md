@@ -180,7 +180,7 @@ and what follows, goes under `on`:
 
 | Field | Value |
 | --- | --- |
-| `trigger` | Required. `tap`, `long-press`, `hover`, `focus`, `swipe-left`, `swipe-right`, `swipe-up`, `swipe-down`, `drag`, `scroll-past`, `key:<name>` (such as `key:escape` or `key:cmd+k`), or `after:<delay>`: milliseconds (`after:500ms`), seconds (`after:5s`) or a duration token's name. Quote `key:` and `after:` triggers inside `{…}`. |
+| `trigger` | Required. `tap`, `long-press`, `hover`, `focus`, `swipe-left`, `swipe-right`, `swipe-up`, `swipe-down`, `drag`, `scroll-past`, `key:<name>` (such as `key:escape` or `key:cmd+k`), or `after:<delay>`: milliseconds (`after:500ms`), seconds (`after:5s`) or a duration token's name (Play waits that token's value in the linked design system, its reduced value under Reduce motion). Quote `key:` and `after:` triggers inside `{…}`. |
 | `action` | `navigate`, `back`, `dismiss`, `open` (a sheet, dialog or popover screen), `toggle`, `set-state`, `reveal` or `scroll-to`. Left out on an entry with a `to`, it is `navigate`. |
 | `to` | `navigate` and `open` only, and required there: the screen it leads to. It is a link like a region's `to`: it joins the app map and is checked by [edge-unresolved](../../rules/edge-unresolved/). |
 | `state` | `set-state`: required, the state of this screen it sets. `navigate` and `open`: optional, the state the screen it leads to opens in. Either way, a declared state ([state-unknown](../../rules/state-unknown/)). |

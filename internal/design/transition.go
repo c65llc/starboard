@@ -69,6 +69,30 @@ func Transitions(c *Contract, modes map[string]string) (map[string]Transition, [
 	return out, problems
 }
 
+// Durations resolves every duration token of c for modes, in milliseconds,
+// as Transitions resolves transition tokens. A token whose value does not
+// parse is left out, with a Problem saying why; Role is "duration".
+func Durations(c *Contract, modes map[string]string) (map[string]float64, []Problem) {
+	out := map[string]float64{}
+	if c == nil {
+		return out, nil
+	}
+	active := ResolveModes(c, modes)
+	var problems []Problem
+	for name, t := range c.Tokens {
+		if t.Type != "duration" {
+			continue
+		}
+		v, err := durationValue(pick(t, active))
+		if err != nil {
+			problems = append(problems, Problem{Role: "duration", Token: name, Kind: "invalid", Message: err.Error()})
+			continue
+		}
+		out[name] = v
+	}
+	return out, problems
+}
+
 // TransitionInvalid says why Play cannot read transition token t, in its
 // base value or in any mode's (the mode named first), or returns nil when
 // every value parses.

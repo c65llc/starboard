@@ -101,6 +101,7 @@ describe("transitions", () => {
   const motion: Motion = {
     transitions: { push: { duration: 300, delay: 0, easing: [0.2, 0, 0, 1] }, "sheet-enter": { duration: 250, delay: 10, easing: [0, 0, 1, 1] } },
     defaults: { sheet: "sheet-enter", dialog: "missing" },
+    durations: {},
     hasReduced: false,
     problems: [],
   };
@@ -141,11 +142,17 @@ describe("transitions", () => {
 });
 
 describe("triggers", () => {
-  it("times after: triggers in milliseconds and seconds, and not token-named ones", () => {
+  it("times after: triggers in milliseconds, seconds and the design system's duration tokens", () => {
     expect(afterDelay("after:500ms")).toBe(500);
     expect(afterDelay("after:1.5s")).toBe(1500);
     expect(afterDelay("after:motion.long")).toBeNull();
     expect(afterDelay("tap")).toBeNull();
+    const durations = { "motion.long": 4000, breath: 0 };
+    expect(afterDelay("after:motion.long", durations)).toBe(4000);
+    expect(afterDelay("after:breath", durations)).toBe(0);
+    expect(afterDelay("after:missing", durations)).toBeNull();
+    expect(afterDelay("after:toString", durations), "only the token's own keys").toBeNull();
+    expect(afterDelay("tap", durations)).toBeNull();
   });
 
   it("matches key: triggers to key presses, modifiers and all", () => {
@@ -199,7 +206,7 @@ describe("FrameMotion", () => {
 });
 
 describe("motionInUse", () => {
-  const motion = (hasReduced: boolean): Motion => ({ transitions: {}, defaults: {}, hasReduced, problems: [] });
+  const motion = (hasReduced: boolean): Motion => ({ transitions: {}, durations: {}, defaults: {}, hasReduced, problems: [] });
 
   it("should use transitions loaded for the setting asked for", () => {
     const full = motion(true);

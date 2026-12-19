@@ -16,7 +16,9 @@ const motionContract = `{"version": 1,
     "transition-sheet": {"type": "transition", "value": {"duration": {"value": 0.25, "unit": "s"}, "delay": {"value": 20, "unit": "ms"}, "timingFunction": [0.2, 0, 0, 1]},
       "modes": {"motion:reduced": {"duration": {"value": 0, "unit": "ms"}, "timingFunction": [0, 0, 1, 1]}}},
     "transition-pop": {"type": "transition", "value": {"duration": {"value": 150, "unit": "ms"}, "timingFunction": [0.3, 1.3, 0.6, 1]}},
-    "motion-duration": {"type": "duration", "value": {"value": 1, "unit": "s"}},
+    "motion-duration": {"type": "duration", "value": {"value": 1, "unit": "s"}, "modes": {"motion:reduced": {"value": 4, "unit": "s"}}},
+    "breath-fast": {"type": "duration", "value": {"value": 400, "unit": "ms"}},
+    "bad-breath": {"type": "duration", "value": {"value": -1, "unit": "s"}},
     "bad-type": {"type": "transition", "value": "fast"},
     "bad-duration": {"type": "transition", "value": {"duration": {"value": 1, "unit": "min"}, "timingFunction": [0, 0, 1, 1]}},
     "bad-delay": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "delay": {"value": -1, "unit": "ms"}, "timingFunction": [0, 0, 1, 1]}},
@@ -28,6 +30,22 @@ const motionContract = `{"version": 1,
     "bad-mode": {"type": "transition", "value": {"duration": {"value": 1, "unit": "s"}, "timingFunction": [0, 0, 1, 1]},
       "modes": {"motion:reduced": {"duration": {"value": 1, "unit": "min"}, "timingFunction": [0, 0, 1, 1]}}}
   }}`
+
+func TestDurations(t *testing.T) {
+	c, err := Parse([]byte(motionContract))
+	require.NoError(t, err)
+	got, problems := Durations(c, nil)
+	assert.Equal(t, map[string]float64{"motion-duration": 1000, "breath-fast": 400}, got)
+	assert.Equal(t, []Problem{{Role: "duration", Token: "bad-breath", Kind: "invalid", Message: "the duration is negative"}}, problems)
+
+	reduced, _ := Durations(c, map[string]string{"motion": "reduced"})
+	assert.Equal(t, 4000.0, reduced["motion-duration"], "a mode's value")
+	assert.Equal(t, 400.0, reduced["breath-fast"], "a token with no reduced value keeps its own")
+
+	none, problems := Durations(nil, nil)
+	assert.Empty(t, none)
+	assert.Empty(t, problems)
+}
 
 func TestTransitions(t *testing.T) {
 	c, err := Parse([]byte(motionContract))
