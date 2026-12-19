@@ -145,7 +145,7 @@ a prototype: tap a region with a `to` to go there, use its `on` entries, go
 back, and watch each change move with its transition. A pushed screen
 slides in, a sheet rises, a dialog zooms in, going back reverses the way the
 screen came in, and a state change fades. **Reduce motion** plays the
-tokens' reduced values, or cuts when the design system has none.
+tokens' reduced values, or cuts when the design system has none. An `after:` change fires on its own once its delay has passed, whether written out (`after:4s`) or named by a duration token, which Play reads from the design system, reduced under Reduce motion.
 
 ## What lint checks
 
