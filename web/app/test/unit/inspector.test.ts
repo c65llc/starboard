@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 
 import { h, render } from "preact";
+import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Region, Screen } from "@c65llc/starboard-core";
 
@@ -177,6 +178,35 @@ describe("the inspector on a widget instance", () => {
     expect(document.querySelector<HTMLInputElement>('input[aria-label="Name"]')?.required).toBe(true);
   });
 
+  it("edits only authored instance actions and clears an inherited status override", async () => {
+    const sets: [string, string, unknown][] = [];
+    const inherited = { trigger: "hover", action: "toggle", line: 1 };
+    const own = { trigger: "long-press", action: "set-state", state: "editing", line: 2 };
+    const region = { ...base, widget: "row", requires: "base-capability", width: "180", status: "shipped", on: [inherited, own], instanceProperties: { status: "shipped", on: [own] } };
+    render(h(Inspector, { screen, region, kinds: ["section"], presentations: ["push"], screenIds: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Requires capability"]')?.value).toBe("");
+    expect(document.getElementById("property-Width") as HTMLInputElement).toHaveProperty("value", "");
+    const interactions = document.getElementById("property-Interactions") as HTMLTextAreaElement | null;
+    expect(interactions?.value).toContain("long-press");
+    expect(interactions?.value).not.toContain("hover");
+    expect(interactions?.value).not.toContain("line");
+    expect(document.getElementById("property-Transition-token")).toBeNull();
+    const inherit = document.querySelector<HTMLInputElement>('input[type="radio"][value="inherit"]');
+    expect(inherit).not.toBeNull();
+    if (!inherit) throw new Error("missing inherited status control");
+    await act(() => inherit.click());
+    expect(sets).toEqual([["layout[0]", "status", null]]);
+  });
+
+  it("exposes motion on a widget definition while keeping screen-state visibility out of the definition", () => {
+    const region = { ...base, on: [{ trigger: "tap", action: "toggle", line: 1 }], transition: "@token:fade" };
+    const widget = { id: "row", title: "Row", purpose: "", tokens: "", base: "", layout: [region], line: 1 };
+    render(h(Inspector, { widget, region, kinds: ["section"], presentations: ["push"], screenIds: [], set: () => undefined }), document.body);
+    expect((document.getElementById("property-Interactions") as HTMLTextAreaElement | null)?.value).toContain("toggle");
+    expect((document.getElementById("property-Transition-token") as HTMLInputElement | null)?.value).toBe("@token:fade");
+    expect(document.getElementById("property-Visible-in-states")).toBeNull();
+  });
+
   it("shows a part of an instance read-only", () => {
     show({ ...base, name: "pro/choose", inWidget: "price-card" });
     const part = document.querySelector('[aria-label="Region · pro/choose"]');
@@ -310,6 +340,14 @@ describe("the inspector's container layout and position", () => {
     expect(input("Padding")).not.toBeNull();
   });
 
+  it("clears an explicit freeform position through the optional-property transaction", () => {
+    const sets = mountRegion({ ...base, kind: "text", position: { x: 4, y: 8 } });
+    const clear = [...document.querySelectorAll("button")].find(button => button.textContent === "Clear position");
+    expect(clear).toBeDefined();
+    clear?.click();
+    expect(sets).toEqual([["layout[0]", "position", null]]);
+  });
+
   it("edits a freeform child's position by its keys", () => {
     const sets = mountRegion({ ...base, kind: "text", position: { x: 4, y: 8 } });
     expect(input("X")?.value).toBe("4");
@@ -347,4 +385,17 @@ it("offers dedicated parameter drafts on directly editable linked regions", () =
     setSource: () => undefined, previewSource: async () => undefined,
   }), document.body);
   expect(document.querySelector('input[aria-label="Parameter 1 value"]')).toBeNull();
+});
+
+it("edits authored screen form factors through the existing property transaction", async () => {
+  const sets: [string, string, unknown][] = [];
+  render(h(Inspector, { screen: { ...screen, properties: { formFactors: ["phone"] } }, region: null, kinds: [], presentations: ["push"], screenIds: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
+  const field = document.getElementById("property-Form-factors") as HTMLTextAreaElement | null;
+  expect(field?.value).toContain("phone");
+  if (!field) throw new Error("missing authored form factors");
+  await act(() => { field.value = '["phone","tablet"]'; field.dispatchEvent(new Event("input", { bubbles: true })); });
+  const apply = [...document.querySelectorAll("button")].find(button => button.textContent === "Apply Form factors");
+  expect(apply).toBeDefined();
+  await act(() => apply?.click());
+  expect(sets).toEqual([["", "formFactors", ["phone", "tablet"]]]);
 });
