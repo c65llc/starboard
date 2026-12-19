@@ -29,3 +29,10 @@ it("preserves Figma comp objects alongside legacy form-factor paths", () => {
     { figma: "example", file: "../phone.png" },
   ]) expect(parseProperty(JSON.stringify({ phone: source }), "comp")).toHaveProperty("problem");
 });
+
+it("preserves Penpot comp metadata, refusing mixed provider objects", () => {
+  const value = {phone: {penpot:"https://design.penpot.app/#/workspace?file-id=example", file:"comps/phone.png", version:"123"}, "web-wide":"comps/web.png"};
+  expect(parseProperty(JSON.stringify(value),"comp")).toEqual({value});
+  const mixed={phone:{...value.phone,figma:"example"}};
+  expect(parseProperty(JSON.stringify(mixed),"comp")).toHaveProperty("problem");
+});

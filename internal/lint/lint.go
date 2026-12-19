@@ -107,7 +107,7 @@ var allRules = []Rule{
 	correctness("path-invalid", "A path or pattern in starboard.yaml or screens.yaml is not a relative path inside the project.", rulePathInvalid),
 	correctness("file-missing", "A platform root, or a file a screen claims on a platform where it is not proposed, does not exist.", ruleFileMissing),
 	correctness("screenshot-missing", "A screenshot named in screens.yaml does not exist.", ruleScreenshotMissing),
-	correctness("comp-source-invalid", "A Figma comp source does not name a valid HTTPS frame URL.", ruleCompSourceInvalid),
+	correctness("comp-source-invalid", "A design comp source does not name a valid Figma frame or Penpot board URL.", ruleCompSourceInvalid),
 	correctness("comp-unreadable", "A comp named in screens.yaml does not exist or is not an image or HTML file.", ruleCompUnreadable),
 	correctness("unregistered-screen-file", "A file matching a platform's screenFiles is claimed by no screen and not listed under unmapped.", ruleUnregisteredScreenFile),
 	correctness("unmapped-and-claimed", "A file is listed under unmapped and also claimed by a screen.", ruleUnmappedAndClaimed),

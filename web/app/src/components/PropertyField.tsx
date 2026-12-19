@@ -8,15 +8,17 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
 const stringMap = (value: unknown): boolean => isObject(value) && Object.values(value).every((item) => typeof item === "string");
 
-function figmaComp(value: unknown): boolean {
-  if (!isObject(value) || !Object.keys(value).every(key => ["figma", "file", "version"].includes(key))) return false;
+function providerComp(value: unknown): boolean {
+  if (!isObject(value) || !Object.keys(value).every(key => ["figma", "penpot", "file", "version"].includes(key))) return false;
+  if (Object.hasOwn(value, "figma") === Object.hasOwn(value, "penpot")) return false;
+  const source = value["figma"] ?? value["penpot"];
   const file = value["file"];
-  return typeof value["figma"] === "string" && value["figma"].length > 0 && typeof file === "string" &&
+  return typeof source === "string" && source.length > 0 && typeof file === "string" &&
     file.split("/").every(part => part !== "" && part !== "." && part !== "..") && !/[:\\\0]/.test(file) && /\.png$/i.test(file) &&
     (!Object.hasOwn(value, "version") || (typeof value["version"] === "string" && value["version"].length > 0));
 }
 
-const comp = (value: unknown): boolean => typeof value === "string" || (isObject(value) && Object.values(value).every(item => typeof item === "string" || figmaComp(item)));
+const comp = (value: unknown): boolean => typeof value === "string" || (isObject(value) && Object.values(value).every(item => typeof item === "string" || providerComp(item)));
 
 /** Parse one supported property's form value before dispatching a source edit. */
 export function parseProperty(text: string, kind: PropertyKind): { value: unknown } | { problem: string } {

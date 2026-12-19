@@ -156,6 +156,18 @@ wireframe value. Colours may be `oklch` or `srgb`; dimensions are `px` or
 `rem` (16 px each). A value of any other kind or unit leaves its role
 neutral.
 
+## penpot
+
+Selects the instance for Penpot-managed comp sources. Omit this section to use
+`https://design.penpot.app`. A self-hosted instance uses its HTTPS origin,
+with optional port. Local development permits an explicit loopback HTTP origin.
+Paths, query parameters and credentials are invalid.
+
+```yaml
+penpot:
+  baseUrl: http://127.0.0.1:9287
+```
+
 ## capture
 
 How [`starboard capture`](../cli/#starboard-capture) gets a screenshot of

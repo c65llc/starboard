@@ -313,3 +313,24 @@ func TestParseCaptureInvalid(t *testing.T) {
 		})
 	}
 }
+
+func TestPenpotConfigurationValidatesOriginOffline(t *testing.T) {
+	for _, tc := range []struct{ config, expected string }{
+		{minimal, "https://design.penpot.app"},
+		{minimal + "penpot: {}\n", "https://design.penpot.app"},
+		{minimal + "penpot: {baseUrl: 'http://127.0.0.1:9287/'}\n", "http://127.0.0.1:9287"},
+		{minimal + "penpot: {baseUrl: 'https://DESIGN.example:443/'}\n", "https://design.example"},
+	} {
+		cfg, diagnostics := Parse([]byte(tc.config))
+		require.Empty(t, diagnostics)
+		assert.Equal(t, tc.expected, cfg.PenpotBaseURL)
+	}
+	for _, suffix := range []string{"penpot: {baseUrl: 'https://sample-password@design.example'}\n", "penpot: {baseUrl: 42}\n", "penpot: {token: sample-password}\n", "penpot: {baseUrl: 'http://design.example'}\n", "penpot: bad\n"} {
+		_, diagnostics := Parse([]byte(minimal + suffix))
+		require.NotEmpty(t, diagnostics)
+		for _, d := range diagnostics {
+			assert.Equal(t, "config-invalid", d.Rule)
+			assert.NotContains(t, d.Message, "sample-password")
+		}
+	}
+}

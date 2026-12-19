@@ -72,16 +72,34 @@ func ParseSource(address, baseOrigin string) (Source, error) {
 	if actual != configured {
 		return Source{}, &InvalidSourceError{"The Penpot board URL is outside the configured instance"}
 	}
-	if !rootPath(u) || u.ForceQuery || u.RawQuery != "" {
-		return Source{}, &InvalidSourceError{"The Penpot board URL must use the instance root and workspace fragment"}
+	if !rootPath(u) || u.ForceQuery {
+		return Source{}, &InvalidSourceError{"The Penpot board URL must use the instance root"}
 	}
-	route, queryText, ok := strings.Cut(u.EscapedFragment(), "?")
-	if !ok || route != "/workspace" {
-		return Source{}, &InvalidSourceError{"The Penpot board URL must name a workspace board"}
+	// Penpot 2.20 routes through ?screen=workspace; older installations
+	// use #/workspace. Accept either unambiguous spelling.
+	currentRoute := u.RawQuery != ""
+	queryText := u.RawQuery
+	if currentRoute {
+		if strings.Contains(address, "#") {
+			return Source{}, &InvalidSourceError{"The Penpot workspace URL mixes query and fragment routes"}
+		}
+	} else {
+		route, fragmentQuery, ok := strings.Cut(u.EscapedFragment(), "?")
+		if !ok || route != "/workspace" {
+			return Source{}, &InvalidSourceError{"The Penpot board URL must name a workspace board"}
+		}
+		queryText = fragmentQuery
 	}
 	query, err := url.ParseQuery(queryText)
 	if err != nil {
 		return Source{}, &InvalidSourceError{"The Penpot workspace query cannot be parsed"}
+	}
+	if currentRoute {
+		screen := query["screen"]
+		if len(screen) != 1 || screen[0] != "workspace" {
+			return Source{}, &InvalidSourceError{"The Penpot board URL must name exactly one workspace screen"}
+		}
+		delete(query, "screen")
 	}
 	for name, values := range query {
 		if len(values) != 1 {

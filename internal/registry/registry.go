@@ -54,8 +54,9 @@ const (
 // be made, such as a new screen's before starboard capture --comps runs: it
 // has no paths.
 type Comp struct {
-	// Figma retains source metadata; Per also contains each source's committed file.
+	// Provider maps retain source metadata; Per also contains each source's committed file.
 	Figma   map[string]FigmaComp
+	Penpot  map[string]PenpotComp
 	All     string
 	Per     map[string]string
 	Pending bool

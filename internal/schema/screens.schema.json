@@ -133,7 +133,8 @@
             { "$ref": "#/$defs/string" },
             { "type": "object", "additionalProperties": { "oneOf": [
               { "$ref": "#/$defs/string" },
-              { "$ref": "#/$defs/figmaComp" }
+              { "$ref": "#/$defs/figmaComp" },
+              { "$ref": "#/$defs/penpotComp" }
             ] } }
           ]
         },
@@ -252,6 +253,16 @@
       "additionalProperties": false,
       "properties": {
         "figma": { "$ref": "#/$defs/string" },
+        "file": { "type": "string", "minLength": 1, "pattern": "\\.[pP][nN][gG]$" },
+        "version": { "$ref": "#/$defs/string" }
+      }
+    },
+    "penpotComp": {
+      "type": "object",
+      "required": ["penpot", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "penpot": { "$ref": "#/$defs/string" },
         "file": { "type": "string", "minLength": 1, "pattern": "\\.[pP][nN][gG]$" },
         "version": { "$ref": "#/$defs/string" }
       }
