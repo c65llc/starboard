@@ -21,7 +21,8 @@ and no failures. The full-repository audit retains existing website-link failure
 while updating the live documentation index, its source-token link was corrected
 to the actual website/design-system directory. No broad baseline is suppressed.
 
-Native desktop tests/build, VS Code integration and extension packaging are still
-running and must pass before merge. Packaged interactive QA, assistive technology
-and all locale/environment combinations are not established by these browser
-results. No dependency, lockfile, generated source or CI configuration changes.
+On implementation commit b155d2241f023d715f5677d46f27766547040761, the full
+VS Code integration suites, VSIX packaging/validation, desktop tests, denied-warning
+Clippy and locked native desktop build also passed on local macOS. This subsequent
+verification update changes documentation only. Packaged interactive QA, assistive
+technology and all locale/environment combinations remain unverified. No dependency, lockfile, generated source or CI configuration changes.

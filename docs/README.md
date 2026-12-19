@@ -392,4 +392,4 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | --- | --- |
 | [Specification](specs/2026-12-19-screen-picker-focus.md) | Live; #284 |
 | [Plan](plans/2026-12-19-screen-picker-focus.md) | Live; regression first |
-| [Verification](verification/2026-12-19-screen-picker-focus.md) | Live; native gate pending |
+| [Verification](verification/2026-12-19-screen-picker-focus.md) | Live; local gates passed, packaged UI remains open |
