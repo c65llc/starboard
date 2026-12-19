@@ -488,3 +488,15 @@ it("copies motion and state fields without pinning inherited widget values", () 
   expect(source).not.toContain("base-capability");
   expect(source).not.toContain("line:");
 });
+
+it("copies authored story links without pinning a widget's inherited story ID", () => {
+  const inherited = region("inherited", "layout[0]", { widget: "card", story: "components-card--default", instanceProperties: {} });
+  const explicit = region("explicit", "layout[1]", { widget: "card", story: "components-card--compact", instanceProperties: { story: "components-card--compact" } });
+  const regionLink = region("caption", "layout[2]", { story: "components-caption--default" });
+  expect(layoutValue([inherited, explicit, regionLink])).toEqual([
+    { region: "inherited", widget: "card" },
+    { region: "explicit", widget: "card", story: "components-card--compact" },
+    { region: "caption", kind: "text", story: "components-caption--default" },
+  ]);
+  expect(layoutSourceValue([inherited, explicit, regionLink])).not.toContain("components-card--default");
+});

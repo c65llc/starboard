@@ -401,3 +401,12 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Specification](specs/2026-12-19-screen-picker-focus.md) | Live; #284 |
 | [Plan](plans/2026-12-19-screen-picker-focus.md) | Live; regression first |
 | [Verification](verification/2026-12-19-screen-picker-focus.md) | Live; local gates passed, packaged UI remains open |
+
+
+## Storybook links
+
+| Document | Status |
+| --- | --- |
+| [Storybook link spec](specs/2026-12-19-storybook-links.md) | Live; #118 |
+| [Storybook link plan](plans/2026-12-19-storybook-links.md) | Live; resolver and presentation pending |
+| [Storybook link model verification](verification/2026-12-19-storybook-link-model.md) | Live; registry and core source round trip verified |

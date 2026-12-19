@@ -15,7 +15,7 @@ import (
 	"github.com/c65llc/starboard/internal/yamlx"
 )
 
-var widgetKeys = map[string]bool{"title": true, "purpose": true, "tokens": true, "layout": true}
+var widgetKeys = map[string]bool{"title": true, "purpose": true, "tokens": true, "story": true, "layout": true}
 
 // widgets reads the widgets mapping by hand, as screens is read: a repeated
 // ID is reported once.
@@ -62,6 +62,8 @@ func (p *parser) widget(k, n *yaml.Node, path string, w *Widget) {
 			w.Purpose, _ = p.Str(f.V, f.Field)
 		case "tokens":
 			w.Tokens, _ = p.Str(f.V, f.Field)
+		case "story":
+			w.Story, _ = p.Str(f.V, f.Field)
 		case "layout":
 			hasLayout = true
 			// Retain every source root so partial-model repair keeps its identities.
@@ -225,6 +227,9 @@ func (x *expander) instance(inst *Region, path, prefix string) *Region {
 		return inst
 	}
 	out := instantiate(inst, root, w.ID, prefix)
+	if out.Story == "" {
+		out.Story = w.Story
+	}
 	names := map[string]*Region{}
 	Walk([]*Region{root}, func(r *Region, _ string) {
 		if r.Name != "" {
@@ -296,6 +301,9 @@ func instantiate(inst, root *Region, id, prefix string) *Region {
 	}
 	if inst.PlatformNote != "" {
 		out.PlatformNote = inst.PlatformNote
+	}
+	if inst.Story != "" {
+		out.Story = inst.Story
 	}
 	out.In = inst.In
 	if root.Name != "" {
