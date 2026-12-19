@@ -23,7 +23,7 @@ import type { Files, Widget } from "@c65llc/starboard-core";
 import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
 import { canvasPort } from "../screens/editor.ts";
-import { canLinkWidgetTokens, filterLibrary, librarySections, sectionCount } from "../screens/library.ts";
+import { canLinkWidgetTokens, filterLibrary, librarySections, NO_WIDGETS_NOTE, NO_WIDGETS_NOTE_WITH_NEW, sectionCount } from "../screens/library.ts";
 import type { LibraryItem, LibrarySection } from "../screens/library.ts";
 import { createWidgetThumbs, thumbSrc, widgetThumbKeys } from "../screens/widget-thumbs.ts";
 import type { WidgetThumbs } from "../screens/widget-thumbs.ts";
@@ -329,7 +329,9 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
     );
   };
 
-  const note = sections.find((s) => s.id === "widgets")?.note ?? "";
+  const rawNote = sections.find((s) => s.id === "widgets")?.note ?? "";
+  // Where New widget shows, the note points to it rather than to screens.yaml.
+  const note = editWidget && rawNote === NO_WIDGETS_NOTE ? NO_WIDGETS_NOTE_WITH_NEW : rawNote;
   return (
     <section class="library" aria-label="Library" onKeyDown={onViewKeys}>
       <div class="library__search">

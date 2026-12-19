@@ -30,3 +30,15 @@ export function galleryRows(model: Model, query: string): GalleryRow[] {
   if (rest.length > 0) rows.push({ area: "", named: false, screens: rest });
   return rows;
 }
+
+/**
+ * isTallDrawing says whether a wireframe is taller than the card's 3:4 box
+ * (a phone), by its viewBox: such a drawing fills the card's width and is
+ * cropped from the top, rather than shrunk between grey margins.
+ */
+export function isTallDrawing(svg: string): boolean {
+  const box = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(svg);
+  const width = Number(box?.[1]);
+  const height = Number(box?.[2]);
+  return width > 0 && height / width > 4 / 3;
+}

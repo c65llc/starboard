@@ -152,6 +152,26 @@
   font-size: var(--text-small);
 }
 
+/* A purpose wraps and grows with its text rather than hiding the end of it. */
+.inspector .field textarea.field__grow {
+  height: auto;
+  min-height: 24px;
+  padding-block: 3px;
+  font: inherit;
+  font-size: var(--text-small);
+  line-height: 1.35;
+  resize: none;
+  field-sizing: content;
+}
+
+.inspector .field:has(> textarea) {
+  align-items: start;
+}
+
+.inspector .field:has(> textarea) > span {
+  padding-top: 4px;
+}
+
 .inspector .field__hint {
   grid-column: 2;
 }

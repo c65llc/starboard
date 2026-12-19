@@ -290,8 +290,8 @@ export function Screens({ route }: { route: Route }) {
   const outline = studio && navigatorView === "Outline" && Boolean(screen) && !showSource && !activeSplit;
   const tabs: TabSpec[] = [
     ...(screen?.formFactors ?? []).map((ff) => ({ id: `ff-${ff}`, label: ff in (screen?.layouts ?? {}) ? `${ff} · override` : ff })),
-    ...(canSplit ? [{ id: "split", label: "Split" }] : []),
-    ...(hasSource ? [{ id: "source", label: studio ? "Source YAML" : "Source" }] : []),
+    ...(canSplit ? [{ id: "split", label: "Split", kind: "view" as const }] : []),
+    ...(hasSource ? [{ id: "source", label: studio ? "Source YAML" : "Source", kind: "view" as const }] : []),
   ];
   const current = showSource ? "source" : activeSplit ? "split" : `ff-${formFactor}`;
   const onTab = (id: string) => {

@@ -19,6 +19,7 @@ import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
 import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
+import { keyLabel } from "../menu-commands.ts";
 import type { Route } from "../router.ts";
 import { app, registerPendingDraft } from "../store.ts";
 import "./flows.css";
@@ -86,7 +87,7 @@ function Editor({ session }: { session: FlowSession }) {
           {line}
         </span>
         <button type="button" class="button button--primary button--small" onClick={save} aria-keyshortcuts="Control+S Meta+S">
-          Save <span class="flow-edit__key">⌘/Ctrl-S</span>
+          Save <span class="flow-edit__key">{keyLabel("CmdOrCtrl+S")}</span>
         </button>
       </div>
       <div class="flow-edit__panes">

@@ -256,7 +256,7 @@ test("lint click selects the region a finding is about; Fix automatically regene
   await label.press("Enter");
   await expect(saveStatus(page)).toHaveText(/Saved/);
 
-  const lint = page.getByRole("region", { name: "Lint findings" });
+  const lint = page.getByRole("region", { name: "Problems" });
   const finding = lint.getByRole("button", { name: /label-too-long/ });
   await expect(finding).toBeVisible();
   const stale = lint.getByRole("listitem").filter({ hasText: "generated-stale" });

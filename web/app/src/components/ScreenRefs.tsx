@@ -4,10 +4,17 @@
 // What a screen connects to: the files that implement it on each
 // platform, the flows it appears in, and the screens it navigates to.
 
+import { Fragment } from "preact";
 import type { Flow, Screen } from "@c65llc/starboard-core";
 
 import { hrefFor } from "../router.ts";
 import { flowsUsing, navigatesTo } from "../screens/logic.ts";
+
+/** PathText lets a path wrap after each / and before each ., so a file name stays whole on its line. */
+export function PathText({ path }: { path: string }) {
+  const parts = path.split(/(?<=\/)|(?=\.)/);
+  return <>{parts.map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>)}</>;
+}
 
 export function ScreenRefs({ screen, flows }: { screen: Screen; flows: Flow[] }) {
   const files = Object.entries(screen.files).flatMap(([platform, paths]) => paths.map((p) => ({ platform, path: p })));
@@ -22,7 +29,7 @@ export function ScreenRefs({ screen, flows }: { screen: Screen; flows: Flow[] })
         <ul class="refs__list">
           {files.map((f) => (
             <li key={`${f.platform}:${f.path}`} class="mono">
-              {f.platform} · {f.path}
+              {f.platform} · <PathText path={f.path} />
             </li>
           ))}
         </ul>

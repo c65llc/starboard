@@ -129,7 +129,7 @@ test("a widget lint finding opens its definition and an existing broken referenc
   files[REGISTRY] += "  broken-toolbar:\n    title: Broken toolbar\n    layout:\n      - region: root\n        kind: column\n        children:\n          - {region: first, kind: text, label: First}\n          - {region: missing, widget: not-defined}\n";
   await page.goto("./");
   await openFiles(page, files);
-  await page.getByRole("region", { name: "Lint findings" }).getByRole("button", { name: /^error widget-unknown/ }).click();
+  await page.getByRole("region", { name: "Problems" }).getByRole("button", { name: /^error widget-unknown/ }).click();
   await expect(page).toHaveURL(/#\/widgets\/broken-toolbar$/);
   await expect(image(page, "broken-toolbar")).toBeVisible();
   await tree(page).getByRole("treeitem", { name: /^first text/ }).click();

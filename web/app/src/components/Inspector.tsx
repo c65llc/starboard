@@ -7,7 +7,7 @@
 // presentation are selects of core.model's vocabularies; to is a combobox
 // of the project's screen IDs.
 
-import type { TargetedEvent } from "preact";
+import type { TargetedEvent, TargetedKeyboardEvent } from "preact";
 import { ParameterFields } from "./ParameterFields.tsx";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
@@ -47,6 +47,8 @@ interface TextProps {
   required?: boolean;
   hint?: string;
   live?: boolean | undefined;
+  /** Wraps long text and grows to show all of it (a purpose), instead of scrolling one line; Enter still commits. */
+  multiline?: boolean;
 }
 
 /**
@@ -58,11 +60,11 @@ interface TextProps {
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-function TextField({ label, value, commit, list, required, hint, live }: TextProps) {
+function TextField({ label, value, commit, list, required, hint, live, multiline }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const sent = useRef<string | null>(null);
   const displayedText = live ? focusedText ?? value : value;
-  const done = (e: TargetedEvent<HTMLInputElement>, enter: boolean) => {
+  const done = (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>, enter: boolean) => {
     const next = e.currentTarget.value.trim();
     if (next === value || (!enter && next === sent.current)) return;
     if (required && next === "") {
@@ -72,49 +74,55 @@ function TextField({ label, value, commit, list, required, hint, live }: TextPro
     sent.current = next;
     commit(next);
   };
+  // The same handlers on either element: one line, or a purpose that wraps and grows.
+  const shared = {
+    "aria-label": label,
+    "data-live-draft": live ? "" : undefined,
+    value: displayedText,
+    required,
+    "aria-invalid": live && required && displayedText.trim() === "" ? true : undefined,
+    "aria-describedby": hint ? `${list ?? label}-hint` : undefined,
+    onFocus: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (!live) return;
+      sent.current = value;
+      setFocusedText(e.currentTarget.value);
+    },
+    onInput: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (!live) {
+        sent.current = null;
+        return;
+      }
+      const next = e.currentTarget.value;
+      const trimmed = next.trim();
+      setFocusedText(next);
+      if (trimmed === sent.current) return;
+      sent.current = trimmed;
+      commit(trimmed);
+    },
+    // A browser may fire change for native undo while focus stays here.
+    // Persist on explicit Enter or blur; keep that local undo out of history.
+    onChange: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (!live && document.activeElement !== e.currentTarget) done(e, false);
+    },
+    onBlur: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (live) setFocusedText(null);
+      else done(e, false);
+    },
+    onKeyDown: (e: TargetedKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!live) done(e, true);
+      }
+    },
+  };
   return (
     <label class="field">
       <span>{label}</span>
-      <input
-        type="text"
-        aria-label={label}
-        data-live-draft={live ? "" : undefined}
-        value={displayedText}
-        list={list}
-        required={required}
-        aria-invalid={live && required && displayedText.trim() === "" ? true : undefined}
-        aria-describedby={hint ? `${list ?? label}-hint` : undefined}
-        onFocus={(e) => {
-          if (!live) return;
-          sent.current = value;
-          setFocusedText(e.currentTarget.value);
-        }}
-        onInput={(e) => {
-          if (!live) {
-            sent.current = null;
-            return;
-          }
-          const next = e.currentTarget.value;
-          const trimmed = next.trim();
-          setFocusedText(next);
-          if (trimmed === sent.current) return;
-          sent.current = trimmed;
-          commit(trimmed);
-        }}
-        // A browser may fire change for native undo while focus stays here.
-        // Persist on explicit Enter or blur; keep that local undo out of history.
-        onChange={(e) => { if (!live && document.activeElement !== e.currentTarget) done(e, false); }}
-        onBlur={(e) => {
-          if (live) setFocusedText(null);
-          else done(e, false);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (!live) done(e, true);
-          }
-        }}
-      />
+      {multiline ? (
+        <textarea class="field__grow" rows={Math.min(6, Math.max(1, Math.ceil(displayedText.length / 34)))} {...shared} />
+      ) : (
+        <input type="text" list={list} {...shared} />
+      )}
       {hint ? (
         <small class="field__hint" id={`${list ?? label}-hint`}>
           {hint}
@@ -211,7 +219,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
           options={presentations}
           commit={(v) => set("", "presentation", v)}
         />
-        <TextField label="Purpose" live={liveDraft} value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
+        <TextField label="Purpose" multiline live={liveDraft} value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
         <details>
           <summary>More screen properties</summary>
           <p class="field__hint">Shared values and explicit platform maps. Blank optional fields restore defaults. Structured fields use JSON; the core validates the source.</p>
@@ -220,7 +228,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
       </form> : <form class="inspector__form" aria-label="Widget" onSubmit={noSubmit} key={scope}>
         <h2 class="inspector__title">Widget · {widget.id}</h2>
         <TextField label="Title" value={widget.title} required commit={v => set("", "title", v)} />
-        <TextField label="Purpose" value={widget.purpose} commit={v => set("", "purpose", orNull(v))} />
+        <TextField label="Purpose" multiline value={widget.purpose} commit={v => set("", "purpose", orNull(v))} />
         <TextField label="Token widget" value={widget.tokens} list="inspector-token-widgets" hint="An Airframe widget ID; clear to remove the token link." commit={v => set("", "tokens", orNull(v))} />
         <datalist id="inspector-token-widgets">{tokenWidgets?.map(id => <option key={id} value={id} />)}</datalist>
       </form>}

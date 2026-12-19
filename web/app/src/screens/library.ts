@@ -202,6 +202,11 @@ export function canLinkWidgetTokens(widget: Widget, contract?: string): boolean 
  * grouped by KIND_GROUPS. contract is the linked design
  * system's tokens.json, when the project links one and it was read.
  */
+/** The Widgets note of a project with none, where the library cannot make one itself. */
+export const NO_WIDGETS_NOTE = "No widgets yet: define one under widgets: in screens.yaml to reuse it here.";
+/** The same note where the library shows New widget, which makes one without editing YAML. */
+export const NO_WIDGETS_NOTE_WITH_NEW = "No widgets yet: New widget, above, makes one to reuse here.";
+
 export function librarySections(model: { kinds: string[]; widgets: Widget[] }, contract?: string): LibrarySection[] {
   const declared = declaredWidgets(contract);
   const mine = model.widgets.filter((w) => !w.base);
@@ -225,7 +230,7 @@ export function librarySections(model: { kinds: string[]; widgets: Widget[] }, c
       elsewhere.length > 0
         ? `The design system also declares tokens for ${elsewhere.join(", ")}, with no widget in screens.yaml to place.`
         : model.widgets.length === 0
-          ? "No widgets yet: define one under widgets: in screens.yaml to reuse it here."
+          ? NO_WIDGETS_NOTE
           : "",
   };
   const known = new Set(model.kinds);

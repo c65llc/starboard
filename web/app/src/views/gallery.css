@@ -148,6 +148,19 @@
   object-fit: contain;
 }
 
+/* A phone-shaped drawing fills the card's width, its top shown, so its text is readable. */
+.gallery-card__thumb[data-tall] {
+  align-items: flex-start;
+}
+
+.gallery-card__thumb[data-tall] .gallery-card__image {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: top;
+}
+
 .gallery-card__note {
   padding: var(--space-3);
   color: var(--color-secondary);
