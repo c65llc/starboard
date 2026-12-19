@@ -9,7 +9,7 @@ art:
   alt: Play on the Lull welcome screen after choosing Next, now in its focus state.
 ---
 
-Play turns the wireframes into a clickable prototype. Each region with a `to` or a tap in its `on` entries gets a hotspot; choosing it follows the link or changes the state, with the movement its `transition` token describes. Nothing is written: Play only reads `screens.yaml` and the design system.
+Play turns the wireframes into a clickable prototype. The [motion guide](/guides/motion/) covers the model behind it. Each region with a `to` or a tap in its `on` entries gets a hotspot; choosing it follows the link or changes the state, with the movement its `transition` token describes. Nothing is written: Play only reads `screens.yaml` and the design system.
 
 This tutorial uses Lull, the same project as [Give a screen states and interactions](/tutorials/states/): [download it from uijig.com](https://uijig.com/lull-example.tar.gz), unpack it and open the folder from the app's start screen.
 
@@ -40,11 +40,11 @@ Choose **Next** again, then **Start**. `today.home` comes in with the `fade` tok
 
 ## Watch the timers
 
-Open `session.breathe` and select **Play**, or go to `#/play/session.breathe`. Play runs an `after:` entry with a literal delay, such as `after:4s` or `after:500ms`, by itself. Each timer starts once its frame is drawn, so every state shows for its full delay. A delay that names a duration token, such as `inhale`'s `after:motion-duration-breath`, is not timed: Play lists it under **On this screen**, and you choose it there to move on. So in Lull, choose **Breathe in after:motion-duration-breath** to reach `hold`, then leave it: four seconds later `after:4s` moves it to `exhale` on the `breath-out` token. Press Space, or tap the orb, to pause: `key:` triggers answer the keyboard.
+Open `session.breathe` and select **Play**, or go to `#/play/session.breathe`. Its `after:` entries fire by themselves once their delay has passed, whether the delay is written out, like `hold`'s `after:4s`, or names a duration token, like `inhale`'s `after:motion-duration-breath`, which Play reads from the design system. So Play moves from `inhale` to `hold` after Lull's four-second breath, to `exhale` four seconds later on the `breath-out` token, and back to `inhale`, as the real app does. Each timer starts once its frame is drawn, so every state shows for its full delay. Under Reduce motion a token's reduced value is used. Press Space, or tap the orb, to pause: `key:` triggers answer the keyboard.
 
 <figure class="shot">
   <a href="/tutorials/play/timers.webp"><img src="/tutorials/play/timers.webp" width="1400" height="880" alt="Play on the breathe screen in its inhale state; the list shows the after timer that moves it to hold." loading="lazy" decoding="async"></a>
-  <figcaption>A delay named by a token keeps the app and the design system on one value; in Play you step past it from the list.</figcaption>
+  <figcaption>A delay named by a token keeps the prototype, the app and the design system on one value.</figcaption>
 </figure>
 
 ## Check reduced motion

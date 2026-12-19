@@ -11,7 +11,7 @@ art:
 
 A screen can look different without being a different screen: a welcome carousel on its second card, a timer that is paused. Starboard models that with `states` on the screen and `in` on the regions that show in only some of them. What a person can do to a region, beyond the tap that `to` already covers, goes under `on`, and each change can name the `transition` token from your Airframe design system that carries it.
 
-This tutorial uses Lull, a breathing timer built to show motion in all three tools: [download it from uijig.com](https://uijig.com/lull-example.tar.gz), unpack it and open the folder from the app's start screen. The [motion walkthrough](https://uijig.com/walkthroughs/motion/) builds Lull from scratch with Airframe and Gantry too.
+The [motion guide](/guides/motion/) is the reference for everything here. This tutorial uses Lull, a breathing timer built to show motion in all three tools: [download it from uijig.com](https://uijig.com/lull-example.tar.gz), unpack it and open the folder from the app's start screen. The [motion walkthrough](https://uijig.com/walkthroughs/motion/) builds Lull from scratch with Airframe and Gantry too.
 
 ## Pick a state
 
