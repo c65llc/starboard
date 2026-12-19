@@ -1,6 +1,6 @@
 ---
 title: Play your screens as a prototype
-description: Open a screen in Play, tap through its links and state changes, watch after timers fire and transitions play, and check the reduced-motion version.
+description: Open a screen in Play, tap through its links and state changes, let after timers fire, watch transitions play, and check the reduced-motion version.
 sidebar:
   order: 11
 art:
@@ -40,11 +40,11 @@ Choose **Next** again, then **Start**. `today.home` comes in with the `fade` tok
 
 ## Watch the timers
 
-Open `session.breathe` and select **Play**, or go to `#/play/session.breathe`. Its `inhale` state has an `after:motion-duration-breath` entry, listed under **On this screen**. Leave it alone and Play moves to `hold`, then to `exhale` after four seconds, and back to `inhale`, as the real app does. Each timer starts once its frame is drawn, so every state shows for its full delay. Press Space, or tap the orb, to pause: `key:` triggers answer the keyboard.
+Open `session.breathe` and select **Play**, or go to `#/play/session.breathe`. Play runs an `after:` entry with a literal delay, such as `after:4s` or `after:500ms`, by itself. Each timer starts once its frame is drawn, so every state shows for its full delay. A delay that names a duration token, such as `inhale`'s `after:motion-duration-breath`, is not timed: Play lists it under **On this screen**, and you choose it there to move on. So in Lull, choose **Breathe in after:motion-duration-breath** to reach `hold`, then leave it: four seconds later `after:4s` moves it to `exhale` on the `breath-out` token. Press Space, or tap the orb, to pause: `key:` triggers answer the keyboard.
 
 <figure class="shot">
   <a href="/tutorials/play/timers.webp"><img src="/tutorials/play/timers.webp" width="1400" height="880" alt="Play on the breathe screen in its inhale state; the list shows the after timer that moves it to hold." loading="lazy" decoding="async"></a>
-  <figcaption>A delay can be a duration token's name, so the prototype and the app share one value.</figcaption>
+  <figcaption>A delay named by a token keeps the app and the design system on one value; in Play you step past it from the list.</figcaption>
 </figure>
 
 ## Check reduced motion
