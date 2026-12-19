@@ -40,6 +40,10 @@ the same name in the same section, or use the site.
 The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 `specs/` and `releasing.md` use ordinary repository paths.
 
+## Pinned extends diagnostics
+
+[Verification](verification/2026-12-19-extends-timeout-diagnostics.md) — Live; hosted timeout investigation remains open.
+
 ## Active widget-authoring delivery
 
 | Material | Status |
