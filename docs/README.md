@@ -17,7 +17,7 @@ Run `pnpm exec sagegrouse check` from `website/` to recheck synced content.
 ## Starboard's own design reference
 
 Run `make design-check` to check the website and web app's design data.
-[Airframe's source tokens](../design-system/) generate the landing page's
+[Airframe's source tokens](../website/design-system/) generate the landing page's
 button dimensions. [Gantry's ledger](design/generated/ledger.md) tracks
 the navigation ruling and its test evidence. [Starboard's screen
 catalog](flows/generated/screens.md) shows the website and web app
@@ -385,3 +385,11 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [State picker verification](verification/2026-12-17-state-picker.md) | Live |
 | [Play motion verification](verification/2026-12-17-play-motion.md) | Live |
 | [Play verification](verification/2026-12-17-play.md) | Live |
+
+## New screen pointer focus
+
+| Document | Status |
+| --- | --- |
+| [Specification](specs/2026-12-19-screen-picker-focus.md) | Live; #284 |
+| [Plan](plans/2026-12-19-screen-picker-focus.md) | Live; regression first |
+| [Verification](verification/2026-12-19-screen-picker-focus.md) | Live; native gate pending |
