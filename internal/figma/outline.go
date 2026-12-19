@@ -104,7 +104,8 @@ func DecodeOutline(data []byte) (Outline, error) {
 	}
 	check := json.NewDecoder(bytes.NewReader(data))
 	check.UseNumber()
-	if err := checkOutlineJSON(check, 0, true); err != nil {
+	nodeCount := 0
+	if err := checkOutlineJSON(check, 0, true, outlineDocument, &nodeCount); err != nil {
 		var invalid *InvalidOutlineError
 		if errors.As(err, &invalid) {
 			return Outline{}, invalid
@@ -138,10 +139,19 @@ func DecodeOutline(data []byte) (Outline, error) {
 	return outline, nil
 }
 
-// checkOutlineJSON rejects duplicate keys before the struct decoder discards
-// them. Node/children arrays and objects take two JSON levels per tree level;
+type outlineJSONRole uint8
+
+const (
+	outlineOther outlineJSONRole = iota
+	outlineDocument
+	outlineSceneNode
+	outlineChildren
+)
+
+// checkOutlineJSON enforces the scene node budget before the struct decoder
+// allocates the tree and rejects duplicate keys before it discards them. Node/children arrays and objects take two JSON levels per tree level;
 // additional levels accommodate a shallow region's authored property values.
-func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool) error {
+func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool, role outlineJSONRole, nodeCount *int) error {
 	if depth > 2*MaxOutlineDepth+8 {
 		return invalidOutline("Outline JSON depth exceeds the supported limit", nil)
 	}
@@ -153,9 +163,19 @@ func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool) error {
 	if !composite {
 		return nil
 	}
+	if role == outlineSceneNode && delimiter == '{' {
+		(*nodeCount)++
+		if *nodeCount > MaxOutlineNodes {
+			return invalidOutline("Outline node count exceeds 10000", nil)
+		}
+	}
 	names := make(map[string]bool)
 	for decoder.More() {
 		childTyped := typed
+		childRole := outlineOther
+		if role == outlineChildren && delimiter == '[' {
+			childRole = outlineSceneNode
+		}
 		if delimiter == '{' {
 			key, err := decoder.Token()
 			if err != nil {
@@ -173,8 +193,13 @@ func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool) error {
 				return invalidOutline("Outline JSON contains a duplicate key", nil)
 			}
 			names[name] = true
+			if role == outlineDocument && name == "root" {
+				childRole = outlineSceneNode
+			} else if role == outlineSceneNode && name == "children" {
+				childRole = outlineChildren
+			}
 		}
-		if err := checkOutlineJSON(decoder, depth+1, childTyped); err != nil {
+		if err := checkOutlineJSON(decoder, depth+1, childTyped, childRole, nodeCount); err != nil {
 			return err
 		}
 	}
@@ -185,9 +210,6 @@ func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool) error {
 func validateOutlineNode(node *OutlineNode, depth int, seen map[string]bool) error {
 	if depth > MaxOutlineDepth {
 		return invalidOutline("Outline tree depth exceeds 64", nil)
-	}
-	if len(seen) >= MaxOutlineNodes {
-		return invalidOutline("Outline node count exceeds 10000", nil)
 	}
 	if node.ID == "" || len(node.ID) > 256 || strings.ContainsAny(node.ID, " \t\n\r") {
 		return invalidOutline("Outline contains an invalid node ID", nil)

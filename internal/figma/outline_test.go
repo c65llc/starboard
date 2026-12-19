@@ -99,6 +99,15 @@ func TestDecodeOutlineBoundedNodeTree(t *testing.T) {
 		t.Fatal(err)
 	}
 	outlineError(t, string(document), "node count")
+	// A later syntax error must not defer enforcement of the structural budget.
+	outlineError(t, strings.TrimSuffix(string(document), "}")+",", "node count")
+	// Ordinary authored arrays are not part of the scene node budget.
+	metadata := strings.TrimSuffix(strings.Repeat(`{},`, MaxOutlineNodes+1), ",")
+	value := strings.Replace(validOutline, `"kind":"text"`, `"kind":"text","custom":[`+metadata+`] `, 1)
+	if _, err := DecodeOutline([]byte(value)); err != nil {
+		t.Fatalf("authored metadata consumed the scene node budget: %v", err)
+	}
+
 }
 
 func TestDecodeOutlinePreservesAuthoredCaseAndDecoderCause(t *testing.T) {

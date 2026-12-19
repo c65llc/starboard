@@ -22,3 +22,12 @@ No network, credentials, project writes or new dependencies were used.
 
 Structural proposal, target `core.Edit`, CLI/MCP actions, REST node projection,
 actual plugin selection export and drawing round-trip remain subsequent layers.
+
+## Automated review correction
+
+The initial structural validation counted scene nodes after the tree had been
+decoded. The node budget is now enforced while streaming the input, ahead of
+tree allocation. A failing-first regression establishes that this limit takes
+precedence during preliminary validation. A companion test confirms that
+ordinary authored metadata does not count as scene nodes. The Figma package
+race tests, 100% statement coverage, vet and golangci-lint all pass.
