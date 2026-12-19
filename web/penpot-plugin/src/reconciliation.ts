@@ -48,6 +48,41 @@ function refuse(reason: string): never {
   throw new ScenePlanError(`${reason}. Review the Penpot file's managed layers and preview again.`);
 }
 
+// A selected widget definition must exist before a screen or another widget
+// creates its instance. Retain the source order among independent documents.
+function componentFirst(plans: readonly PenpotDocumentPlan[]): readonly PenpotDocumentPlan[] {
+  const widgets = new Map<string, PenpotDocumentPlan>();
+  for (const plan of plans) {
+    const name = plan.source.widget;
+    if (name === "") continue;
+    if (widgets.has(name)) refuse("Scene batch repeats a managed widget identity");
+    widgets.set(name, plan);
+  }
+  const visiting = new Set<string>();
+  const complete = new Set<string>();
+  const ordered: PenpotDocumentPlan[] = [];
+  const visit = (document: PenpotDocumentPlan): void => {
+    const name = document.source.widget;
+    if (complete.has(name)) return;
+    if (visiting.has(name)) refuse("Selected scenes contain a widget dependency cycle");
+    visiting.add(name);
+    // Walk the bounded region tree iteratively so widget dependency recursion
+    // is limited by the number of selected documents, not their nesting depth.
+    const regions = [...document.regions];
+    for (const region of regions) {
+      const dependency = widgets.get(region.source.widget);
+      if (dependency) visit(dependency);
+      for (const child of region.children) regions.push(child);
+      if (region.item) regions.push(region.item);
+    }
+    visiting.delete(name);
+    complete.add(name);
+    ordered.push(document);
+  };
+  for (const widget of widgets.values()) visit(widget);
+  return [...ordered, ...plans.filter(plan => plan.source.widget === "")];
+}
+
 function desiredTargets(plans: readonly PenpotDocumentPlan[]): Map<string, PenpotNodeTarget> {
   const targets = new Map<string, PenpotNodeTarget>();
   const add = (target: PenpotNodeTarget): void => {
@@ -65,7 +100,7 @@ function desiredTargets(plans: readonly PenpotDocumentPlan[]): Map<string, Penpo
     for (const child of region.children) regionTargets(doc, child, region.identity);
     if (region.item) regionTargets(doc, region.item, region.identity);
   };
-  for (const document of plans) {
+  for (const document of componentFirst(plans)) {
     const isWidget = document.source.widget !== "";
     const pageName = isWidget ? "Widgets" : document.source.area || "Screens";
     const pageIdentity = JSON.stringify([[isWidget ? "library" : "area", pageName]]);
