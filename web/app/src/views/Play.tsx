@@ -13,8 +13,8 @@ import type { Model, Motion, RegionBox, Screen, Theme } from "@c65llc/starboard-
 
 import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
-import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyOf, matchesKey, movementOf, transitionFor } from "../play/engine.ts";
-import type { Frame, Movement, PlayAction } from "../play/engine.ts";
+import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyOf, matchesKey, motionInUse, movementOf, transitionFor } from "../play/engine.ts";
+import type { Frame, LoadedMotion, Movement, PlayAction } from "../play/engine.ts";
 import { hrefFor } from "../router.ts";
 import type { Route } from "../router.ts";
 import { formFactorOf } from "../screens/editor.ts";
@@ -55,26 +55,20 @@ function prefersReducedMotion(): boolean {
 function usePlayMotion(reduce: boolean): { motion: Motion | null; cut: boolean } {
   const files = app.files.value;
   const themeKey = wireframeTheme.key.value;
-  const [motion, setMotion] = useState<Motion | null>(null);
-  const [reducedExists, setReducedExists] = useState(false);
+  const [loaded, setLoaded] = useState<LoadedMotion | null>(null);
   useEffect(() => {
     let live = true;
     const base = wireframeTheme.theme.peek();
     const theme: Theme | undefined = reduce ? { modes: { ...(base?.modes ?? {}), motion: "reduced" } } : (base ?? undefined);
     getCore()
       .playMotion(files, theme)
-      .then((m) => {
-        if (!live) return;
-        setMotion(m);
-        setReducedExists(m.hasReduced);
-      })
-      .catch(() => live && setMotion(null));
+      .then((m) => live && setLoaded({ motion: m, reduced: reduce }))
+      .catch(() => live && setLoaded(null));
     return () => {
       live = false;
     };
   }, [files, reduce, themeKey]);
-  // Asked for less motion, a design system with no reduced mode has nothing gentler to give: Play cuts.
-  return { motion, cut: reduce && !reducedExists };
+  return motionInUse(loaded, reduce);
 }
 
 function Stage({ model, start }: { model: Model; start: Screen }) {
@@ -150,7 +144,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
   const actRef = useRef(act);
   actRef.current = act;
 
-  // key: triggers act on their key; after: triggers on their delay, from when the frame shows.
+  // key: triggers act on their key.
   useEffect(() => {
     const keyed = actions.filter((a) => keyOf(a.trigger) !== "");
     const onKey = (e: KeyboardEvent) => {
@@ -161,15 +155,19 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
       actRef.current(hit);
     };
     document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [actions]);
+
+  // An after: delay counts from when the frame's drawing is on the page, so the frame shows for all of it.
+  const isFrameDrawn = drawn !== null && drawn.key === key && !("error" in drawn);
+  useEffect(() => {
+    if (!isFrameDrawn) return;
     const timers = actions.flatMap((a) => {
       const ms = afterDelay(a.trigger);
       return ms === null ? [] : [setTimeout(() => actRef.current(a), ms)];
     });
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      timers.forEach(clearTimeout);
-    };
-  }, [actions]);
+    return () => timers.forEach(clearTimeout);
+  }, [actions, isFrameDrawn]);
 
   // Each region a tap acts on gets a hotspot over its box: its first tap action.
   const hotspots = useMemo(() => {

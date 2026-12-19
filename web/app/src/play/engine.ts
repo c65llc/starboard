@@ -230,3 +230,21 @@ export class FrameMotion {
     this.#playing = null;
   }
 }
+
+/** The transitions loaded for Play, with whether they were asked for in the reduced motion mode. */
+export interface LoadedMotion {
+  motion: Motion;
+  reduced: boolean;
+}
+
+/**
+ * motionInUse is the transitions Play animates with when Reduce motion is
+ * reduce, given what has loaded. Transitions loaded for the other setting
+ * are withheld, so Play cuts until the right ones arrive rather than play
+ * full motion after Reduce motion is checked. Asked for less motion, a
+ * design system with no reduced mode has nothing gentler to give: Play cuts.
+ */
+export function motionInUse(loaded: LoadedMotion | null, reduce: boolean): { motion: Motion | null; cut: boolean } {
+  const motion = loaded && loaded.reduced === reduce ? loaded.motion : null;
+  return { motion, cut: reduce && !motion?.hasReduced };
+}

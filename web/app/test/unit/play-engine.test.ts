@@ -4,7 +4,7 @@
 import type { Motion, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyframesOf, keyOf, matchesKey, movementOf, tokenName, transitionFor } from "../../src/play/engine.ts";
+import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyframesOf, keyOf, matchesKey, motionInUse, movementOf, tokenName, transitionFor } from "../../src/play/engine.ts";
 import type { Frame, Movement, PlayAction } from "../../src/play/engine.ts";
 
 const region = (name: string, path: string, more: Partial<Region> = {}): Region => ({
@@ -195,5 +195,30 @@ describe("FrameMotion", () => {
     fm.stop();
     fm.stop();
     expect(el.played.map((a) => a.cancelled)).toEqual([true]);
+  });
+});
+
+describe("motionInUse", () => {
+  const motion = (hasReduced: boolean): Motion => ({ transitions: {}, defaults: {}, hasReduced, problems: [] });
+
+  it("should use transitions loaded for the setting asked for", () => {
+    const full = motion(true);
+    expect(motionInUse({ motion: full, reduced: false }, false)).toEqual({ motion: full, cut: false });
+    const reduced = motion(true);
+    expect(motionInUse({ motion: reduced, reduced: true }, true)).toEqual({ motion: reduced, cut: false });
+  });
+
+  it("should withhold full motion and cut while reduced transitions load", () => {
+    expect(motionInUse({ motion: motion(true), reduced: false }, true)).toEqual({ motion: null, cut: true });
+    expect(motionInUse(null, true)).toEqual({ motion: null, cut: true });
+  });
+
+  it("should withhold reduced transitions while full ones load after Reduce motion is cleared", () => {
+    expect(motionInUse({ motion: motion(true), reduced: true }, false)).toEqual({ motion: null, cut: false });
+  });
+
+  it("should cut when asked for less motion and the design system has no reduced mode", () => {
+    const m = motion(false);
+    expect(motionInUse({ motion: m, reduced: true }, true)).toEqual({ motion: m, cut: true });
   });
 });
