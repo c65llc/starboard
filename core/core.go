@@ -647,6 +647,21 @@ type Region struct {
 
 	// ParamsSource holds YAML scalar literals for lossless editor replay; absent when unset.
 	ParamsSource map[string]string `json:"paramsSource,omitempty"`
+
+	// InstanceProperties holds authored instance values separately from the effective region.
+	InstanceProperties *InstanceProperties `json:"instanceProperties,omitempty"`
+}
+
+// InstanceProperties distinguishes the fields written on an instance from
+// effective values inherited from its widget definition. Empty means inherited.
+type InstanceProperties struct {
+	Requires     string        `json:"requires,omitempty"`
+	Status       string        `json:"status,omitempty"`
+	PlatformNote string        `json:"platformNote,omitempty"`
+	Width        string        `json:"width,omitempty"`
+	Position     *Position     `json:"position,omitempty"`
+	In           []string      `json:"in,omitempty"`
+	On           []Interaction `json:"on,omitempty"`
 }
 
 // SetFields is what an instance changes on one region of its widget. A
@@ -870,7 +885,7 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 	metadata := map[string]any{
 		"title": s.Title, "area": s.Area, "purpose": s.Purpose, "presentation": s.Presentation,
 		"status": status, "platforms": nonNil(s.Platforms), "platformNote": s.PlatformNote,
-		"states": nonNil(s.States), "screenshots": screenshots, "comp": comp,
+		"states": nonNil(s.States), "formFactors": nonNil(s.FormFactors), "screenshots": screenshots, "comp": comp,
 		"fidelity": s.Fidelity, "fidelityNote": s.FidelityNote,
 	}
 	for key, value := range metadata {
@@ -923,8 +938,13 @@ func regionOf(r *registry.Region, at string) Region {
 		Items:    make([]NavItem, 0, len(r.Items)),
 		Path:     at, Line: r.Line,
 	}
-	if p := r.Position; p != nil {
-		out.Position = &Position{X: p.X, Y: p.Y, Width: p.Width, Height: p.Height}
+	out.Position = positionOf(r.Position)
+	if instance := r.AuthoredInstanceProperties(); instance != nil {
+		out.InstanceProperties = &InstanceProperties{
+			Requires: instance.Requires, Status: instance.Status, PlatformNote: instance.PlatformNote,
+			Width: widthOf(instance.Width), Position: positionOf(instance.Position),
+			In: instance.In, On: interactionsOf(instance.On),
+		}
 	}
 	if r.Item != nil {
 		item := regionOf(r.Item, at+".item")
@@ -940,6 +960,13 @@ func regionOf(r *registry.Region, at string) Region {
 		})
 	}
 	return out
+}
+
+func positionOf(position *registry.Position) *Position {
+	if position == nil {
+		return nil
+	}
+	return &Position{X: position.X, Y: position.Y, Width: position.Width, Height: position.Height}
 }
 
 // styleOf copies a region's style, never nil.

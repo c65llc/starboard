@@ -281,6 +281,7 @@ func instantiate(inst, root *Region, id, prefix string) *Region {
 	out := copyRegion(root, prefix, id, inst.Line, inst.Set)
 	out.Name, out.Widget, out.InWidget, out.Set = inst.Name, id, "", inst.Set
 	out.Expanded = true
+	out.authoredInstance = inst.AuthoredInstanceProperties()
 	if inst.Width != (Width{}) {
 		out.Width = inst.Width
 	}

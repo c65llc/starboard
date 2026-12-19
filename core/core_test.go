@@ -895,6 +895,7 @@ func TestModelExposesEditableScreenPropertiesWithoutLosingPlatformVariants(t *te
     area: outline
     presentation: root
     status: {macos: proposed, android: proposed}
+    formFactors: [desktop, phone]
     states: [empty, editing]
     platformNote: Native input on both targets
     layout:
@@ -905,9 +906,76 @@ func TestModelExposesEditableScreenPropertiesWithoutLosingPlatformVariants(t *te
 	require.NoError(t, err)
 	require.Len(t, model.Screens, 1)
 	assert.Equal(t, []string{"empty", "editing"}, model.Screens[0].Properties["states"])
+	assert.Equal(t, []string{"desktop", "phone"}, model.Screens[0].Properties["formFactors"])
 	assert.Equal(t, "Native input on both targets", model.Screens[0].Properties["platformNote"])
 	assert.Equal(t, map[string]string{"macos": "proposed", "android": "proposed"}, model.Screens[0].Properties["status"])
 	assert.NotContains(t, model.Screens[0].Properties, "screenshots", "unset fields stay distinguishable from explicit values")
+}
+
+func TestModelSeparatesAuthoredWidgetInstanceOverrides(t *testing.T) {
+	model, err := Model(Files{
+		"starboard.yaml": "version: 1\nplatforms:\n  macos: {formFactors: [desktop]}\n  android: {formFactors: [phone, tablet]}\nareas: [outline]\n",
+		"docs/flows/screens.yaml": `widgets:
+  row:
+    title: Row
+    layout:
+      - region: row
+        kind: action
+        label: Inherited row
+        status: proposed
+        requires: base-capability
+        width: 180
+        on: [{trigger: tap, to: outline.editor}]
+screens:
+  outline.editor:
+    title: Outline
+    area: outline
+    presentation: root
+    states: [empty, editing]
+    layout:
+      - {region: inherited, widget: row}
+      - region: overridden
+        widget: row
+        width: 240
+        requires: touch
+        status: shipped
+        platformNote: Touch actions
+        in: [editing]
+        on: [{trigger: long-press, action: set-state, state: editing}]
+      - region: stage
+        kind: freeform
+        children:
+          - {region: floating, widget: row, position: {x: 5, y: 6, width: 20, height: 30}}
+`,
+	})
+	require.NoError(t, err)
+	require.Len(t, model.Screens, 1)
+	screen := model.Screens[0]
+	assert.NotContains(t, screen.Properties, "formFactors", "the computed form factors are not authored metadata")
+	require.Len(t, screen.Layout, 3)
+	inherited, overridden := screen.Layout[0], screen.Layout[1]
+	assert.Equal(t, "180", inherited.Width)
+	assert.Equal(t, "base-capability", inherited.Requires)
+	assert.Equal(t, "proposed", inherited.Status)
+	require.Len(t, inherited.On, 1)
+	require.NotNil(t, inherited.InstanceProperties)
+	assert.Empty(t, inherited.InstanceProperties.Width)
+	assert.Empty(t, inherited.InstanceProperties.Requires)
+	assert.Empty(t, inherited.InstanceProperties.Status)
+	assert.Empty(t, inherited.InstanceProperties.On)
+	require.NotNil(t, overridden.InstanceProperties)
+	assert.Equal(t, "240", overridden.InstanceProperties.Width)
+	assert.Equal(t, "touch", overridden.InstanceProperties.Requires)
+	assert.Equal(t, "shipped", overridden.InstanceProperties.Status)
+	assert.Equal(t, "Touch actions", overridden.InstanceProperties.PlatformNote)
+	assert.Equal(t, []string{"editing"}, overridden.InstanceProperties.In)
+	require.Len(t, overridden.On, 2, "the effective model includes definition and instance actions")
+	require.Len(t, overridden.InstanceProperties.On, 1, "only the authored instance action may be edited or copied")
+	assert.Equal(t, "long-press", overridden.InstanceProperties.On[0].Trigger)
+	assert.Nil(t, screen.Layout[2].InstanceProperties)
+	require.Len(t, screen.Layout[2].Children, 1)
+	require.NotNil(t, screen.Layout[2].Children[0].InstanceProperties)
+	assert.Equal(t, &Position{X: 5, Y: 6, Width: 20, Height: 30}, screen.Layout[2].Children[0].InstanceProperties.Position)
 }
 
 func TestModelPreservesPendingCompSentinel(t *testing.T) {

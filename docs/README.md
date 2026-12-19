@@ -55,6 +55,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Malformed-entry plan](plans/2026-12-12-malformed-region-removal.md) | Live |
 | [Malformed-entry verification](verification/2026-12-12-malformed-region-removal.md) | Live; local gates passed, native consumption remains open |
 | [WASM size-fixture verification](verification/2026-12-12-wasm-size-fixture.md) | Live; unchanged budgets and temporary-fixture controls |
+| [Screen and widget property coverage spec](specs/2026-12-19-screen-property-coverage.md) | Live; #81 and #96 |
+| [Property coverage plan](plans/2026-12-19-screen-property-coverage.md) | Live; model and authoring layers |
+| [Property coverage design pass](design/passes/006-screen-property-coverage/pass.md) | Proposed |
+| [Property coverage verification](verification/2026-12-19-screen-property-coverage.md) | Live; focused model checks passed |
 
 
 ## Active design-scene delivery

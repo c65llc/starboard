@@ -242,6 +242,8 @@ export interface Region {
   widget: string;
   /** The widget whose instance this region sits inside, or ""; such a region is edited through its widget. */
   inWidget: string;
+  /** Authored instance values, separately from the expanded region; missing fields inherit the definition. */
+  instanceProperties?: InstanceProperties;
   /** An instance's per-region overrides, keyed by the widget's region names; {} otherwise. */
   set: Record<string, SetFields>;
   children: Region[];
@@ -251,6 +253,17 @@ export interface Region {
   /** Locates the region below its screen, such as "layout[1].item"; EditOp.path takes it. */
   path: string;
   line: number;
+}
+
+/** core.InstanceProperties: only values explicitly set on a widget instance. */
+export interface InstanceProperties {
+  requires?: string;
+  status?: string;
+  platformNote?: string;
+  width?: string;
+  position?: Position;
+  in?: string[];
+  on?: Interaction[];
 }
 
 /** core.EmptyState: a list's empty state. */

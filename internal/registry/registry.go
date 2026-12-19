@@ -135,11 +135,43 @@ type Region struct {
 	Widget, InWidget                                      string
 	Set                                                   map[string]WidgetSet
 	Expanded                                              bool
+	authoredInstance                                      *InstanceProperties
 	Children                                              []*Region
 	Item                                                  *Region
 	Empty                                                 *Empty
 	Items                                                 []NavItem
 	Line                                                  int
+}
+
+// InstanceProperties holds the fields an instance explicitly sets outside its
+// named region overrides. The expanded region continues to carry effective values.
+type InstanceProperties struct {
+	Requires, Status, PlatformNote string
+	Width                          Width
+	Position                       *Position
+	In                             []string
+	On                             []Interaction
+}
+
+// AuthoredInstanceProperties returns the instance's original properties for
+// source editing and copying, or nil for a regular region. Treat the result as
+// read-only; definition interactions and values must not become local overrides.
+func (r *Region) AuthoredInstanceProperties() *InstanceProperties {
+	if r.Widget == "" {
+		return nil
+	}
+	if r.authoredInstance != nil {
+		return r.authoredInstance
+	}
+	position := r.Position
+	if position != nil {
+		copiedPosition := *position
+		position = &copiedPosition
+	}
+	return &InstanceProperties{
+		Requires: r.Requires, Status: r.Status, PlatformNote: r.PlatformNote,
+		Width: r.Width, Position: position, In: slices.Clone(r.In), On: slices.Clone(r.On),
+	}
 }
 
 // Layout is how a container lays out its children, each part only when
