@@ -91,3 +91,18 @@ test("an after: link to its own screen fires again from each frame it enters", a
   await back.click();
   await expect(back).toBeEnabled();
 });
+
+test("a link to the same screen and state still plays its transition", async ({ page }) => {
+  const files = travelApp();
+  files["starboard.yaml"] = `${files["starboard.yaml"] ?? ""}design:\n  path: brand\n  contract: tokens.json\n`;
+  files["brand/tokens.json"] = TOKENS;
+  files[REGISTRY] = (files[REGISTRY] ?? "").replace("label: Sign in, to: home.trips}", "label: Sign in, to: auth.sign-in, transition: \"@token:push\"}");
+  await page.goto("./");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openFiles(page, files, "travel-app");
+  await page.evaluate(() => { location.hash = "#/play/auth.sign-in"; });
+  await expect(page.getByRole("img", { name: "Sign in on phone" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in: go to auth.sign-in" }).click();
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
+  await expect.poll(() => page.evaluate(() => document.getAnimations().map((a) => (a.effect as KeyframeEffect).getTiming().duration))).toContain(5000);
+});

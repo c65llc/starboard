@@ -114,7 +114,8 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
     if (!p || !drawn || drawn.key !== p.key || "error" in drawn) return;
     pending.current = null;
     if (image.current) frameMotion.current.play(image.current, p.movement, { duration: p.duration, delay: p.delay, easing: p.easing, fill: "backwards" });
-  }, [drawn]);
+    // A frame identical to the last needs no new drawing, so entering it must start its movement too.
+  }, [drawn, top]);
 
   const actions = useMemo(() => (screen && formFactor ? actionsOf(screen, formFactor, top.state) : []), [screen, formFactor, top.state]);
 
