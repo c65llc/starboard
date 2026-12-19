@@ -231,10 +231,40 @@ func gitNet(bin, dir string, args ...string) ([]byte, error) {
 	defer cancel()
 	out, err := runGit(ctx, bin, dir, args...)
 	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return nil, fmt.Errorf("%w after %s", errTimedOut, netTimeout)
+		return nil, fmt.Errorf("%w after %s: %w", errTimedOut, netTimeout, gitTimeoutCause{cause: err})
 	}
 	return out, err
 }
+
+// gitTimeoutCause preserves the command failure for inspection while keeping
+// arbitrary remote messages, URLs and credential-helper output out of diagnostics.
+type gitTimeoutCause struct {
+	cause error
+}
+
+func (e gitTimeoutCause) Error() string {
+	message := strings.ToLower(e.cause.Error())
+	switch {
+	case strings.Contains(message, "could not resolve proxy"):
+		return "Git reported a proxy resolution failure; check the runner's proxy configuration and retry"
+	case strings.Contains(message, "could not resolve host"):
+		return "Git reported a DNS resolution failure; check the runner's DNS and retry"
+	case strings.Contains(message, "authentication failed"), strings.Contains(message, "could not read username"), strings.Contains(message, "permission denied (publickey)"):
+		return "Git reported an authentication failure; check the repository credentials and retry"
+	case strings.Contains(message, "ssl certificate problem"), strings.Contains(message, "server certificate verification failed"):
+		return "Git reported a certificate verification failure; check the runner's trust configuration and retry"
+	case strings.Contains(message, "failed to connect"), strings.Contains(message, "connection refused"), strings.Contains(message, "connection reset"):
+		return "Git reported a connection failure; check the runner's connectivity and retry"
+	case strings.Contains(message, "the requested url returned error"):
+		return "Git reported an HTTP error; check the repository server status and retry"
+	case strings.Contains(message, "cannot lock ref"):
+		return "Git reported a cache lock failure; check for concurrent Git operations and retry"
+	default:
+		return "Git returned an unclassified failure before completion; check the runner's Git and network status and retry"
+	}
+}
+
+func (e gitTimeoutCause) Unwrap() error { return e.cause }
 
 // runGit is git under ctx.
 func runGit(ctx context.Context, bin, dir string, args ...string) ([]byte, error) {

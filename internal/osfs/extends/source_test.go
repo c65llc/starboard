@@ -4,6 +4,7 @@
 package extends
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -113,7 +114,7 @@ func TestNetworkTimeout(t *testing.T) {
 	gitBin, err := exec.LookPath("git")
 	require.NoError(t, err)
 	bin := t.TempDir()
-	script := "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in fetch|ls-remote) exec sleep 30;; esac; done\nexec '" + gitBin + "' \"$@\"\n"
+	script := "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in fetch|ls-remote) printf '%s\\n' 'fatal: Could not resolve host: fixture-private-value' >&2; exec sleep 30;; esac; done\nexec '" + gitBin + "' \"$@\"\n"
 	require.NoError(t, os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755)) //nolint:gosec // G306: the stand-in must be executable
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	old := netTimeout
@@ -124,15 +125,47 @@ func TestNetworkTimeout(t *testing.T) {
 	_, err = Fetch(b.url, b.first)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "timed out")
+	assert.ErrorIs(t, err, errTimedOut)
+	assert.ErrorContains(t, err, "DNS resolution")
+	assert.NotContains(t, err.Error(), "fixture-private-value")
 	_, err = Resolve(b.url, "main")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "timed out")
+	assert.ErrorIs(t, err, errTimedOut)
+	assert.ErrorContains(t, err, "DNS resolution")
+	assert.NotContains(t, err.Error(), "fixture-private-value")
 	fsys, _, ds := Source{}.Base(nil, ext(b, b.first), t.TempDir())
 	assert.Nil(t, fsys)
 	require.Len(t, ds, 1)
 	assert.Equal(t, "extends-unavailable", ds[0].Rule)
 	assert.True(t, strings.Contains(ds[0].Message, "timed out"), ds[0].Message)
+	assert.Contains(t, ds[0].Message, "DNS resolution")
+	assert.NotContains(t, ds[0].Message, "fixture-private-value")
 	assert.Less(t, time.Since(start), 20*time.Second, "nothing waited on the hung git")
+}
+
+func TestGitTimeoutCauseRedactsDiagnostic(t *testing.T) {
+	for _, tc := range []struct {
+		message, category string
+	}{
+		{"Could not resolve host: fixture-private-value", "DNS resolution"},
+		{"Could not resolve proxy: fixture-private-value", "proxy"},
+		{"Authentication failed for fixture-private-value", "authentication"},
+		{"Permission denied (publickey): fixture-private-value", "authentication"},
+		{"SSL certificate problem: fixture-private-value", "certificate"},
+		{"Failed to connect to fixture-private-value", "connection"},
+		{"The requested URL returned error: 503 fixture-private-value", "HTTP"},
+		{"Cannot lock ref fixture-private-value", "cache lock"},
+		{"unexpected detail fixture-private-value", "unclassified"},
+	} {
+		t.Run(tc.category, func(t *testing.T) {
+			cause := errors.New(tc.message)
+			diagnostic := gitTimeoutCause{cause: cause}
+			assert.ErrorContains(t, diagnostic, tc.category)
+			assert.NotContains(t, diagnostic.Error(), "fixture-private-value")
+			assert.ErrorIs(t, diagnostic, cause)
+		})
+	}
 }
 
 // TestSourceSubfolder: with extends.path set, Source still serves the
