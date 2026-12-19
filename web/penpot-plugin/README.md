@@ -52,3 +52,20 @@ accurate layout plan: re-export with the current CLI when `ScenePlanError` names
 missing insets. Input failures remain `SceneInputError`, preserving syntax causes.
 No credential, account, network request or SDK dependency is needed. The planner
 has no write capability; actual editor fidelity is verified by the later adapter.
+
+## Redraw reconciliation
+
+`planReconciliation(plans, observed)` consumes validated drawing plans and a
+complete native inventory, including designer-owned descendants. It uses stored
+plugin identities and document ownership to reuse native IDs. Page and region
+names, parent relationships and geometry targets are ordered parent-first.
+Widget references target component instances on screen boards; widget definitions
+have their own Widgets page.
+
+Only obsolete layers belonging to a selected source document are candidates for
+removal. The returned removal list is ordered child-first and must be reviewed
+before the host applies it. A stale parent containing a designer or unselected
+layer is listed as retained. Changing a matched board into a different native
+kind, ambiguous IDs, missing owner or parents, and cyclic inventories refuse
+the entire plan. The actual host inventory adapter, reviewed Apply and persisted
+editor verification are separate layers.
