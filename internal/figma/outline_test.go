@@ -49,6 +49,8 @@ func TestDecodeOutlineRejectsAmbiguousAndInvalidTransport(t *testing.T) {
 		{"trailing", validOutline + ` {}`, "one JSON document"},
 		{"duplicate", strings.Replace(validOutline, `"version":1`, `"version":1,"version":1`, 1), "duplicate key"},
 		{"aliased duplicate", strings.Replace(validOutline, `"id":"1:3"`, `"id":"1:3","ID":"1:4"`, 1), "duplicate key"},
+		{"Unicode version alias", strings.Replace(validOutline, `"version":1`, `"version":2,"verſion":1`, 1), "duplicate key"},
+		{"Unicode bounds alias", strings.Replace(validOutline, `"bounds":{`, `"boundſ":{},"bounds":{`, 1), "duplicate key"},
 		{"unknown", strings.Replace(validOutline, `"version":1`, `"unknown":true,"version":1`, 1), "unknown field"},
 		{"version", strings.Replace(validOutline, `"version":1`, `"version":2`, 1), "version"},
 		{"format", strings.Replace(validOutline, "uijig.starboard.outline", "example", 1), "format"},
@@ -137,4 +139,18 @@ func TestDecodeOutlinePreservesAdvancedNativeLayoutForReview(t *testing.T) {
 	if node.PrimaryAxisAlignItems != "SPACE_EVENLY" || node.LayoutSizingHorizontal != "FILL" || node.ItemSpacing == nil || *node.ItemSpacing != -8 || node.CounterAxisSpacing == nil || len(node.Reactions) != 1 {
 		t.Fatalf("lost native layout: %#v", node)
 	}
+}
+
+func TestDecodeOutlineShouldUseDecoderFieldFoldingAndPreserveMapKeys(t *testing.T) {
+	input := strings.Replace(validOutline, `"version":1`, `"verſion":1`, 1)
+	input = strings.Replace(input, `"boundVariables":{"fill":"accent"}`, `"boundVariableſ":{"fill":"accent","Fill":"other","ſ":"long","s":"short"}`, 1)
+	outline, err := DecodeOutline([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindings := outline.Root.Children[1].BoundVariables
+	if len(bindings) != 4 || bindings["ſ"] != "long" || bindings["s"] != "short" || bindings["fill"] != "accent" || bindings["Fill"] != "other" {
+		t.Fatalf("case-sensitive bindings: %#v", bindings)
+	}
+	outlineError(t, strings.Replace(validOutline, `"id":"1:3"`, `"İd":"1:3"`, 1), "unknown field")
 }

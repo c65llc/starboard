@@ -11,6 +11,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/c65llc/starboard/internal/registry"
@@ -186,7 +187,7 @@ func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool, role outline
 				// encoding/json recognizes struct fields case-insensitively.
 				// Refuse aliased duplicate keys while retaining case-sensitive
 				// authored property names and bound variable names.
-				name = strings.ToLower(name)
+				name = foldOutlineField(name)
 				childTyped = name != "authored" && name != "boundvariables"
 			}
 			if names[name] {
@@ -205,6 +206,24 @@ func checkOutlineJSON(decoder *json.Decoder, depth int, typed bool, role outline
 	}
 	_, err = decoder.Token()
 	return err
+}
+
+// foldOutlineField uses the same Unicode simple-fold equivalence as the JSON
+// struct decoder. The ASCII representative stays lowercase for the field
+// names recognized by the streaming traversal.
+func foldOutlineField(name string) string {
+	return strings.Map(func(r rune) rune {
+		for next := unicode.SimpleFold(r); next > r; next = unicode.SimpleFold(r) {
+			r = next
+		}
+		// The smallest member of a folding cycle is the first member after
+		// its wrap. Preserve non-ASCII members without broader lowercasing.
+		r = unicode.SimpleFold(r)
+		if r >= 'A' && r <= 'Z' {
+			r += 'a' - 'A'
+		}
+		return r
+	}, name)
 }
 
 func validateOutlineNode(node *OutlineNode, depth int, seen map[string]bool) error {

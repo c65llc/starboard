@@ -31,3 +31,9 @@ tree allocation. A failing-first regression establishes that this limit takes
 precedence during preliminary validation. A companion test confirms that
 ordinary authored metadata does not count as scene nodes. The Figma package
 race tests, 100% statement coverage, vet and golangci-lint all pass.
+
+The follow-up review regression exercises Unicode case aliases recognized by
+Go's JSON decoder, duplicate root and bounds fields, case-sensitive bound
+variable maps and rejection of unrelated Unicode field names. The streaming
+pass now uses Unicode simple-fold equivalence for typed fields; focused race
+coverage, vet and lint pass.
