@@ -172,6 +172,8 @@ export function ScreenPicker({ screens, current, withErrors, canAdd }: Props) {
               <button
                 type="button"
                 class="button button--plain button--small"
+                // Keep the field focused until click; WebKit can otherwise dismiss the popover on press.
+                onPointerDown={(e) => e.preventDefault()}
                 onClick={() => {
                   // Focus goes to the picker's button first: the dialog gives it back there.
                   button.current?.focus();

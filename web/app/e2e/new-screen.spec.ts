@@ -13,6 +13,35 @@ const empty = {
   [REGISTRY]: "screens: {}\n",
 };
 
+test("New screen retains picker focus during pointer press and also opens by keyboard", async ({ page, browserName }) => {
+  await page.goto("./");
+  await openFiles(page, empty, "fresh");
+  await openScreenPicker(page);
+  const field = page.getByRole("combobox", { name: "Go to screen" });
+  const action = page.getByRole("button", { name: "New screen…" });
+  await action.hover();
+  await page.mouse.down();
+  await expect(field).toBeFocused();
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog", { name: "New screen" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(screenPicker(page)).toBeFocused();
+
+  await openScreenPicker(page);
+  // Safari uses Option-Tab to include every control in keyboard traversal.
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(action).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(screenPicker(page)).toBeFocused();
+});
+
 test("an empty registry offers New screen… in the screen picker, and the dialog adds one", async ({ page }) => {
   const csp = cspViolations(page);
   await page.goto("./");
