@@ -8,7 +8,7 @@
 // Firefox runs the specs of what it is supported for (Global Constraints:
 // read-only viewing): opening, the view-only download and offline, the
 // gallery, the app map's Find, Focus and zoom and pan, and the spec pinning
-// e2e/test.ts's workaround for a Gecko crash under Playwright
+// Firefox's native ARIA reflection repair under Playwright
 // (e2e/firefox-aria-reflection.spec.ts).
 
 import { defineConfig, devices } from "@playwright/test";
