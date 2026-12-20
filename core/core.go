@@ -877,7 +877,7 @@ func screenOf(p *project.Project, s *registry.Screen) Screen {
 		comp = "pending"
 	} else if len(s.Comp.Per) > 0 {
 		comp = s.Comp.Per
-		if len(s.Comp.Figma) > 0 {
+		if len(s.Comp.Figma) > 0 || len(s.Comp.Penpot) > 0 {
 			comp = s.Comp.Values()
 		}
 	}

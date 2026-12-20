@@ -322,7 +322,7 @@ iOS) runs `capture` once per platform, each with its own command.
 | `--no-run` | Do not run `capture.command`: write the plan, then check and record the captures already in the folder. Works without a `capture` section. |
 | `--gantry PATH` | The `gantry` program to record frames with (default: `gantry` on `PATH`). |
 | `--comps` | Make each capture its screen's comp: write it over the screen's PNG comp for that form factor, or, for a form factor with no comp (or a `comp: pending`), to `<content>/comps/<screen>.<form-factor>.png`, declared in `screens.yaml` (run `starboard generate` after). A comp that is not a PNG, or one comp for every form factor, is left alone and reported. Not with `--pass`. Comps are baselines: capture them in CI (`.github/workflows/comps.yml` here), never from a local run, whose pixels differ. |
-| `--local-comps-only` | Imply `--comps`, but intentionally leave explicitly Figma-owned factors for a later provider refresh. Missing or invalid screenshots, local comp ambiguities and paths aliasing any Figma-managed PNG still fail. Not with `--pass`. Use in CI before the separate Figma refresh; this command does not contact Figma. |
+| `--local-comps-only` | Imply `--comps`, but intentionally leave explicitly provider-owned factors for a later refresh. Missing or invalid screenshots, local comp ambiguities and paths aliasing any provider-managed PNG still fail. Not with `--pass`. This command does not contact design providers. |
 
 The plan is `<capture.dir>/plan.json`. The command runs through the shell
 (`sh -c`, or `cmd /C` on Windows) in the project root, with

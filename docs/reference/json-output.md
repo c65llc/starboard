@@ -168,7 +168,7 @@ RULE                         KIND         DEFAULT  SUMMARY
 action-target-unknown        correctness  error    A reveal or scroll-to names a region that is not in the same layout.
 after-without-pause          quality      warn     Content moves on by itself on an after: trigger, and its region has no tap or focus entry to stop it.
 comp-missing                 quality      warn     A shipped screen has no comp while other screens in its area do.
-comp-source-invalid          correctness  error    A Figma comp source does not name a valid HTTPS frame URL.
+comp-source-invalid          correctness  error    A design comp source does not name a valid Figma frame or Penpot board URL.
 comp-unreadable              correctness  error    A comp named in screens.yaml does not exist or is not an image or HTML file.
 config-invalid               correctness  error    starboard.yaml breaks the config schema, such as a missing version, an unknown key or a value of the wrong type.
 deep-nesting                 quality      warn     A layout nests regions deeper than the limit, 5 levels by default.
