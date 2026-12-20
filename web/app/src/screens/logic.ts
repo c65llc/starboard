@@ -8,7 +8,7 @@
 // an Override layout edit. None of it decides anything about the project:
 // core does that, and these only shape what core returned for the view.
 
-import type { Diagnostic, Flow, Model, Region, Screen, Widget } from "@c65llc/starboard-core";
+import type { Diagnostic, Flow, Interaction, Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { childPath } from "./canvas.ts";
 
@@ -199,19 +199,32 @@ function widthValue(width: string): number | string {
   return /^\d+$/.test(width) ? Number(width) : width;
 }
 
+/** interactionsValue keeps the authored interaction data without model-only line locations. */
+function interactionsValue(interactions: Interaction[]): Mapping[] {
+  return interactions.map(interaction => {
+    const value: Mapping = { trigger: interaction.trigger };
+    for (const key of ["action", "to", "state", "target", "transition"] as const) {
+      if (interaction[key]) value[key] = interaction[key];
+    }
+    return value;
+  });
+}
+
 /** regionValue is r as the mapping screens.yaml holds, with only the fields it sets. */
 export function regionValue(r: Region): Mapping {
   if (r.widget) return instanceValue(r);
   const out: Mapping = {};
   if (r.name) out["region"] = r.name;
   out["kind"] = r.kind;
-  for (const key of ["label", "to", "requires", "status", "platformNote"] as const) {
+  for (const key of ["label", "to", "requires", "status", "platformNote", "transition"] as const) {
     if (r[key]) out[key] = r[key];
   }
   for (const key of ["columns", "align", "justify", "padding", "gap"] as const) {
     if (r[key] !== undefined) out[key] = r[key];
   }
   if (r.params && Object.keys(r.params).length > 0) out["params"] = { ...r.params };
+  if (r.in?.length) out["in"] = [...r.in];
+  if (r.on?.length) out["on"] = interactionsValue(r.on);
   if (r.position !== undefined) out["position"] = { ...r.position };
   if (r.width) out["width"] = widthValue(r.width);
   if (Object.keys(r.style).length > 0) out["style"] = { ...r.style };
@@ -225,6 +238,8 @@ export function regionValue(r: Region): Mapping {
       if (it.params && Object.keys(it.params).length > 0) item["params"] = { ...it.params };
       if (it.requires) item["requires"] = it.requires;
       if (it.status) item["status"] = it.status;
+      if (it.transition) item["transition"] = it.transition;
+      if (it.on?.length) item["on"] = interactionsValue(it.on);
       return item;
     });
   }
@@ -232,19 +247,22 @@ export function regionValue(r: Region): Mapping {
 }
 
 /**
- * instanceValue is a widget instance as screens.yaml holds it: its name, its
- * widget and its set, never the expanded copy of the widget's regions, so a
- * copied layout keeps following the widget. Width, status, requires and
- * platformNote are written as drawn, which pins the widget root's values.
+ * instanceValue writes the widget declaration and its authored overrides. A
+ * copied layout retains the link to the definition and inherits its future
+ * changes. Older model fixtures without instanceProperties retain their values.
  */
 function instanceValue(r: Region): Mapping {
   const out: Mapping = {};
   if (r.name) out["region"] = r.name;
   out["widget"] = r.widget;
+  const properties = r.instanceProperties ?? r;
   for (const key of ["requires", "status", "platformNote"] as const) {
-    if (r[key]) out[key] = r[key];
+    if (properties[key]) out[key] = properties[key];
   }
-  if (r.width) out["width"] = widthValue(r.width);
+  if (properties.width) out["width"] = widthValue(properties.width);
+  if (properties.position) out["position"] = { ...properties.position };
+  if (properties.in?.length) out["in"] = [...properties.in];
+  if (properties.on?.length) out["on"] = interactionsValue(properties.on);
   const names = Object.keys(r.set);
   if (names.length > 0) {
     const set: Mapping = {};

@@ -15,7 +15,7 @@
     "test": "node ../../scripts/browser-gate.mjs -- pnpm exec vitest run",
     "e2e": "node ../../scripts/browser-gate.mjs -- pnpm exec playwright test",
     "e2e:ci": "node ../../scripts/browser-gate.mjs -- pnpm run e2e:lanes",
-    "e2e:lanes": "playwright test --grep-invert @performance && playwright test --grep @performance --workers=1",
+    "e2e:lanes": "playwright test --grep-invert @performance && playwright test --grep @performance --workers=1 --trace=off",
     "icons": "node scripts/generate-icons.ts"
   },
   "dependencies": {
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.2",
     "jsdom": "31.0.1",
     "typescript": "6.0.3",

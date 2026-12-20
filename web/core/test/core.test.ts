@@ -20,7 +20,7 @@ import { createClient, StarboardCrashError, StarboardError } from "../src/client
 import type { SceneDocument } from "@c65llc/starboard-core/node";
 import type { StarboardCore } from "../src/client.ts";
 import type { Diagnostic, Files, SceneLayout } from "../src/types.ts";
-import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, KIND_INFO, keysMatch, LINT, MODEL, MOTION, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
+import { BASE_INFO, DESIGN_AXIS, DESIGN_INFO, DIAGNOSTIC, FLOW, INSTANCE_PROPERTIES, KIND_INFO, keysMatch, LINT, MODEL, MOTION, REGION, REGION_BOX, RENDER_LAYOUT, RENDER_RESULT, SCENE_DOCUMENT, SCENE_SET, SCENE_ITEM, SCENE_REGION, SCENE_LAYOUT, SCENE_PAINT, SCENE_BINDING, SCOPE, SCREEN, WALK_STEP, WIDGET } from "./keys.ts";
 import { dist, nodeTransport } from "@c65llc/starboard-core/node";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
@@ -151,7 +151,7 @@ describe("starboard.wasm", () => {
         kind: menu
         items:
           - {label: Home, to: plans.home, params: {count: 20, enabled: true, literal: "20"}}
-      - {region: instance, widget: linked-action, set: {choose: {params: {count: 21, enabled: false, literal: "21"}}}}
+      - {region: instance, widget: linked-action, width: 240, status: proposed, set: {choose: {params: {count: 21, enabled: false, literal: "21"}}}}
 widgets:
   linked-action:
     title: Linked action
@@ -177,6 +177,10 @@ widgets:
     expect(instance.params).toEqual({ count: "21", enabled: "false", literal: "21" });
     expect(instance.paramsSource).not.toEqual(widget.paramsSource);
     expect(keysMatch(direct, REGION)).toEqual({ unknown: [], missing: [] });
+    const instanceRegion = at(screen.layout, 2);
+    expect(keysMatch(instanceRegion, REGION)).toEqual({ unknown: [], missing: [] });
+    expect(instanceRegion.instanceProperties).toEqual({ width: "240", status: "proposed" });
+    expect(keysMatch(instanceRegion.instanceProperties ?? {}, INSTANCE_PROPERTIES)).toEqual({ unknown: [], missing: [] });
     const scene = await core.scene(scalarFiles, "plans.home", "web-wide");
     const sceneOverride = at(scene.regions, 2).set["choose"];
     const sceneItem = at(at(scene.regions, 1).items, 0);
