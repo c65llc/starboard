@@ -30,7 +30,7 @@ export const MODEL: Fields<Model> = {
 
 export const KIND_INFO: Fields<KindInfo> = { kind: true, group: true, groupLabel: true, summary: true, container: true, nav: true };
 
-export const WIDGET: Fields<Widget> = { id: true, title: true, purpose: true, tokens: true, base: true, layout: true, line: true };
+export const WIDGET: Fields<Widget> = { id: true, title: true, purpose: true, tokens: true, story: false, base: true, layout: true, line: true };
 
 export const BASE_INFO: Fields<BaseInfo> = { name: true, repo: true, commit: true, path: true, vendored: true, digest: true };
 
@@ -70,6 +70,7 @@ export const REGION: Fields<Region> = {
   in: false,
   on: false,
   transition: false,
+  story: false,
   width: true,
   columns: false,
   align: false,
@@ -90,7 +91,7 @@ export const REGION: Fields<Region> = {
   line: true,
 };
 
-export const INSTANCE_PROPERTIES: Fields<InstanceProperties> = { requires: false, status: false, platformNote: false, width: false, position: false, in: false, on: false };
+export const INSTANCE_PROPERTIES: Fields<InstanceProperties> = { requires: false, status: false, platformNote: false, story: false, width: false, position: false, in: false, on: false };
 
 export const FLOW: Fields<Flow> = {
   id: true,

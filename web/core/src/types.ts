@@ -101,6 +101,8 @@ export interface Widget {
   purpose: string;
   /** The Airframe widget its tokens were declared as, or "". */
   tokens: string;
+  /** The implementing Storybook story ID, when authored. */
+  story?: string;
   /**
    * The name of the extended base the widget comes from (extends in
    * starboard.yaml), or "" for the project's own. A base widget is
@@ -222,6 +224,8 @@ export interface Region {
   on?: Interaction[];
   /** The transition token that carries the region's to, as written ("@token:checkout-push"); absent when unset. */
   transition?: string;
+  /** Effective Storybook story ID, including widget inheritance. */
+  story?: string;
   /** As written: pixels such as "240", a fraction such as "1/3", or "". */
   width: string;
   /** A grid's column count as written; absent when unset (the grid draws 2). */
@@ -260,6 +264,7 @@ export interface InstanceProperties {
   requires?: string;
   status?: string;
   platformNote?: string;
+  story?: string;
   width?: string;
   position?: Position;
   in?: string[];

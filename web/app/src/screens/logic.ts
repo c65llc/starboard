@@ -216,7 +216,7 @@ export function regionValue(r: Region): Mapping {
   const out: Mapping = {};
   if (r.name) out["region"] = r.name;
   out["kind"] = r.kind;
-  for (const key of ["label", "to", "requires", "status", "platformNote", "transition"] as const) {
+  for (const key of ["label", "to", "requires", "status", "platformNote", "transition", "story"] as const) {
     if (r[key]) out[key] = r[key];
   }
   for (const key of ["columns", "align", "justify", "padding", "gap"] as const) {
@@ -256,7 +256,7 @@ function instanceValue(r: Region): Mapping {
   if (r.name) out["region"] = r.name;
   out["widget"] = r.widget;
   const properties = r.instanceProperties ?? r;
-  for (const key of ["requires", "status", "platformNote"] as const) {
+  for (const key of ["requires", "status", "platformNote", "story"] as const) {
     if (properties[key]) out[key] = properties[key];
   }
   if (properties.width) out["width"] = widthValue(properties.width);

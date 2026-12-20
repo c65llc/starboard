@@ -389,7 +389,7 @@ var regionKeys = map[string]bool{
 	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
 	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
-	"in": true, "on": true, "transition": true,
+	"in": true, "on": true, "transition": true, "story": true,
 }
 
 // InstanceKeys are the keys an instance (a region with widget) may have
@@ -398,7 +398,7 @@ var regionKeys = map[string]bool{
 var InstanceKeys = map[string]bool{
 	"region": true, "widget": true, "set": true,
 	"requires": true, "status": true, "platformNote": true, "width": true, "position": true,
-	"in": true, "on": true,
+	"in": true, "on": true, "story": true,
 }
 
 // region reads one region node; named says whether its region name is
@@ -431,6 +431,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			}
 		case "label":
 			r.Label, _ = p.Str(f.V, f.Field)
+		case "story":
+			r.Story, _ = p.Str(f.V, f.Field)
 		case "to":
 			r.To, _ = p.Str(f.V, f.Field)
 		case "params":

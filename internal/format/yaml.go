@@ -35,7 +35,7 @@ var (
 	designKeys   = []string{"path", "contract", "tokens", "transitions"}
 	captureKeys  = []string{"command", "dir", "appearance"}
 	topKeys      = []string{"screens", "widgets", "unmapped"}
-	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
+	widgetKeys   = []string{"title", "purpose", "tokens", "story", "layout"}
 	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
 	setKeys      = []string{"label", "to", "params"}
 	positionKeys = []string{"x", "y", "width", "height"}
@@ -44,7 +44,7 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
+		"region", "kind", "widget", "label", "story", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}

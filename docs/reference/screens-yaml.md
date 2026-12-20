@@ -106,6 +106,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `in` | The screen states the region shows in, such as `[filled]`; left out, it shows in every state. Each must be one of the screen's `states` ([state-unknown](../../rules/state-unknown/)). Not allowed inside a widget, which belongs to no screen: put it on the instance. See [Screen states](#screen-states). |
 | `on` | What happens when a person acts on the region besides following its `to`: a list of interactions, each a trigger and an action. See [Interactions](#interactions). |
 | `transition` | The design system's `transition` token that carries following `to`, as `@token:<name>`. Left out, the link plays `design.transitions` for the presentation of the screen it leads to. See [Transitions](#transitions). |
+| `story` | Optional Storybook story ID, for example `components-price-card--default`. On a widget instance this overrides the inherited story. |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
 | `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
@@ -319,6 +320,7 @@ widgets:
 | `title` | yes | The widget's name for people. |
 | `purpose` | no | One sentence on what it is for. |
 | `tokens` | no | The Airframe widget its style tokens were declared as. |
+| `story` | no | The default Storybook story ID of this widget. |
 | `layout` | yes | Exactly one region, the widget's root. Wrap several in a `column`, `row` or `section`. |
 
 A widget ID is lowercase letters, digits and hyphens, starting with a
@@ -335,6 +337,10 @@ An instance is drawn as a copy of its widget's root region:
 
 - It keeps its own `region` name, and its own `width`, `status`, `requires`
   and `platformNote` when it has them.
+- Its effective `story` is the explicit instance ID, the widget root ID,
+  or the widget definition ID, in that order. Clearing an instance ID
+  restores inheritance. This contract stores the identifier; resolution
+  and navigation are subsequent implementation layers.
 - It may not have `kind`, `label`, `to`, `style`, `children`, `item`,
   `empty` or `items`: its shape is the widget's, so every use stays the same.
 - `set` changes the `label`, `to` or `params` of the widget's regions, keyed

@@ -577,6 +577,7 @@ type Widget struct {
 	Title   string   `json:"title"`
 	Purpose string   `json:"purpose"`
 	Tokens  string   `json:"tokens"`
+	Story   string   `json:"story,omitempty"`
 	Base    string   `json:"base"`
 	Layout  []Region `json:"layout"`
 	Line    int      `json:"line"`
@@ -627,6 +628,7 @@ type Region struct {
 	In           []string             `json:"in,omitempty"`
 	On           []Interaction        `json:"on,omitempty"`
 	Transition   string               `json:"transition,omitempty"`
+	Story        string               `json:"story,omitempty"`
 	Width        string               `json:"width"`
 	Columns      int                  `json:"columns,omitempty"`
 	Align        string               `json:"align,omitempty"`
@@ -658,6 +660,7 @@ type InstanceProperties struct {
 	Requires     string        `json:"requires,omitempty"`
 	Status       string        `json:"status,omitempty"`
 	PlatformNote string        `json:"platformNote,omitempty"`
+	Story        string        `json:"story,omitempty"`
 	Width        string        `json:"width,omitempty"`
 	Position     *Position     `json:"position,omitempty"`
 	In           []string      `json:"in,omitempty"`
@@ -792,7 +795,7 @@ func Model(f Files) (ModelResult, error) {
 	for _, id := range p.Registry.AllWidgetIDs() {
 		w := p.Registry.Widgets[id]
 		m.Widgets = append(m.Widgets, Widget{
-			ID: w.ID, Title: w.Title, Purpose: w.Purpose, Tokens: w.Tokens, Base: w.Base,
+			ID: w.ID, Title: w.Title, Purpose: w.Purpose, Tokens: w.Tokens, Story: w.Story, Base: w.Base,
 			Layout: regionsOf(w.Layout, "layout"), Line: w.Line,
 		})
 	}
@@ -931,7 +934,7 @@ func regionsOf(rs []*registry.Region, root string) []Region {
 func regionOf(r *registry.Region, at string) Region {
 	out := Region{
 		Name: r.Name, Kind: r.Kind, Label: r.Label, To: r.To, Params: r.Params, ParamsSource: r.ParamsSource, Requires: r.Requires, Status: r.Status,
-		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Transition: r.Transition, Width: widthOf(r.Width), Columns: r.Columns,
+		PlatformNote: r.PlatformNote, In: r.In, On: interactionsOf(r.On), Transition: r.Transition, Story: r.Story, Width: widthOf(r.Width), Columns: r.Columns,
 		Align: r.Layout.Align, Justify: r.Layout.Justify, Padding: r.Layout.Padding, Gap: r.Layout.Gap,
 		Style: styleOf(r.Style), Widget: r.Widget, InWidget: r.InWidget, Set: setOf(r.Set),
 		Children: regionsOf(r.Children, at+".children"),
@@ -941,7 +944,7 @@ func regionOf(r *registry.Region, at string) Region {
 	out.Position = positionOf(r.Position)
 	if instance := r.AuthoredInstanceProperties(); instance != nil {
 		out.InstanceProperties = &InstanceProperties{
-			Requires: instance.Requires, Status: instance.Status, PlatformNote: instance.PlatformNote,
+			Requires: instance.Requires, Status: instance.Status, PlatformNote: instance.PlatformNote, Story: instance.Story,
 			Width: widthOf(instance.Width), Position: positionOf(instance.Position),
 			In: instance.In, On: interactionsOf(instance.On),
 		}
