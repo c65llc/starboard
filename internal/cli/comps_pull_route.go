@@ -78,7 +78,7 @@ func validateCompPullDestinations(directory *osfs.Dir, p *project.Project, selec
 				return fmt.Errorf("cannot verify Figma comp %q against Penpot comp %q; check their parent directories and retry: %w", comp.File, penpotPath, err)
 			}
 			if conflict {
-				return fmt.Errorf("Figma comp %q and Penpot comp %q alias the same destination; choose separate PNG paths and retry", comp.File, penpotPath)
+				return fmt.Errorf("comp from Figma %q and Penpot comp %q alias the same destination; choose separate PNG paths and retry", comp.File, penpotPath)
 			}
 		}
 	}
