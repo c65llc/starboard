@@ -583,18 +583,44 @@ test("a press released outside the box leaves no drag behind", async ({ page }) 
   await page.mouse.move(start.x + 200, start.y, { steps: 5 });
   await page.mouse.move(start.x - 200, start.y, { steps: 5 });
   expect(await boxScroll(page)).toEqual(before);
-  // Nor does a move with no button that arrives without a pointerleave (a release the box never saw).
+  await expectNoAxeViolations(page);
+  expect(csp).toEqual([]);
+});
+
+test("a move with no button clears a press when the box missed its release", async ({ page }) => {
+  const csp = cspViolations(page);
+  await openMap(page);
+  // This is a separate gesture, with a fresh background hit and scroll position.
+  // WebKit can natively autoscroll during the outside-release gesture above.
+  const start = await background(page, 240);
+  await page.evaluate(() => {
+    const box = document.querySelector(".map__scroll") as HTMLElement;
+    box.addEventListener("pointerdown", event => {
+      box.dataset.testPointerId = String(event.pointerId);
+    }, { once: true });
+  });
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 2, start.y);
+  const before = await boxScroll(page);
   await page.evaluate(() => {
     const box = document.querySelector(".map__scroll") as HTMLElement;
+    const actualID = box.dataset.testPointerId;
+    delete box.dataset.testPointerId;
+    if (actualID === undefined) throw new Error("the native background press did not reach the map");
     const r = box.getBoundingClientRect();
-    box.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", buttons: 0, clientX: r.left + 20, clientY: r.top + 20, bubbles: true }));
+    // Use the actual platform pointer identity. Even another held-button
+    // move without a fresh pointerdown may not revive the dropped drag.
+    for (const buttons of [0, 1]) {
+      box.dispatchEvent(new PointerEvent("pointermove", { pointerId: Number(actualID), pointerType: "mouse", buttons, clientX: r.left + 20, clientY: r.top + 20, bubbles: true, cancelable: true }));
+    }
   });
-  await page.mouse.up();
-  await page.mouse.move(start.x - 200, start.y, { steps: 5 });
   expect(await boxScroll(page)).toEqual(before);
+  await expect(page.locator(".map__scroll")).not.toHaveAttribute("data-panning", "");
+  await page.mouse.up();
+  const released = await boxScroll(page);
+  await page.mouse.move(start.x - 200, start.y, { steps: 5 });
+  expect(await boxScroll(page)).toEqual(released);
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });
