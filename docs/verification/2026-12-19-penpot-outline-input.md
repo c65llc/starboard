@@ -25,3 +25,12 @@ coverage; Go vet and changed-line static analysis pass.
 The pure decoder does not construct or save a Starboard screen. Real RPC
 fetch, shared projection, authored marker recovery, previewed mutation and live
 round-trip verification remain subsequent work for #115.
+
+Automated review reproduced a typed-field error in an unrelated board or page
+that previously blocked a valid selected board. The failing-first fixture
+corrupts both an unselected board's width and another page's object inventory.
+The decoder now keeps pages and shapes as raw JSON until the selected page
+and ordered descendants are traversed. Global UTF-8, syntax, duplicate-member
+and nesting limits still apply; the selected page, board and every descendant
+retain strict typed-field validation. All Penpot race tests pass at 100%
+statement coverage.

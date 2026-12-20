@@ -214,3 +214,42 @@ func TestDecodePenpotGridPreservesCellOrderAndShapeMembership(t *testing.T) {
 		assert.EqualValues(t, 1, cell.Row)
 	}
 }
+
+func TestDecodePenpotBoardDefersTypedValidationOfUnselectedPagesAndShapes(t *testing.T) {
+	source := Source{FileID: probeFile, PageID: probePage, BoardID: flexBoard}
+	want, err := DecodeBoard(savedPenpotResponse(t), source)
+	require.NoError(t, err)
+	data := modifiedBoardResponse(t, func(response, objects, _ map[string]any) {
+		objects[gridBoard].(map[string]any)["width"] = "malformed unrelated field"
+		pages := response["data"].(map[string]any)["pagesIndex"].(map[string]any)
+		pages["12345678-1234-1234-1234-123456789abc"] = map[string]any{"id": 7, "objects": []any{"invalid unrelated page"}}
+	})
+	got, err := DecodeBoard(data, source)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+	source.BoardID = gridBoard
+	_, err = DecodeBoard(data, source)
+	require.ErrorContains(t, err, "field types")
+
+	source.BoardID = flexBoard
+	badChild := modifiedBoardResponse(t, func(_, objects, _ map[string]any) {
+		objects[flexChild].(map[string]any)["Width"] = 12
+	})
+	_, err = DecodeBoard(badChild, source)
+	require.ErrorContains(t, err, "field types")
+}
+
+func TestDecodePenpotBoardRejectsMalformedSelectedPageBeforeTraversal(t *testing.T) {
+	source := Source{FileID: probeFile, PageID: probePage, BoardID: flexBoard}
+	for _, item := range []struct {
+		id     any
+		reason string
+	}{{7, "field types"}, {gridBoard, "page does not match"}} {
+		data := modifiedBoardResponse(t, func(response, _, _ map[string]any) {
+			page := response["data"].(map[string]any)["pagesIndex"].(map[string]any)[probePage].(map[string]any)
+			page["id"] = item.id
+		})
+		_, err := DecodeBoard(data, source)
+		require.ErrorContains(t, err, item.reason)
+	}
+}

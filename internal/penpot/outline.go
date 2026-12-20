@@ -107,15 +107,15 @@ type rpcFile struct {
 	ID       string `json:"id"`
 	Revision *int64 `json:"revn"`
 	Data     struct {
-		ID        string             `json:"id"`
-		Pages     []string           `json:"pages"`
-		PageIndex map[string]rpcPage `json:"pagesIndex"`
+		ID        string                     `json:"id"`
+		Pages     []string                   `json:"pages"`
+		PageIndex map[string]json.RawMessage `json:"pagesIndex"`
 	} `json:"data"`
 }
 
 type rpcPage struct {
-	ID      string              `json:"id"`
-	Objects map[string]rpcShape `json:"objects"`
+	ID      string                     `json:"id"`
+	Objects map[string]json.RawMessage `json:"objects"`
 }
 
 type rpcShape struct {
@@ -177,41 +177,61 @@ func DecodeBoard(data []byte, source Source) (Board, error) {
 	if file.Revision == nil || *file.Revision < 0 {
 		return Board{}, invalidBoard("Penpot file revision is missing or invalid", nil)
 	}
-	page, ok := file.Data.PageIndex[source.PageID]
+	pageData, ok := file.Data.PageIndex[source.PageID]
 	pageCount := 0
 	for _, id := range file.Data.Pages {
 		if id == source.PageID {
 			pageCount++
 		}
 	}
-	if !ok || page.ID != source.PageID || pageCount != 1 {
+	if !ok || pageCount != 1 {
 		return Board{}, invalidBoard("Penpot page does not match the selected page", nil)
 	}
-	root, ok := page.Objects[source.BoardID]
-	if !ok || root.Type != "frame" {
+	var page rpcPage
+	if err := decodePenpotJSON(pageData, &page); err != nil {
+		return Board{}, invalidBoard("Penpot selected page contains invalid JSON or field types", err)
+	}
+	if page.ID != source.PageID {
+		return Board{}, invalidBoard("Penpot page does not match the selected page", nil)
+	}
+	if _, exists := page.Objects[source.BoardID]; !exists {
 		return Board{}, invalidBoard("Penpot board must be an existing frame on the selected page", nil)
 	}
-	if root.Width == nil || root.Height == nil || *root.Width <= 0 || *root.Height <= 0 {
-		return Board{}, invalidBoard("Penpot board geometry must have positive dimensions", nil)
-	}
 	seen := map[string]bool{}
-	result, err := readShape(page.Objects, source.BoardID, root.ParentID, 1, seen)
+	result, err := readShape(page.Objects, source.BoardID, "", 1, seen)
 	if err != nil {
 		return Board{}, err
 	}
 	return Board{FileID: file.ID, PageID: page.ID, Revision: *file.Revision, Root: result}, nil
 }
 
-func readShape(objects map[string]rpcShape, id, parent string, depth int, seen map[string]bool) (Shape, error) {
+func readShape(objects map[string]json.RawMessage, id, parent string, depth int, seen map[string]bool) (Shape, error) {
 	if depth > maxBoardDepth || len(seen) >= maxBoardNodes {
 		return Shape{}, invalidBoard("Penpot selected board exceeds the shape or depth limit", nil)
 	}
 	if seen[id] {
 		return Shape{}, invalidBoard("Penpot selected tree contains a repeated shape or cycle", nil)
 	}
-	raw, exists := objects[id]
+	data, exists := objects[id]
 	if !exists {
 		return Shape{}, invalidBoard("Penpot selected tree contains a missing child", nil)
+	}
+	// The entire response has already passed UTF-8, JSON depth and duplicate
+	// member checks. Only shapes reachable from the selected board acquire
+	// typed field validation; an unrelated provider object cannot prevent
+	// importing a well-formed board.
+	var raw rpcShape
+	if err := decodePenpotJSON(data, &raw); err != nil {
+		return Shape{}, invalidBoard("Penpot selected shape contains invalid JSON or field types", err)
+	}
+	if depth == 1 {
+		if raw.Type != "frame" {
+			return Shape{}, invalidBoard("Penpot board must be an existing frame on the selected page", nil)
+		}
+		if raw.Width == nil || raw.Height == nil || *raw.Width <= 0 || *raw.Height <= 0 {
+			return Shape{}, invalidBoard("Penpot board geometry must have positive dimensions", nil)
+		}
+		parent = raw.ParentID
 	}
 	seen[id] = true
 	if !uuid.MatchString(id) || id != strings.ToLower(id) || raw.ID != id || !uuid.MatchString(raw.ParentID) || raw.ParentID != strings.ToLower(raw.ParentID) || raw.ParentID != parent || raw.Type == "" || len(raw.Name) > 4096 {
