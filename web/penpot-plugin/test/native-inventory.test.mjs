@@ -68,6 +68,18 @@ test("stamp changes for unsaved geometry, style, order, text, metadata and revis
   }
 });
 
+test("stamp detects each unsaved native child layout property without geometry or revision changes", () => {
+  const original = { absolute: false, zIndex: 0, horizontalSizing: "fix", verticalSizing: "fix", alignSelf: "auto", horizontalMargin: 0, verticalMargin: 0, topMargin: 0, rightMargin: 0, bottomMargin: 0, leftMargin: 0, marginType: "simple", minWidth: null, maxWidth: null, minHeight: null, maxHeight: null };
+  const changed = { absolute: true, zIndex: 1, horizontalSizing: "fill", verticalSizing: "auto", alignSelf: "center", horizontalMargin: 2, verticalMargin: 2, topMargin: 3, rightMargin: 3, bottomMargin: 3, leftMargin: 3, marginType: "multiple", minWidth: 20, maxWidth: 180, minHeight: 12, maxHeight: 300 };
+  for (const [property, value] of Object.entries(changed)) {
+    const state = fixture();
+    state.region.layoutChild = { ...original };
+    const before = readPenpotSnapshot(state.file).stamp;
+    state.region.layoutChild[property] = value;
+    assert.notEqual(readPenpotSnapshot(state.file).stamp, before, property);
+  }
+});
+
 test("refuses ambiguous ownership, missing file, duplicate shapes and incomplete inventory", () => {
   assert.throws(() => readPenpotSnapshot(null), ScenePlanError);
   assert.throws(() => readPenpotSnapshot({ id: "", revn: 0, pages: [] }), ScenePlanError);

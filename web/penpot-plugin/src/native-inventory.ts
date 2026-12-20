@@ -27,10 +27,25 @@ interface NativeLayout {
   readonly leftPadding?: unknown;
   readonly rows?: unknown;
   readonly columns?: unknown;
-  readonly position?: unknown;
-  readonly horizontalSizing?: unknown;
-  readonly verticalSizing?: unknown;
-  readonly alignSelf?: unknown;
+}
+
+interface NativeChildLayout {
+  readonly absolute?: boolean;
+  readonly zIndex?: number;
+  readonly horizontalSizing?: string;
+  readonly verticalSizing?: string;
+  readonly alignSelf?: string;
+  readonly horizontalMargin?: number;
+  readonly verticalMargin?: number;
+  readonly topMargin?: number;
+  readonly rightMargin?: number;
+  readonly bottomMargin?: number;
+  readonly leftMargin?: number;
+  readonly marginType?: string;
+  readonly minWidth?: number | null;
+  readonly maxWidth?: number | null;
+  readonly minHeight?: number | null;
+  readonly maxHeight?: number | null;
 }
 
 /** Read-only subset of the Penpot shape proxy needed by the redraw review. */
@@ -62,7 +77,7 @@ export interface NativePenpotShape extends PluginDataReader {
   readonly clipContent?: boolean;
   readonly flex?: NativeLayout;
   readonly grid?: NativeLayout;
-  readonly layoutChild?: NativeLayout;
+  readonly layoutChild?: NativeChildLayout;
   readonly tokens?: unknown;
 }
 
@@ -116,14 +131,23 @@ function layoutStamp(layout: NativeLayout | undefined): unknown {
   if (!layout) return null;
   return [layout.dir, layout.wrap, layout.alignItems, layout.alignContent, layout.justifyItems, layout.justifyContent,
     layout.rowGap, layout.columnGap, layout.topPadding, layout.rightPadding, layout.bottomPadding, layout.leftPadding,
-    layout.rows, layout.columns, layout.position, layout.horizontalSizing, layout.verticalSizing, layout.alignSelf];
+    layout.rows, layout.columns];
+}
+
+// Penpot exposes these values on the child proxy, independently of the
+// resulting geometry and persisted file revision.
+function childLayoutStamp(layout: NativeChildLayout | undefined): unknown {
+  if (!layout) return null;
+  return [layout.absolute, layout.zIndex, layout.horizontalSizing, layout.verticalSizing, layout.alignSelf,
+    layout.horizontalMargin, layout.verticalMargin, layout.topMargin, layout.rightMargin, layout.bottomMargin,
+    layout.leftMargin, layout.marginType, layout.minWidth, layout.maxWidth, layout.minHeight, layout.maxHeight];
 }
 
 function shapeStamp(shape: NativePenpotShape): unknown {
   return [shape.type, shape.name, shape.x, shape.y, shape.width, shape.height, shape.hidden, shape.rotation, shape.flipX, shape.flipY,
     shape.opacity, shape.fills, shape.strokes, shape.borderRadius, shape.borderRadiusTopLeft, shape.borderRadiusTopRight,
     shape.borderRadiusBottomLeft, shape.borderRadiusBottomRight, shape.characters, shape.fontFamily, shape.fontSize, shape.fontWeight,
-    shape.clipContent, layoutStamp(shape.flex), layoutStamp(shape.grid), layoutStamp(shape.layoutChild), shape.tokens];
+    shape.clipContent, layoutStamp(shape.flex), layoutStamp(shape.grid), childLayoutStamp(shape.layoutChild), shape.tokens];
 }
 
 /** Capture every native page and layer, plus relevant current proxy values.

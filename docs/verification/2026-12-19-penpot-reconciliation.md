@@ -59,3 +59,11 @@ The proxy subset follows the recorded 2.20.0 contract and the documented
 [Board](https://doc.plugins.penpot.app/interfaces/Board) interfaces. A real
 local editor inventory replay is pending, as are the write adapter, layout
 and component fidelity, selection export, and hosted Penpot acceptance.
+
+The local Penpot 2.20.0 native inventory probe opened one page with three
+unmanaged nodes in revision 3; consecutive snapshots were identical. Review
+then identified missing live child layout properties. A failing-first test
+changed every field of the documented [LayoutChildProperties](https://doc.plugins.penpot.app/interfaces/LayoutChildProperties)
+without changing geometry or the revision, including absolute positioning and
+min/max constraints. The corrected native child inventory passes all 33 package
+tests (100% lines and functions, 97.70% branches across the package).
