@@ -41,3 +41,21 @@ All 28 Penpot package tests, production build, full workspace lint and typecheck
 pass. Reviewed-session lines/functions are 100%, branches 97.78%; the combined
 authored package is 100% lines/functions and 97.39% branches. The real Penpot
 port, shape styling, manifest/UI and editor acceptance are still to be implemented.
+
+## Native inventory boundary
+
+The new tests first failed because the package exposed no native inventory
+reader. Fake page and shape proxies now establish traversal across independent
+pages, shared synthetic root IDs, nested designer layers, copied ownership
+metadata, malformed ownership and repeated/cyclic native IDs. Tests also
+exercise revision, unsaved geometry, live paint, layout, text, order and
+ownership changes and refusal of incomplete or oversized inventories.
+The focused inventory suite passes with 100% line and function coverage and
+98.59% branch coverage. Full workspace lint and typecheck passed.
+
+The proxy subset follows the recorded 2.20.0 contract and the documented
+[Page](https://doc.plugins.penpot.app/interfaces/Page),
+[File](https://doc.plugins.penpot.app/interfaces/File) and
+[Board](https://doc.plugins.penpot.app/interfaces/Board) interfaces. A real
+local editor inventory replay is pending, as are the write adapter, layout
+and component fidelity, selection export, and hosted Penpot acceptance.

@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import { ScenePlanError } from "./drawing-plan.js";
+import type { ObservedPenpotNode, PenpotNodeTarget } from "./reconciliation.js";
+import type { PenpotSnapshot } from "./redraw-session.js";
+
+/** Private plugin data, bound to the native ID to distinguish designer copies. */
+export const STARBOARD_OWNERSHIP_KEY = "starboard-scene";
+
+interface PluginDataReader {
+  getPluginData(key: string): string | null | undefined;
+}
+
+interface NativeLayout {
+  readonly dir?: unknown;
+  readonly wrap?: unknown;
+  readonly alignItems?: unknown;
+  readonly alignContent?: unknown;
+  readonly justifyItems?: unknown;
+  readonly justifyContent?: unknown;
+  readonly rowGap?: unknown;
+  readonly columnGap?: unknown;
+  readonly topPadding?: unknown;
+  readonly rightPadding?: unknown;
+  readonly bottomPadding?: unknown;
+  readonly leftPadding?: unknown;
+  readonly rows?: unknown;
+  readonly columns?: unknown;
+  readonly position?: unknown;
+  readonly horizontalSizing?: unknown;
+  readonly verticalSizing?: unknown;
+  readonly alignSelf?: unknown;
+}
+
+/** Read-only subset of the Penpot shape proxy needed by the redraw review. */
+export interface NativePenpotShape extends PluginDataReader {
+  readonly id: string;
+  readonly type: string;
+  readonly name: string;
+  readonly children?: readonly NativePenpotShape[];
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly hidden?: boolean;
+  readonly rotation?: number;
+  readonly flipX?: boolean;
+  readonly flipY?: boolean;
+  readonly opacity?: number;
+  readonly fills?: unknown;
+  readonly strokes?: unknown;
+  readonly borderRadius?: unknown;
+  readonly borderRadiusTopLeft?: unknown;
+  readonly borderRadiusTopRight?: unknown;
+  readonly borderRadiusBottomLeft?: unknown;
+  readonly borderRadiusBottomRight?: unknown;
+  readonly characters?: string;
+  readonly fontFamily?: string;
+  readonly fontSize?: string;
+  readonly fontWeight?: string;
+  readonly clipContent?: boolean;
+  readonly flex?: NativeLayout;
+  readonly grid?: NativeLayout;
+  readonly layoutChild?: NativeLayout;
+  readonly tokens?: unknown;
+}
+
+export interface NativePenpotPage extends PluginDataReader {
+  readonly id: string;
+  readonly name: string;
+  readonly root: NativePenpotShape;
+}
+
+export interface NativePenpotFile {
+  readonly id: string;
+  readonly revn: number;
+  readonly pages: readonly NativePenpotPage[];
+}
+
+type Ownership = Pick<PenpotNodeTarget, "kind" | "identity" | "documentIdentity">;
+const kinds: ReadonlySet<string> = new Set<Ownership["kind"]>(["page", "board", "component", "region", "instance"]);
+const maxNodes = 100_000;
+
+function refuse(reason: string): never {
+  throw new ScenePlanError(`${reason}. Review the Penpot file's managed layers and preview again.`);
+}
+
+/** Encode identity for a confirmed native page or shape. Copied metadata alone
+ * cannot establish ownership because a copy has a different native ID. */
+export function encodePenpotOwnership(id: string, target: Ownership): string {
+  return JSON.stringify({ version: 1, nativeId: id, kind: target.kind, identity: target.identity, documentIdentity: target.documentIdentity });
+}
+
+function ownership(raw: string, id: string, isPage: boolean): Ownership | null {
+  if (raw === "") return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch (cause) {
+    throw new ScenePlanError("Starboard ownership metadata is malformed. Review the Penpot file before previewing again.", { cause });
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) refuse("Starboard ownership metadata is invalid");
+  const item = value as Record<string, unknown>;
+  if (item.version !== 1 || typeof item.nativeId !== "string" || !item.nativeId.trim() || typeof item.kind !== "string" || !kinds.has(item.kind) || typeof item.identity !== "string" || !item.identity.trim()) refuse("Starboard ownership metadata is invalid");
+  const kind = item.kind as Ownership["kind"];
+  const documentIdentity = item.documentIdentity;
+  if (kind === "page" ? documentIdentity !== null : typeof documentIdentity !== "string" || !documentIdentity.trim()) refuse("Starboard ownership has inconsistent document identity");
+  if ((kind === "board" || kind === "component") && item.identity !== documentIdentity) refuse("Starboard document ownership has inconsistent root identity");
+  if (item.nativeId !== id) return null;
+  if ((kind === "page") !== isPage) refuse("Starboard ownership is on the wrong native object");
+  return { kind, identity: item.identity, documentIdentity: documentIdentity as string | null };
+}
+
+function layoutStamp(layout: NativeLayout | undefined): unknown {
+  if (!layout) return null;
+  return [layout.dir, layout.wrap, layout.alignItems, layout.alignContent, layout.justifyItems, layout.justifyContent,
+    layout.rowGap, layout.columnGap, layout.topPadding, layout.rightPadding, layout.bottomPadding, layout.leftPadding,
+    layout.rows, layout.columns, layout.position, layout.horizontalSizing, layout.verticalSizing, layout.alignSelf];
+}
+
+function shapeStamp(shape: NativePenpotShape): unknown {
+  return [shape.type, shape.name, shape.x, shape.y, shape.width, shape.height, shape.hidden, shape.rotation, shape.flipX, shape.flipY,
+    shape.opacity, shape.fills, shape.strokes, shape.borderRadius, shape.borderRadiusTopLeft, shape.borderRadiusTopRight,
+    shape.borderRadiusBottomLeft, shape.borderRadiusBottomRight, shape.characters, shape.fontFamily, shape.fontSize, shape.fontWeight,
+    shape.clipContent, layoutStamp(shape.flex), layoutStamp(shape.grid), layoutStamp(shape.layoutChild), shape.tokens];
+}
+
+/** Capture every native page and layer, plus relevant current proxy values.
+ * The file revision complements these live values because unsaved edits can
+ * precede the next persisted revision. The synthetic root is page-local and
+ * deliberately absent from the global native ID inventory.
+ */
+export function readPenpotSnapshot(file: NativePenpotFile | null): PenpotSnapshot {
+  if (!file || !file.id.trim() || !Number.isSafeInteger(file.revn)) refuse("There is no readable Penpot file revision");
+  const nodes: ObservedPenpotNode[] = [];
+  const stamps: unknown[] = [];
+  const seen = new Set<string>();
+  const add = (value: PluginDataReader & { readonly id: string }, parentId: string | null, isPage: boolean, properties: unknown): void => {
+    if (!value.id.trim() || seen.has(value.id)) refuse("Penpot inventory has an empty or repeated native ID");
+    seen.add(value.id);
+    const raw = value.getPluginData(STARBOARD_OWNERSHIP_KEY) ?? "";
+    const marker = ownership(raw, value.id, isPage);
+    nodes.push({ id: value.id, parentId, kind: marker?.kind ?? "unmanaged", identity: marker?.identity ?? null, documentIdentity: marker?.documentIdentity ?? null });
+    stamps.push([value.id, parentId, raw, properties]);
+  };
+  if (file.pages.length > maxNodes) refuse("Penpot inventory exceeds 100,000 nodes");
+  for (const page of file.pages) {
+    add(page, null, true, page.name);
+    const children = page.root.children;
+    if (!Array.isArray(children)) refuse("Penpot page root has no readable child inventory");
+    if (nodes.length + children.length > maxNodes) refuse("Penpot inventory exceeds 100,000 nodes");
+    const queue = children.map(shape => ({ shape, parentId: page.id }));
+    const pageStart = nodes.length;
+    for (const { shape, parentId } of queue) {
+      add(shape, parentId, false, shapeStamp(shape));
+      if (shape.children) {
+        if (pageStart + queue.length + shape.children.length > maxNodes) refuse("Penpot inventory exceeds 100,000 nodes");
+        for (const child of shape.children) queue.push({ shape: child, parentId: shape.id });
+      } else if (shape.type === "board" || shape.type === "group") {
+        refuse("Penpot container has no readable child inventory");
+      }
+    }
+  }
+  return { stamp: JSON.stringify([file.id, file.revn, stamps]), nodes };
+}

@@ -83,3 +83,17 @@ adapter must supply a content stamp that changes for affected geometry/styles.
 An interrupted application returns `RedrawApplyError` with confirmed operations
 and the original cause, so the UI can guide a fresh preview or undo without
 claiming that Penpot provides an atomic transaction.
+
+## Native inventory
+
+`readPenpotSnapshot(file)` reads all native pages and their shape trees. Page
+roots are local to each page and are represented by the owning page ID. The
+snapshot keeps designer-owned shapes and their parents, and combines the file
+revision with live geometry, styling, layout, text, order and ownership data
+so a pending redraw can detect unsaved changes. Incomplete inventories,
+invalid metadata and repeated native IDs fail before any write.
+
+`encodePenpotOwnership(id, target)` stores versioned identity and document
+ownership under `STARBOARD_OWNERSHIP_KEY`. The stored native ID must match the
+shape being read. A designer's copied layer therefore remains unowned even
+when Penpot copies the original layer's plugin metadata.

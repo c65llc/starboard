@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright 2026 C65 LLC
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { encodePenpotOwnership, readPenpotSnapshot, ScenePlanError, STARBOARD_OWNERSHIP_KEY } from "@c65llc/starboard-penpot-plugin";
+
+function marker(id, kind, identity, documentIdentity) {
+  return encodePenpotOwnership(id, { kind, identity, documentIdentity });
+}
+
+function node(id, fields = {}) {
+  const data = new Map();
+  return {
+    id, type: "board", name: id, x: 0, y: 0, width: 100, height: 200, hidden: false,
+    fills: [], strokes: [], children: [], ...fields,
+    getPluginData(key) { return data.get(key) ?? ""; },
+    setPluginData(key, value) { data.set(key, value); },
+  };
+}
+
+function owned(value, kind, identity, documentIdentity) {
+  value.setPluginData(STARBOARD_OWNERSHIP_KEY, marker(value.id, kind, identity, documentIdentity));
+  return value;
+}
+
+function fixture() {
+  const region = owned(node("region"), "region", "region-key", "screen-key");
+  const board = owned(node("board", { children: [region, node("designer", { type: "text", characters: "Notes" })] }), "board", "screen-key", "screen-key");
+  const copy = node("copy");
+  copy.setPluginData(STARBOARD_OWNERSHIP_KEY, board.getPluginData(STARBOARD_OWNERSHIP_KEY));
+  const page = owned(node("page", { root: node("root", { children: [board, copy] }) }), "page", "page-key", null);
+  const second = node("second", { root: node("root") });
+  return { file: { id: "file", revn: 2, pages: [page, second] }, board, region, copy, page };
+}
+
+test("reads all pages and descendants without claiming designer copies or repeated page roots", () => {
+  const { file } = fixture();
+  file.pages[1].getPluginData = () => null;
+  const snapshot = readPenpotSnapshot(file);
+  assert.deepEqual(snapshot.nodes.map(({ id, parentId, kind, identity, documentIdentity }) => [id, parentId, kind, identity, documentIdentity]), [
+    ["page", null, "page", "page-key", null],
+    ["board", "page", "board", "screen-key", "screen-key"],
+    ["copy", "page", "unmanaged", null, null],
+    ["region", "board", "region", "region-key", "screen-key"],
+    ["designer", "board", "unmanaged", null, null],
+    ["second", null, "unmanaged", null, null],
+  ]);
+  assert.equal(readPenpotSnapshot(file).stamp, snapshot.stamp);
+});
+
+test("stamp changes for unsaved geometry, style, order, text, metadata and revision", () => {
+  for (const change of [
+    ({ board }) => { board.width = 101; },
+    ({ board }) => { board.fills = [{ fillColor: "#ffffff", fillOpacity: 1 }]; },
+    ({ board }) => { board.children.reverse(); },
+    ({ board }) => { board.children[1].characters = "Changed"; },
+    ({ board }) => { board.flex = { dir: "column", rowGap: 4 }; },
+    ({ region }) => { region.setPluginData(STARBOARD_OWNERSHIP_KEY, marker(region.id, "region", "other", "screen-key")); },
+    ({ file }) => { file.revn++; },
+    ({ file }) => { file.id = "another"; },
+    ({ page }) => { page.name = "Renamed"; },
+  ]) {
+    const state = fixture();
+    const before = readPenpotSnapshot(state.file).stamp;
+    change(state);
+    assert.notEqual(readPenpotSnapshot(state.file).stamp, before);
+  }
+});
+
+test("refuses ambiguous ownership, missing file, duplicate shapes and incomplete inventory", () => {
+  assert.throws(() => readPenpotSnapshot(null), ScenePlanError);
+  assert.throws(() => readPenpotSnapshot({ id: "", revn: 0, pages: [] }), ScenePlanError);
+  assert.throws(() => readPenpotSnapshot({ id: "file", revn: NaN, pages: [] }), ScenePlanError);
+  for (const bad of ["{", "{}", "[]", "null", "123", '{"version":2}', marker("", "board", "screen-key", "screen-key"), marker("board", "bad", "screen-key", "screen-key"), marker("board", "board", "", "screen-key"), marker("board", "page", "page-key", "screen-key"), marker("board", "page", "page-key", null), marker("board", "region", "region-key", ""), marker("board", "region", "region-key", null), marker("board", "board", "screen-key", "other")]) {
+    const { file, board } = fixture();
+    board.setPluginData(STARBOARD_OWNERSHIP_KEY, bad);
+    assert.throws(() => readPenpotSnapshot(file), ScenePlanError);
+  }
+  const duplicate = fixture();
+  duplicate.board.children.push(duplicate.region);
+  assert.throws(() => readPenpotSnapshot(duplicate.file), /repeated native ID/);
+  const loop = fixture();
+  loop.region.children.push(loop.board);
+  assert.throws(() => readPenpotSnapshot(loop.file), /repeated native ID/);
+  const broken = fixture();
+  broken.page.root.children = undefined;
+  assert.throws(() => readPenpotSnapshot(broken.file), /page root/);
+});
+
+
+test("stops bounded inventory before enqueueing excessive pages or children", () => {
+  const oversized = Array(100_001).fill(node("unused"));
+  assert.throws(() => readPenpotSnapshot({ id: "file", revn: 0, pages: oversized }), /100,000 nodes/);
+  const root = fixture();
+  root.page.root.children = oversized;
+  assert.throws(() => readPenpotSnapshot(root.file), /100,000 nodes/);
+  const nested = fixture();
+  nested.board.children = oversized;
+  assert.throws(() => readPenpotSnapshot(nested.file), /100,000 nodes/);
+  const container = fixture();
+  container.region.children = undefined;
+  assert.throws(() => readPenpotSnapshot(container.file), /container has no readable child inventory/);
+  const invalid = fixture();
+  invalid.region.id = "";
+  assert.throws(() => readPenpotSnapshot(invalid.file), /empty or repeated native ID/);
+});
