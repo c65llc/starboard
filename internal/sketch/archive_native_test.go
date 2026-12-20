@@ -1,7 +1,7 @@
-//go:build darwin && sketchtool
-
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
+
+//go:build darwin && sketchtool
 
 package sketch
 
