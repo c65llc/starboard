@@ -98,7 +98,7 @@ comp:
     version: "123"
 ```
 
-The link must belong to the instance configured by `penpot.baseUrl` in
+The `penpot` and `file` fields are required nonempty strings; the link must belong to the instance configured by `penpot.baseUrl` in
 `starboard.yaml` (hosted Penpot by default) and identify the file, page and
 board; either the current query-string workspace route or the older hash route is accepted. The existing `comp-source-invalid` rule checks that identity offline.
 Use one provider per entry and a project-relative PNG path. The optional

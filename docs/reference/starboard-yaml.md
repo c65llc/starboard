@@ -43,6 +43,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `vocabularies` | no | Lists, kept elsewhere in the project, that a registry field's values must come from. See [vocabularies](#vocabularies). |
 | `areas` | no | The product areas, in the order generated pages list them. Each screen's `area` must be one ([unknown-area](../../rules/unknown-area/)). |
 | `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
+| `penpot` | no | Instance origin for Penpot-managed comp sources. See [penpot](#penpot). |
 | `capture` | no | How `starboard capture` gets screenshots of the running app. See [capture](#capture). |
 | `extends` | no | A pinned base whose widgets the screens can use. See [extends](#extends). |
 | `lint` | no | Quality rule severities and limits. See [lint](#lint). |
@@ -158,7 +159,7 @@ neutral.
 
 ## penpot
 
-Selects the instance for Penpot-managed comp sources. Omit this section to use
+The `penpot` section sets `baseUrl`, the instance origin for Penpot-managed comp sources. Omit this section to use
 `https://design.penpot.app`. A self-hosted instance uses its HTTPS origin,
 with optional port. Local development permits an explicit loopback HTTP origin.
 Paths, query parameters and credentials are invalid.
