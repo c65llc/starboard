@@ -28,18 +28,19 @@ const MaxFlowWidth = 100
 // The canonical key orders. A key not listed keeps its place relative to the
 // other unlisted keys, after the listed ones.
 var (
-	configKeys   = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "capture", "extends", "lint"}
-	extendsKeys  = []string{"name", "repo", "commit", "path", "overrides"}
-	overrideKeys = []string{"widget", "reason"}
-	platformKeys = []string{"formFactors", "roots", "screenFiles"}
-	designKeys   = []string{"path", "contract", "tokens", "transitions"}
-	captureKeys  = []string{"command", "dir", "appearance"}
-	topKeys      = []string{"screens", "widgets", "unmapped"}
-	widgetKeys   = []string{"title", "purpose", "tokens", "story", "layout"}
-	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
-	setKeys      = []string{"label", "to", "params"}
-	positionKeys = []string{"x", "y", "width", "height"}
-	screenKeys   = []string{
+	configKeys    = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "capture", "storybook", "extends", "lint"}
+	extendsKeys   = []string{"name", "repo", "commit", "path", "overrides"}
+	overrideKeys  = []string{"widget", "reason"}
+	platformKeys  = []string{"formFactors", "roots", "screenFiles"}
+	designKeys    = []string{"path", "contract", "tokens", "transitions"}
+	captureKeys   = []string{"command", "dir", "appearance"}
+	storybookKeys = []string{"stories", "url"}
+	topKeys       = []string{"screens", "widgets", "unmapped"}
+	widgetKeys    = []string{"title", "purpose", "tokens", "story", "layout"}
+	styleKeys     = []string{"surface", "text", "border", "accent", "radius", "font"}
+	setKeys       = []string{"label", "to", "params"}
+	positionKeys  = []string{"x", "y", "width", "height"}
+	screenKeys    = []string{
 		"title", "area", "purpose", "presentation", "status", "platforms", "platformNote", "formFactors",
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
@@ -89,6 +90,9 @@ func configShape(root *yaml.Node, _ leafSet) {
 	}
 	for _, c := range values(root, "capture") {
 		reorder(c, captureKeys)
+	}
+	for _, storybook := range values(root, "storybook") {
+		reorder(storybook, storybookKeys)
 	}
 	for _, e := range values(root, "extends") {
 		reorder(e, extendsKeys)

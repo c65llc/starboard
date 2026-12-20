@@ -737,3 +737,66 @@ func TestAllDrawsEveryState(t *testing.T) {
 		"![activity.editor on phone in failed](wireframes/activity.editor~failed.phone.svg)\n")
 	assert.Contains(t, sc, "![trip.timeline on phone](wireframes/trip.timeline.phone.svg)\n")
 }
+
+func TestGeneratedScreenAndWidgetCatalogsLinkStorybookImplementations(t *testing.T) {
+	files := map[string]string{
+		"starboard.yaml": "version: 1\nplatforms:\n  web: {formFactors: [phone]}\nareas: [plans]\nstorybook:\n  stories: ['src/**/*.stories.tsx']\n  url: https://design.example.test/storybook/\n",
+		"docs/flows/screens.yaml": `widgets:
+  summary:
+    title: Summary
+    story: components-summary--default
+    layout:
+      - region: summary
+        kind: column
+        children:
+          - region: caption
+            kind: text
+            story: components-text--caption
+screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    layout:
+      - region: first
+        widget: summary
+      - region: second
+        widget: summary
+        story: components-summary--compact
+      - region: standalone
+        kind: text
+        story: components-text--default
+    layouts:
+      phone:
+        - region: compact-only
+          kind: text
+          story: components-text--phone
+`,
+	}
+	p, _ := memProject(t, files)
+	outputs := All(p)
+	screens := string(outputs["docs/flows/generated/screens.md"])
+	widgets := string(outputs["docs/flows/generated/widgets.md"])
+	for _, story := range []string{"components-summary--default", "components-summary--compact", "components-text--caption", "components-text--default", "components-text--phone"} {
+		assert.Contains(t, screens, "["+story+"](https://design.example.test/storybook/?path=%2Fstory%2F"+story+")")
+	}
+	assert.Contains(t, screens, "phone · compact-only")
+	assert.Contains(t, widgets, "[components-summary--default](https://design.example.test/storybook/?path=%2Fstory%2Fcomponents-summary--default)")
+	assert.Contains(t, widgets, "[components-text--caption](https://design.example.test/storybook/?path=%2Fstory%2Fcomponents-text--caption)")
+	assert.True(t, Owned(p, "docs/flows/generated/widgets.md"))
+	files["starboard.yaml"] = strings.ReplaceAll(files["starboard.yaml"], "  url: https://design.example.test/storybook/\n", "")
+	noURL, _ := memProject(t, files)
+	without := All(noURL)
+	assert.NotContains(t, string(without["docs/flows/generated/screens.md"]), "https://design.example.test")
+	assert.NotContains(t, without, "docs/flows/generated/widgets.md")
+}
+
+func TestOptionalWidgetCatalogDoesNotClaimUnrelatedFiles(t *testing.T) {
+	const name = "docs/flows/generated/widgets.md"
+	data := map[string]string{"starboard.yaml": "version: 1\n", name: "A hand-authored generated document\n"}
+	p, _ := memProject(t, data)
+	assert.False(t, Owned(p, name))
+	data[name] = header + "\n# Widgets\n"
+	p, _ = memProject(t, data)
+	assert.True(t, Owned(p, name))
+}

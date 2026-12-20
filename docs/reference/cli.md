@@ -198,10 +198,10 @@ starboard [--dir D] generate [--check]
 ```
 
 Writes `<content>/generated/`: `app-map.md`, `screens.md` and one wireframe
-per screen per form factor under `wireframes/`. It writes only files whose
+per screen per form factor under `wireframes/`. With a configured Storybook preview URL, it also generates `widgets.md` when widgets have linked stories. It writes only files whose
 content changes, prints `wrote <path>` for each, and removes, printing
-`removed <path>`, a wireframe it no longer generates, such as a deleted
-screen's. It never touches other files under `generated/`. A project with
+`removed <path>`, an owned generated file it no longer needs, such as a deleted screen's
+wireframe or a previously generated widget story catalog. It never touches other files under `generated/`. A project with
 errors that stop it loading is refused, with exit status 1.
 
 | Flag | Meaning |

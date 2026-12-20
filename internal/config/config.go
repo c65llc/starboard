@@ -80,7 +80,8 @@ type Config struct {
 	FormFactors   map[string]FormFactor
 	Vocabularies  map[string]Vocabulary
 	Areas         []string
-	Design        *Design                  // nil when starboard.yaml has no design key
+	Design        *Design // nil when starboard.yaml has no design key
+	Storybook     *Storybook
 	Capture       *Capture                 // nil when starboard.yaml has no capture key
 	Extends       *Extends                 // nil when starboard.yaml has no extends key, or one with errors
 	ExtendsBroken bool                     // starboard.yaml has an extends key with errors (extends-invalid)
@@ -146,7 +147,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
 	"vocabularies": true, "areas": true, "design": true, "lint": true,
-	"capture": true, "extends": true,
+	"capture": true, "storybook": true, "extends": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -181,6 +182,8 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.lint(e, cfg)
 		case "capture":
 			p.capture(e, cfg)
+		case "storybook":
+			p.storybook(e, cfg)
 		case "extends":
 			p.extends(e, cfg)
 		}

@@ -20,3 +20,18 @@ pass.
 Configuration, the shared static CSF resolver integration, lint and self-test,
 generated page links and the inspector's story authoring control remain
 subsequent layers.
+
+The presentation layer adds the optional Storybook configuration with
+project-relative CSF globs and an absolute manager URL. The failing-first
+catalog regression demonstrates links for regular regions, inherited widget
+stories, explicit instance overrides and nested widget parts. The optional
+widget catalog is generated only when stories can be linked. A separately
+authored file of the same name remains outside ownership when no generated
+catalog exists.
+
+The inspector exposes editable widget and region story IDs. Instances show
+the authored override separately from the effective inherited value, and
+parts of widgets remain read-only. Failing-first DOM tests verify the actual
+edit operation and inherited story feedback. The normal inspector suite
+passes. The static CSF resolution rule, its fixtures and self-test remain
+in the following layer.

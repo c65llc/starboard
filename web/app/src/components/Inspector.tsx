@@ -209,6 +209,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
   if (region && !region.widget) regionFields.push(["transition", "Transition token", "text"]);
   const instance = region?.widget ? region.instanceProperties : undefined;
   const authoredRequires = instance ? instance.requires ?? "" : region?.requires ?? "";
+  const authoredStory = region?.widget ? instance?.story ?? "" : region?.story ?? "";
   const selectedStatus = instance ? instance.status ?? "inherit" : region?.status || "shipped";
   const inheritedValues = instance && region ? [
     !instance.width && region.width ? `width ${region.width}` : "",
@@ -240,6 +241,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
         <h2 class="inspector__title">Widget · {widget.id}</h2>
         <TextField label="Title" value={widget.title} required commit={v => set("", "title", v)} />
         <TextField label="Purpose" multiline value={widget.purpose} commit={v => set("", "purpose", orNull(v))} />
+        <TextField label="Widget story" value={widget.story ?? ""} commit={v => set("", "story", orNull(v))} />
         <TextField label="Token widget" value={widget.tokens} list="inspector-token-widgets" hint="An Airframe widget ID; clear to remove the token link." commit={v => set("", "tokens", orNull(v))} />
         <datalist id="inspector-token-widgets">{tokenWidgets?.map(id => <option key={id} value={id} />)}</datalist>
       </form>}
@@ -248,6 +250,7 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
         <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${scope}:${region.path}`}>
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
           <p class="inspector__hint">{widgetPartHint(region.inWidget, bases?.get(region.inWidget))}</p>
+          {region.story ? <p class="inspector__hint">Storybook story: {region.story}</p> : null}
           {definitionButton(region.inWidget)}
         </div>
       ) : region ? (
@@ -259,6 +262,8 @@ export function Inspector({ screen, screenTitleDraft, widget, region, kinds, pre
         >
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
           <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} commit={(v) => set(region.path, "region", orNull(v))} />
+          <TextField label="Region story" value={authoredStory} commit={(v) => set(region.path, "story", orNull(v))} />
+          {region.widget && !authoredStory && region.story ? <p class="inspector__hint">Inherited story: {region.story}</p> : null}
           {region.widget ? (
             <div><Select label="Widget" value={region.widget} options={widgetIds ?? []} commit={value => set(region.path, "widget", value)} /><p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>{definitionButton(region.widget)}</div>
           ) : (

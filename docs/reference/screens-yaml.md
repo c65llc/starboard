@@ -320,7 +320,7 @@ widgets:
 | `title` | yes | The widget's name for people. |
 | `purpose` | no | One sentence on what it is for. |
 | `tokens` | no | The Airframe widget its style tokens were declared as. |
-| `story` | no | The default Storybook story ID of this widget. |
+| `story` | no | The default Storybook story ID of this widget. When `storybook.url` is configured, the generated catalogs link to it. |
 | `layout` | yes | Exactly one region, the widget's root. Wrap several in a `column`, `row` or `section`. |
 
 A widget ID is lowercase letters, digits and hyphens, starting with a

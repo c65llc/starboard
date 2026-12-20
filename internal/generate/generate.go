@@ -43,14 +43,17 @@ func Dir(p *project.Project) (string, bool) {
 }
 
 // All returns every generated file, keyed by project-relative slash path.
-// A project with no screens generates nothing (an empty, non-nil map); one
-// whose content root is invalid gives nil.
+// A project with no screens may still generate the configured widget story
+// catalog. A project whose content root is invalid gives nil.
 func All(p *project.Project) map[string][]byte {
 	dir, ok := Dir(p)
 	if !ok {
 		return nil
 	}
 	out := map[string][]byte{}
+	if widgets := widgetStories(p); widgets != "" {
+		out[path.Join(dir, "widgets.md")] = []byte(widgets)
+	}
 	if len(p.Registry.Screens) == 0 {
 		return out
 	}
@@ -161,7 +164,8 @@ type Change struct {
 
 // Owned reports whether name, a project-relative slash path, is one of the
 // files generate can write: <content>/generated/app-map.md,
-// <content>/generated/screens.md, or <content>/generated/wireframes/<name>.svg
+// <content>/generated/screens.md, <content>/generated/widgets.md, or
+// <content>/generated/wireframes/<name>.svg
 // directly in wireframes/. Nothing else under generated/ is starboard's, so
 // nothing else is ever reported or removed: with content ".", generated/ may
 // well hold another tool's files.
@@ -176,6 +180,15 @@ func Owned(p *project.Project, name string) bool {
 	}
 	if rest == "app-map.md" || rest == "screens.md" {
 		return true
+	}
+	if rest == "widgets.md" {
+		// The optional catalog is new. Only claim it when the project
+		// generates it or the existing file identifies a prior generated catalog.
+		if widgetStories(p) != "" {
+			return true
+		}
+		data, err := fs.ReadFile(p.FS, name)
+		return err == nil && bytes.HasPrefix(data, []byte(header+"\n# Widgets\n"))
 	}
 	svg, ok := strings.CutPrefix(rest, "wireframes/")
 	return ok && !strings.Contains(svg, "/") && strings.HasSuffix(svg, ".svg")
@@ -399,6 +412,7 @@ func (g *graph) screen(b *strings.Builder, s *registry.Screen, dir string, flows
 	list(b, "Files", files)
 	list(b, "Screenshots", shots)
 	g.comp(b, s, dir)
+	g.screenStories(b, s)
 	list(b, "Navigates to", code(g.to[s.ID]))
 	list(b, "Reached from", code(g.from[s.ID]))
 	list(b, "Used in flows", flows)
