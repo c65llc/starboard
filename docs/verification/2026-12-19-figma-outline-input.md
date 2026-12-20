@@ -56,3 +56,12 @@ projection, and vet and golangci-lint report no issues.
 
 Core target-specific edit validation, CLI/MCP integration, full project lint
 and actual plugin round-trip remain to be verified in subsequent layers.
+
+The automated review identified retained list-item template names missing from
+name reservation. The failing-first regression reproduced duplicate `price`
+and `entry` regions when new native siblings were inferred. The prepass now
+reserves each retained item's named region, nested children and nested item
+before inference, while skipping the expanded static list drawing. Duplicate
+and malformed retained identities are refused. The corrected proposal passes
+the actual registry parser, and the Figma race suite has 100% statement
+coverage, with passing vet and lint.

@@ -68,10 +68,12 @@ func (p *outlinePlanner) reserve(node *OutlineNode) error {
 		}
 		p.screen = screen
 		if name != "" {
-			if p.names[name] {
-				return invalidOutline("Outline contains duplicate authored region names", nil)
+			if err := p.reserveName(name); err != nil {
+				return err
 			}
-			p.names[name] = true
+			if err := p.reserveTemplate(node.Authored["item"]); err != nil {
+				return err
+			}
 			if !registry.Containers[authoredKind(node)] {
 				return nil
 			}
@@ -85,6 +87,46 @@ func (p *outlinePlanner) reserve(node *OutlineNode) error {
 		}
 	}
 	return nil
+}
+
+func (p *outlinePlanner) reserveName(name string) error {
+	if p.names[name] {
+		return invalidOutline("Outline contains duplicate authored region names", nil)
+	}
+	p.names[name] = true
+	return nil
+}
+
+// reserveTemplate walks retained source regions inside a list item. Those
+// names share the registry's namespace with ordinary regions, even though
+// the list's expanded native drawing is deliberately not traversed.
+func (p *outlinePlanner) reserveTemplate(raw json.RawMessage) error {
+	if len(raw) == 0 {
+		return nil
+	}
+	var source map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &source); err != nil {
+		return invalidOutline("Outline contains an invalid authored item template", err)
+	}
+	var name string
+	if err := json.Unmarshal(source["region"], &name); err != nil || !registry.RegionPattern.MatchString(name) {
+		return invalidOutline("Outline authored item template requires a valid region name", err)
+	}
+	if err := p.reserveName(name); err != nil {
+		return err
+	}
+	var children []json.RawMessage
+	if raw, exists := source["children"]; exists {
+		if err := json.Unmarshal(raw, &children); err != nil {
+			return invalidOutline("Outline contains invalid authored item template children", err)
+		}
+	}
+	for _, child := range children {
+		if err := p.reserveTemplate(child); err != nil {
+			return err
+		}
+	}
+	return p.reserveTemplate(source["item"])
 }
 
 func authoredKind(node *OutlineNode) string {

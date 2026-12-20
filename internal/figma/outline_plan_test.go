@@ -158,3 +158,38 @@ func TestPlanOutlineMapsSupportedGridAndReportsTextDecorations(t *testing.T) {
 		t.Fatalf("grid or decoration mapping incomplete: %s, %+v", layout, plan.Findings)
 	}
 }
+
+func TestPlanOutlineReservesAuthoredListTemplateNamesBeforeInferringSiblings(t *testing.T) {
+	root := `{"id":"root","name":"Screen","type":"FRAME","reference":"starboard:checkout.main","children":[
+		{"id":"new-price","name":"Price","type":"TEXT","characters":"New price"},
+		{"id":"new-entry","name":"Entry","type":"TEXT","characters":"New entry"},
+		{"id":"list","name":"Items","type":"FRAME","reference":"starboard:checkout.main#items","authored":{"region":"items","kind":"list","item":{"region":"entry","kind":"row","children":[{"region":"price","kind":"text","label":"Original price"}]}},"children":[{"id":"visual","name":"Static price","type":"TEXT","reference":"starboard:checkout.main#price","authored":{"region":"price","kind":"text"}}]}
+	]}`
+	layout, plan := planJSON(t, root)
+	for _, want := range []string{`"region":"price-2"`, `"region":"entry-2"`, `"region":"price"`, `"region":"entry"`, `"label":"Original price"`} {
+		if !strings.Contains(layout, want) {
+			t.Fatalf("proposal lacks %s: %s", want, layout)
+		}
+	}
+	if !hasOutlineFinding(plan, "visual") {
+		t.Fatalf("static list drawing was not separately reported: %+v", plan.Findings)
+	}
+	doc := []byte(`{"screens":{"checkout.main":{"title":"Checkout","area":"checkout","presentation":"root","layout":` + layout + `}}}`)
+	if _, diagnostics := registry.Parse(doc); len(diagnostics) != 0 {
+		t.Fatalf("inferred sibling conflicts with a retained list item: %+v", diagnostics)
+	}
+}
+
+func TestPlanOutlineRefusesConflictingOrMalformedRetainedListNames(t *testing.T) {
+	for _, item := range []string{
+		`{"region":"total","kind":"text"}`,
+		`{"region":"entry","kind":"row","children":[{"region":"entry","kind":"text"}]}`,
+		`{"region":"entry","kind":"list","item":{"region":"total","kind":"text"}}`,
+		`{"kind":"text"}`, `{"region":"entry","kind":"row","children":{}}`, `[]`, `null`,
+	} {
+		raw := `{"format":"uijig.starboard.outline","version":1,"root":{"id":"root","name":"Screen","type":"FRAME","reference":"starboard:checkout.main","children":[{"id":"total","name":"Total","type":"TEXT","reference":"starboard:checkout.main#total","authored":{"region":"total","kind":"text"}},{"id":"list","name":"Items","type":"FRAME","reference":"starboard:checkout.main#items","authored":{"region":"items","kind":"list","item":` + item + `}}]}}`
+		if _, err := PlanOutline([]byte(raw)); err == nil {
+			t.Errorf("accepted ambiguous or malformed retained template: %s", item)
+		}
+	}
+}
