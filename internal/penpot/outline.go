@@ -5,7 +5,6 @@ package penpot
 
 import (
 	"encoding/json"
-	jsonv2 "encoding/json/v2"
 	"math"
 	"slices"
 	"strings"
@@ -168,9 +167,8 @@ func DecodeBoard(data []byte, source Source) (Board, error) {
 	}
 	source.FileID, source.PageID, source.BoardID = strings.ToLower(source.FileID), strings.ToLower(source.PageID), strings.ToLower(source.BoardID)
 	var file rpcFile
-	// Go's v2 decoder rejects duplicate object members and matches typed field
-	// names exactly; unknown native fields remain forward-compatible.
-	if err := jsonv2.Unmarshal(data, &file); err != nil {
+	// Preflight duplicate members and typed keys before decoding ordinary JSON.
+	if err := decodePenpotJSON(data, &file); err != nil {
 		return Board{}, invalidBoard("Penpot response contains invalid JSON or field types", err)
 	}
 	if file.ID != source.FileID || file.Data.ID != source.FileID {
@@ -307,7 +305,7 @@ func sceneMarker(data map[string]map[string]string) (string, error) {
 			return "", invalidBoard("Penpot shape has ambiguous or oversized Starboard plugin metadata", nil)
 		}
 		var object map[string]json.RawMessage
-		if err := jsonv2.Unmarshal([]byte(value), &object); err != nil || object == nil {
+		if err := decodePenpotJSON([]byte(value), &object); err != nil || object == nil {
 			return "", invalidBoard("Penpot shape contains invalid Starboard plugin metadata", err)
 		}
 		marker = value

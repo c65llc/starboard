@@ -15,8 +15,10 @@ cell child and verifies that the native order and relationship survive.
 Negative tests reject repeated or missing shape IDs, conflicting parentage,
 wrong file or page, missing revision, invalid bounds and layout, malformed or
 ambiguous plugin metadata, incorrect grid cell placement, oversized/deep trees
-and duplicate JSON members. The Go 1.27 JSON v2 decoder checks typed member
-names case-sensitively while ignoring unrelated future native fields. Tests use
+and duplicate JSON members. A bounded JSON preflight rejects duplicate and case-folded typed members before
+the standard decoder runs, preserving compatibility with the repository’s
+`nojsonv2` production WASM configuration. Unrelated provider fields remain
+forward-compatible. Tests use
 no token or network request. The focused Penpot race suite has 100% statement
 coverage; Go vet and changed-line static analysis pass.
 
