@@ -29,7 +29,7 @@ test("a content: . project shows its screens, and Fix deletes a stale generated 
   await openFiles(page, atRoot(), "travel-app");
   await expectScreenListed(page, "trip.timeline", 30_000);
 
-  const lint = page.getByRole("region", { name: "Lint findings" });
+  const lint = page.getByRole("region", { name: "Problems" });
   await lint.getByRole("button", { name: /^Fix \d+ automatically$/ }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   // Keys, not toHaveProperty: Playwright's reads a dotted name as a path.

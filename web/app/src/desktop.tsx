@@ -34,7 +34,7 @@ import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, cliSetup, fromMenu, nativeMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
 import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
-import { followMacChrome, tauriWindow } from "./host/window-chrome.ts";
+import { followMacChrome, followTitle, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
 import { connectGitAccess, gitAccess } from "./host/git-access.ts";
 import { starboardStudioEntries, startStudioLinks } from "./shell-adapter.ts";
@@ -163,6 +163,9 @@ if (/Mac/.test(navigator.platform)) {
     console.warn("Starboard could not follow the window into full screen; the toolbar keeps room for the window's buttons there.", err);
   });
 }
+
+// The native window takes the page's title, which names the open project.
+followTitle(tauriWindow(), document);
 
 const root = document.getElementById("app");
 // About's Docs and Source show as text: the window never leaves the app (D16).

@@ -160,6 +160,24 @@ test("unresolved ref underlined", async ({ page }) => {
   expect((await hostFiles(page))[FLOW]).not.toContain("nowhere");
 });
 
+test("a long flow scrolls inside the editor, which stays within its box", async ({ page }) => {
+  const files = travelApp();
+  files[FLOW] = `${files[FLOW]}\n${Array.from({ length: 200 }, (_, i) => `Line ${i + 1} of a long flow.`).join("\n")}\n`;
+  await openFlow(page, files);
+  const sizes = await page.locator(".flow-source__editor").evaluate((host) => {
+    const editorBox = host.shadowRoot?.querySelector(".cm-editor");
+    const scroller = host.shadowRoot?.querySelector(".cm-scroller");
+    if (!(editorBox instanceof HTMLElement) || !(scroller instanceof HTMLElement)) throw new Error("no editor in the shadow root");
+    return { host: host.clientHeight, editor: editorBox.offsetHeight, scroll: scroller.scrollHeight, view: scroller.clientHeight };
+  });
+  expect(sizes.editor).toBeLessThanOrEqual(sizes.host);
+  expect(sizes.scroll).toBeGreaterThan(sizes.view);
+  // The last line is reachable by scrolling the editor, not clipped away.
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await expect(editor(page).getByText("Line 200 of a long flow.")).toBeInViewport();
+});
+
 test("diagram node navigates", async ({ page }) => {
   await openFlow(page);
   const diagram = page.getByRole("figure", { name: "Diagram" });

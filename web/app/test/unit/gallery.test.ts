@@ -8,7 +8,7 @@
 import type { Model, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { galleryRows } from "../../src/gallery/rows.ts";
+import { galleryRows, isTallDrawing } from "../../src/gallery/rows.ts";
 
 function screen(id: string, area: string, status: Record<string, string> = { ios: "shipped" }): Screen {
   return {
@@ -85,5 +85,18 @@ describe("galleryRows", () => {
   it("keeps every screen for an empty query, and none when nothing matches", () => {
     expect(galleryRows(m, "  ").flatMap((r) => r.screens)).toHaveLength(6);
     expect(galleryRows(m, "zzz")).toEqual([]);
+  });
+});
+
+describe("isTallDrawing", () => {
+  it("should call a phone-shaped wireframe tall and a wide or square one not", () => {
+    expect(isTallDrawing('<svg viewBox="0 0 390 844">')).toBe(true);
+    expect(isTallDrawing('<svg viewBox="0 0 1280 800">')).toBe(false);
+    expect(isTallDrawing('<svg viewBox="0 0 300 400">')).toBe(false);
+  });
+
+  it("should not call a drawing with no readable viewBox tall", () => {
+    expect(isTallDrawing("<svg>")).toBe(false);
+    expect(isTallDrawing('<svg viewBox="0 0 0 0">')).toBe(false);
   });
 });

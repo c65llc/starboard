@@ -63,7 +63,7 @@ export function LintPanel() {
     <section class="lint-panel" aria-labelledby="lint-title">
       <div class="lint-panel__head">
         <h2 id="lint-title" class="lint-panel__title">
-          Lint findings
+          Problems
         </h2>
         <button
           type="button"

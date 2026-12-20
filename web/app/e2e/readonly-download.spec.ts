@@ -204,7 +204,7 @@ test("Fix automatically's changes and deletions download as one zip of project p
   await expect(page.getByRole("link", { name: /\d+ errors?, \d+ warnings?/ })).toBeVisible({ timeout: 30_000 });
 
   await editTimelineLabel(page, "Add a stop");
-  const lint = page.getByRole("region", { name: "Lint findings" });
+  const lint = page.getByRole("region", { name: "Problems" });
   await lint.getByRole("button", { name: /^Fix \d+ automatically$/ }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   await toFlows(page);

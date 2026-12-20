@@ -265,6 +265,8 @@
   max-height: 70vh;
   display: flex;
   flex-direction: column;
+  /* The editor scrolls inside its box (sized by its CodeMirror theme): a long flow must not spill over the findings below it. */
+  overflow: hidden;
 }
 
 .window--studio .flow-source__editor {

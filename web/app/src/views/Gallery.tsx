@@ -23,7 +23,7 @@ import { ThemeSwitcher } from "../components/ThemeSwitcher.tsx";
 import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
 import { CONFIG_FILE } from "../host/host.ts";
-import { galleryRows } from "../gallery/rows.ts";
+import { galleryRows, isTallDrawing } from "../gallery/rows.ts";
 import { configHash, createThumbs, thumbKey } from "../gallery/thumbs.ts";
 import { thumbNote } from "../gallery/notes.ts";
 import type { Thumbs } from "../gallery/thumbs.ts";
@@ -92,7 +92,7 @@ function Thumb({ thumb, alt, id }: { thumb: string; alt: string; id: string }) {
   }
   if (now?.svg !== undefined) {
     return (
-      <span id={id} aria-hidden="true" class="gallery-card__thumb">
+      <span id={id} aria-hidden="true" class="gallery-card__thumb" data-tall={isTallDrawing(now.svg) ? "" : undefined}>
         <img class="gallery-card__image" src={dataUrl(now.svg)} alt={alt} />
       </span>
     );
