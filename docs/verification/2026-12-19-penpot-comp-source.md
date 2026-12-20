@@ -50,3 +50,14 @@ parameters. The current route regression failed before this correction. Opening 
 route with the real saved board ID selected the 250 × 210 test board in the
 actual editor. The complete Penpot parser race suite passed at 100% statement
 coverage, and all affected Go packages passed lint.
+
+### Cross-provider pull destination protection
+
+Automated review identified that a Figma-only pull could overwrite a
+Penpot-owned PNG when the two provider entries named the same file or an
+aliased directory. Failing-first CLI regressions reproduce exact and physical
+collisions and an invalid destination parent before provider construction.
+The pull preflight now checks Penpot-owned paths alongside all Figma-managed
+destinations, even for a single selected screen. An independent Penpot
+destination remains untouched while a Figma pull proceeds. The focused race
+suite also verifies existing same-provider canonical sharing.

@@ -62,6 +62,26 @@ func validateCompPullDestinations(directory *osfs.Dir, p *project.Project, selec
 			}
 		}
 	}
+	penpotFiles := map[string]bool{}
+	for _, screen := range p.Registry.Screens {
+		for _, source := range screen.Comp.Penpot {
+			penpotFiles[source.File] = true
+		}
+	}
+	penpotPaths := slices.Sorted(maps.Keys(penpotFiles))
+	for _, comp := range all {
+		// Even an identical path cannot be shared across design providers:
+		// pulling Figma must never replace a Penpot-authored baseline.
+		for _, penpotPath := range penpotPaths {
+			conflict, err := directory.DestinationConflicts(comp.File, penpotPath)
+			if err != nil {
+				return fmt.Errorf("cannot verify Figma comp %q against Penpot comp %q; check their parent directories and retry: %w", comp.File, penpotPath, err)
+			}
+			if conflict {
+				return fmt.Errorf("Figma comp %q and Penpot comp %q alias the same destination; choose separate PNG paths and retry", comp.File, penpotPath)
+			}
+		}
+	}
 	for _, comp := range selected {
 		for _, name := range slices.Sorted(maps.Keys(p.Sources)) {
 			conflict, err := directory.DestinationConflicts(comp.File, name)

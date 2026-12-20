@@ -371,3 +371,40 @@ func TestCompPullPreflightShouldRetainReadableIdentityFailureCauses(t *testing.T
 		t.Error("failed preflight wrote the PNG")
 	}
 }
+
+func TestCompsPullShouldProtectPenpotManagedDestinationsBeforeProviderConstruction(t *testing.T) {
+	for _, testCase := range []struct {
+		name, penpotFile, want string
+		alias                  bool
+	}{
+		{name: "same path", penpotFile: "design/first.png", want: "Penpot"},
+		{name: "directory alias", penpotFile: "alias/first.png", want: "Penpot", alias: true},
+		{name: "unreadable parent", penpotFile: "blocked/first.png", want: "verify"},
+		{name: "independent path", penpotFile: "design/second.png"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			directory := t.TempDir()
+			screens := strings.Replace(compsCheckScreens, `{figma: "https://figma.com/design/KeyA/Second?node-id=2-3", file: design/second.png}`,
+				`{penpot: "`+penpotBoardURL+`", file: `+testCase.penpotFile+`, version: "123"}`, 1)
+			write(t, directory, map[string]string{"starboard.yaml": compsCheckConfig, "docs/screens.yaml": screens, "design/first.png": "first original image", "design/second.png": "Penpot original image", "blocked": "not a directory"})
+			if testCase.alias {
+				createCaptureDirectoryAlias(t, filepath.Join(directory, "alias"), filepath.Join(directory, "design"))
+			}
+			service, calls, _ := makeCompsPullService(t, nil)
+			constructions := 0
+			code, _, errorOutput := runCompsWithService(directory, func() (compsync.Service, error) {
+				constructions++
+				return service, nil
+			}, "comps", "pull", "--screen", "plans.first")
+			if testCase.want == "" {
+				if code != ExitOK || constructions != 1 || read(t, directory, "design/second.png") != "Penpot original image" {
+					t.Fatalf("independent comp failed: code=%d constructions=%d errors=%s", code, constructions, errorOutput)
+				}
+				return
+			}
+			if code != ExitUsage || constructions != 0 || calls.metadata.Load() != 0 || !strings.Contains(errorOutput, testCase.want) || !strings.Contains(errorOutput, "retry") || read(t, directory, "design/first.png") != "first original image" || read(t, directory, "docs/screens.yaml") != screens {
+				t.Fatalf("conflict reached write/provider: code=%d constructions=%d errors=%s", code, constructions, errorOutput)
+			}
+		})
+	}
+}
