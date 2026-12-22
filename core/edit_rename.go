@@ -44,8 +44,9 @@ func (e *editor) renameScreen(from, to string, f Files) error {
 }
 
 // named are the mappings whose keys are the project's own names, so that a
-// widget or region called "to" or "params" is not read as the field.
-var named = map[string]bool{"screens": true, "widgets": true, "set": true}
+// widget, region or form factor called "to" or "params" is not read as the
+// field.
+var named = map[string]bool{"screens": true, "widgets": true, "set": true, "layouts": true}
 
 // relink points every link to screen from under n at to. A link is a "to"
 // key anywhere but under params, whose keys are the link's parameters.

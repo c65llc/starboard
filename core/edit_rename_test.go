@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const renameConfig = "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide]\nareas: [trip]\n"
+const renameConfig = "version: 1\nplatforms:\n  web:\n    formFactors: [web-wide, params]\nareas: [trip]\n"
 
 func TestRenameScreenFollowsEveryLinkAndReference(t *testing.T) {
 	f := Files{
@@ -43,6 +43,9 @@ func TestRenameScreenFollowsEveryLinkAndReference(t *testing.T) {
     presentation: push
     layout:
       - {region: back, kind: button, label: Back, to: trip.home}
+    layouts:
+      params:
+        - {region: back, kind: button, label: Up, to: trip.home}
 widgets:
   card:
     title: Card
@@ -77,6 +80,7 @@ entry: trip.home
 	assert.Contains(t, registry, "to: trip.start, params: {to: trip.home}", "a parameter called to is not a link")
 	assert.Contains(t, registry, "action: navigate, to: trip.start")
 	assert.Contains(t, registry, "label: Go, to: trip.start")
+	assert.Contains(t, registry, "label: Up, to: trip.start", "a form factor called params is not a link's parameters")
 	assert.Contains(t, registry, "trip.homes:")
 
 	flow := got.Files["docs/flows/flows/go.md"]
