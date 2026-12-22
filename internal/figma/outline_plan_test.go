@@ -5,6 +5,7 @@ package figma
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -180,12 +181,43 @@ func TestPlanOutlineReservesAuthoredListTemplateNamesBeforeInferringSiblings(t *
 	}
 }
 
+func TestPlanOutlineKeepsUnnamedAuthoredListItems(t *testing.T) {
+	for _, item := range []string{
+		`{"kind":"card","label":"Activity"}`,
+		`{"kind":"row","children":[{"region":"price","kind":"text"},{"region":"lines","kind":"list","item":{"kind":"text"}}]}`,
+		`{"widget":"activity-card"}`,
+	} {
+		layout, _ := planJSON(t, `{"id":"root","name":"Screen","type":"FRAME","reference":"starboard:checkout.main","children":[
+			{"id":"new-price","name":"Price","type":"TEXT","characters":"New price"},
+			{"id":"list","name":"Items","type":"FRAME","reference":"starboard:checkout.main#items","authored":{"region":"items","kind":"list","item":`+item+`}}
+		]}`)
+		var regions []map[string]any
+		if err := json.Unmarshal([]byte(layout), &regions); err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]any{}
+		if err := json.Unmarshal([]byte(item), &want); err != nil {
+			t.Fatal(err)
+		}
+		if got := regions[1]["item"]; !reflect.DeepEqual(got, want) {
+			t.Errorf("item = %v, want %v", got, want)
+		}
+		// A name inside an unnamed item is still taken.
+		isTaken := strings.Contains(item, `"price"`)
+		if got := regions[0]["region"]; (got == "price-2") != isTaken {
+			t.Errorf("inferred sibling of %s = %v", item, got)
+		}
+	}
+}
+
 func TestPlanOutlineRefusesConflictingOrMalformedRetainedListNames(t *testing.T) {
 	for _, item := range []string{
 		`{"region":"total","kind":"text"}`,
 		`{"region":"entry","kind":"row","children":[{"region":"entry","kind":"text"}]}`,
 		`{"region":"entry","kind":"list","item":{"region":"total","kind":"text"}}`,
-		`{"kind":"text"}`, `{"region":"entry","kind":"row","children":{}}`, `[]`, `null`,
+		`{"kind":"row","children":[{"region":"total","kind":"text"}]}`,
+		`{"kind":"row","children":[{"kind":"text"}]}`, `{"region":"No","kind":"text"}`, `{"region":null,"kind":"text"}`,
+		`{"region":"entry","kind":"row","children":{}}`, `{"region":"entry"}`, `{}`, `[]`, `null`,
 	} {
 		raw := `{"format":"uijig.starboard.outline","version":1,"root":{"id":"root","name":"Screen","type":"FRAME","reference":"starboard:checkout.main","children":[{"id":"total","name":"Total","type":"TEXT","reference":"starboard:checkout.main#total","authored":{"region":"total","kind":"text"}},{"id":"list","name":"Items","type":"FRAME","reference":"starboard:checkout.main#items","authored":{"region":"items","kind":"list","item":` + item + `}}]}}`
 		if _, err := PlanOutline([]byte(raw)); err == nil {

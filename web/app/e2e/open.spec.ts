@@ -67,7 +67,7 @@ test.describe("Open a project", () => {
     await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
     await expectNoAxeViolations(page);
     await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Screens" }).click();
-    await expect(page.getByRole("main")).toContainText("home.trips");
+    await expect(page.getByRole("complementary", { name: "Inspector" })).toContainText("home.trips");
     expect(csp).toEqual([]);
   });
 

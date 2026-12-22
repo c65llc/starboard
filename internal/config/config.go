@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/c65llc/starboard/internal/diag"
+	"github.com/c65llc/starboard/internal/penpot"
 	"github.com/c65llc/starboard/internal/yamlx"
 )
 
@@ -81,6 +82,7 @@ type Config struct {
 	Vocabularies  map[string]Vocabulary
 	Areas         []string
 	Design        *Design                  // nil when starboard.yaml has no design key
+	PenpotBaseURL string                   // normalized instance origin, including the hosted default
 	Capture       *Capture                 // nil when starboard.yaml has no capture key
 	Extends       *Extends                 // nil when starboard.yaml has no extends key, or one with errors
 	ExtendsBroken bool                     // starboard.yaml has an extends key with errors (extends-invalid)
@@ -121,12 +123,13 @@ func Parse(data []byte) (*Config, []diag.Diagnostic) {
 	}
 	p := parser{yamlx.Parser{File: FileName, Invalid: "config-invalid"}}
 	cfg := &Config{
-		Content:      DefaultContent,
-		Platforms:    map[string]Platform{},
-		FormFactors:  maps.Clone(DefaultFormFactors),
-		Vocabularies: map[string]Vocabulary{},
-		Rules:        maps.Clone(diag.QualityRules),
-		Limits:       maps.Clone(DefaultLimits),
+		Content:       DefaultContent,
+		PenpotBaseURL: penpot.DefaultOrigin,
+		Platforms:     map[string]Platform{},
+		FormFactors:   maps.Clone(DefaultFormFactors),
+		Vocabularies:  map[string]Vocabulary{},
+		Rules:         maps.Clone(diag.QualityRules),
+		Limits:        maps.Clone(DefaultLimits),
 	}
 	p.root(root, cfg)
 	diag.Sort(p.Diags)
@@ -146,7 +149,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
 	"vocabularies": true, "areas": true, "design": true, "lint": true,
-	"capture": true, "extends": true,
+	"capture": true, "extends": true, "penpot": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -181,6 +184,8 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.lint(e, cfg)
 		case "capture":
 			p.capture(e, cfg)
+		case "penpot":
+			p.penpot(e, cfg)
 		case "extends":
 			p.extends(e, cfg)
 		}
@@ -373,6 +378,20 @@ func (p *parser) transitions(f yamlx.Entry) map[string]string {
 		}
 	}
 	return out
+}
+
+func (p *parser) penpot(e *yamlx.Entry, cfg *Config) {
+	fields, _ := p.Mapping(e.V, e.Field, map[string]bool{"baseUrl": true})
+	for _, field := range fields {
+		if address, ok := p.Str(field.V, field.Field); ok {
+			normalized, err := penpot.ParseOrigin(address)
+			if err != nil {
+				p.Invalidf(field.V, field.Field, "%s", err)
+				continue
+			}
+			cfg.PenpotBaseURL = normalized
+		}
+	}
 }
 
 var captureKeys = map[string]bool{"command": true, "dir": true, "appearance": true}

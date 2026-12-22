@@ -2,7 +2,7 @@
 // Copyright 2026 C65 LLC
 
 // The screen's subbar, under the window's toolbar: the screen picker, a tab per form factor (marked when it has its own
-// layout) and the Source tab, Override layout for a form factor drawn from
+// layout), then, in a group of their own, Split and the Source tab, Override layout for a form factor drawn from
 // the default layout, the wireframe theme switcher (for a project that links a
 // design system), and the status line saying what the last change
 // came to. Left and Right move between the tabs, as the APG tabs pattern
@@ -17,6 +17,8 @@ import { ThemeSwitcher } from "./ThemeSwitcher.tsx";
 export interface TabSpec {
   id: string;
   label: string;
+  /** "view" tabs (Split, Source) change what kind of view shows, not the device: they sit in their own group. */
+  kind?: "device" | "view";
 }
 
 interface Props {
@@ -54,23 +56,30 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
   return (
     <div class="subbar screen-toolbar">
       {picker}
-      <div class="segmented segmented--small screen-toolbar__tabs" role="tablist" aria-label="View">
-        {tabs.map((t, at) => (
-          <button
-            key={t.id}
-            id={tabId(t.id)}
-            type="button"
-            role="tab"
-            class="tab"
-            aria-selected={t.id === current ? "true" : "false"}
-            aria-controls={panel}
-            tabIndex={t.id === current ? 0 : -1}
-            onClick={() => onTab(t.id)}
-            onKeyDown={(e) => onKeyDown(e, at)}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div class="screen-toolbar__tabs" role="tablist" aria-label="View">
+        {(["device", "view"] as const).map((kind) => {
+          const group = tabs.map((t, at) => ({ t, at })).filter(({ t }) => (t.kind ?? "device") === kind);
+          return group.length === 0 ? null : (
+            <div key={kind} class="segmented segmented--small" role="none">
+              {group.map(({ t, at }) => (
+                <button
+                  key={t.id}
+                  id={tabId(t.id)}
+                  type="button"
+                  role="tab"
+                  class="tab"
+                  aria-selected={t.id === current ? "true" : "false"}
+                  aria-controls={panel}
+                  tabIndex={t.id === current ? 0 : -1}
+                  onClick={() => onTab(t.id)}
+                  onKeyDown={(e) => onKeyDown(e, at)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </div>
       {history ? (
         <div class="screen-toolbar__history">

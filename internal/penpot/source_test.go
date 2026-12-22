@@ -109,3 +109,23 @@ func TestParseSourceNormalizesUUIDCase(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Source{Origin: DefaultOrigin, FileID: fileID, PageID: pageID, BoardID: boardID}, source)
 }
+
+// Penpot 2.20.0 routes the same workspace parameters through the query string.
+func TestParseCurrentPenpotWorkspaceBoardRoute(t *testing.T) {
+	base := "http://127.0.0.1:9287"
+	source, err := ParseSource(base+"/?screen=workspace&team-id="+teamID+"&"+query+"&layout=layers", base)
+	require.NoError(t, err)
+	assert.Equal(t, Source{Origin: base, TeamID: teamID, FileID: fileID, PageID: pageID, BoardID: boardID}, source)
+	for _, link := range []string{
+		base + "/?screen=workspace&file-id=" + fileID + "&page-id=" + pageID,
+		base + "/?screen=workspace&screen=workspace&" + query,
+		base + "/?screen=viewer&" + query,
+		base + "/?" + query,
+		base + "/?screen=workspace&" + query + "#/workspace?" + query,
+		base + "/?screen=workspace&" + query + "&token=fixture-marker",
+	} {
+		_, err := ParseSource(link, base)
+		require.Error(t, err, link)
+		assert.NotContains(t, err.Error(), "fixture-marker")
+	}
+}

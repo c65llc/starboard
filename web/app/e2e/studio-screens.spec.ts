@@ -31,7 +31,6 @@ test("desktop property edits preview without writing, then save the source and w
   expect((await hostFiles(page))[REGISTRY]).toBe(before[REGISTRY]);
   const add = navigator.getByRole("button", { name: "Add region" });
   await expect(add).toBeDisabled();
-  await expect(page.getByRole("button", { name: /Fix \d+ automatically/ })).toBeDisabled();
   await expect(navigator.getByText("Save or discard the draft to change the layout.")).toBeVisible();
   await page.keyboard.press("Meta+Shift+s");
   await expect(page.getByRole("region", { name: "Source diff" })).toContainText("Work email");
@@ -95,7 +94,7 @@ test("desktop App map fits the project and exposes the overview, zoom, and acces
   await expect.poll(async () => Number(await viewport.getAttribute("x"))).toBeGreaterThan(0);
 
   await tools.getByText("Legend", { exact: true }).click();
-  await expect(tools.getByText("Two-way (tabs)")).toBeVisible();
+  await expect(tools.getByText("Links both ways")).toBeVisible();
   await tools.getByText("Legend", { exact: true }).click();
   await tools.getByText("Table view", { exact: true }).click();
   await expect(tools.getByRole("table")).toBeVisible();

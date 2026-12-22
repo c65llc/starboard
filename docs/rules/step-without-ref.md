@@ -11,7 +11,7 @@ text counts, wrapped lines included; its nested bullets (branches) do not.
 
 ## Why it matters
 
-A step's first reference is where it happens: it is how a reader, an agent or
+A step's first reference is the screen it happens on: it is how a reader, an agent or
 the viewer's walkthrough knows which screen the step is on. A step without
 one cannot be placed, and the walkthrough has no wireframe to show for it.
 

@@ -13,6 +13,7 @@
 // where "+ Region" does. The library reaches the canvas showing through
 // canvasPort (screens/editor.ts), as it is drawn in another part of the window.
 
+import { zoomStyle } from "../zoom.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Files, Region, RegionBox } from "@c65llc/starboard-core";
 
@@ -399,7 +400,7 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
   return (
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root} data-fixed-zoom={zoom === undefined ? undefined : ""}
       style={drawn && "width" in drawn
-        ? zoom === undefined ? { "--wireframe-aspect": drawn.width / drawn.height } : { width: drawn.width * zoom }
+        ? zoomStyle(drawn.width, drawn.height, zoom)
         : undefined}>
       {drawn && "src" in drawn ? (
         <div
@@ -410,6 +411,7 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
           style={{ ...inkVars, backgroundColor: drawn.surface }}
         >
           <img class="canvas__image" src={drawn.src} alt={drawn.alt} />
+          {layout.length === 0 && !move ? <p class="canvas__blank">Drag a region here from the library, or choose one there and press Enter.</p> : null}
           <div
             class="canvas__layer"
             role="listbox"
@@ -495,13 +497,15 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
       ) : (
         <p class="canvas__note">Drawing the wireframe…</p>
       )}
-      <figcaption>{target.widget === undefined ? formFactor : "Shared widget definition"} · generated from screens.yaml</figcaption>
+      <figcaption>
+        <button type="button" class="button button--small canvas__move" disabled={!canMove} onClick={() => enterMove(selected)}>
+          Move
+        </button>
+        <span>{target.widget === undefined ? formFactor : "Shared widget definition"} · generated from screens.yaml</span>
+      </figcaption>
       <div class="visually-hidden" role="status">
         {said}
       </div>
-      <button type="button" class="button button--small canvas__move" disabled={!canMove} onClick={() => enterMove(selected)}>
-        Move
-      </button>
     </figure>
   );
 }

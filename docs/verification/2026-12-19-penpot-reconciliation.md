@@ -24,3 +24,20 @@ and functions, 96.81% branches; the combined authored package meets its existing
 The actual Penpot API application port, native styles and token/component
 persistence, reviewed Apply, manifest/UI and selection export, and local Docker
 editor runs remain subsequent work. The focused tests perform no design writes.
+
+## Reviewed application and component dependencies
+
+Failing-first port tests exercise actual exported scene plans, write-free
+preview, immutable review copies, explicit removal approval, current content
+and inventory checks, concurrent/late preview isolation and confirmed native
+operations. Designer-owned layers survive; parent IDs reach the port before
+children. The tests also reproduce a widget instance appearing before its
+selected component, then verify dependency-first order for arbitrary input order
+and refusal of cyclic selected widget definitions. Snapshot permission failures
+produce no writes; native create/remove failures retain the original cause and
+confirmed operations without allowing the stale review to be reapplied.
+
+All 28 Penpot package tests, production build, full workspace lint and typecheck
+pass. Reviewed-session lines/functions are 100%, branches 97.78%; the combined
+authored package is 100% lines/functions and 97.39% branches. The real Penpot
+port, shape styling, manifest/UI and editor acceptance are still to be implemented.

@@ -104,7 +104,7 @@ test("the definition library refuses a cyclic insertion without saving", async (
   await tree(page).getByRole("treeitem", { name: /^bar bar/ }).click();
   const before = await hostFiles(page);
   await library(page).getByRole("treeitem", { name: /^toolbar widget/ }).press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: /Not saved:.*widget-cycle/ })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /Not saved:.*(contains|inside|cycle)/ })).toBeVisible();
   expect(await hostFiles(page)).toEqual(before);
   await expect(image(page, "toolbar")).toBeVisible();
 });
@@ -129,7 +129,7 @@ test("a widget lint finding opens its definition and an existing broken referenc
   files[REGISTRY] += "  broken-toolbar:\n    title: Broken toolbar\n    layout:\n      - region: root\n        kind: column\n        children:\n          - {region: first, kind: text, label: First}\n          - {region: missing, widget: not-defined}\n";
   await page.goto("./");
   await openFiles(page, files);
-  await page.getByRole("region", { name: "Lint findings" }).getByRole("button", { name: /^error widget-unknown/ }).click();
+  await page.getByRole("region", { name: "Problems" }).getByRole("button", { name: /^error widget-unknown/ }).click();
   await expect(page).toHaveURL(/#\/widgets\/broken-toolbar$/);
   await expect(image(page, "broken-toolbar")).toBeVisible();
   await tree(page).getByRole("treeitem", { name: /^first text/ }).click();
@@ -139,10 +139,11 @@ test("a widget lint finding opens its definition and an existing broken referenc
   await rowForm(page, "missing").getByRole("combobox", { name: "Widget", exact: true }).selectOption("search-bar");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("widget: search-bar");
   await expect(page.getByRole("button", { name: /^error widget-unknown/ })).toHaveCount(0);
-  await rowForm(page, "missing").getByText("More region properties", { exact: true }).click();
-  await expect(rowForm(page, "missing").getByLabel("Widget property overrides", { exact: true })).toBeVisible();
-  await expect(rowForm(page, "missing").getByLabel("Child regions", { exact: true })).toHaveCount(0);
-  await expect(rowForm(page, "missing").getByLabel("Style tokens", { exact: true })).toHaveCount(0);
+  await rowForm(page, "missing").getByText("Labels in this instance", { exact: true }).click();
+  await rowForm(page, "missing").getByText("Edit region as code", { exact: true }).click();
+  await expect(rowForm(page, "missing").getByLabel("Changes to the widget as code", { exact: true })).toBeVisible();
+  await expect(rowForm(page, "missing").getByLabel("Child regions as code", { exact: true })).toHaveCount(0);
+  await expect(rowForm(page, "missing").getByLabel("Style as code", { exact: true })).toHaveCount(0);
 });
 
 

@@ -10,6 +10,19 @@
    grey, links are underlined text, and only the error and warning glyphs
    have a hue. No inline styles: the CSP's style-src is 'self'. */
 
+/* The browser's own controls and scrollbars follow the appearance the tokens do. */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -45,6 +58,12 @@ a:hover {
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: 1px;
+}
+
+/* A placeholder is an example to read, so it has the contrast of text. */
+::placeholder {
+  color: var(--label-secondary);
+  opacity: 1;
 }
 
 code,
@@ -180,7 +199,7 @@ code {
   --group-box-border: var(--separator);
   --inspector-form-row-label: var(--label-secondary);
   --search-field-bg: var(--fill-quiet);
-  --search-field-placeholder: var(--label-tertiary);
+  --search-field-placeholder: var(--label-secondary);
   --sidebar-heading: var(--label-secondary);
   --source-list-row-badge: var(--label-secondary);
   --source-list-row-bg-hover: var(--fill-hover);
@@ -302,8 +321,8 @@ code {
   display: none;
 }
 
-/* The right pane overlays the content on narrow windows; narrower still,
-   the sidebar goes until it is asked for. */
+/* On narrow windows the toolbar scrolls; narrower still, the sidebar goes
+   until it is asked for. */
 @media (max-width: 1000px) {
   /* Keep the project dropdown outside this scrollport. */
   .toolbar__controls {
@@ -324,21 +343,6 @@ code {
   .window--studio .pending__panel {
     top: calc(var(--studio-inset) + var(--space-1));
   }
-  .pane__head { position: relative; }
-  .pane__head--dismiss-only { display: flex; }
-  .pane .pane__close {
-    display: inline-flex;
-    position: absolute;
-    inset-inline-end: var(--space-2);
-  }
-  .pane {
-    position: absolute;
-    top: var(--toolbar-h);
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    box-shadow: var(--shadow-popover);
-  }
 }
 
 @media (max-width: 860px) {
@@ -354,6 +358,26 @@ code {
     box-shadow: var(--shadow-popover);
   }
 
+}
+
+/* The right pane takes its own column while one is left for the content;
+   below that it overlays it, and has its own Close. */
+@media (max-width: 800px) {
+  .pane__head { position: relative; }
+  .pane__head--dismiss-only { display: flex; }
+  .pane .pane__close {
+    display: inline-flex;
+    position: absolute;
+    inset-inline-end: var(--space-2);
+  }
+  .pane {
+    position: absolute;
+    top: var(--toolbar-h);
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    box-shadow: var(--shadow-popover);
+  }
 }
 
 /* --- toolbar controls --------------------------------------------------- */
@@ -491,6 +515,13 @@ code {
   height: var(--segmented-control-h-small);
   padding: 0 9px;
   font-size: var(--text-small);
+}
+
+/* The screen editor's form factors, then Split and Source as a separate group. */
+.screen-toolbar__tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* --- menu (project menu) ------------------------------------------------ */
@@ -810,6 +841,12 @@ code {
   color: var(--label-secondary);
 }
 
+.start__linked {
+  margin: 0 0 18px;
+  max-width: 46ch;
+  overflow-wrap: anywhere;
+}
+
 .start__actions {
   display: flex;
   flex-wrap: wrap;
@@ -978,8 +1015,8 @@ code {
   flex: 1;
   width: 100%;
   max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-6);
+  /* From the left edge, where every view's heading starts. */
+  padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

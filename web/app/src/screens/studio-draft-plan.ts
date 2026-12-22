@@ -11,14 +11,15 @@ export function stageProperty(ops: StudioProperty[], next: StudioProperty): Stud
 }
 
 interface SavePlan {
-  writes: Files;
+  /** Each path's new text, or null for a generated page the edits leave obsolete. */
+  writes: Record<string, string | null>;
   expected: Record<string, string | null>;
   generationProblem: string | null;
 }
 
 /** Plan one checked source and derived-output write without losing an accepted source edit if generation fails. */
-export async function planDraftSave(original: Files, edits: Files, generate: (files: Files) => Promise<Files>): Promise<SavePlan> {
-  const changed = { ...edits };
+export async function planDraftSave(original: Files, edits: Files, generate: (files: Files) => Promise<Record<string, string | null>>): Promise<SavePlan> {
+  const changed: Record<string, string | null> = { ...edits };
   let generationProblem: string | null = null;
   try {
     const outputs = await generate({ ...original, ...edits });
@@ -26,7 +27,7 @@ export async function planDraftSave(original: Files, edits: Files, generate: (fi
   } catch (error) {
     generationProblem = error instanceof Error ? error.message : String(error);
   }
-  const writes = Object.fromEntries(Object.entries(changed).filter(([path, value]) => original[path] !== value));
+  const writes = Object.fromEntries(Object.entries(changed).filter(([path, value]) => (original[path] ?? null) !== value));
   const expected = Object.fromEntries(Object.keys(writes).map(path => [path, original[path] ?? null]));
   return { writes, expected, generationProblem };
 }

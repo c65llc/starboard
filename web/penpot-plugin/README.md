@@ -69,3 +69,17 @@ layer is listed as retained. Changing a matched board into a different native
 kind, ambiguous IDs, missing owner or parents, and cyclic inventories refuse
 the entire plan. The actual host inventory adapter, reviewed Apply and persisted
 editor verification are separate layers.
+
+## Reviewed application session
+
+`new RedrawSession(port)` owns the current preview. `preview(sceneJSON)` reads a
+complete native inventory and content stamp, plans the redraw and returns a
+copy for display. `apply(reviewId, approveRemovals)` re-reads the file before
+any mutation; it rejects stale inventories or content, old review IDs and
+unapproved removals. `discard()` invalidates a review when the source changes.
+The session serializes native writes and resolves parent IDs from confirmed
+operations; selected widget definitions precede dependent instances. The native
+adapter must supply a content stamp that changes for affected geometry/styles.
+An interrupted application returns `RedrawApplyError` with confirmed operations
+and the original cause, so the UI can guide a fresh preview or undo without
+claiming that Penpot provides an atomic transaction.

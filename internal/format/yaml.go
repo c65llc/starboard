@@ -28,14 +28,14 @@ const MaxFlowWidth = 100
 // The canonical key orders. A key not listed keeps its place relative to the
 // other unlisted keys, after the listed ones.
 var (
-	configKeys   = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "capture", "extends", "lint"}
+	configKeys   = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "penpot", "capture", "extends", "lint"}
 	extendsKeys  = []string{"name", "repo", "commit", "path", "overrides"}
 	overrideKeys = []string{"widget", "reason"}
 	platformKeys = []string{"formFactors", "roots", "screenFiles"}
 	designKeys   = []string{"path", "contract", "tokens", "transitions"}
 	captureKeys  = []string{"command", "dir", "appearance"}
 	topKeys      = []string{"screens", "widgets", "unmapped"}
-	widgetKeys   = []string{"title", "purpose", "tokens", "layout"}
+	widgetKeys   = []string{"title", "purpose", "tokens", "story", "layout"}
 	styleKeys    = []string{"surface", "text", "border", "accent", "radius", "font"}
 	setKeys      = []string{"label", "to", "params"}
 	positionKeys = []string{"x", "y", "width", "height"}
@@ -44,7 +44,7 @@ var (
 		"states", "files", "screenshots", "comp", "fidelity", "fidelityNote", "layout", "layouts",
 	}
 	regionKeys = []string{
-		"region", "kind", "widget", "label", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
+		"region", "kind", "widget", "label", "story", "to", "params", "requires", "status", "platformNote", "transition", "in", "on", "width", "columns",
 		"position", "align", "justify", "padding", "gap",
 		"style", "set", "children", "item", "empty", "items",
 	}

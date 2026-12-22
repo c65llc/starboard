@@ -248,11 +248,19 @@ func (p *parser) comp(f yamlx.Entry) Comp {
 		c := Comp{Per: map[string]string{}}
 		for _, e := range entries {
 			if e.V.Kind == yaml.MappingNode {
-				source := p.figmaComp(e)
-				if c.Figma == nil {
-					c.Figma = map[string]FigmaComp{}
+				provider, source := p.providerComp(e)
+				switch provider {
+				case "figma":
+					if c.Figma == nil {
+						c.Figma = map[string]FigmaComp{}
+					}
+					c.Figma[e.Key] = source
+				case "penpot":
+					if c.Penpot == nil {
+						c.Penpot = map[string]PenpotComp{}
+					}
+					c.Penpot[e.Key] = source
 				}
-				c.Figma[e.Key] = source
 				c.Per[e.Key] = source.File
 			} else if v, ok := p.Str(e.V, e.Field); ok {
 				c.Per[e.Key] = v
@@ -264,15 +272,21 @@ func (p *parser) comp(f yamlx.Entry) Comp {
 	return Comp{}
 }
 
-// figmaComp retains the authored source while ordinary comp readers use File.
-func (p *parser) figmaComp(entry yamlx.Entry) FigmaComp {
-	fields, _ := p.Mapping(entry.V, entry.Field, map[string]bool{"figma": true, "file": true, "version": true})
-	var source FigmaComp
+// providerComp retains the authored source while ordinary comp readers use File.
+func (p *parser) providerComp(entry yamlx.Entry) (string, ProviderComp) {
+	fields, _ := p.Mapping(entry.V, entry.Field, map[string]bool{"figma": true, "penpot": true, "file": true, "version": true})
+	var source ProviderComp
+	var provider string
 	present := map[string]bool{}
 	for _, field := range fields {
 		present[field.Key] = true
 		switch field.Key {
-		case "figma":
+		case "figma", "penpot":
+			if provider != "" {
+				p.Invalidf(field.V, field.Field, "%s must name exactly one of figma or penpot", entry.Field)
+				continue
+			}
+			provider = field.Key
 			source.URL, _ = p.Str(field.V, field.Field)
 		case "file":
 			source.File, _ = p.Str(field.V, field.Field)
@@ -283,12 +297,13 @@ func (p *parser) figmaComp(entry yamlx.Entry) FigmaComp {
 			source.Version, _ = p.Str(field.V, field.Field)
 		}
 	}
-	for _, key := range []string{"figma", "file"} {
-		if !present[key] {
-			p.Invalidf(entry.V, entry.Field, "%s.%s is required", entry.Field, key)
-		}
+	if provider == "" {
+		p.Invalidf(entry.V, entry.Field, "%s must name either figma or penpot", entry.Field)
 	}
-	return source
+	if !present["file"] {
+		p.Invalidf(entry.V, entry.Field, "%s.file is required", entry.Field)
+	}
+	return provider, source
 }
 
 // status returns n's value if it is shipped or proposed.
@@ -389,7 +404,7 @@ var regionKeys = map[string]bool{
 	"status": true, "platformNote": true, "width": true, "columns": true, "position": true,
 	"align": true, "justify": true, "padding": true, "gap": true, "children": true,
 	"item": true, "empty": true, "items": true, "style": true, "widget": true, "set": true,
-	"in": true, "on": true, "transition": true,
+	"in": true, "on": true, "transition": true, "story": true,
 }
 
 // InstanceKeys are the keys an instance (a region with widget) may have
@@ -398,7 +413,7 @@ var regionKeys = map[string]bool{
 var InstanceKeys = map[string]bool{
 	"region": true, "widget": true, "set": true,
 	"requires": true, "status": true, "platformNote": true, "width": true, "position": true,
-	"in": true, "on": true,
+	"in": true, "on": true, "story": true,
 }
 
 // region reads one region node; named says whether its region name is
@@ -431,6 +446,8 @@ func (p *parser) region(n *yaml.Node, path string, names map[string]bool, named 
 			}
 		case "label":
 			r.Label, _ = p.Str(f.V, f.Field)
+		case "story":
+			r.Story, _ = p.Str(f.V, f.Field)
 		case "to":
 			r.To, _ = p.Str(f.V, f.Field)
 		case "params":

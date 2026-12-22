@@ -4,7 +4,7 @@
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { buildMap, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
+import { buildMap, entryOf, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
 import { REF_PATTERN } from "./ref-pattern.ts";
 
 function screen(id: string, to: string[] = [], proposed = false): Screen {
@@ -113,7 +113,7 @@ describe("buildMap layout overrides", () => {
       { from: "a", to: "b", region: "nav", path: "layouts.wide[2]", line: 5 },
     ];
     const g = buildMap({ ...app(), screens: [a, screen("b"), screen("c")] }, { platform: "", showProposed: true });
-    expect(g.edges.map((e) => e.id)).toEqual(["a->c@layout[0]", "a<->b"]);
+    expect(g.edges.map((e) => e.id)).toEqual(["a->c", "a<->b"]);
     expect(g.links.map((l) => l.path)).toEqual(["layout[1]", "layout[0]"]);
   });
 
@@ -185,5 +185,43 @@ describe("neighbourhood", () => {
     expect([...neighbourhood(g, "d", 1)].sort()).toEqual(["c", "d"]);
     expect([...neighbourhood(g, "d", 2)].sort()).toEqual(["a", "b", "c", "d"]);
     expect(neighbourhood(g, "zzz", 2).size).toBe(0);
+  });
+});
+
+describe("the edge between a pair of screens", () => {
+  const pair = (a: string[], b: string[]) => buildMap({ ...app(), screens: [screen("a", a), screen("b", b)] }, { platform: "", showProposed: true });
+  const lines = (g: ReturnType<typeof buildMap>) => g.edges.map((e) => [e.id, e.label, e.twoWay]);
+
+  it("is one line for several links, counted, while the links stay listed apart", () => {
+    const m = { ...app(), screens: [screen("a", ["b", "b", "b"]), screen("b")] };
+    m.screens[0]?.edges.forEach((e, i) => (e.region = `r${i}`));
+    const g = buildMap(m, { platform: "", showProposed: true });
+    expect(lines(g)).toEqual([["a->b", "3 links", false]]);
+    expect(g.links).toHaveLength(3);
+  });
+
+  it("points both ways when links lead both ways, and keeps the region's name when there is one", () => {
+    expect(lines(pair(["b"], ["a"]))).toEqual([["a<->b", "r", true]]);
+    expect(lines(pair([], ["a"]))).toEqual([["b->a", "r", false]]);
+  });
+
+  it("is proposed only when all its links are", () => {
+    const m = { ...app(), screens: [screen("a", ["b"], true), screen("b")] };
+    expect(buildMap(m, { platform: "", showProposed: true }).edges[0]?.proposed).toBe(true);
+    expect(pair(["b"], ["a"]).edges[0]?.proposed).toBe(false);
+  });
+});
+
+describe("entryOf", () => {
+  const all = { platform: "", showProposed: true };
+  const flow = (id: string, first: string) => ({ id, title: id, steps: [{ number: 1, text: "", screen: first, region: "", state: "", branches: [], line: 1 }] }) as unknown as Model["flows"][number];
+
+  it("is where most flows start, then the first screen nothing leads to, then the first", () => {
+    const m = app();
+    expect(entryOf({ ...m, flows: [flow("one", "d"), flow("two", "c"), flow("three", "c")] }, buildMap(m, all))).toBe("c");
+    expect(entryOf(m, buildMap(m, all))).toBe("e");
+    const loop = { ...m, screens: [screen("a", ["b"]), screen("b", ["a"])] };
+    expect(entryOf(loop, buildMap(loop, all))).toBe("a");
+    expect(entryOf({ ...m, screens: [] }, buildMap({ ...m, screens: [] }, all))).toBeNull();
   });
 });

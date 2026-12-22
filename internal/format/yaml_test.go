@@ -799,3 +799,10 @@ func TestFormatInteractions(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, want, string(got))
 }
+
+func TestConfigKeepsPenpotOriginInCanonicalKeyOrder(t *testing.T) {
+	data, err := Config([]byte("capture: {command: capture-it}\npenpot: {baseUrl: 'http://127.0.0.1:9287'}\nversion: 1\n"))
+	require.NoError(t, err)
+	assert.Less(t, strings.Index(string(data), "penpot:"), strings.Index(string(data), "capture:"))
+	assert.Contains(t, string(data), "http://127.0.0.1:9287")
+}

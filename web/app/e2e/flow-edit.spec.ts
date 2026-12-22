@@ -160,6 +160,24 @@ test("unresolved ref underlined", async ({ page }) => {
   expect((await hostFiles(page))[FLOW]).not.toContain("nowhere");
 });
 
+test("a long flow scrolls inside the editor, which stays within its box", async ({ page }) => {
+  const files = travelApp();
+  files[FLOW] = `${files[FLOW]}\n${Array.from({ length: 200 }, (_, i) => `Line ${i + 1} of a long flow.`).join("\n")}\n`;
+  await openFlow(page, files);
+  const sizes = await page.locator(".flow-source__editor").evaluate((host) => {
+    const editorBox = host.shadowRoot?.querySelector(".cm-editor");
+    const scroller = host.shadowRoot?.querySelector(".cm-scroller");
+    if (!(editorBox instanceof HTMLElement) || !(scroller instanceof HTMLElement)) throw new Error("no editor in the shadow root");
+    return { host: host.clientHeight, editor: editorBox.offsetHeight, scroll: scroller.scrollHeight, view: scroller.clientHeight };
+  });
+  expect(sizes.editor).toBeLessThanOrEqual(sizes.host);
+  expect(sizes.scroll).toBeGreaterThan(sizes.view);
+  // The last line is reachable by scrolling the editor, not clipped away.
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await expect(editor(page).getByText("Line 200 of a long flow.")).toBeInViewport();
+});
+
 test("diagram node navigates", async ({ page }) => {
   await openFlow(page);
   const diagram = page.getByRole("figure", { name: "Diagram" });
@@ -228,7 +246,8 @@ test("save writes formatted file", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveText("Saved · formatted");
   const after = await hostFiles(page);
-  expect(changedPaths(before, after)).toEqual([FLOW]);
+  // The generated pages follow the flow in the same save.
+  expect(changedPaths(before, after).filter((path) => !path.startsWith("docs/flows/generated/"))).toEqual([FLOW]);
   const text = after[FLOW] ?? "";
   expect(text).toContain("title: Add an activity to a day");
   expect(text).toContain("6. Check @trip.timeline#days again.");
@@ -250,17 +269,17 @@ test("autosaves after 1.5 s idle, and not before", async ({ page }) => {
   await openFlow(page);
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
   await typeAtEnd(page, "6. Check @trip.timeline#days.");
-  const unsaved = page.getByRole("status").filter({ hasText: "Unsaved changes" });
-  await expect(unsaved).toHaveCount(1);
+  await expect(status(page)).toHaveText("Saving…");
+  // Typing is all it takes: no button to press as well.
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 
   await page.clock.runFor(1_499);
   await page.keyboard.press("Escape"); // close the completion list, which opened on the way
-  // The save sets "Saving…" in its timer's own task, so a save already begun would show here.
-  await expect(unsaved, "nothing is written within 1.5 s of the last keystroke").toHaveCount(1);
+  // The page's clock stands still, so this wall-clock wait only lets a save already begun reach the file.
+  await page.waitForTimeout(500);
   expect((await hostFiles(page))[FLOW], "nothing is written within 1.5 s of the last keystroke").not.toContain("6. Check");
 
   await page.clock.runFor(1);
-  await expect(unsaved, "the save starts at 1.5 s").toHaveCount(0);
   await page.clock.resume();
   await expect.poll(async () => (await hostFiles(page))[FLOW], { timeout: 5_000, intervals: [50] }).toContain("6. Check @trip.timeline#days.");
   await expect(status(page)).toHaveText("Saved · formatted");

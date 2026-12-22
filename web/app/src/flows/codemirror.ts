@@ -56,6 +56,11 @@ const theme = EditorView.theme({
     backgroundColor: "var(--color-surface)",
     fontSize: "var(--text-sm)",
     height: "100%",
+    // The host is a flex column with a max-height; the editor lives in its
+    // shadow root, so only this rule reaches it. min-height 0 lets it shrink
+    // to the host so a long flow scrolls in .cm-scroller instead of clipping.
+    flex: "1 1 auto",
+    minHeight: "0",
   },
   "&.cm-focused": { outline: "2px solid var(--color-focus)", outlineOffset: "-2px" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.7", overflow: "auto" },

@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Download, Page } from "@playwright/test";
+import type { Download, Locator, Page } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 
 import { expect, test } from "./test.ts";
@@ -64,15 +64,32 @@ async function openViewOnly(page: Page): Promise<void> {
   await toScreens(page);
 }
 
-async function editTimelineLabel(page: Page, text: string): Promise<void> {
+const PLATFORM_NOTE = "Region platform note";
+
+/** timelineField is a field of trip.timeline's add-activity region, selected. */
+async function timelineField(page: Page, name: string): Promise<Locator> {
   await pickScreen(page, "trip.timeline");
-  const tree = page.getByRole("tree", { name: /^Layout/ });
-  await tree.getByRole("treeitem", { name: /^add-activity / }).click();
-  const label = page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true });
-  await label.fill(text);
-  await label.press("Enter");
+  await page.getByRole("tree", { name: /^Layout/ }).getByRole("treeitem", { name: /^add-activity / }).click();
+  const form = page.getByRole("form", { name: "Region · add-activity" });
+  const field = form.getByLabel(name, { exact: true });
+  // The platform note is in a fold that starts closed, and may be open from an earlier edit.
+  if (name === PLATFORM_NOTE && !(await field.isVisible())) await form.locator("summary", { hasText: "Size and style" }).click();
+  return field;
+}
+
+/** editTimeline fills one of its fields and waits for the change to be kept. */
+async function editTimeline(page: Page, name: string, text: string): Promise<void> {
+  const field = await timelineField(page, name);
+  await field.fill(text);
+  await field.press("Tab");
   await expect(page.getByRole("status").filter({ hasText: /kept for download/ })).toBeVisible();
 }
+
+/** editTimelineLabel changes what the wireframe draws, so its generated page changes with the registry. */
+const editTimelineLabel = (page: Page, text: string) => editTimeline(page, "Label", text);
+
+/** editTimelineNote changes the registry alone: nothing generated shows a region's platform note. */
+const editTimelineNote = (page: Page, text: string) => editTimeline(page, PLATFORM_NOTE, text);
 
 test("an undo on a view-only folder says both that it was undone and that it was kept for download", async ({ page }) => {
   await openViewOnly(page);
@@ -136,7 +153,7 @@ test("one changed file downloads alone, by its base name, with its project path 
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /Not saved to disk/ })).toHaveCount(0);
 
-  await editTimelineLabel(page, "Add a stop");
+  await editTimelineNote(page, "Later on the web");
   await toFlows(page);
   const indicator = page.getByRole("button", { name: /Not saved to disk \(1\)/ });
   await expect(indicator).toBeVisible();
@@ -166,7 +183,7 @@ test("one changed file downloads alone, by its base name, with its project path 
   await expect(again).toBeFocused();
   const text = (await readDownload(d)).toString("utf8");
   expect(text).not.toEqual(onDisk(REGISTRY));
-  expect(text).toContain("label: Add a stop");
+  expect(text).toContain("platformNote: Later on the web");
   // Formatted: core.format of the project with it laid over leaves it as it is.
   await expectFormatted(page, { [REGISTRY]: text });
 
@@ -184,13 +201,9 @@ test("one changed file downloads alone, by its base name, with its project path 
   await expect(again).toBeFocused();
   // The app goes on showing the edit it handed over.
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Screens" }).click();
-  await pickScreen(page, "trip.timeline");
-  await page.getByRole("tree", { name: /^Layout/ }).getByRole("treeitem", { name: /^add-activity / }).click();
-  await expect(page.getByRole("form", { name: "Region · add-activity" }).getByLabel("Label", { exact: true })).toHaveValue(
-    "Add a stop",
-  );
+  await expect(await timelineField(page, PLATFORM_NOTE)).toHaveValue("Later on the web");
   // The next edit ends the chance to download the last set again.
-  await editTimelineLabel(page, "Add a place");
+  await editTimelineNote(page, "Never on the web");
   await expect(page.getByRole("button", { name: "Downloaded — download again" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Not saved to disk \(1\)/ })).toBeVisible();
   expect(csp).toEqual([]);
@@ -204,7 +217,7 @@ test("Fix automatically's changes and deletions download as one zip of project p
   await expect(page.getByRole("link", { name: /\d+ errors?, \d+ warnings?/ })).toBeVisible({ timeout: 30_000 });
 
   await editTimelineLabel(page, "Add a stop");
-  const lint = page.getByRole("region", { name: "Lint findings" });
+  const lint = page.getByRole("region", { name: "Problems" });
   await lint.getByRole("button", { name: /^Fix \d+ automatically$/ }).click();
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible({ timeout: 30_000 });
   await toFlows(page);

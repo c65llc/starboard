@@ -16,6 +16,8 @@ import {
   itemMatches,
   KIND_GROUPS,
   librarySections,
+  NO_WIDGETS_NOTE,
+  NO_WIDGETS_NOTE_WITH_NEW,
   placeName,
   sectionCount,
 } from "../../src/screens/library.ts";
@@ -234,4 +236,12 @@ it("offers token linking only for owned unlinked definitions with declared token
   expect(canLinkWidgetTokens(widget("card", {tokens: "card"}), contract(["card"]))).toBe(false);
   expect(canLinkWidgetTokens(widget("card"), contract(["other"]))).toBe(false);
   expect(canLinkWidgetTokens(widget("card"))).toBe(false);
+});
+
+describe("the Widgets note of a project with none", () => {
+  it("should point to screens.yaml, with a variant naming New widget for where the library shows it", () => {
+    const [widgets] = librarySections({ kinds: KINDS, widgets: [] });
+    expect(widgets?.note).toBe(NO_WIDGETS_NOTE);
+    expect(NO_WIDGETS_NOTE_WITH_NEW).toContain("New widget");
+  });
 });

@@ -198,7 +198,8 @@ Returns `recordVersion` (a content hash of the flow file as `starboard fmt`
 writes it, to pass to `starboard_flow_set` as `baseVersion`), `flow`, with
 its front matter (`title`, `status`, `entry`,
 `actors`, `platforms`), `steps` (each with `number`, `text`, the `screen`
-and `region` of its first reference, `branches` and `line`) and `screens`
+of its first reference, the first `region` it names on that screen,
+`branches` and `line`) and `screens`
 (every screen it names); and `screens`, each named screen with its
 `title`, `area` and whether it is `registered`.
 

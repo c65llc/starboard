@@ -54,8 +54,9 @@ const (
 // be made, such as a new screen's before starboard capture --comps runs: it
 // has no paths.
 type Comp struct {
-	// Figma retains source metadata; Per also contains each source's committed file.
+	// Provider maps retain source metadata; Per also contains each source's committed file.
 	Figma   map[string]FigmaComp
+	Penpot  map[string]PenpotComp
 	All     string
 	Per     map[string]string
 	Pending bool
@@ -123,6 +124,7 @@ type Width struct{ Px, Num, Den int }
 type Region struct {
 	Name, Kind, Label, To, Requires, Status, PlatformNote string
 	Transition                                            string
+	Story                                                 string
 	Width                                                 Width
 	Columns                                               int
 	In                                                    []string
@@ -147,6 +149,7 @@ type Region struct {
 // named region overrides. The expanded region continues to carry effective values.
 type InstanceProperties struct {
 	Requires, Status, PlatformNote string
+	Story                          string
 	Width                          Width
 	Position                       *Position
 	In                             []string
@@ -169,7 +172,7 @@ func (r *Region) AuthoredInstanceProperties() *InstanceProperties {
 		position = &copiedPosition
 	}
 	return &InstanceProperties{
-		Requires: r.Requires, Status: r.Status, PlatformNote: r.PlatformNote,
+		Requires: r.Requires, Status: r.Status, PlatformNote: r.PlatformNote, Story: r.Story,
 		Width: r.Width, Position: position, In: slices.Clone(r.In), On: slices.Clone(r.On),
 	}
 }
@@ -232,6 +235,7 @@ var StyleRoles = map[string]bool{
 // read-only, and its Line is in the base's screens.yaml.
 type Widget struct {
 	ID, Title, Purpose, Tokens string
+	Story                      string
 	Base                       string
 	Layout                     []*Region
 	Line                       int

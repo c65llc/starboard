@@ -133,7 +133,8 @@
             { "$ref": "#/$defs/string" },
             { "type": "object", "additionalProperties": { "oneOf": [
               { "$ref": "#/$defs/string" },
-              { "$ref": "#/$defs/figmaComp" }
+              { "$ref": "#/$defs/figmaComp" },
+              { "$ref": "#/$defs/penpotComp" }
             ] } }
           ]
         },
@@ -187,6 +188,7 @@
       "properties": {
         "title": { "$ref": "#/$defs/string" },
         "purpose": { "$ref": "#/$defs/string" },
+        "story": { "$ref": "#/$defs/story" },
         "tokens": {
           "description": "The Airframe widget its style tokens were declared as.",
           "$ref": "#/$defs/string"
@@ -199,6 +201,10 @@
           "items": { "$ref": "#/$defs/region" }
         }
       }
+    },
+    "story": {
+      "description": "The implementing Storybook story ID.",
+      "$ref": "#/$defs/string"
     },
     "style": {
       "description": "The design token that paints the region and its children, by role, in place of the project's role token.",
@@ -224,6 +230,7 @@
       "properties": {
         "region": { "$ref": "#/$defs/regionName" },
         "widget": { "$ref": "#/$defs/widgetID" },
+        "story": { "$ref": "#/$defs/story" },
         "requires": { "$ref": "#/$defs/string" },
         "status": { "$ref": "#/$defs/status" },
         "platformNote": { "$ref": "#/$defs/string" },
@@ -256,6 +263,16 @@
         "version": { "$ref": "#/$defs/string" }
       }
     },
+    "penpotComp": {
+      "type": "object",
+      "required": ["penpot", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "penpot": { "$ref": "#/$defs/string" },
+        "file": { "type": "string", "minLength": 1, "pattern": "\\.[pP][nN][gG]$" },
+        "version": { "$ref": "#/$defs/string" }
+      }
+    },
     "params": {
       "description": "What a link opens its screen with, such as a filter or a tab: parameter name to a single value. Needs to.",
       "type": "object",
@@ -278,6 +295,7 @@
       "properties": {
         "region": { "$ref": "#/$defs/regionName" },
         "kind": { "$ref": "#/$defs/kind" },
+        "story": { "$ref": "#/$defs/story" },
         "label": {
           "description": "What the content is, not final copy.",
           "$ref": "#/$defs/string"

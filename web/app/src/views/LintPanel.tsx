@@ -52,51 +52,68 @@ function Finding({ d, screens, flows, widgets, registry }: { d: Diagnostic; scre
   );
 }
 
-export function LintPanel() {
+/** Findings lists diagnostics, the first of them until asked for the rest. */
+export function Findings({ diagnostics }: { diagnostics: readonly Diagnostic[] }) {
   const [all, setAll] = useState(false);
-  const lint = app.lint.value;
   const model = app.model.value;
-  const diagnostics = lint?.diagnostics ?? [];
-  const fixes = fixable(diagnostics);
   const shown = all ? diagnostics : diagnostics.slice(0, FIRST);
+  return (
+    <>
+      <ul class="lint-panel__list">
+        {shown.map((d, i) => (
+          <Finding
+            key={`${d.file}:${d.line ?? 0}:${d.rule}:${i}`}
+            d={d}
+            screens={model?.screens ?? []}
+            flows={model?.flows ?? []}
+            widgets={model?.widgets ?? []}
+            registry={registryPath.value}
+          />
+        ))}
+      </ul>
+      {!all && diagnostics.length > FIRST ? (
+        <button type="button" class="link-button lint-panel__more" onClick={() => setAll(true)}>
+          Show all {diagnostics.length} findings
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+/** FixButton runs core.fix over the whole project, when there is something it can fix. */
+export function FixButton({ diagnostics }: { diagnostics: Diagnostic[] }) {
+  const fixes = fixable(diagnostics);
+  if (fixes === 0) return null;
+  return (
+    <button
+      type="button"
+      class="button button--small"
+      disabled={screenDraft.value !== null}
+      onClick={() => { if (screenDraft.peek() === null) void run(app.applyFix()); }}
+    >
+      Fix {fixes} automatically
+    </button>
+  );
+}
+
+export function LintPanel() {
+  const lint = app.lint.value;
+  const diagnostics = lint?.diagnostics ?? [];
   return (
     <section class="lint-panel" aria-labelledby="lint-title">
       <div class="lint-panel__head">
         <h2 id="lint-title" class="lint-panel__title">
-          Lint findings
+          Problems
         </h2>
-        <button
-          type="button"
-          class="button button--small"
-          disabled={fixes === 0 || screenDraft.value !== null}
-          onClick={() => { if (screenDraft.peek() === null) void run(app.applyFix()); }}
-        >
-          Fix {fixes} automatically
-        </button>
+        <FixButton diagnostics={diagnostics} />
       </div>
       {!lint ? (
         <p class="lint-panel__note">Linting…</p>
       ) : diagnostics.length === 0 ? (
         <p class="lint-panel__note">No findings: the project lints clean.</p>
       ) : (
-        <ul class="lint-panel__list">
-          {shown.map((d, i) => (
-            <Finding
-              key={`${d.file}:${d.line ?? 0}:${d.rule}:${i}`}
-              d={d}
-              screens={model?.screens ?? []}
-              flows={model?.flows ?? []}
-              widgets={model?.widgets ?? []}
-              registry={registryPath.value}
-            />
-          ))}
-        </ul>
+        <Findings diagnostics={diagnostics} />
       )}
-      {!all && diagnostics.length > FIRST ? (
-        <button type="button" class="link-button lint-panel__more" onClick={() => setAll(true)}>
-          Show all {diagnostics.length} findings
-        </button>
-      ) : null}
     </section>
   );
 }

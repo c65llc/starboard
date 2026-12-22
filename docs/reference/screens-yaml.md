@@ -52,7 +52,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | The states the screen can be in, such as `[empty, filled]`: lowercase letters, digits and hyphens, each once. The first is the one the screen opens in, and the one its wireframe draws. A region's `in` shows it only in some states ([state-unknown](../../rules/state-unknown/)). See [Screen states](#screen-states). |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
-| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a Figma frame and committed PNG; see [Figma comp sources](#figma-comp-sources). The catalog shows the local file. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a design frame or board and its committed PNG; see [Figma comp sources](#figma-comp-sources) and [Penpot comp sources](#penpot-comp-sources). The catalog shows the local file. |
 | `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
 | `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
@@ -84,8 +84,31 @@ objects can share one mapping; global paths and `pending` retain their meaning.
 Lint, the catalog and fidelity tools use the committed file without contacting
 Figma. Formatting and structured edits preserve the source metadata. Capture
 leaves Figma-managed comps alone; refresh their committed PNGs from their Figma
-frames. Automated pulling and remote-version checks are not available in this
-contract layer. Never store an access token in the comp source.
+frames with `starboard comps pull` and check their versions with `starboard comps check`. Never store an access token in the comp source.
+
+## Penpot comp sources
+
+A form factor can instead name a specific Penpot board and its committed PNG:
+
+```yaml
+comp:
+  phone:
+    penpot: https://design.penpot.app/?screen=workspace&file-id=12345678-1234-1234-1234-123456789abc&page-id=23456789-1234-1234-1234-123456789abc&board-id=34567890-1234-1234-1234-123456789abc
+    file: docs/design/comps/plans-phone.png
+    version: "123"
+```
+
+The `penpot` and `file` fields are required nonempty strings; the link must belong to the instance configured by `penpot.baseUrl` in
+`starboard.yaml` (hosted Penpot by default) and identify the file, page and
+board; either the current query-string workspace route or the older hash route is accepted. The existing `comp-source-invalid` rule checks that identity offline.
+Use one provider per entry and a project-relative PNG path. The optional
+version records the design file revision. Catalog, formatting, structured
+edits and fidelity readers keep working with the committed PNG.
+
+Runtime capture protects this file in the same way as a Figma comp, including
+alternate registry paths or filesystem aliases. The Penpot pull and revision
+transport are being implemented separately; until then, refresh the local board
+PNG manually. Credentials are never stored in the project.
 
 ## Regions
 
@@ -106,6 +129,7 @@ Each entry of `layout`, of a `layouts` override, of a container's
 | `in` | The screen states the region shows in, such as `[filled]`; left out, it shows in every state. Each must be one of the screen's `states` ([state-unknown](../../rules/state-unknown/)). Not allowed inside a widget, which belongs to no screen: put it on the instance. See [Screen states](#screen-states). |
 | `on` | What happens when a person acts on the region besides following its `to`: a list of interactions, each a trigger and an action. See [Interactions](#interactions). |
 | `transition` | The design system's `transition` token that carries following `to`, as `@token:<name>`. Left out, the link plays `design.transitions` for the presentation of the screen it leads to. See [Transitions](#transitions). |
+| `story` | Optional Storybook story ID, for example `components-price-card--default`. On a widget instance this overrides the inherited story. |
 | `width` | For a child of a `row`, `bar`, `footer` or `split`: pixels (`220`) or a fraction of the row (`1/3`). For a child of a `wrap` or a `carousel`, its width in the same forms. |
 | `columns` | `grid` only: how many columns its children fill, row by row, from 1 to 12. Default: 2. |
 | `align` | How a container's children sit across its axis: `start`, `center`, `end` or `stretch` (the default). See [Layout](#layout). |
@@ -319,6 +343,7 @@ widgets:
 | `title` | yes | The widget's name for people. |
 | `purpose` | no | One sentence on what it is for. |
 | `tokens` | no | The Airframe widget its style tokens were declared as. |
+| `story` | no | The default Storybook story ID of this widget. |
 | `layout` | yes | Exactly one region, the widget's root. Wrap several in a `column`, `row` or `section`. |
 
 A widget ID is lowercase letters, digits and hyphens, starting with a
@@ -335,6 +360,10 @@ An instance is drawn as a copy of its widget's root region:
 
 - It keeps its own `region` name, and its own `width`, `status`, `requires`
   and `platformNote` when it has them.
+- Its effective `story` is the explicit instance ID, the widget root ID,
+  or the widget definition ID, in that order. Clearing an instance ID
+  restores inheritance. This contract stores the identifier; resolution
+  and navigation are subsequent implementation layers.
 - It may not have `kind`, `label`, `to`, `style`, `children`, `item`,
   `empty` or `items`: its shape is the widget's, so every use stays the same.
 - `set` changes the `label`, `to` or `params` of the widget's regions, keyed

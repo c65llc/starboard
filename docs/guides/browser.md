@@ -62,13 +62,20 @@ problems count, which opens the lint panel under Screens.
   and Enter opens one. The Walk through links are a Tab stop of their own,
   with the same keys. A project with no screens offers **New screen**.
 - **Screens:** each screen's wireframe for every form factor, its region
-  tree, its fields, and the flows and links that use it. The sidebar is the
+  tree, its fields, and the flows and links that use it. The wireframe is
+  fitted to the window; **Canvas zoom** above it draws it larger or
+  smaller, and Walk through and Play keep the zoom you choose. The
+  sidebar is the
   **library** of what you can put on a screen (see
   [Editing on the canvas](#editing-on-the-canvas)). To switch screens, use
   the **screen picker** at the start of the bar above the canvas, or press
   **Cmd+P** (**Ctrl+P**): it lists every screen by area, filters as you
   type (the ID or title, or `status:proposed`), and Enter opens the one
-  highlighted. **New screen…** is at its foot and in the project menu.
+  highlighted. **New screen…** is at its foot and in the project menu; a
+  screen made there starts as `proposed`. **Rename or remove**, in the
+  inspector, changes a screen's ID, with every link and flow that names it,
+  or removes the screen, after saying what would then point at nothing.
+  Undo takes either back.
   `#/screens/<id>` links still open a screen directly. A screen with
   [states](../../reference/screens-yaml/#screen-states) has a **State**
   menu above its wireframe (beside the zoom in the desktop app) that draws
@@ -92,8 +99,19 @@ problems count, which opens the lint panel under Screens.
   clickable, in two modes: **Edit**, the Markdown beside the diagram, and
   **Walk through**, a storyboard of the steps, each showing its screen with
   the step's region highlighted, in the state the step's reference names
-  (`@cart.main~filled`).
-- **App map:** every link between screens. Select a screen to see its links
+  (`@cart.main~filled`). The region is the first one the step names, and
+  **Leads to** follows its link. A flow with no steps yet starts with
+  **Add the first steps**: choose the screen and region each step uses, say
+  what the person does, and Starboard writes the numbered steps and the
+  diagram, and starts the flow on the first step's screen. Changes save as
+  you type. To remove a flow, delete its file: Starboard never deletes a
+  file you wrote.
+- **Links:** **Navigates to** takes the ID of a screen. For an ID no screen
+  has, it says so under the field and offers the IDs you may have meant, or
+  to create the screen: that registers it and links to it in one change.
+- **App map:** every link between screens, one line for each pair of
+  screens, labelled with the region that navigates or with how many links it
+  stands for. Select a screen to see its links
   in and out. **Find a screen**, in the map's header, lists the screens whose
   ID or title contains what you type (ID matches first); choose one, with
   the arrow keys and Enter or with a click, to select it, move keyboard
@@ -103,7 +121,7 @@ problems count, which opens the lint panel under Screens.
   to narrow them. Find lists only the screens the platform and
   proposed filters show. **Focus** (All, 1 step, 2 steps; 1 step at
   first) shows only the centred screen and the screens within that many
-  links of it, either way; **Re-centre on** says what moves the centre:
+  links of it, either way; it is in the sidebar, with the filters. **Re-centre on** says what moves the centre:
   **Picks** (a click, Space, a link in the panel, a Find result) or
   **Every selection** (the arrow keys too). Under Picks the arrow keys
   select without moving the centre. **All screens**, or Escape, shows the
@@ -117,15 +135,21 @@ problems count, which opens the lint panel under Screens.
   pointer, and dragging the map's background pans it, as the scroll wheel
   and scrollbars do. The arrow keys still move between screens. A new
   view opens at 100% with the centre in the middle, or fitted if the
-  neighbourhood is larger than the box, but never below 50%. A new view
+  map or the neighbourhood is larger than the box, but never below 80%, so
+  its names can be read: a larger map opens on the screen most flows start
+  from. A new view
   is the map first shown, a pick that re-centres it, or Back, Forward or
   a pasted address to a focused view. A pick under Focus **All**, a change
   of level or filter, and **All screens** keep the zoom and bring the
   selection into view. The zoom is not remembered. See
   [The app map and flows](../../concepts/map-vs-flows/).
-- **Lint:** the count of errors and warnings, always in the header, and
-  the findings, each opening the screen or flow it is about. **Fix
-  automatically** formats the sources and regenerates the generated pages,
+- **Problems:** the count of errors and warnings, always in the header.
+  Click it to list the findings over the view you are in, those about that
+  screen, flow or widget first; Escape or **Close** leaves the view as it
+  was. Each finding opens the screen or flow it is about. An edit made in
+  the app writes the generated pages with the source, so it never leaves
+  them stale. **Fix automatically**, shown when there is something to fix,
+  formats the sources and regenerates the generated pages,
   as `starboard lint --fix` does.
 
 ## Editing on the canvas
@@ -139,6 +163,14 @@ the formatter, as every edit is.
   (they go in tree order; Home and End go to the first and last). The
   region is selected in the tree and the inspector. Escape, or a click on
   the empty canvas, clears the selection.
+- **Edit properties.** The inspector has a control for each property of the
+  screen or region: menus of screens, states and regions, lists you add to,
+  and check boxes. A field saves when you leave it or press Enter. One that
+  cannot be saved keeps what you typed and says why. **Interactions** builds
+  each one from *When* and *Then*, and saves it once it has everything it
+  needs; until then it is kept while you look elsewhere. **Edit screen as
+  code** and **Edit region as code** hold the same properties as the file has
+  them.
 - **Edit a label.** Double-click a region, or select it and press Enter.
   Type the new label and press Enter to keep it; Escape drops it.
 - **Move a region.** Drag it: the line shows where it would land, and

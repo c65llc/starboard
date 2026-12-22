@@ -173,11 +173,6 @@
   color: var(--color-muted);
 }
 
-.flow-edit__key {
-  font-weight: var(--weight-regular);
-  opacity: 0.85;
-}
-
 .modes {
   display: flex;
   gap: 2px;
@@ -265,6 +260,8 @@
   max-height: 70vh;
   display: flex;
   flex-direction: column;
+  /* The editor scrolls inside its box (sized by its CodeMirror theme): a long flow must not spill over the findings below it. */
+  overflow: hidden;
 }
 
 .window--studio .flow-source__editor {
@@ -431,4 +428,47 @@
 
 .ref-chip__preview p {
   margin: var(--space-1) 0 0;
+}
+
+/* The first steps of a flow that has none (StepBuilder.tsx). */
+.step-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-lg);
+}
+
+.step-builder h2 {
+  margin: 0;
+  font-size: var(--text-body, 13px);
+}
+
+.step-builder ol {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.step-builder fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.step-builder .field {
+  flex: 1 1 180px;
+}
+
+.step-builder__actions {
+  display: flex;
+  gap: var(--space-2);
 }

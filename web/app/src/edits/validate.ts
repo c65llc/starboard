@@ -10,7 +10,7 @@ export class InvalidWidgetEdit extends Error {
   readonly diagnostics: readonly Diagnostic[];
 
   constructor(diagnostics: readonly Diagnostic[]) {
-    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + " Fix the widget properties and try again.");
+    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + ". Fix the widget properties and try again.");
     this.diagnostics = diagnostics;
   }
 }
@@ -21,7 +21,7 @@ export class InvalidSourceEdit extends Error {
   readonly diagnostics: readonly Diagnostic[];
 
   constructor(diagnostics: readonly Diagnostic[]) {
-    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + " Fix the edited property and try again.");
+    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + ". Fix the edited property and try again.");
     this.diagnostics = diagnostics;
   }
 }
@@ -32,6 +32,11 @@ export type AuthoringCore = StarboardCore & {
   /** Validate and render a candidate without granting permission to write it. */
   previewWidget(files: Files, ops: EditOp[], widget: string, theme?: Theme): Promise<string>;
 };
+
+/** editChanges is what an edit writes: its files, and null for each generated file it leaves obsolete. */
+export function editChanges(result: Pick<EditResult, "files" | "removed">): Record<string, string | null> {
+  return { ...result.files, ...Object.fromEntries((result.removed ?? []).map((path) => [path, null])) };
+}
 
 interface Location { path: string; key: string }
 
