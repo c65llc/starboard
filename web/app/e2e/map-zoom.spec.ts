@@ -605,6 +605,16 @@ test("a press released outside the box leaves no drag behind", async ({ page }) 
   expect(csp).toEqual([]);
 });
 
+test("a press on the background takes focus off a screen", async ({ page }) => {
+  await openMap(page);
+  const start = await background(page);
+  await page.locator(".map__scroll a.map-node[tabindex='0']").focus();
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.mouse.up();
+});
+
 test("a move with no button clears a press when the box missed its release", async ({ page }) => {
   const csp = cspViolations(page);
   await openMap(page);
