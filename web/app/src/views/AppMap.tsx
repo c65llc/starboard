@@ -108,12 +108,16 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   const centre = route.screen !== undefined && findable.nodes.some((n) => n.id === route.screen) ? route.screen : null;
 
   // A crowded map is a tangle all at once, so it is first shown around the
-  // screen the app starts at, unless the viewer keeps Focus at All. Before the
-  // layout effect, so the whole map is not laid out first; only on opening, so
-  // All screens still shows them.
+  // screen the app starts at, unless the viewer keeps Focus at All. Only on
+  // opening, so All screens still shows them. The layout effect below runs
+  // once more with the whole map before the new address reaches it, so it is
+  // told to pass that one by: the worker cannot drop a layout it was asked for.
+  const opening = useRef(false);
   useEffect(() => {
     const start = route.screen === undefined && saved > 0 && isCrowded(findable) ? entryOf(model, findable) : null;
-    if (start !== null) replaceRoute({ name: "map", screen: start, steps: saved });
+    if (start === null) return;
+    opening.current = true;
+    replaceRoute({ name: "map", screen: start, steps: saved });
   }, []);
 
   // What is drawn: the shown screens, cut to the centre's neighbourhood. It
@@ -122,6 +126,10 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   const steps = centre !== null && level > 0 ? level : 0;
   const filters = useMemo<MapFilters>(() => (centre === null || steps === 0 ? shown : { ...shown, focus: { id: centre, steps } }), [shown, centre, steps]);
   useEffect(() => {
+    if (opening.current) {
+      opening.current = false;
+      return;
+    }
     let live = true;
     layoutMap(model, filters)
       // Drawn in a task of its own, not the one the layout arrived in (nextTask).

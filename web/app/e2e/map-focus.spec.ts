@@ -638,6 +638,15 @@ test("a Find choice made just after Back is drawn takes keyboard focus", async (
 
 test("a map with too many lines to follow opens on the start screen's links; All screens shows the rest, and Focus All opens there", async ({ page }) => {
   test.slow(); // a 300-screen project to open and lint
+  // What each layout asks of ELK's worker: its message carries the graph.
+  await page.addInitScript(() => {
+    const sizes: number[] = ((window as unknown as { __layouts: number[] }).__layouts = []);
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: []) {
+      if ((message as { cmd?: string } | null)?.cmd === "layout") sizes.push((JSON.stringify(message).match(/"width"/g) ?? []).length);
+      return post.call(this, message, ...rest);
+    };
+  });
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
@@ -646,6 +655,10 @@ test("a map with too many lines to follow opens on the start screen's links; All
   const count = page.locator(".map__count");
   await expect(count).toHaveText(new RegExp(`of ${SCREENS} screens: 1 step from `), { timeout: 60_000 });
   await expect(map(page).locator('a.map-node[aria-current="true"]')).toHaveCount(1);
+  // Only the neighbourhood was laid out: the whole map would have held the worker first.
+  const layouts = await page.evaluate(() => (window as unknown as { __layouts: number[] }).__layouts);
+  expect(layouts.length).toBeGreaterThan(0);
+  expect(Math.max(...layouts)).toBeLessThan(SCREENS);
   await page.getByRole("link", { name: "All screens" }).click();
   await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
   await chooseLevel(page, "All");
