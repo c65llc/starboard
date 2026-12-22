@@ -201,11 +201,6 @@ export function checkChanges(changes: Record<string, string | null>, content: st
   }
 }
 
-/** byteLength is the UTF-8 size of text, as a file holding it would have. */
-export function byteLength(text: string): number {
-  return new TextEncoder().encode(text).length;
-}
-
 /**
  * A project folder as selectFiles reads it: the files under a directory,
  * whether one path is a file, and one file's text.

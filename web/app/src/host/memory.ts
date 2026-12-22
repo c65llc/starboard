@@ -7,7 +7,7 @@
 // changed-on-disk check works here as on a real folder; put and remove are
 // how a test plays an editor changing a file underneath the app.
 
-import { byteLength, checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError } from "./host.ts";
+import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError } from "./host.ts";
 import type { Files, Host, ScopeFn, Stamp } from "./host.ts";
 
 export interface MemoryOptions {
@@ -55,9 +55,10 @@ export class MemoryHost implements Host {
     return Promise.resolve(this.files.get(path)?.text ?? null);
   }
 
+  /** stat's size is the text's length, not its bytes: it only tells one text from another, and counting bytes encodes them all. */
   stat(path: string): Promise<Stamp | null> {
     const entry = this.files.get(path);
-    return Promise.resolve(entry ? { mtime: entry.mtime, size: byteLength(entry.text) } : null);
+    return Promise.resolve(entry ? { mtime: entry.mtime, size: entry.text.length } : null);
   }
 
   async write(changes: Record<string, string | null>): Promise<void> {
@@ -67,6 +68,9 @@ export class MemoryHost implements Host {
       if (text === null) this.remove(path);
       else this.put(path, text);
     }
+    // A folder's write lets the page draw and take input before it answers. This one must too:
+    // answered at once, all that follows a save of a large project is one long task.
+    await new Promise((resolve) => setTimeout(resolve));
   }
 
   /** put sets a file, as a write or an outside editor would. */

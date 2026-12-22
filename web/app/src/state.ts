@@ -112,7 +112,8 @@ function same(a: Stamp | null, b: Stamp | null): boolean {
 
 export function createState(core: StateCore) {
   const host = signal<Host | null>(null);
-  const files = signal<Files>({});
+  // Always frozen: a change replaces it, and core encodes a frozen project once for all it is asked of it.
+  const files = signal<Files>(Object.freeze({}));
   const model = signal<Model | null>(null);
   const modelHost = signal<Host | null>(null);
   // The previous model can remain on screen during a load, but belongs to its original checkout.
@@ -191,7 +192,7 @@ export function createState(core: StateCore) {
     unsaved = {};
     batch(() => {
       host.value = h;
-      files.value = f;
+      files.value = Object.freeze({ ...f });
       dirty.value = new Set();
       reads.value++;
     });
@@ -345,8 +346,8 @@ export function createState(core: StateCore) {
       for (const path of Object.keys(changes)) before[path] = Object.hasOwn(was, path) ? (was[path] as string) : null;
       batch(() => {
         const merged = { ...files.value, ...changes };
-        files.value = Object.fromEntries(
-          Object.entries(merged).filter((e): e is [string, string] => e[1] !== null),
+        files.value = Object.freeze(
+          Object.fromEntries(Object.entries(merged).filter((e): e is [string, string] => e[1] !== null)),
         );
         dirty.value = new Set([...dirty.value, ...Object.keys(changes)]);
       });
@@ -511,7 +512,7 @@ export function createState(core: StateCore) {
     batch(() => {
       projectSession.value++;
       host.value = null;
-      files.value = {};
+      files.value = Object.freeze({});
       model.value = null;
       modelHost.value = null;
       lint.value = null;
