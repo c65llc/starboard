@@ -127,6 +127,27 @@ export function widthWritten(text: string): number | string | null | undefined {
   return /^[1-9]\d*\/[1-9]\d*$/.test(text) ? text : undefined;
 }
 
+/**
+ * regionIdentity says which of layout's regions region is, however the others
+ * are moved: by its name when no other has it, else by its place in the
+ * layout as it now stands, which any insertion, removal or move changes.
+ */
+export function regionIdentity(layout: readonly Region[], region: Region): string {
+  const names: string[] = [];
+  const shape: string[] = [];
+  const walk = (each: Region) => {
+    names.push(each.name);
+    shape.push(`${each.path} ${each.kind} ${each.name} ${each.label}`);
+    each.children.forEach(walk);
+    if (each.item) walk(each.item);
+  };
+  layout.forEach(walk);
+  // The place of the layout itself: a layout for one form factor repeats the default one's names.
+  const root = region.path.slice(0, region.path.indexOf("["));
+  if (region.name && names.filter((name) => name === region.name).length === 1) return `${root}#${region.name}`;
+  return `${region.path}@${shape.join("|")}`;
+}
+
 /** namedRegions is every region name in layout, each once, in order; a region inside a widget's instance is not the screen's to name. */
 export function namedRegions(layout: readonly Region[]): string[] {
   const names = new Set<string>();

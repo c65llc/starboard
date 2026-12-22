@@ -9,6 +9,7 @@
 import { h } from "preact";
 import type { Region } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
+import { countDrafts } from "./drafts.ts";
 import { flowPreviewIssue } from "./flows/preview-state.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
@@ -216,7 +217,7 @@ export const shellHost: ShellHost = {
   notice: () => null,
 
   pendingChanges: () => {
-    const draftCount = screenDraft.value?.ops.length ?? 0;
+    const draftCount = (screenDraft.value?.ops.length ?? 0) + countDrafts();
     const host = app.host.value;
     if (!(host instanceof ReadonlyHost)) return draftCount;
     const { changed, deleted } = host.downloadSummary();

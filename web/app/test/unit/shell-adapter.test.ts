@@ -10,6 +10,7 @@ import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
+import { keepDraft } from "../../src/drafts.ts";
 import { hrefFor, route } from "../../src/router.ts";
 import { chosen } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
@@ -154,6 +155,10 @@ describe("Starboard's shell host", () => {
     expect(shellHost.desktop()).toBe(opener);
     expect(shellHost.notice()).toBeNull();
     expect(shellHost.pendingChanges()).toBe(0);
+    // What is typed and not saved is lost with the project too, so closing it asks.
+    keepDraft("a form", "typed");
+    expect(shellHost.pendingChanges()).toBe(1);
+    keepDraft("a form", undefined);
   });
 
   it("says Recent may have changed after a desktop open is cancelled", async () => {

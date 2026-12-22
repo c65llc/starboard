@@ -6,8 +6,13 @@ import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { PropertyField } from "../../src/components/PropertyField.tsx";
+import { app } from "../../src/store.ts";
 
-afterEach(() => render(null, document.body));
+afterEach(() => {
+  render(null, document.body);
+  app.files.value = {};
+  app.notice.value = null;
+});
 
 function required<T>(value: T | null | undefined, label: string): T {
   if (value === null || value === undefined) throw new Error(`Missing ${label}`);
@@ -55,4 +60,19 @@ it("keeps source core refuses, saying why without the file's paths", async () =>
   expect(required(document.querySelector('[role="alert"]'), "problem").textContent).toBe("Not saved. to is required: navigate needs the screen it leads to");
   expect(input.value).toBe("[{trigger: tap, action: navigate}]");
   expect(commitSource).not.toHaveBeenCalled();
+});
+
+it.each([["stays open", false], ["is gone", true]])("saves nothing when the project changed while the text was checked, and the field %s", async (_, leaves) => {
+  let passed!: () => void;
+  const commitSource = vi.fn();
+  render(h(PropertyField, { label: "Interactions as code", kind: "array", value: [], source: "", check: () => new Promise<void>((resolve) => { passed = resolve; }), commit: vi.fn(), commitSource }), document.body);
+  const input = required(document.querySelector("textarea"), "source field");
+  await act(() => { input.value = "[]"; input.dispatchEvent(new Event("input", { bubbles: true })); });
+  await act(() => { input.dispatchEvent(new FocusEvent("blur")); });
+  app.files.value = { "starboard.yaml": "version: 1" };
+  if (leaves) render(null, document.body);
+  await act(async () => { passed(); await Promise.resolve(); });
+  expect(commitSource).not.toHaveBeenCalled();
+  if (leaves) expect(app.notice.value).toContain("Interactions as code: the project changed");
+  else expect(document.querySelector('[role="alert"]')?.textContent).toContain("Leave the field again to save it.");
 });

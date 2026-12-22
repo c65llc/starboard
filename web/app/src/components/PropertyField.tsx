@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import { useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { plainProblem } from "../screens/plain-problem.ts";
+import { app } from "../store.ts";
 
 export type PropertyKind = "text" | "strings" | "stringMap" | "files" | "status" | "comp" | "fidelity" | "object" | "array" | "width";
 const WRONG_SHAPE: Partial<Record<PropertyKind, string>> = {
@@ -80,6 +81,8 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
   const [problem, setProblem] = useState<string | null>(null);
   // The latest check asked for: an earlier one's answer is about older text.
   const asked = useRef(0);
+  const isShown = useRef(true);
+  useLayoutEffect(() => () => { isShown.current = false; }, []);
   const id = `property-${label.replace(/[^a-zA-Z0-9]/g, "-")}`;
   const save = async () => {
     const request = ++asked.current;
@@ -91,6 +94,9 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
       return commit(parsed.value);
     }
     const written = text.trim() || "null";
+    // The check is of these files: a change to them meanwhile, or another
+    // project, may have moved what the text belongs to.
+    const files = app.files.value;
     try {
       await check?.(written);
     } catch (error) {
@@ -98,6 +104,11 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
       return;
     }
     if (request !== asked.current) return;
+    if (files !== app.files.value) {
+      setProblem("The project changed while this was checked. Leave the field again to save it.");
+      if (!isShown.current) app.notice.value = `${label}: the project changed while your text was checked, so it was not saved. Enter it again.`;
+      return;
+    }
     setProblem(null);
     commitSource(written);
   };

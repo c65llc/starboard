@@ -8,7 +8,7 @@
 import type { Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { layoutValue, navItemsSource, regionPropertySource } from "../screens/logic.ts";
-import { interactionsWritten, namedRegions, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
+import { interactionsWritten, namedRegions, regionIdentity, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
 import { Checks, Fold, Select, TextField } from "./Fields.tsx";
 import { Interactions } from "./Interactions.tsx";
 import { PropertyField } from "./PropertyField.tsx";
@@ -141,7 +141,7 @@ export function RegionProperties({ region, screen, widget, model, screenIds, tra
       <Fold label="Interactions">
         <Interactions
           region={region}
-          draftKey={`${screen ? `screen:${screen.id}` : `widget:${widget?.id ?? ""}`}:${region.path}`}
+          draftKey={`${screen ? `screen:${screen.id}` : `widget:${widget?.id ?? ""}`}:${regionIdentity(layout, region)}`}
           offers={{
             triggers: model?.triggers ?? [...new Set(interactionsWritten(region).map((row) => row.trigger))],
             // A widget belongs to no screen, so nothing in it can name a state.

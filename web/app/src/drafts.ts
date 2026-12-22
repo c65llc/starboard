@@ -45,6 +45,11 @@ export function keepDraft(key: string, value: unknown): void {
   held.value = { owner: app.host.value, entries: next };
 }
 
+/** countDrafts is how many things typed in the open project are not saved. */
+export function countDrafts(): number {
+  return entries().size;
+}
+
 /** forgetDrafts drops every draft. */
 export function forgetDrafts(): void {
   held.value = { owner: null, entries: NONE };

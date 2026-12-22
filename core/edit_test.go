@@ -816,6 +816,18 @@ func TestEditGenerateLeavesNoStalePage(t *testing.T) {
 	assert.NotContains(t, rulesOf(res), "generated-stale")
 }
 
+func TestEditGenerateLeavesPagesObsoleteBeforeIt(t *testing.T) {
+	f := trip(t)
+	want, err := Generate(f)
+	require.NoError(t, err)
+	maps.Copy(f, want)
+	f["docs/flows/generated/wireframes/stray.phone.svg"] = "<svg/>"
+
+	res, err := Edit(f, []EditOp{{Op: "set", Screen: "trip.timeline", Key: "formFactors", Value: []any{"phone"}}, {Op: "generate"}})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows/generated/wireframes/trip.timeline.web-wide.svg"}, res.Removed)
+}
+
 func TestEditGenerateSkipsAProjectWithLoadErrors(t *testing.T) {
 	f := trip(t)
 	f["docs/flows/flows/broken.md"] = "---\nid: [\n---\n"

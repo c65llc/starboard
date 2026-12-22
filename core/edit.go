@@ -75,10 +75,10 @@ var (
 //     mapping holding at least a title; only flow front matter keys) and an
 //     empty Steps section.
 //   - generate: writes the generated pages the edited sources make stale
-//     and names the ones they no longer make in EditResult.Removed, as
-//     Generate and Fix do. It runs after every other op, wherever it is in
-//     the list. A project that does not load clean generates nothing: its
-//     lint findings say why.
+//     and names the ones they no longer make in EditResult.Removed; a
+//     page already obsolete before the edit is Fix's to remove. It runs
+//     after every other op, wherever it is in the list. A project that does
+//     not load clean generates nothing: its lint findings say why.
 //
 // Path is a region path as Model gives it: layout[2].children[0],
 // layout[1].item, layout[3].items[0] or layouts.tablet[0].
@@ -163,6 +163,12 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 	if e.generate {
 		var pages map[string]string
 		pages, removed = stalePages(next)
+		if len(removed) > 0 {
+			// One obsolete before the edit is not the edit's to remove: a host
+			// may refuse to delete it, and that would lose the edit.
+			_, before := stalePages(f)
+			removed = slices.DeleteFunc(removed, func(name string) bool { return slices.Contains(before, name) })
+		}
 		maps.Copy(changed, pages)
 		maps.Copy(next, pages)
 		for _, name := range removed {
