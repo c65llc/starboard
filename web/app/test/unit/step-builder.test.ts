@@ -84,6 +84,32 @@ describe("the step builder", () => {
     expect(document.querySelectorAll("li")).toHaveLength(1);
   });
 
+  it("does not write a kept step whose screen or region is gone, until another is chosen", async () => {
+    const drawWith = (screens: unknown[]) => act(() => render(h(StepBuilder, { flow, model: { screens } as unknown as Model, add }), document.body));
+    const choose = (at: number, value: string) => act(() => {
+      const menu = document.querySelectorAll("select")[at];
+      if (!menu) throw new Error(`no menu ${at}`);
+      menu.value = value;
+      menu.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await draw();
+    await choose(1, "add");
+    await press("Add another step");
+    render(null, document.body);
+
+    await drawWith([screen("plants.list", ["search"])]);
+    expect(document.querySelector("[role=alert]")?.textContent).toBe("Choose what step 1 uses. Choose another screen for step 2. The one chosen before was removed or renamed.");
+    expect([...document.querySelectorAll("select")].map((menu) => menu.value)).toEqual(["plants.list", "add", "plants.add", ""]);
+    await press("Write these 2 steps");
+    expect(add).not.toHaveBeenCalled();
+
+    await choose(1, "search");
+    await choose(2, "plants.list");
+    expect(document.querySelector("[role=alert]")).toBeNull();
+    await press("Write these 2 steps");
+    expect(add.mock.calls[0]?.[0]).toContain("1. Choose @plants.list#search.\n2. Look at @plants.list.");
+  });
+
   it("asks for a screen when the project has none", () => {
     render(h(StepBuilder, { flow, model: { screens: [] } as unknown as Model, add }), document.body);
     expect(document.body.textContent).toContain("Add a screen first");
