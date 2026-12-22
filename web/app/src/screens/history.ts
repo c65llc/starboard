@@ -20,7 +20,7 @@ import type { Route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
-import { screenDraft } from "./studio-draft.ts";
+import { saveScreenDraft, screenDraft } from "./studio-draft.ts";
 import { sameTarget, targetSelection } from "./target.ts";
 import { chosen, formFactorOf, run, saveStatus, sayOn, sayOnTarget, tab, words } from "./editor.ts";
 
@@ -44,6 +44,9 @@ const redos = signal<readonly Step[]>([]);
 
 export const canUndo = computed(() => undos.value.length > 0);
 export const canRedo = computed(() => redos.value.length > 0);
+
+/** Whether the last edit deleted a flow, so an Undo now brings the flow back. */
+export const lastDeletedFlow = computed(() => undos.value.at(-1)?.afterRoute?.name === "flows");
 
 /** How many undos and redos have been applied: a view clears what it said about the edit before. */
 export const stepped = signal(0);
@@ -110,6 +113,27 @@ function deferForScreenDraft(): boolean {
 }
 
 /**
+ * draftSaved saves the desktop's pending property changes ahead of another
+ * edit, which is made to the layout they are in: true once none is left. A
+ * draft that cannot be saved stays, and the notice says why the edit waits.
+ */
+async function draftSaved(): Promise<boolean> {
+  const draft = screenDraft.peek();
+  if (!draft) return true;
+  const reads = app.reads.peek();
+  await saveScreenDraft();
+  if (reads !== app.reads.peek()) return false;
+  const left = screenDraft.peek();
+  if (!left) {
+    const count = draft.ops.length;
+    app.notice.value = `Saved ${count === 1 ? "your pending change" : `your ${count} pending changes`} first. Undo steps back through both.`;
+    return true;
+  }
+  app.notice.value = left.phase === "saving" ? "Your pending changes are still being saved. Try again in a moment." : `Not changed: your pending changes can't be saved yet. ${left.message ?? "Save or discard them first."}`;
+  return false;
+}
+
+/**
  * edit runs ops through core, reports the outcome in the status line, and,
  * once they are in memory (saved, kept for download, or kept unsaved after a
  * failed save, for Save again), records a step. A caller that
@@ -120,7 +144,7 @@ export async function edit(
   ops: EditOp[],
   sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
 ): Promise<EditOutcome> {
-  if (deferForScreenDraft()) return "discarded";
+  if (screenDraft.peek() && !(await draftSaved())) return "discarded";
   return (await record((onChange) => app.applyEdit(ops, onChange), sel, ops)).outcome;
 }
 
@@ -150,7 +174,7 @@ async function record(
   const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
-    const changesDocument = ops.some(op => ["addWidget", "removeWidget", "renameScreen", "removeScreen"].includes(op.op));
+    const changesDocument = ops.some(op => ["addWidget", "removeWidget", "renameScreen", "removeScreen", "removeFlow"].includes(op.op));
     const selectBefore = changesDocument ? requestedSelection : selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
@@ -242,6 +266,11 @@ function goBack(top: Step, sel: Selection, said: string, also?: string, origin?:
   app.selection.value = sel;
   if (origin?.name === "screens" && origin.screen === undefined && sel.screen === undefined) {
     saveStatus.value = `${said}${tail}`;
+    navigate(origin);
+    return;
+  }
+  if (origin?.name === "flows" || origin?.name === "flowEdit") {
+    saveStatus.value = `${said}${origin.name === "flowEdit" ? `. The flow ${origin.flow} is back.` : ""}${tail}`;
     navigate(origin);
     return;
   }

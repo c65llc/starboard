@@ -64,7 +64,7 @@
 <text class="name" x="292.5" y="202" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">play</text>
 <rect class="region" x="135.5" y="232" width="167" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <path class="placeholder" d="M135.5 232 L302.5 392 M302.5 232 L135.5 392" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="143.5" y="316" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe c…</text>
+<text class="label" x="143.5" y="316" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Wireframe canvas</text>
 <text class="name" x="296.5" y="242" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">wireframes</text>
 <rect class="region" x="314.5" y="104" width="87.5" height="752" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="322.5" y="117" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">S…</text>

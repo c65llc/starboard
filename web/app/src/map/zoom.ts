@@ -9,9 +9,26 @@ export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2] as const
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 2;
 // A freshly opened view never starts below this, even when Fit would pick a
-// smaller zoom: a screen's 12px name is still about 10px here, and unreadable
-// at half size. The rest of the map is a scroll, or Fit, away.
-export const NEW_VIEW_FLOOR = 0.8;
+// smaller zoom: a screen's name, drawn larger from afar (FAR_ZOOM), no longer
+// fits its box below it. The rest of the map is a scroll, or Fit, away.
+export const NEW_VIEW_FLOOR = 0.35;
+// Below this a screen's box shows its name alone, at a size that reads: its
+// 12px at 80% is still about 10px, and unreadable at half size.
+export const FAR_ZOOM = 0.8;
+/** The size a name far away is seen at, in pixels, and the largest it is drawn: two lines of it fill a screen's box. */
+const FAR_NAME = 10;
+const FAR_NAME_MAX = 25;
+
+/** farName is the font size, in the drawing's own pixels, that a screen's name is given at zoom z, or undefined for its usual one. */
+export function farName(z: number): number | undefined {
+  return z < FAR_ZOOM ? Math.min(FAR_NAME_MAX, Math.round((FAR_NAME / z) * 10) / 10) : undefined;
+}
+
+/** The largest font size at which every part of a screen's ID (between its dots) fits a box this wide, in the drawing's pixels. */
+export function widestName(id: string, width: number): number {
+  const longest = Math.max(1, ...id.split(".").map((part) => part.length + 1));
+  return Math.floor((width - 12) / (longest * 0.61));
+}
 
 // Steps are compared with an epsilon because 0.33 and 0.67 are rounded values:
 // without it, a zoom that already sits on a step would step to the next one.

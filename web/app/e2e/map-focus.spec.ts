@@ -121,7 +121,7 @@ test("focus at 1 step shows exactly the neighbourhood", async ({ page }) => {
   const total = await map(page).locator("a.map-node").count();
   // At 1 step (the default) with nothing centred, the map is whole and says why.
   await expect(page.getByRole("radio", { name: "1 step" })).toBeChecked();
-  await expect(page.getByText("Select a screen to focus on it")).toBeVisible();
+  await expect(page.getByText(/^Every screen is shown\. Choose one/)).toBeVisible();
   await expect(page.locator(".map__count")).toHaveText(`${total} screens · 49 links`);
   await expectNoAxeViolations(page);
 
@@ -131,7 +131,7 @@ test("focus at 1 step shows exactly the neighbourhood", async ({ page }) => {
   await expect.poll(() => drawn(page)).toEqual(want);
   await expect(node(page, CENTRE)).toHaveAttribute("aria-current", "true");
   await expect(page.locator(".map__count")).toHaveText(`${want.length} of ${total} screens: 1 step from trip.timeline`);
-  await expect(page.getByText("Select a screen to focus on it")).toHaveCount(0);
+  await expect(page.getByText(/^Every screen is shown\. Choose one/)).toHaveCount(0);
   // The table says what is drawn: only the kept screens' links.
   await page.getByText("Every link as a table").click();
   const rows = page.locator(".map-table tbody tr");
@@ -257,9 +257,9 @@ test("under Picks arrow keys select without re-laying out", async ({ page }) => 
 test("under Every selection an arrow key re-centres and keeps focus", async ({ page }) => {
   const csp = cspViolations(page);
   const links = await openMap(page);
-  const recentre = page.getByRole("combobox", { name: "Re-centre on" });
+  const recentre = page.getByRole("combobox", { name: "Focus moves" });
   await expect(recentre).toHaveValue("picks");
-  await recentre.selectOption({ label: "Every selection" });
+  await recentre.selectOption({ label: "With every arrow key too" });
   expect(await page.evaluate(() => localStorage.getItem("starboard.map.recentre"))).toBe("every");
   await node(page, CENTRE).click();
   await expect.poll(() => drawn(page)).toEqual(hood(links, CENTRE, 1));

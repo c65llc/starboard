@@ -66,7 +66,7 @@ class FakeFile implements FileHandle {
     this.log.ops.push(`getFile ${this.path}`);
     const text = this.text;
     const size = new TextEncoder().encode(text).length;
-    return Promise.resolve({ lastModified: this.mtime, size, text: () => Promise.resolve(text) });
+    return Promise.resolve({ lastModified: this.mtime, size, text: () => Promise.resolve(text), arrayBuffer: () => Promise.resolve(new TextEncoder().encode(text).buffer) });
   }
 
   createWritable() {

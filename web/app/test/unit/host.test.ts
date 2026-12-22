@@ -206,15 +206,15 @@ describe("selectFiles", () => {
 });
 
 describe("checkChanges", () => {
-  it("with content '.', deletes only under the top-level generated/", () => {
-    expect(() => checkChanges({ "generated/screens.md": null, "screens.yaml": "x\n" }, ".")).not.toThrow();
-    expect(() => checkChanges({ "flows/a.md": null }, ".")).toThrow(DeletionRefusedError);
+  it("with content '.', deletes only generated pages and flows at the top", () => {
+    expect(() => checkChanges({ "generated/screens.md": null, "flows/a.md": null, "screens.yaml": "x\n" }, ".")).not.toThrow();
+    expect(() => checkChanges({ "flows/a.yaml": null }, ".")).toThrow(DeletionRefusedError);
     expect(() => checkChanges({ "docs/flows/generated/x.md": null }, ".")).toThrow(DeletionRefusedError);
   });
 
-  it("with any other content root, deletes only under <content>/generated/", () => {
-    expect(() => checkChanges({ "design/generated/x.md": null }, "design")).not.toThrow();
-    expect(() => checkChanges({ "generated/x.md": null }, "design")).toThrow(DeletionRefusedError);
+  it("with any other content root, deletes only generated pages and flows under it", () => {
+    expect(() => checkChanges({ "design/generated/x.md": null, "design/flows/x.md": null }, "design")).not.toThrow();
+    for (const path of ["generated/x.md", "flows/x.md", "design/screens.yaml", "design/x.md"]) expect(() => checkChanges({ [path]: null }, "design")).toThrow(DeletionRefusedError);
   });
 
   it("never writes or deletes the vendored base or its lock", () => {

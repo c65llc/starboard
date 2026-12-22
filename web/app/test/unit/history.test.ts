@@ -83,11 +83,10 @@ beforeEach(async () => {
 describe("when the desktop screen editor has a property draft", () => {
   afterEach(discardScreenDraft);
 
-  it("preserves the draft when a layout edit, undo, or project command would write other source", async () => {
+  it("preserves the draft when an undo or a project command would write other source", async () => {
     await edit([setOp(A, "saved before draft\n")]);
     await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: A, value: "pending property\n" });
 
-    expect(await edit([{ op: "insertRegion", screen: "auth.sign-in", key: A, value: "structural change\n" }])).toBe("discarded");
     expect(await undo()).toBeNull();
     const change = vi.fn(() => app.applyChanges({ [A]: "project command\n" }));
     expect(await projectCommand(change, "formatted")).toBe("discarded");
@@ -98,6 +97,24 @@ describe("when the desktop screen editor has a property draft", () => {
     await saveScreenDraft();
     expect(app.files.value[A]).toBe("pending property\n");
     expect(await edit([setOp(A, "allowed after save\n")])).toBe("saved");
+  });
+
+  it("saves the draft ahead of a layout edit, each its own step to undo", async () => {
+    await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: A, value: "pending property\n" });
+    expect(await edit([{ op: "insertRegion", screen: "auth.sign-in", key: A, value: "structural change\n" }])).toBe("saved");
+    expect(app.notice.value).toBe("Saved your pending change first. Undo steps back through both.");
+    expect(app.files.value[A]).toBe("structural change\n");
+    await undo();
+    expect(app.files.value[A]).toBe("pending property\n");
+    await undo();
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("holds the layout edit back, and says why, while the draft cannot be saved", async () => {
+    await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: "title", value: " " });
+    expect(await edit([setOp(A, "structural change\n")])).toBe("discarded");
+    expect(app.notice.value).toBe("Not changed: your pending changes can't be saved yet. Enter a screen title before saving.");
+    expect(app.files.value[A]).toBe("one\n");
   });
 });
 

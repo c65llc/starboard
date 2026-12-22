@@ -31,6 +31,8 @@ interface TextProps {
   check?(value: string): string | undefined;
   /** What is saved for a value check passes, when that is not the value as typed: a name made into an ID. */
   tidy?(value: string): string;
+  /** Saves only on Enter or its button, for a change that reaches past this field: what the button says for the value typed, and what it will do. */
+  confirm?(value: string): { label: string; note: string };
   /** The ways out offered with what check says of value. */
   remedies?(value: string): Remedy[];
 }
@@ -45,7 +47,7 @@ interface TextProps {
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, tidy, remedies }: TextProps) {
+export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, tidy, confirm, remedies }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -62,8 +64,9 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
     setTyped(null);
     setProblem(undefined);
   }, [value]);
-  const done = (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>, enter: boolean) => {
-    const next = e.currentTarget.value.trim();
+  const control = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const done = (field: HTMLInputElement | HTMLTextAreaElement, enter: boolean) => {
+    const next = field.value.trim();
     if (next === value || (!enter && next === sent.current)) {
       if (next === value) {
         setTyped(null);
@@ -72,7 +75,7 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
       return;
     }
     if (required && next === "") {
-      e.currentTarget.value = value;
+      field.value = value;
       setTyped(null);
       return;
     }
@@ -120,28 +123,29 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
     // A browser may fire change for native undo while focus stays here.
     // Persist on explicit Enter or blur; keep that local undo out of history.
     onChange: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (!live && document.activeElement !== e.currentTarget) done(e, false);
+      if (!live && document.activeElement !== e.currentTarget && !confirm) done(e.currentTarget, false);
     },
     onBlur: (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (live) setFocusedText(null);
-      else done(e, false);
+      else if (!confirm) done(e.currentTarget, false);
     },
     onKeyDown: (e: TargetedKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        if (!live) done(e, true);
+        if (!live) done(e.currentTarget, true);
       }
     },
   };
+  const asks = confirm && typed !== null && typed.trim() !== value && typed.trim() !== "" ? confirm(typed.trim()) : undefined;
   const waysOut = problem === undefined ? [] : (remedies?.(refused.current) ?? []);
   return (
     <>
     <label class="field">
       <span>{label}</span>
       {multiline ? (
-        <textarea class="field__grow" rows={Math.min(6, Math.max(1, Math.ceil(displayedText.length / 34)))} {...shared} />
+        <textarea ref={(el) => { control.current = el; }} class="field__grow" rows={Math.min(6, Math.max(1, Math.ceil(displayedText.length / 34)))} {...shared} />
       ) : (
-        <input type="text" list={list} {...shared} />
+        <input ref={(el) => { control.current = el; }} type="text" list={list} {...shared} />
       )}
       {hint ? (
         <small class="field__hint" id={`${id}-hint`}>
@@ -154,6 +158,14 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
         </small>
       ) : null}
     </label>
+    {asks ? (
+      <div class="field__confirm">
+        <button type="button" class="button button--small button--primary" onClick={() => { if (control.current) done(control.current, true); }}>
+          {asks.label}
+        </button>
+        <small class="field__hint">{asks.note}</small>
+      </div>
+    ) : null}
     {waysOut.length > 0 ? (
       <div class="field__remedies" role="group" aria-label={`${label}: ways to fix it`}>
         {waysOut.map(({ label: text, run }) => (

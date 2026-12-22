@@ -43,7 +43,7 @@ import type { Drawn } from "../map/draw.ts";
 import type { MapLayout, PlacedEdge, PlacedNode } from "../map/layout.ts";
 import { nodeMeta } from "../map/layout.ts";
 import { neighbour } from "../map/nav.ts";
-import { centredScroll, clampZoom, fitZoom, NEW_VIEW_FLOOR, pinchZoom, revealScroll, stepZoom, wheelZoom, zoomAround } from "../map/zoom.ts";
+import { centredScroll, clampZoom, farName, fitZoom, NEW_VIEW_FLOOR, pinchZoom, revealScroll, stepZoom, wheelZoom, widestName, zoomAround } from "../map/zoom.ts";
 import { hrefFor } from "../router.ts";
 import { Batch } from "./Batch.ts";
 
@@ -194,12 +194,14 @@ class MapNodeView extends Batch<NodeProps> {
         data-linked={linked ? "true" : "false"}
         data-proposed={node.proposed ? "true" : "false"}
         data-errors={errors > 0 ? "true" : "false"}
-        style={{ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` }}
+        style={{ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`, "--map-name-fit": `${widestName(node.id, width)}px` }}
         onFocus={() => on.onFocus(node.id)}
         onClick={(e) => on.onClick(e, node.id)}
         onKeyDown={(e) => on.onKeyDown(e, node.id)}
       >
-        <span class="map-node__id">{node.id}</span>
+        <span class="map-node__id">
+          {node.id.split(".").map((part, i) => (i === 0 ? part : [".", <wbr key={i} />, part]))}
+        </span>
         <span class="map-node__meta">{meta}</span>
       </a>
     );
@@ -229,6 +231,7 @@ export function MapCanvas({ layout, selected, onlySelected, errors, select, focu
   const box = useRef<HTMLDivElement>(null);
   const sizer = useRef<HTMLDivElement>(null);
   // The node Tab reaches: the last one focused while it is on the map, else the selected one, else the first drawn.
+  const far = farName(zoom);
   const [active, setActive] = useState<string | null>(null);
   // A screen to focus once it is drawn: from the keyboard, or the focus prop.
   const [pending, setPending] = useState<FocusRequest | null>(null);
@@ -610,11 +613,12 @@ export function MapCanvas({ layout, selected, onlySelected, errors, select, focu
           role="group"
           aria-label="App map"
           aria-describedby="map-help"
+          data-far={far === undefined ? undefined : ""}
           onKeyDown={onKeys}
-          style={{ width: `${layout.width}px`, height: `${layout.height}px`, transform: `scale(${shownZoom.current})` }}
+          style={{ width: `${layout.width}px`, height: `${layout.height}px`, transform: `scale(${shownZoom.current})`, "--map-name-far": far === undefined ? undefined : `${far}px` }}
         >
           {layout.lanes.map((l) => (
-            <span key={l.key} class={l.named ? "map-lane" : "map-lane map-lane--none"} style={{ left: `${l.x}px`, width: `${l.width}px` }}>
+            <span key={l.key} class={l.named ? "map-lane" : "map-lane map-lane--none"} style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.width}px` }}>
               {l.area}
             </span>
           ))}

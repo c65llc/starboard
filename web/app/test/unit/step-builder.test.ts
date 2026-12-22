@@ -9,14 +9,15 @@ import type { Flow, Model } from "@c65llc/starboard-core";
 
 import { StepBuilder } from "../../src/components/StepBuilder.tsx";
 import { forgetDrafts } from "../../src/drafts.ts";
-import { builtBody, isUnwritten } from "../../src/flows/step-builder.ts";
+import { syntax } from "./ref-pattern.ts";
+import { builtBody, drawMissing, isUnwritten, undrawn } from "../../src/flows/step-builder.ts";
 
 describe("a flow's body made from steps", () => {
   it("draws the path and numbers the steps, naming where each leads", () => {
     expect(
       builtBody([
         { screen: "plants.list", region: "add", action: "" },
-        { screen: "plants.add", region: "name", action: "Type its name." },
+        { screen: "plants.add", region: "name", action: "type its name." },
         { screen: "plants.add", region: "", action: "" },
       ]),
     ).toBe(`
@@ -27,8 +28,8 @@ flowchart TD
 
 ## Steps
 
-1. Choose @plants.list#add to open @plants.add.
-2. Type its name on @plants.add#name.
+1. Choose @plants.list#add, which opens @plants.add.
+2. Type its name (@plants.add#name).
 3. Look at @plants.add.
 `);
   });
@@ -43,6 +44,33 @@ flowchart TD
   it("is offered only while nothing is written", () => {
     expect(["", "\n## Steps\n", "\n\n## Steps"].map(isUnwritten)).toEqual([true, true, true]);
     expect(["Why this matters", "## Steps\n\n1. Open @a.b."].map(isUnwritten)).toEqual([false, false]);
+  });
+});
+
+describe("steps the diagram does not show", () => {
+  const source = 'flowchart TD\n  s1["@plants.list"] -->|"@plants.list#add"| s2["@plants.add"]';
+  const body = `\n\`\`\`mermaid\n${source}\n\`\`\`\n\n## Steps\n`;
+
+  it("finds none when every screen is drawn", () => {
+    expect(undrawn([{ text: "Choose @plants.list#add, which opens @plants.add." }], source, syntax)).toEqual([]);
+  });
+
+  it("finds each missing screen once, with the screen before it", () => {
+    expect(undrawn([{ text: "On @plants.add." }, { text: "Then @plants.detail." }, { text: "Again @plants.detail, which opens @plants.water." }], source, syntax)).toEqual([
+      { screen: "plants.detail", from: "plants.add" },
+      { screen: "plants.water", from: "plants.detail" },
+    ]);
+  });
+
+  it("adds them to the end of the diagram, linked from the nodes already there", () => {
+    expect(drawMissing(body, [{ screen: "plants.detail", from: "plants.add" }, { screen: "plants.water", from: "plants.detail" }], syntax)).toBe(
+      `\n\`\`\`mermaid\n${source}\n  s2 --> s3["@plants.detail"]\n  s3 --> s4["@plants.water"]\n\`\`\`\n\n## Steps\n`,
+    );
+  });
+
+  it("draws a screen no step leads to on its own, and leaves a body with no diagram", () => {
+    expect(drawMissing(body, [{ screen: "plants.other", from: undefined }], syntax)).toContain('\n  s3["@plants.other"]\n```');
+    expect(drawMissing("No diagram", [{ screen: "a.b", from: undefined }], syntax)).toBe("No diagram");
   });
 });
 
@@ -71,7 +99,7 @@ describe("the step builder", () => {
     await press("Add another step");
     expect(document.querySelectorAll("select")[2]?.value).toBe("plants.add");
     await press("Write these 2 steps");
-    expect(add.mock.calls[0]?.[0]).toContain("1. Choose @plants.list#add to open @plants.add.\n2. Look at @plants.add.");
+    expect(add.mock.calls[0]?.[0]).toContain("1. Choose @plants.list#add, which opens @plants.add.\n2. Look at @plants.add.");
   });
 
   it("keeps the rows while the reader looks elsewhere, and removes one", async () => {

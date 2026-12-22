@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-//! The workspace identifies the opened directory and the branch it is on.
+//! The workspace identifies the opened directory and the branch it is on,
+//! and reads git's index, by which the page tells whether git has a flow it
+//! is asked to delete.
 
 use std::fs::{self, File};
 use std::io::Read;
@@ -72,6 +74,43 @@ pub async fn studio_branch(
     Ok(git_dir(&root)
         .and_then(|directory| read_git_metadata(&directory.join("HEAD")))
         .and_then(|head| branch_from_head(&head)))
+}
+
+/// MAX_INDEX caps the index read: about half a million files.
+const MAX_INDEX: u64 = 64 * 1024 * 1024;
+
+/// read_index is .git/index of the repository root is the top of, or None
+/// when there is none, or none this reads: a link, or one past MAX_INDEX.
+fn read_index(root: &Path) -> Option<Vec<u8>> {
+    let path = git_dir(root)?.join("index");
+    let metadata = fs::symlink_metadata(&path).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_INDEX {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    File::open(path)
+        .ok()?
+        .take(MAX_INDEX + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() as u64 <= MAX_INDEX).then_some(bytes)
+}
+
+/// git_index is read_index's bytes, none of them when there is no index to
+/// read or Git access is off. The page asks before it deletes a flow.
+#[tauri::command]
+pub async fn git_index(
+    desktop: tauri::State<'_, Desktop>,
+    git: tauri::State<'_, std::sync::Arc<tarmac_desktop::git_access::GitAccess>>,
+    root_id: u32,
+) -> Reply<tauri::ipc::Response> {
+    let root = desktop.root(root_id)?;
+    let bytes = if git.denied() {
+        None
+    } else {
+        read_index(&root)
+    };
+    Ok(tauri::ipc::Response::new(bytes.unwrap_or_default()))
 }
 
 #[tauri::command]

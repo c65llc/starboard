@@ -93,8 +93,8 @@ async function contentRoot(project: Project): Promise<string> {
 
 /**
  * confine throws WriteError unless every path of changes is one Starboard
- * may write in project: a clean relative path, deleted only under
- * <content>/generated/ (checkChanges, the web app's rule), starboard.yaml
+ * may write in project: a clean relative path, deleted only when it is a
+ * generated page or a flow (checkChanges, the web app's rule), starboard.yaml
  * or under the content root and in no hidden folder, and, on disk, with
  * every symbolic link resolved, inside the project's folder.
  */

@@ -24,7 +24,7 @@ exec starboard generate
 # Editing a generated file makes lint exit 1, and generate puts it back.
 cp edited.md docs/flows/generated/app-map.md
 exits 1 starboard lint
-stdout '^docs/flows/generated/app-map.md: error generated-stale: docs/flows/generated/app-map.md is out of date$'
+stdout '^docs/flows/generated/app-map.md: error generated-stale: docs/flows/generated/app-map.md is out of date; run `starboard generate`$'
 stdout '^1 error, 0 warnings$'
 exits 1 starboard lint --json
 stdout '"description": "run starboard generate"'
@@ -108,12 +108,12 @@ version: [1
 -- edited.md --
 edited by hand
 -- want-missing.txt --
-docs/flows/generated/app-map.md: error generated-stale: docs/flows/generated/app-map.md is missing
-docs/flows/generated/screens.md: error generated-stale: docs/flows/generated/screens.md is missing
-docs/flows/generated/wireframes/activity.editor.phone.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.phone.svg is missing
-docs/flows/generated/wireframes/activity.editor.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.web-wide.svg is missing
-docs/flows/generated/wireframes/trip.timeline.phone.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.phone.svg is missing
-docs/flows/generated/wireframes/trip.timeline.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.web-wide.svg is missing
+docs/flows/generated/app-map.md: error generated-stale: docs/flows/generated/app-map.md is missing; run `starboard generate`
+docs/flows/generated/screens.md: error generated-stale: docs/flows/generated/screens.md is missing; run `starboard generate`
+docs/flows/generated/wireframes/activity.editor.phone.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.phone.svg is missing; run `starboard generate`
+docs/flows/generated/wireframes/activity.editor.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.web-wide.svg is missing; run `starboard generate`
+docs/flows/generated/wireframes/trip.timeline.phone.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.phone.svg is missing; run `starboard generate`
+docs/flows/generated/wireframes/trip.timeline.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.web-wide.svg is missing; run `starboard generate`
 6 errors, 0 warnings
 -- want-wrote.txt --
 wrote docs/flows/generated/app-map.md

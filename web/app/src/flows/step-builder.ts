@@ -5,6 +5,10 @@
 // the numbered list Walk through follows, and the diagram of the same path,
 // so neither has to be typed as Markdown first.
 
+import { extractDiagramBlock } from "./body.ts";
+import { findRefs } from "./refs.ts";
+import type { RefSyntax } from "./refs.ts";
+
 /** One step as the builder's row holds it: where it happens, what is used there ("" for the whole screen) and what is done. */
 export interface BuiltStep {
   screen: string;
@@ -21,8 +25,8 @@ const refOf = (step: BuiltStep): string => `@${step.screen}${step.region ? `#${s
 
 function sentence(step: BuiltStep, next: BuiltStep | undefined): string {
   const action = step.action.trim().replace(/[.\s]+$/, "");
-  const what = action ? `${action} on ${refOf(step)}` : `${step.region ? "Choose" : "Look at"} ${refOf(step)}`;
-  return next && next.screen !== step.screen ? `${what} to open @${next.screen}.` : `${what}.`;
+  const what = action ? `${action.charAt(0).toUpperCase()}${action.slice(1)} (${refOf(step)})` : `${step.region ? "Choose" : "Look at"} ${refOf(step)}`;
+  return next && next.screen !== step.screen ? `${what}, which opens @${next.screen}.` : `${what}.`;
 }
 
 /** diagramOf draws the path the steps take between screens, each screen once and each move once. */
@@ -56,4 +60,56 @@ function diagramOf(steps: readonly BuiltStep[]): string {
 export function builtBody(steps: readonly BuiltStep[]): string {
   const list = steps.map((step, at) => `${at + 1}. ${sentence(step, steps[at + 1])}`);
   return `\n${diagramOf(steps)}\n\n## Steps\n\n${list.join("\n")}\n`;
+}
+
+/** One screen the steps go to that the diagram does not show, and the screen the step before it is on. */
+export interface Undrawn {
+  screen: string;
+  from: string | undefined;
+}
+
+/** undrawn lists the screens steps names, in order, that the diagram in source does not. */
+export function undrawn(steps: readonly { text: string }[], source: string, syntax: RefSyntax): Undrawn[] {
+  const drawn = new Set(findRefs(source, syntax).map((ref) => ref.screen));
+  const out: Undrawn[] = [];
+  let from: string | undefined;
+  for (const { text } of steps) {
+    for (const { screen } of findRefs(text, syntax)) {
+      if (!drawn.has(screen)) {
+        drawn.add(screen);
+        out.push({ screen, from });
+      }
+      from = screen;
+    }
+  }
+  return out;
+}
+
+/**
+ * drawMissing adds missing to body's first diagram, each linked from the
+ * screen before it, and leaves what the diagram has as it is written.
+ */
+export function drawMissing(body: string, missing: readonly Undrawn[], syntax: RefSyntax): string {
+  const block = extractDiagramBlock(body);
+  if (!block) return body;
+  const ids = new Map<string, string>();
+  for (const m of block.source.matchAll(/([A-Za-z][\w-]*)\s*[[({>]+"?(@[^"\])}\s]+)/g)) {
+    const screen = findRefs(m[2] ?? "", syntax)[0]?.screen;
+    if (screen && m[1] && !ids.has(screen)) ids.set(screen, m[1]);
+  }
+  const taken = new Set([...block.source.matchAll(/[A-Za-z][\w-]*/g)].map((m) => m[0]));
+  const node = (screen: string): string => {
+    const known = ids.get(screen);
+    if (known) return known;
+    let n = 1;
+    while (taken.has(`s${n}`)) n++;
+    taken.add(`s${n}`);
+    ids.set(screen, `s${n}`);
+    return `s${n}["@${screen}"]`;
+  };
+  const added = missing.map(({ screen, from }) => (from === undefined ? `  ${node(screen)}` : `  ${node(from)} --> ${node(screen)}`));
+  const lines = body.split("\n");
+  const length = block.source === "" ? 0 : block.source.split("\n").length;
+  lines.splice(block.openingLine + length, 0, ...added);
+  return lines.join("\n");
 }

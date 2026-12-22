@@ -55,6 +55,7 @@ ${s} { max-width: 100%; height: auto; }
 ${s} .node rect, ${s} .node polygon, ${s} .node circle, ${s} .node ellipse, ${s} .node path { fill: var(--color-surface); stroke: var(--color-border-strong); }
 ${s} .diagram__link .node rect, ${s} .diagram__link .node polygon, ${s} .diagram__link .node circle { fill: var(--color-ok-bg); stroke: var(--color-flow); stroke-width: 1.5px; }
 ${s} text, ${s} tspan, ${s} .label { fill: var(--color-ink); color: var(--color-ink); }
+${s} a.diagram__link:focus-visible .node rect, ${s} a.diagram__link:focus-visible .node polygon, ${s} a.diagram__link:focus-visible .node circle { stroke: var(--color-focus); stroke-width: 4px; }
 ${s} .diagram__link text, ${s} .diagram__link tspan { fill: var(--color-flow); }
 ${s} .flowchart-link, ${s} .edgePath .path { stroke: var(--color-muted); }
 ${s} marker path, ${s} .arrowheadPath, ${s} .marker { fill: var(--color-muted); stroke: var(--color-muted); }
@@ -67,8 +68,8 @@ const BASE = `
 :host { display: block; }
 .diagram__canvas { display: flex; justify-content: center; }
 a.diagram__link { cursor: pointer; }
+/* The node's own outline marks focus (overrides, whose rules outweigh Mermaid's): an outline round an SVG link is not drawn alike everywhere. */
 a.diagram__link:focus { outline: none; }
-a.diagram__link:focus-visible .node rect, a.diagram__link:focus-visible .node polygon { stroke: var(--color-focus); stroke-width: 3px; }
 a.diagram__link:hover text { text-decoration: underline; }
 `;
 

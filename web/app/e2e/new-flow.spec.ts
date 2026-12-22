@@ -49,6 +49,8 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/flows\/plan-a-day\/edit$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Plan a day");
+  // The ID names the file, so the editor shows it and does not offer to change it.
+  await expect(page.getByRole("textbox", { name: "ID", exact: true })).toHaveAttribute("readonly");
   await expect(page.getByRole("navigation", { name: "Flows" }).getByRole("link", { name: "Plan a day" })).toHaveAttribute("aria-current", "page");
   const files = await hostFiles(page);
   const text = files[NEW] ?? "";

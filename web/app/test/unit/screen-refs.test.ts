@@ -22,7 +22,8 @@ describe("PathText", () => {
 });
 
 describe("ScreenRefs' rulings", () => {
-  const screen = { id: "trip.timeline", files: {}, layout: [], edges: [] } as unknown as Screen;
+  const region = { name: "tabs", children: [], item: null };
+  const screen = { id: "trip.timeline", files: {}, layout: [region], layouts: {}, edges: [] } as unknown as Screen;
   const rulings: Ruling[] = [
     { id: "tab-bar", noun: "Tab bar", status: "ruled", cites: [{ screen: "trip.timeline", regions: ["tabs"] }] },
     { id: "sheet", noun: "Sheet", status: "proposed", cites: [{ screen: "trip.detail", regions: [] }] },
@@ -40,6 +41,11 @@ describe("ScreenRefs' rulings", () => {
     expect(links[0]?.closest("li")?.textContent).toBe("Tab bar (open in Gantry, in a new tab) · ruled · tabs");
     expect(draw()).not.toContain("Rulings that cite it");
     expect(draw(rulings.slice(1))).not.toContain("Rulings that cite it");
+  });
+
+  it("should say which cited regions the screen does not have", () => {
+    draw([{ id: "tab-bar", noun: "Tab bar", status: "ruled", cites: [{ screen: "trip.timeline", regions: ["tabs", "old-tabs"] }] }]);
+    expect([...document.querySelectorAll(".field__problem")].map((p) => p.textContent)).toEqual(["This screen has no region old-tabs now. Change the ruling in Gantry."]);
   });
 
   it("should link the demo that is open, not the one in the address", () => {

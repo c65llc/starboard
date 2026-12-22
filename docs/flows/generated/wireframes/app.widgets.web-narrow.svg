@@ -31,7 +31,7 @@
 <text class="name" x="296.5" y="74" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">back</text>
 <rect class="region" x="135.5" y="112" width="167" height="160" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <path class="placeholder" d="M135.5 112 L302.5 272 M302.5 112 L135.5 272" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="143.5" y="196" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Shared widg…</text>
+<text class="label" x="143.5" y="196" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Shared widget defini…</text>
 <text class="name" x="296.5" y="122" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">definition</text>
 <rect class="region" x="314.5" y="48" width="87.5" height="808" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="322.5" y="61" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">S…</text>

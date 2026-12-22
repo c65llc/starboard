@@ -42,7 +42,7 @@ class NodeFile implements FileHandle {
 
   async getFile() {
     const info = await stat(this.abs);
-    return { lastModified: info.mtimeMs, size: info.size, text: () => readFile(this.abs, "utf8") };
+    return { lastModified: info.mtimeMs, size: info.size, text: () => readFile(this.abs, "utf8"), arrayBuffer: async () => new Uint8Array(await readFile(this.abs)).buffer };
   }
 
   createWritable(): Promise<never> {

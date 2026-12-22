@@ -49,10 +49,10 @@ export function MapFocus({ level, recentre, onLevel, onRecentre, centred, onAll 
         ))}
       </fieldset>
       <label class="map__filter">
-        Re-centre on
+        Focus moves
         <select value={recentre} onChange={(e) => onRecentre((e.currentTarget as HTMLSelectElement).value === "every" ? "every" : "picks")}>
-          <option value="picks">Picks</option>
-          <option value="every">Every selection</option>
+          <option value="picks">When I choose a screen</option>
+          <option value="every">With every arrow key too</option>
         </select>
       </label>
       {centred ? (
@@ -60,7 +60,7 @@ export function MapFocus({ level, recentre, onLevel, onRecentre, centred, onAll 
           All screens
         </a>
       ) : level > 0 ? (
-        <p class="map-focus__note">Select a screen to focus on it</p>
+        <p class="map-focus__note">Every screen is shown. Choose one to see it and what is {level === 1 ? "1 step" : "2 steps"} from it.</p>
       ) : null}
     </div>
   );

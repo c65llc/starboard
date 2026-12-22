@@ -6,6 +6,7 @@ package core
 import (
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -161,4 +162,147 @@ func TestRenameScreenRefusals(t *testing.T) {
 			require.ErrorIs(t, err, c.want)
 		})
 	}
+}
+
+func regionProject() Files {
+	return Files{
+		"starboard.yaml": renameConfig,
+		"docs/flows/screens.yaml": `screens:
+  trip.home:
+    title: Home
+    area: trip
+    presentation: root
+    layout:
+      - region: main
+        kind: column
+        children:
+          - {region: go, kind: button, label: Go}
+          - region: rows
+            kind: list
+            item: {region: row, kind: card, label: Row}
+          - region: bar
+            kind: tabs
+            items:
+              - {label: Down, on: [{trigger: tap, action: scroll-to, target: go}]}
+          - {region: go-on, kind: button, label: On, on: [{trigger: tap, action: reveal, target: go}, {trigger: hover, action: back}]}
+          - {region: buy, widget: card}
+          - {kind: text, label: Nameless, on: [{trigger: tap, action: reveal, target: buy/pay}]}
+    layouts:
+      params:
+        - {region: go, kind: button, label: Go}
+  trip.next:
+    title: Next
+    area: trip
+    presentation: push
+    layout:
+      - {region: go, kind: button, label: Go}
+widgets:
+  card:
+    title: Card
+    layout:
+      - {region: pay, kind: button, label: Pay}
+`,
+		"docs/flows/flows/go.md": `---
+id: go
+title: Go
+status: proposed
+entry: trip.home
+---
+
+` + "```mermaid\nflowchart TD\n  a[\"@trip.home#go\"] --> b[\"@trip.next#go\"]\n```\n\n```text\n@trip.home#go\n```" + `
+
+## Steps
+
+1. Tap @trip.home#go~default, then @trip.home#go-on, then @trip.home.
+2. Pay on @trip.home#buy/pay.
+`,
+		"docs/flows/flows/other.md": "---\nid: other\ntitle: Other\nstatus: proposed\nentry: trip.next\n---\n\n## Steps\n\n1. Tap @trip.next#go.\n",
+	}
+}
+
+func TestRenameRegionFollowsLayoutsTargetsAndReferences(t *testing.T) {
+	f := regionProject()
+	before := maps.Clone(f)
+	got, err := Edit(f, []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[0]", To: "start"}})
+	require.NoError(t, err)
+	assert.Equal(t, before, f)
+	assert.Equal(t, []string{"docs/flows/flows/go.md", "docs/flows/screens.yaml"}, slices.Sorted(maps.Keys(got.Files)))
+
+	registry := got.Files["docs/flows/screens.yaml"]
+	assert.Equal(t, 2, strings.Count(registry, "region: start"), "the region keeps one name in every layout of its screen")
+	assert.Equal(t, 2, strings.Count(registry, "target: start"))
+	assert.Contains(t, registry, "region: go-on")
+	assert.Equal(t, 1, strings.Count(registry, "region: go,"), "another screen's region of the same name is another region")
+
+	flow := got.Files["docs/flows/flows/go.md"]
+	assert.Contains(t, flow, `a["@trip.home#start"] --> b["@trip.next#go"]`)
+	assert.Contains(t, flow, "```text\n@trip.home#go\n```", "a code sample is not a reference")
+	assert.Contains(t, flow, "Tap @trip.home#start~default, then @trip.home#go-on, then @trip.home.")
+}
+
+func TestRenameRegionFollowsAnInstance(t *testing.T) {
+	got, err := Edit(regionProject(), []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[4]", To: "purchase"}})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files["docs/flows/screens.yaml"], "target: purchase/pay")
+	assert.Contains(t, got.Files["docs/flows/flows/go.md"], "Pay on @trip.home#purchase/pay.")
+}
+
+func TestRenameRegionNamesANamelessRegion(t *testing.T) {
+	f := regionProject()
+	got, err := Edit(f, []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[5]", To: "note"}})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files["docs/flows/screens.yaml"], "region: note")
+	assert.NotContains(t, got.Files, "docs/flows/flows/go.md")
+
+	got, err = Edit(f, []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[1].item", To: "row"}})
+	require.NoError(t, err)
+	assert.NotContains(t, got.Files, "docs/flows/flows/go.md")
+}
+
+func TestRenameRegionKeepsAnEarlierFlowEdit(t *testing.T) {
+	got, err := Edit(regionProject(), []EditOp{
+		{Op: "setFlowMeta", Flow: "other", Key: "title", Value: "Changed"},
+		{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[0]", To: "start"},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files["docs/flows/flows/other.md"], "title: Changed")
+}
+
+func TestRenameRegionRefuses(t *testing.T) {
+	const screensPath = "docs/flows/screens.yaml"
+	bad := func(change func(Files)) Files {
+		f := regionProject()
+		change(f)
+		return f
+	}
+	for name, c := range map[string]struct {
+		files Files
+		op    EditOp
+		want  error
+		says  string
+	}{
+		"unknown screen":       {regionProject(), EditOp{Screen: "trip.hom", Path: "layout[0]", To: "a"}, ErrUnknownScreen, "trip.hom"},
+		"bad name":             {regionProject(), EditOp{Screen: "trip.home", Path: "layout[0]", To: "Go On"}, ErrBadEdit, "save-button"},
+		"taken":                {regionProject(), EditOp{Screen: "trip.home", Path: "layout[0].children[0]", To: "row"}, ErrBadEdit, "already has a region called row"},
+		"no such path":         {regionProject(), EditOp{Screen: "trip.home", Path: "layout[9]", To: "a"}, ErrBadPath, "layout[9]"},
+		"not a region":         {regionProject(), EditOp{Screen: "trip.home", Path: "layout", To: "a"}, ErrBadPath, "names no region"},
+		"screen not a mapping": {bad(func(f Files) { f[screensPath] = "screens:\n  trip.home: 3\n" }), EditOp{Screen: "trip.home", Path: "layout[0]", To: "a"}, ErrBadEdit, "not a mapping"},
+		"no registry":          {bad(func(f Files) { f[screensPath] = "screens: [\n" }), EditOp{Screen: "trip.home", Path: "layout[0]", To: "a"}, ErrNotLoaded, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.op.Op = "renameRegion"
+			got, err := Edit(c.files, []EditOp{c.op})
+			require.ErrorIs(t, err, c.want)
+			assert.ErrorContains(t, err, c.says)
+			assert.Empty(t, got.Files)
+		})
+	}
+}
+
+func TestRenameRegionReadsPastWhatIsNotARegion(t *testing.T) {
+	f := regionProject()
+	f["docs/flows/screens.yaml"] = "screens:\n  trip.home:\n    title: Home\n    area: trip\n    presentation: root\n    layout:\n      - 3\n      - {region: go, kind: button, label: Go}\n    layouts:\n      params: 3\n"
+	got, err := Edit(f, []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[1]", To: "start"}})
+	require.NoError(t, err)
+	assert.Contains(t, got.Files["docs/flows/screens.yaml"], "region: start")
 }

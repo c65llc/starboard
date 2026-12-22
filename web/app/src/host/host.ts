@@ -49,11 +49,18 @@ export interface Host {
   /** The file's stamp now, or null when it does not exist. */
   stat(path: string): Promise<Stamp | null>;
   /**
-   * Writes each file; a null value deletes it. Deleting anything outside
-   * <content>/generated/ is refused with DeletionRefusedError, and nothing
-   * of that call is written.
+   * Writes each file; a null value deletes it. Deleting anything but a
+   * generated page or a flow is refused with DeletionRefusedError, and
+   * nothing of that call is written.
    */
   write(changes: Record<string, string | null>): Promise<void>;
+  /**
+   * The bytes of the git index of the repository the project folder is the
+   * top of (.git/index), or null when there is none the host may read: the
+   * folder is not a repository's top, or Git access is off. Absent where a
+   * host cannot look. git-saved.ts reads it before a flow is deleted.
+   */
+  gitIndex?(): Promise<Uint8Array | null>;
   /**
    * The paths the last readAll listed by name only (as ""), which the app
    * never writes and so need no stamp; absent when every file is read in full.
@@ -106,13 +113,13 @@ export const DEFAULT_CONTENT = "docs/flows";
 
 export const CONFIG_FILE = "starboard.yaml";
 
-/** A write tried to delete a file that is not a generated page. */
+/** A write tried to delete a file that is neither a generated page nor a flow. */
 export class DeletionRefusedError extends Error {
   override name = "DeletionRefusedError";
   readonly path: string;
   constructor(path: string) {
     super(
-      `Starboard deletes only generated pages, under the content root's generated/ folder; ` +
+      `Starboard deletes only generated pages and flows, under the content root's generated/ and flows/ folders; ` +
         `${path} was not deleted. Delete it yourself if you meant to.`,
     );
     this.path = path;
@@ -182,22 +189,22 @@ export function inContent(path: string, content: string): boolean {
   return path.startsWith(`${content}/`);
 }
 
-/** generatedDir is the folder of generated pages under content, with a trailing slash. */
-function generatedDir(content: string): string {
-  return content === "." ? "generated/" : `${content}/generated/`;
+/** mayDelete reports whether path is a file Starboard deletes: a generated page, or a flow's Markdown. */
+function mayDelete(path: string, content: string): boolean {
+  const under = (folder: string) => path.startsWith(content === "." ? `${folder}/` : `${content}/${folder}/`);
+  return under("generated") || (under("flows") && path.endsWith(".md"));
 }
 
 /**
  * checkChanges validates a write before any of it happens: every path is
- * clean, none is the vendored base or its lock, and only files under
- * <content>/generated/ are deleted.
+ * clean, none is the vendored base or its lock, and only generated pages
+ * and flows are deleted.
  */
 export function checkChanges(changes: Record<string, string | null>, content: string): void {
-  const generated = generatedDir(content);
   for (const [path, value] of Object.entries(changes)) {
     checkPath(path);
     if (path === LOCK_FILE || path.startsWith(VENDOR_DIR)) throw new VendorWriteRefusedError(path);
-    if (value === null && !path.startsWith(generated)) throw new DeletionRefusedError(path);
+    if (value === null && !mayDelete(path, content)) throw new DeletionRefusedError(path);
   }
 }
 

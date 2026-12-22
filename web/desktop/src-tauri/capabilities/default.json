@@ -13,6 +13,7 @@
     "core:window:allow-set-title",
     "allow-open-dialog",
     "allow-studio-branch",
+    "allow-git-index",
     "allow-git-access-state",
     "allow-git-access-set",
     "allow-studio-path",

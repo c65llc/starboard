@@ -81,7 +81,37 @@ test("a new flow's steps are chosen from its screens, and written with their dia
   await steps.getByRole("group", { name: "Step 2" }).getByRole("combobox", { name: /^Screen/ }).selectOption("home.trips");
   await steps.getByRole("button", { name: "Write these 2 steps" }).click();
   await expect(steps).toHaveCount(0);
-  await expect.poll(async () => (await hostFiles(page))["docs/flows/flows/come-back-later.md"]).toContain(`1. Choose @auth.sign-in#${used} to open @home.trips.\n2. Look at @home.trips.`);
+  await expect.poll(async () => (await hostFiles(page))["docs/flows/flows/come-back-later.md"]).toContain(`1. Choose @auth.sign-in#${used}, which opens @home.trips.\n2. Look at @home.trips.`);
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible();
   await expect(page.locator(".flow-preview svg").first()).toBeVisible();
+});
+
+test("a flow is deleted in the app, after its dialog says what git has of it, and Undo brings it back", async ({ page }) => {
+  const FLOW = "docs/flows/flows/add-activity.md";
+  const csp = cspViolations(page);
+  await openExample(page);
+  const text = (await hostFiles(page))[FLOW];
+  expect(text).toBeTruthy();
+  await go(page, "#/flows/add-activity/edit");
+  await page.getByRole("button", { name: "Delete flow…" }).click();
+  const dialog = page.getByRole("dialog", { name: /^Delete / });
+  await expect(dialog.getByRole("status")).toContainText("can't tell from here whether git has");
+  await expectNoAxeViolations(page);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Delete flow…" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Delete flow…" }).click();
+  await dialog.getByRole("button", { name: "Delete flow", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(async () => FLOW in (await hostFiles(page))).toBe(false);
+  await expect(page).toHaveURL(/#\/flows$/);
+  // Two screens only that flow used: warnings, not errors, and no stale page.
+  await expect(page.getByRole("link", { name: /0 errors, 2 warnings/ })).toBeVisible();
+
+  await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await hostFiles(page))[FLOW]).toBe(text);
+  await expect(page).toHaveURL(/#\/flows\/add-activity\/edit$/);
+  await expect(page.locator(".toast")).toContainText("The flow add-activity is back.");
+  await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible();
+  expect(csp).toEqual([]);
 });

@@ -230,3 +230,8 @@
 }
 
 .gallery-card__map { padding: var(--space-2); }
+
+/* The status and how the screen opens are two facts, not one phrase. */
+.gallery-card__pills .chip + .chip::before {
+  content: "· ";
+}

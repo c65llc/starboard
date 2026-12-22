@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from "preact/hooks";
 
+import { DeleteFlow } from "../components/DeleteFlow.tsx";
 import { FlowDiagram } from "../components/FlowDiagram.tsx";
 import type { DiagramFailure } from "../components/FlowDiagram.tsx";
 import { errorsByFile, FlowList } from "../components/FlowList.tsx";
@@ -17,7 +18,7 @@ import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
 import { StepBuilder } from "../components/StepBuilder.tsx";
 import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
-import { isUnwritten } from "../flows/step-builder.ts";
+import { drawMissing, isUnwritten, undrawn } from "../flows/step-builder.ts";
 import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
@@ -75,6 +76,7 @@ function Editor({ session }: { session: FlowSession }) {
   const screens = new Map(model.screens.map((s) => [s.id, s]));
   const screenIds = new Set(screens.keys());
   const status = session.status.value;
+  const missing = diagram && diagramIssue === undefined ? undrawn(flow.steps, diagram.source, syntax) : [];
   const isInvalid = session.plan().invalid.length > 0;
   const isRefused = status?.startsWith("Not saved") ?? false;
   const line = status === "Saving…" || isRefused ? status : isInvalid ? "Not saved: a required field is empty." : session.dirty.value ? "Saving…" : (status ?? "Changes save as you type.");
@@ -93,13 +95,26 @@ function Editor({ session }: { session: FlowSession }) {
             Save again
           </button>
         ) : null}
+        <DeleteFlow flow={flow} session={session} />
       </div>
       {flow.steps.length === 0 && isUnwritten(body) ? <StepBuilder flow={flow} model={model} add={(next, entry) => session.rewrite(next, entry === flow.entry ? {} : { entry })} /> : null}
       <div class="flow-edit__panes">
         <FlowSource session={session} flow={flow} model={model} diagramIssue={diagramIssue} />
         <section class="flow-preview" aria-label="Preview">
           {diagram !== null ? (
-            <FlowDiagram source={diagram.source} syntax={syntax} screens={screenIds} steps={flow.steps} onFailure={setDiagramFailure} />
+            <>
+              <FlowDiagram source={diagram.source} syntax={syntax} screens={screenIds} steps={flow.steps} onFailure={setDiagramFailure} />
+              {missing.length > 0 ? (
+                <div class="flow-preview__drift" role="status">
+                  <p>
+                    The steps go to {missing.map((m) => `@${m.screen}`).join(", ")}, which {missing.length === 1 ? "is" : "are"} not in the diagram.
+                  </p>
+                  <button type="button" class="button button--small" onClick={() => session.rewrite(drawMissing(session.body.peek(), missing, syntax))}>
+                    Add {missing.length === 1 ? "it" : "them"} to the diagram
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <p class="view__note">
               {isUnwritten(body) ? "The diagram shows here once the flow has steps." : "This flow has no diagram. Add a ```mermaid block to the body to draw one."}

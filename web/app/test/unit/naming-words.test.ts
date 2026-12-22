@@ -43,7 +43,8 @@ describe("interactions in words", () => {
     ["after:500ms", "After 500 ms"],
     ["after:1s", "After 1 second"],
     ["after:4s", "After 4 seconds"],
-    ["after:motion.breath", "After the motion breath duration"],
+    ["after:motion.breath", "After the breath duration"],
+    ["after:motion.duration-breath", "After the breath duration"],
     ["two-finger-tap", "Two finger tap"],
   ])("%s is %s", (trigger, words) => expect(triggerWords(trigger)).toBe(words));
 

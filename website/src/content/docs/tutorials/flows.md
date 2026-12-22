@@ -20,7 +20,7 @@ Choose **Flows**. Each flow shows its file, its status and how many steps it has
   <figcaption>Filter by status in the sidebar: shipped or proposed.</figcaption>
 </figure>
 
-Open **Water a plant**. The **Edit** tab shows its ID, title, status, entry screen and actors above the Markdown, with findings in the file and the diagram under it. Type `@` in the editor to insert a screen or region.
+Open **Water a plant**. The **Edit** tab shows its ID (the file's name, which is not changed here), title, status, entry screen and actors above the Markdown, with findings in the file and the diagram under it. Type `@` in the editor to insert a screen or region.
 
 <figure class="shot">
   <a href="/tutorials/flows/edit.webp"><img src="/tutorials/flows/edit.webp" width="1400" height="880" alt="The Water a plant flow in the editor: its fields, its Markdown with a mermaid diagram and three numbered steps." loading="lazy" decoding="async"></a>
@@ -52,7 +52,7 @@ Choose **+ New flow** in the sidebar and give it a title, such as **Check when a
   <figcaption>New flows start as proposed until the screens they use ship.</figcaption>
 </figure>
 
-A flow with no steps yet asks for them. For each step pick the screen, the region the person uses and, if you like, what they do. **Add another step** starts on the screen the last one leads to. **Write these 2 steps** turns them into numbered steps and a diagram, which you can edit as text from then on.
+A flow with no steps yet asks for them. For each step pick the screen, the region the person uses and, if you like, what they do. **Add another step** starts on the screen the last one leads to. **Write these 2 steps** turns them into numbered steps and a diagram, which you can edit as text from then on. When a later step goes to a screen the diagram does not draw, **Add it to the diagram** draws it.
 
 <figure class="shot">
   <a href="/tutorials/flows/steps.webp"><img src="/tutorials/flows/steps.webp" width="1400" height="880" alt="The new flow with two steps: due-plant on the plant list, then the plant screen." loading="lazy" decoding="async"></a>

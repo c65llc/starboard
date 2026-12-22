@@ -16,7 +16,8 @@ import type { RecentEntry } from "./host/fsaccess.ts";
 import type { CliSetup, Host, NativeOpener, ScopeFn } from "./host/host.ts";
 import { createMemoryHost } from "./host/memory.ts";
 import { fromDirectoryInput, fromDrop, ReadonlyHost } from "./host/readonly.ts";
-import { navigate } from "./router.ts";
+import { arrivalFor } from "./arrival.ts";
+import { navigate, replaceRoute, route } from "./router.ts";
 import { createState } from "./state.ts";
 import { createProjectCreation } from "./project-creation.ts";
 
@@ -105,6 +106,8 @@ export const projectCreation = createProjectCreation({
 async function openWith(make: () => Promise<Host | null>): Promise<void> {
   if (opening.value) return;
   const intent = ++openIntent.value;
+  // With no project open, the address is what the reader followed here to see.
+  const wanted = app.host.value === null ? route.value : { name: "open" as const };
   let ownedSession = app.projectSession.value;
   const current = () => intent === openIntent.value && ownedSession === app.projectSession.value;
   opening.value = true;
@@ -115,7 +118,11 @@ async function openWith(make: () => Promise<Host | null>): Promise<void> {
     const pending = app.open(host);
     ownedSession = app.projectSession.value;
     await pending;
-    if (current() && app.host.value === host) navigate({ name: "gallery" });
+    if (!current() || app.host.value !== host) return;
+    const { to, notice } = arrivalFor(wanted, app.model.value);
+    if (to === wanted) replaceRoute(to);
+    else navigate(to);
+    if (notice) app.notice.value = notice;
   } catch (err) {
     if (current() && !(err instanceof DOMException && err.name === "AbortError")) openError.value = describe(err);
   } finally {
@@ -137,15 +144,13 @@ export const openExample = () =>
 /**
  * openDemo opens one of uijig.com's example projects in memory (src/demo.ts),
  * for /app/?demo=<name>. A route in the address, such as #/screens/<id>, is
- * where the reader lands; without one, the Gallery.
+ * where the reader lands (openWith); without one, the Gallery.
  */
 export async function openDemo(name: string): Promise<void> {
-  const hash = location.hash;
   await openWith(async () => {
     const demo = await fetchDemo(name);
     return holdsDemo(createMemoryHost(demoFiles(demo), { name: demo.name, scope }), name);
   });
-  if (app.host.value && hash.length > 2) location.hash = hash;
 }
 
 /** openMemory opens files held in memory: the e2e hook's way in (src/e2e-hook.ts). */

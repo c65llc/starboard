@@ -313,7 +313,15 @@ describe("layoutMap", () => {
     const l = await layoutMap(cycles(), ALL, elk);
     expect(l.nodes).toHaveLength(10);
     expect(l.edges).toHaveLength(10);
-    expect(l.lanes.map((x) => x.area)).toEqual(["auth", "home", "trip", "activity", "sharing"]);
+  });
+
+  it("draws a map too wide to read whole in rows, naming each area where it starts", async () => {
+    const l = await layoutMap(cycles(), ALL, elk);
+    const xs = new Set(l.nodes.map((n) => n.x));
+    expect(xs.size).toBeLessThan(l.nodes.length);
+    expect(l.width).toBeLessThan(1500);
+    expect([...new Set(l.lanes.map((x) => x.area))]).toEqual(["auth", "home", "trip", "activity", "sharing"]);
+    expect(l.nodes.map((n) => n.node.id)).toEqual(l.graph.nodes.map((n) => n.id));
   });
 
   /** A cycle-heavy registry: cycles inside and across areas, self links, tabs, an area the config lacks. */

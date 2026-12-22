@@ -19,6 +19,7 @@ test("plays the screens from the editor: tap a region, go back, act from the lis
 
   await page.getByRole("button", { name: "Sign in: go to home.trips" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play · Your trips");
+  await expect(page).toHaveURL(/#\/play\/home\.trips$/);
   await expect(page.getByRole("status").filter({ hasText: "Your trips" })).toBeVisible();
 
   await page.getByRole("button", { name: "Back", exact: true }).click();

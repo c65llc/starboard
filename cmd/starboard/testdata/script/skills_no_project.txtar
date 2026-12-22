@@ -25,7 +25,7 @@ exists .starboard/skills.lock.json
 # With no agent detected, it says to pass --agent.
 cd $WORK/bare
 exits 2 starboard skills install
-stderr '^starboard: no agents detected: pass --agent$'
+stderr '^starboard: nothing installed: no agent detected in this project; pass --agent with one or more of claude-code, .*, aider$'
 ! stdout .
 exits 2 starboard --dir missing skills install --agent codex
 stderr '^starboard: '

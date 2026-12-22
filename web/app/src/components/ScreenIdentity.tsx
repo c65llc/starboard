@@ -24,6 +24,9 @@ export function ScreenIdentity({ screen, model }: { screen: Screen; model: Model
   const uses = usesOf(model, id);
   const broken = brokenBy(uses);
 
+  const some = (n: number, one: string) => (n === 0 ? [] : [`${n} ${one}${n === 1 ? "" : "s"}`]);
+  const followers = [...some(uses.screens.length + uses.widgets.length, "link"), ...some(uses.flows.length, "flow")];
+
   const rename = async (to: string) => {
     const outcome = await edit([{ op: "renameScreen", screen: id, to }], { before: { screen: id }, after: { screen: to } });
     if (outcome !== "saved" && outcome !== "pending") return;
@@ -56,6 +59,7 @@ export function ScreenIdentity({ screen, model }: { screen: Screen; model: Model
         required
         hint="Links and flows follow a new ID."
         check={(v) => newScreenProblem({ id: v, title: screen.title || v }, model.screens, model.idPattern) ?? undefined}
+        confirm={(v) => ({ label: `Rename to ${v}`, note: followers.length > 0 ? `${followers.join(" and ")} will follow.` : "Nothing else names it." })}
         commit={(v) => void rename(v)}
       />
       <button

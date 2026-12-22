@@ -9,11 +9,11 @@ art:
   alt: The Source tab with the screens.yaml the app wrote and the problem under it.
 ---
 
-The app runs `starboard lint` on every change. The count in the toolbar is its errors and warnings; select it, or open **Problems** under the canvas, for the list. Each problem names its rule, with a link to the rule's page, and selecting one goes to the screen and region it is about.
+The app runs `starboard lint` on every change. The count in the toolbar is its errors and warnings; select it, or open **Problems** under the canvas, for the list. Each problem names its rule, with a link to the rule's page, and selecting one goes to the screen, region and field it is about.
 
 ## An edit lint refuses
 
-Open **plants.detail**, clear its **Purpose**, then select the **water** action and set **Navigates to** to `plants.history`, a screen that does not exist. The app keeps the purpose change but refuses to save the link, and says why above the canvas.
+Open **plants.detail**, clear its **Purpose**, then select the **water** action and set **Navigates to** to `plants.history`, a screen that does not exist. The app keeps the purpose change but refuses to save the link: it says why under the field, and offers to create the screen.
 
 <figure class="shot">
   <a href="/tutorials/lint/problem.webp"><img src="/tutorials/lint/problem.webp" width="1400" height="880" alt="The plant screen with the edit to Navigates to refused: plants.history is not a registered screen." loading="lazy" decoding="async"></a>

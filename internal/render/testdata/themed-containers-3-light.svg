@@ -38,7 +38,7 @@
 <text class="label" x="122.5" y="695" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#161616" font-weight="600">Nothing here yet</text>
 <text class="name" x="317.5" y="682.5" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#161616b3">message</text>
 <rect class="region" x="167.5" y="726.5" width="103" height="48" rx="4" fill="#b67c0d" stroke="#b67c0d" stroke-width="1"/>
-<text class="label" x="175.5" y="755" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#161616">Start</text>
+<text class="label" x="219" y="755" text-anchor="middle" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#161616">Start</text>
 <text class="name" x="264.5" y="738.5" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#161616cc">start</text>
 </g>
 <rect class="frame" x="24" y="24" width="390" height="844" rx="28" fill="none" stroke="#cecece" stroke-width="2"/>

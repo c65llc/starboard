@@ -66,7 +66,7 @@ export const agent = createSession({
   transport: (req) => agentKeys.value.transport(req),
   provider: () => agentSettings.settings.value,
   projectName: () => app.host.value?.name ?? "project",
-  // Hosts delete only generated pages (host/host.ts), so undo leaves a file the agent created.
+  // Hosts delete only generated pages and flows (host/host.ts), and a flow only once git is known to have it, so undo leaves a file the agent created.
   canDelete: false,
 });
 

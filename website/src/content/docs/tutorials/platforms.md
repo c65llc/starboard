@@ -37,7 +37,7 @@ The Inspector keeps the rest of a screen's properties in groups under its purpos
 - **Files and screenshots** has the source files and screenshots for each platform.
 - **Design** has the design comp for each form factor.
 
-Each field saves when you leave it.
+In the browser each field saves when you leave it. In the desktop app your edits wait together until you choose **Save Changes** (⌘S).
 
 <figure class="shot">
   <a href="/tutorials/platforms/properties.webp"><img src="/tutorials/platforms/properties.webp" width="1400" height="880" alt="The Inspector for calendar.month with Where it appears and Files and screenshots open: area, status, a tick for each platform and form factor, and the files on macOS." loading="lazy" decoding="async"></a>

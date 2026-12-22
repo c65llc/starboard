@@ -104,8 +104,13 @@ problems count, which opens the lint panel under Screens.
   **Add the first steps**: choose the screen and region each step uses, say
   what the person does, and Starboard writes the numbered steps and the
   diagram, and starts the flow on the first step's screen. Changes save as
-  you type. To remove a flow, delete its file: Starboard never deletes a
-  file you wrote.
+  you type. **Delete flow…** deletes the flow's file, which is yours, so
+  Starboard first looks in git for the file as it is now. When git doesn't
+  have it, Starboard asks you to commit first. When it can't tell (the
+  project is a folder inside a larger repository, **Allow Git access** is
+  off, or you picked the folder in a browser that can't write to it), it
+  says so and leaves the choice to you. Undo brings the flow back while the
+  project is open.
 - **Links:** **Navigates to** takes the ID of a screen. For an ID no screen
   has, it says so under the field and offers the IDs you may have meant, or
   to create the screen: that registers it and links to it in one change.
@@ -121,9 +126,9 @@ problems count, which opens the lint panel under Screens.
   to narrow them. Find lists only the screens the platform and
   proposed filters show. **Focus** (All, 1 step, 2 steps; 1 step at
   first) shows only the centred screen and the screens within that many
-  links of it, either way; it is in the sidebar, with the filters. **Re-centre on** says what moves the centre:
-  **Picks** (a click, Space, a link in the panel, a Find result) or
-  **Every selection** (the arrow keys too). Under Picks the arrow keys
+  links of it, either way; it is in the sidebar, with the filters. **Focus
+  moves** says what moves the centre: **When I choose a screen** (a click, Space, a link in the panel, a Find
+  result) or **With every arrow key too**. Under the first the arrow keys
   select without moving the centre. **All screens**, or Escape, shows the
   whole map; Back returns to the focused view. Both settings are
   remembered in this browser, and the address holds the view
@@ -135,9 +140,9 @@ problems count, which opens the lint panel under Screens.
   pointer, and dragging the map's background pans it, as the scroll wheel
   and scrollbars do. The arrow keys still move between screens. A new
   view opens at 100% with the centre in the middle, or fitted if the
-  map or the neighbourhood is larger than the box, but never below 80%, so
-  its names can be read: a larger map opens on the screen most flows start
-  from (a root screen, if several tie). A map with more than twice as many lines as screens opens focused on
+  map or the neighbourhood is larger than the box, but never below 35%: a
+  larger map opens on the screen most flows start from (a root screen, if
+  several tie). A map with more than twice as many lines as screens opens focused on
   that screen's links, unless Focus is **All**; **All screens** shows the
   rest. A new view
   is the map first shown, a pick that re-centres it, or Back, Forward or
@@ -167,7 +172,8 @@ the formatter, as every edit is.
   the empty canvas, clears the selection.
 - **Edit properties.** The inspector has a control for each property of the
   screen or region: menus of screens, states and regions, lists you add to,
-  and check boxes. A field saves when you leave it or press Enter. One that
+  and check boxes. **Name** renames the region, and the screen's
+  interactions and the flows that point at it follow. A field saves when you leave it or press Enter. One that
   cannot be saved keeps what you typed and says why. **Interactions** builds
   each one from *When* and *Then*, and saves it once it has everything it
   needs; until then it is kept while you look elsewhere. **Edit screen as

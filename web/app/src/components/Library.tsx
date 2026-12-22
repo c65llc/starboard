@@ -282,7 +282,7 @@ export function Library({ editWidget, kinds, widgets, contract, files, contractH
         aria-describedby={`${rowId(row.id)}-desc`}
         tabIndex={isActive ? 0 : -1}
         data-key={item.key}
-        title={item.description || undefined}
+        title={desc || undefined}
         onFocus={() => setActive(row.id)}
         onPointerDown={(e) => press(item, e)}
         onDblClick={() => add(item)}

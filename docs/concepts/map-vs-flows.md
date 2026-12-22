@@ -52,7 +52,7 @@ backwards is still part of where you are. A pick (a click, Space, a link
 in the panel, a Find result) re-centres the map, so following links walks
 it a neighbourhood at a time, and Back retraces the walk. The arrow keys
 move the selection among the screens shown without moving the centre,
-unless **Re-centre on** is set to **Every selection**. The table under the
+unless **Focus moves** is set to **With every arrow key too**. The table under the
 map lists the links of the view, as drawn.
 
 The map answers questions about structure: can a person get here at all

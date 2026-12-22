@@ -113,7 +113,7 @@ describe("pending changes", () => {
 
   it("refuses to delete a file that is not a generated page", async () => {
     const host = await fromDirectoryInput(picked("travel-app", project), { scope });
-    await expect(host.write({ "docs/flows/flows/a.md": null })).rejects.toBeInstanceOf(DeletionRefusedError);
+    await expect(host.write({ "docs/flows/screens.yaml": null })).rejects.toBeInstanceOf(DeletionRefusedError);
     expect(host.pending).toEqual({});
   });
 

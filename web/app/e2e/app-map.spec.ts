@@ -109,14 +109,15 @@ test("select highlights only its edges: links in and out of the selected screen,
   await expect(panel(page)).toContainText("Select a screen");
 });
 
-test("the address holds the centre: a click pushes it, an arrow under Picks leaves it, Back clears the selection", async ({ page }) => {
+test("the address holds the centre: a click pushes it, an arrow leaves it, Back clears the selection", async ({ page }) => {
   await openMap(page);
   await expect(page).toHaveURL(/#\/map$/);
   await node(page, "trip.timeline").click();
   await expect(page).toHaveURL(/#\/map\/trip\.timeline\?steps=1$/);
   await expect(node(page, "trip.timeline")).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".map__count")).toHaveText(/: 1 step from trip\.timeline$/);
 
-  // Under Picks (the default) an arrow selects the screen it reaches; the centre, and so the address, stay.
+  // Unless Focus follows every arrow key too, an arrow selects the screen it reaches; the centre, and so the address, stay.
   await page.keyboard.press("ArrowRight");
   await expect(node(page, "trip.timeline")).not.toBeFocused();
   await expect(map(page).locator(":focus")).toHaveAttribute("data-selected", "true");

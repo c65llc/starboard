@@ -16,7 +16,7 @@
 <defs><clipPath id="sb-clip"><rect x="38" y="94" width="362" height="760"/></clipPath></defs>
 <g clip-path="url(#sb-clip)">
 <rect class="region" x="38" y="94" width="362" height="56" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
-<text class="label" x="46" y="126" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">A banner whose label is far too long to fi…</text>
+<text class="label" x="46" y="126" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">A banner whose label is far too long to fit ins…</text>
 <text class="name" x="394" y="104" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">notice</text>
 <rect class="region" x="38" y="158" width="362" height="292" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
 <text class="label" x="46" y="171" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">body</text>

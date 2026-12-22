@@ -107,7 +107,13 @@
 .play__hotspot:hover,
 .play__hotspot:focus-visible {
   border-color: var(--color-focus);
-  outline: none;
+}
+
+/* Two tones, as the canvas marks focus: one of them holds over any surface a design draws on. */
+.play__hotspot:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--color-surface);
 }
 
 .play__actions {
@@ -154,4 +160,19 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--color-secondary);
+}
+
+.play__screens {
+  overflow-y: auto;
+}
+
+.play__screens ul {
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+}
+
+.play__screens .src-row {
+  color: inherit;
+  text-decoration: none;
 }

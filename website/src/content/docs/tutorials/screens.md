@@ -36,7 +36,7 @@ Select **Add screen** and fill in **Purpose** in the Inspector: one sentence tha
 
 ## Lay it out from the library
 
-The left sidebar is the library: every region kind, grouped as Layout, Navigation, Content and Controls, and your project's widgets. Drag one onto the canvas, or select it and press **Enter** to add it after the selection. Add a **header**, a **text** line, a **list** and a **primary-action**, and name each in the Inspector.
+The left sidebar is the library (under **Insert** in the desktop app): every region kind, grouped as Layout, Navigation, Content and Controls, and your project's widgets. Drag one onto the canvas, or select it and press **Enter** to add it after the selection. Add a **header**, a **text** line, a **list** and a **primary-action**, and name each in the Inspector. A name can be used once in a layout; renaming a region later changes the flows that name it too.
 
 <figure class="shot">
   <a href="/tutorials/screens/regions.webp"><img src="/tutorials/screens/regions.webp" width="1400" height="880" alt="The screen laid out from the library, with the primary action selected in the Inspector." loading="lazy" decoding="async"></a>
@@ -61,14 +61,14 @@ The **App map** now shows the new screen and both links, dashed while the screen
   <figcaption>plants.detail links to plants.history, and water-now links back.</figcaption>
 </figure>
 
-Open **plants.history** and choose the **Source** tab. It opens at the screen's own YAML, with any problems under it.
+Open **plants.history** and choose the **Source** tab (**Source YAML** in the desktop app). It opens at the screen's own YAML, with any problems under it.
 
 <figure class="shot">
   <a href="/tutorials/screens/source.webp"><img src="/tutorials/screens/source.webp" width="1400" height="880" alt="The Source tab showing the YAML for plants.history and one problem under it: no flow references it." loading="lazy" decoding="async"></a>
   <figcaption>Read-only while it parses. Select a problem to go to what it is about; Docs opens its rule.</figcaption>
 </figure>
 
-The app regenerates the wireframes and the app map as it saves, so there is nothing to run afterwards. The warning left says no flow uses the screen yet: [write one](/tutorials/flows/), or add the screen to a flow you have.
+The app regenerates the wireframes and the app map as it saves (in the desktop app, when you choose **Save Changes**), so there is nothing to run afterwards. The warning left says no flow uses the screen yet: [write one](/tutorials/flows/), or add the screen to a flow you have.
 
 ## Rename or remove it
 

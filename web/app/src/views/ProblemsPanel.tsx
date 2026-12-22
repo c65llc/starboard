@@ -67,6 +67,12 @@ export function ProblemsPanel({ route }: { route: Route }) {
       aria-labelledby="problems-panel-title"
       tabIndex={-1}
       ref={panel}
+      // It lies over the view, so once focus goes on to the view it is out of the way: nothing focused is left under it.
+      onFocusOut={(e) => {
+        const to = e.relatedTarget;
+        if (!(to instanceof Element) || panel.current?.contains(to) || to.closest(".problems")) return;
+        replaceRoute(withoutProblems(route));
+      }}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();

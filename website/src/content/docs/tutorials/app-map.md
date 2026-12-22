@@ -13,7 +13,7 @@ The app map draws every screen as a box and every link between two screens as on
 
 ## Open the map
 
-Choose **App map**. It opens with every screen in view. Use **+**, **−**, **Fit** and **100%** to zoom, drag the background to pan, type in **Find a screen** to jump to one, and pick a **Platform** in the sidebar to see one platform's screens.
+Choose **App map**. It opens with every screen in view, in rows when the app has too many for one line; the arrow keys, **Find a screen** or a drag reach the rest of a very large one. Use **+**, **−**, **Fit** and **100%** to zoom, drag the background to pan, type in **Find a screen** to jump to one, and pick a **Platform** in the sidebar to see one platform's screens.
 
 <figure class="shot">
   <a href="/tutorials/app-map/map.webp"><img src="/tutorials/app-map/map.webp" width="1400" height="880" alt="The Greenhouse app map: plants.add, plants.detail and plants.list in the plants area, with their links." loading="lazy" decoding="async"></a>

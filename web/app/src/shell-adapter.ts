@@ -8,6 +8,7 @@
 
 import { h } from "preact";
 import type { Region } from "@c65llc/starboard-core";
+import { recordOf } from "./arrival.ts";
 import { getCore } from "./core.ts";
 import { countDrafts } from "./drafts.ts";
 import { flowPreviewIssue } from "./flows/preview-state.ts";
@@ -214,13 +215,7 @@ export const shellHost: ShellHost = {
   cliSetup: () => cliSetup.value,
 
   recentCounts: (s) => `${s.screens} screens · ${s.flows} flows`,
-  linkedTo: () => {
-    const r = route.value;
-    if ((r.name === "screens" || r.name === "play" || r.name === "map") && r.screen) return `the screen ${r.screen}`;
-    if (r.name === "flowEdit" || r.name === "flowWalk") return `the flow ${r.flow}`;
-    if (r.name === "widgets") return `the widget ${r.widget}`;
-    return null;
-  },
+  linkedTo: () => recordOf(route.value),
   notice: () => null,
 
   pendingChanges: () => {
