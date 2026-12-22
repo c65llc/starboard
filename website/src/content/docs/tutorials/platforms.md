@@ -31,10 +31,16 @@ Open **calendar.month**. Its tabs are the form factors its platforms have: **des
 
 ## Per-platform properties
 
-Open **More screen properties**. Each field takes one value for every platform or a map per platform: **Status**, **Platforms** and **Platform note**, **Implementation files by platform**, **Screenshots by platform** and **Design comp by form factor**. Edit the JSON and choose **Apply** beside a field.
+The Inspector keeps the rest of a screen's properties in groups under its purpose:
+
+- **Where it appears** has the screen's area and status, a tick for each platform and form factor it is on, and a note that says why it is missing from the others. To give the platforms a status each, pick the one that differs in the **Status** menu.
+- **Files and screenshots** has the source files and screenshots for each platform.
+- **Design** has the design comp for each form factor.
+
+Each field saves when you leave it.
 
 <figure class="shot">
-  <a href="/tutorials/platforms/properties.webp"><img src="/tutorials/platforms/properties.webp" width="1400" height="880" alt="More screen properties for calendar.month: area, status, platforms, files, screenshots, comps and fidelity." loading="lazy" decoding="async"></a>
+  <a href="/tutorials/platforms/properties.webp"><img src="/tutorials/platforms/properties.webp" width="1400" height="880" alt="The Inspector for calendar.month with Where it appears and Files and screenshots open: area, status, a tick for each platform and form factor, and the files on macOS." loading="lazy" decoding="async"></a>
   <figcaption>A screen proposed on one platform and shipped on another is a status map.</figcaption>
 </figure>
 

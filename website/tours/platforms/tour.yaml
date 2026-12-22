@@ -6,9 +6,11 @@ shots:
     app: starboard
     route: "#/screens/calendar.month"
     steps:
-      - click: "text=More screen properties"
-      - wait: 400
-      - scroll: "text=Implementation files by platform"
+      - click: "text=Where it appears"
+      - wait: 300
+      - click: "text=Files and screenshots"
+      - wait: 300
+      - scroll: "text=Where it appears"
       - wait: 300
   - id: phone
     app: starboard

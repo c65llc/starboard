@@ -109,6 +109,40 @@ interface CardProps {
   shared: Shared;
 }
 
+interface CardTextProps {
+  screen: Screen;
+  errors: boolean;
+}
+
+/**
+ * A card's text beside its thumbnail. Its own part, so a change of theme,
+ * which gives every card a new thumbnail at once, renders none of it again.
+ */
+class CardText extends Batch<CardTextProps> {
+  readonly kind = "cardText";
+
+  render() {
+    const { screen: s, errors } = this.props;
+    return (
+      <>
+        {/* The name is the text that follows, as it reads: title, ID, then the status as StatusPills shows it. */}
+        <span class="gallery-card__title">{s.title || s.id}</span>{" "}
+        <code class="gallery-card__id">{s.id}</code>{" "}
+        <span class="gallery-card__pills">
+          <StatusPills screen={s} />
+          {errors ? (
+            <>
+              {" "}
+              <span class="gallery-card__error">error</span>
+            </>
+          ) : null}
+        </span>
+        {shellHost.studio && s.platforms.length ? <span class="gallery-card__coverage">{s.platforms.join(" · ")}</span> : null}
+      </>
+    );
+  }
+}
+
 /** One screen's card; it renders again only when one of its props changes. */
 class Card extends Batch<CardProps> {
   readonly kind = "card";
@@ -160,19 +194,7 @@ class Card extends Batch<CardProps> {
           onKeyDown={(e) => shared.onKeyDown(e)}
         >
           <Thumb thumb={thumb} alt={`Wireframe of ${s.id} on ${s.formFactors[0] ?? ""}`} id={thumbId} />
-          {/* The name is the text that follows, as it reads: title, ID, then the status as StatusPills shows it. */}
-          <span class="gallery-card__title">{s.title || s.id}</span>{" "}
-          <code class="gallery-card__id">{s.id}</code>{" "}
-          <span class="gallery-card__pills">
-            <StatusPills screen={s} />
-            {errors ? (
-              <>
-                {" "}
-                <span class="gallery-card__error">error</span>
-              </>
-            ) : null}
-          </span>
-          {shellHost.studio && s.platforms.length ? <span class="gallery-card__coverage">{s.platforms.join(" · ")}</span> : null}
+          <CardText screen={s} errors={errors} />
         </a>
         {shellHost.studio ? (
           <a class="gallery-card__map" href={hrefFor({ name: "map", screen: s.id })}>

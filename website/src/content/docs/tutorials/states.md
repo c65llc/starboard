@@ -31,7 +31,14 @@ Choose **focus**. The canvas redraws with the regions that show in that state: t
 
 ## Read the interactions
 
-The app draws states, but `on` entries live in the file. Choose **Source** to read them. Each card shows `in` one state, and swiping it left runs `set-state` to the next state on the `step` transition token. Lint runs as you read, so a misspelt state or a token the design system lacks shows in **Lint findings** under the editor.
+Select **card-breathe** in the outline and open **Interactions** in the Inspector. It reads as a sentence: when the card is swiped left, change this screen's state to `focus`, on the `step` transition. **Shown in states** ticks the states the card is in. **Add interaction** gives a region another; it saves once it has everything its action needs.
+
+<figure class="shot">
+  <a href="/tutorials/states/interactions.webp"><img src="/tutorials/states/interactions.webp" width="1400" height="880" alt="The Inspector's Interactions for the Breathe card: when it is swiped left, change the state to focus on the step transition, and shown in the breathe state." loading="lazy" decoding="async"></a>
+  <figcaption>Transition suggests the transition tokens your design system has.</figcaption>
+</figure>
+
+Choose **Source** to read the same thing in the file, as `on` and `in`. A misspelt state, or a token the design system lacks, shows in **Problems** under it.
 
 <figure class="shot">
   <a href="/tutorials/states/source.webp"><img src="/tutorials/states/source.webp" width="1400" height="880" alt="The Source tab: the welcome screen's states, and its cards, each shown in one state, swiping left to the next state on the step token." loading="lazy" decoding="async"></a>

@@ -22,7 +22,7 @@ Open **plants.list** and choose the **web-wide** tab. The shared layout, stretch
 
 ## Override it
 
-Select **Override layout for web-wide**. The tab now reads **web-wide · override** and starts from a copy of the shared layout. Select **plants**, set **Kind** to **grid** and **Gap** to 16. Lint reports the wide wireframe out of date until you regenerate.
+Select **Override layout for web-wide**. The tab now reads **web-wide · override** and starts from a copy of the shared layout. Select **plants**, set **Kind** to **grid** and **Gap** to 16. The app regenerates the wide wireframe when it saves.
 
 <figure class="shot">
   <a href="/tutorials/form-factors/override.webp"><img src="/tutorials/form-factors/override.webp" width="1400" height="880" alt="plants.list at web-wide with its own layout, the plants section a grid with a 16 pixel gap." loading="lazy" decoding="async"></a>

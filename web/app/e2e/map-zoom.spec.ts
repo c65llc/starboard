@@ -121,14 +121,23 @@ const background = (page: Page, inset = 40) =>
     throw new Error("no background point in view");
   }, inset);
 
-/** Waits until the canvas shows the zoom the status says: any eased step has ended. */
+/**
+ * Waits until the canvas shows the zoom the status says and no longer moves:
+ * any eased step has ended. Near is not enough: the step's last frames change
+ * the zoom by less than the status rounds away, yet still scroll the box a pixel.
+ */
 async function settle(page: Page): Promise<void> {
   await expect
     .poll(async () => {
       const z = (await percent(page)) / 100;
-      return page.evaluate((want) => {
-        const m = new DOMMatrix(getComputedStyle(document.querySelector(".map__canvas") as HTMLElement).transform);
-        return Math.abs(m.a - want) < 0.006;
+      return page.evaluate(async (want) => {
+        const canvas = document.querySelector(".map__canvas") as HTMLElement;
+        const m = new DOMMatrix(getComputedStyle(canvas).transform);
+        if (Math.abs(m.a - want) >= 0.006) return false;
+        // The inline style, which the easing sets on every frame, keeps every digit.
+        const shown = canvas.style.transform;
+        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+        return canvas.style.transform === shown;
       }, z);
     })
     .toBe(true);

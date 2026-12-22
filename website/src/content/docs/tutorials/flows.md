@@ -24,7 +24,7 @@ Open **Water a plant**. The **Edit** tab shows its ID, title, status, entry scre
 
 <figure class="shot">
   <a href="/tutorials/flows/edit.webp"><img src="/tutorials/flows/edit.webp" width="1400" height="880" alt="The Water a plant flow in the editor: its fields, its Markdown with a mermaid diagram and three numbered steps." loading="lazy" decoding="async"></a>
-  <figcaption>Save with ⌘S or Ctrl-S; nothing is written until you do.</figcaption>
+  <figcaption>Your changes save a moment after you stop typing; ⌘S or Ctrl-S saves them at once.</figcaption>
 </figure>
 
 ## Walk through it
@@ -45,11 +45,18 @@ Select **Next step** to follow the link.
 
 ## Start a new flow
 
-Choose **+ New flow** in the sidebar, give it an ID (the file name), a title, a status and an entry screen, and select **Add flow**. Then write its steps in the editor.
+Choose **+ New flow** in the sidebar and give it a title, such as **Check when a plant is due**. The ID, which names the file, follows the title. It starts on the app's first screen unless you pick another. Select **Add flow**.
 
 <figure class="shot">
   <a href="/tutorials/flows/new.webp"><img src="/tutorials/flows/new.webp" width="1400" height="880" alt="The New flow dialog with fields for ID, title, status and entry screen." loading="lazy" decoding="async"></a>
   <figcaption>New flows start as proposed until the screens they use ship.</figcaption>
+</figure>
+
+A flow with no steps yet asks for them. For each step pick the screen, the region the person uses and, if you like, what they do. **Add another step** starts on the screen the last one leads to. **Write these 2 steps** turns them into numbered steps and a diagram, which you can edit as text from then on.
+
+<figure class="shot">
+  <a href="/tutorials/flows/steps.webp"><img src="/tutorials/flows/steps.webp" width="1400" height="880" alt="The new flow with two steps: due-plant on the plant list, then the plant screen." loading="lazy" decoding="async"></a>
+  <figcaption>Each step becomes a sentence with an @screen#region reference, so lint checks it.</figcaption>
 </figure>
 
 ## From the command line

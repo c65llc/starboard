@@ -5,7 +5,7 @@ shots:
     app: starboard
     route: "#/screens/plants.detail"
     steps: &problem
-      - fill: {selector: "input[aria-label='Purpose']", value: ""}
+      - fill: {selector: "textarea[aria-label='Purpose']", value: ""}
       - press: Tab
       - click: "[role=treeitem] >> text=water"
       - fill: {selector: "input[aria-label='Navigates to']", value: plants.history}
@@ -21,17 +21,9 @@ shots:
   - id: purpose
     app: starboard
     route: "#/screens/plants.detail"
-    steps: &purpose
+    steps:
       - *problem
-      - fill: {selector: "input[aria-label='Purpose']", value: "One plant's watering schedule and history."}
+      - fill: {selector: "textarea[aria-label='Purpose']", value: "One plant's watering schedule and history."}
       - press: Tab
       - wait: 1200
-      - eval: &top "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; })"
-  - id: fixed
-    app: starboard
-    route: "#/screens/plants.detail"
-    steps:
-      - *purpose
-      - click: "role=button[name=/^Fix \\d+ automatically/]"
-      - wait: 1500
-      - eval: *top
+      - eval: "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop > 0) e.scrollTop = 0; })"

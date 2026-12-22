@@ -13,21 +13,21 @@ Greenhouse's plant screen ends in a watering history list that grows with every 
 
 ## Create the screen
 
-Choose **Screens**, open the screen picker (⌘P) and pick **plants.detail**.
+Choose **Screens**, open the screen picker (⌘P) and pick **plants.detail**. The foot of the Inspector lists what else mentions the screen: the files that implement it, the flows that use it and, when the project uses Gantry, the rulings that cite it.
 
 <figure class="shot">
   <a href="/tutorials/screens/start.webp"><img src="/tutorials/screens/start.webp" width="1400" height="880" alt="The plant detail screen, whose watering history list fills the rest of the screen." loading="lazy" decoding="async"></a>
   <figcaption>The plant screen and its history list.</figcaption>
 </figure>
 
-Open the screen picker again and choose **New screen…**. Give it the ID `plants.history` and the title **Watering history**, and keep the **plants** area. The ID is the area, a dot, then the screen.
+Open the screen picker again and choose **New screen…**. Give it the title **Watering history** and keep the **plants** area. The ID follows both, `plants.watering-history`; shorten it to `plants.history`.
 
 <figure class="shot">
-  <a href="/tutorials/screens/new-screen.webp"><img src="/tutorials/screens/new-screen.webp" width="1400" height="880" alt="The New screen dialog with the ID plants.history and the title Watering history." loading="lazy" decoding="async"></a>
+  <a href="/tutorials/screens/new-screen.webp"><img src="/tutorials/screens/new-screen.webp" width="1400" height="880" alt="The New screen dialog with the title Watering history and the ID plants.history." loading="lazy" decoding="async"></a>
   <figcaption>The push presentation means the screen opens on top of the one before it.</figcaption>
 </figure>
 
-Select **Add screen** and fill in **Purpose** in the Inspector: one sentence that says what the screen is for.
+Select **Add screen** and fill in **Purpose** in the Inspector: one sentence that says what the screen is for. The screen starts as `proposed`; **Where it appears** holds its status, so change it there when the screen ships.
 
 <figure class="shot">
   <a href="/tutorials/screens/empty-screen.webp"><img src="/tutorials/screens/empty-screen.webp" width="1400" height="880" alt="The new, empty plants.history screen, with the problems count in the toolbar." loading="lazy" decoding="async"></a>
@@ -54,25 +54,29 @@ Go back to **plants.detail**, select its **history** list and set **Navigates to
   <figcaption>The Inspector edits whichever region is selected.</figcaption>
 </figure>
 
-The **App map** now shows the new screen and both links.
+The **App map** now shows the new screen and both links, dashed while the screen is proposed.
 
 <figure class="shot">
   <a href="/tutorials/screens/map.webp"><img src="/tutorials/screens/map.webp" width="1400" height="880" alt="The app map with the Watering history screen linked from the plant screen." loading="lazy" decoding="async"></a>
   <figcaption>plants.detail links to plants.history, and water-now links back.</figcaption>
 </figure>
 
-Open **plants.history** and choose the **Source** tab to see the YAML the app wrote, with lint's findings under it.
+Open **plants.history** and choose the **Source** tab. It opens at the screen's own YAML, with any problems under it.
 
 <figure class="shot">
-  <a href="/tutorials/screens/source.webp"><img src="/tutorials/screens/source.webp" width="1400" height="880" alt="The Source tab showing the YAML for plants.history and the lint findings under it." loading="lazy" decoding="async"></a>
-  <figcaption>Read-only while it parses; the findings link to their rule pages.</figcaption>
+  <a href="/tutorials/screens/source.webp"><img src="/tutorials/screens/source.webp" width="1400" height="880" alt="The Source tab showing the YAML for plants.history and one problem under it: no flow references it." loading="lazy" decoding="async"></a>
+  <figcaption>Read-only while it parses. Select a problem to go to what it is about; Docs opens its rule.</figcaption>
 </figure>
 
-Select **Fix automatically** to regenerate the stale files.
+The app regenerates the wireframes and the app map as it saves, so there is nothing to run afterwards. The warning left says no flow uses the screen yet: [write one](/tutorials/flows/), or add the screen to a flow you have.
+
+## Rename or remove it
+
+With no region selected, **Rename or remove** at the foot of the screen's fields gives the screen another ID, and changes every link and flow that names it. **Remove screen** lists what would be left pointing at nothing before you confirm.
 
 <figure class="shot">
-  <a href="/tutorials/screens/fixed.webp"><img src="/tutorials/screens/fixed.webp" width="1400" height="880" alt="The finished Watering history screen with one warning left." loading="lazy" decoding="async"></a>
-  <figcaption>The warning left asks for the file that implements the screen, under More screen properties.</figcaption>
+  <a href="/tutorials/screens/rename.webp"><img src="/tutorials/screens/rename.webp" width="1400" height="880" alt="Rename or remove open in the Inspector for plants.history, with the new ID plants.waterings typed." loading="lazy" decoding="async"></a>
+  <figcaption>Undo puts either change back.</figcaption>
 </figure>
 
 ## From the command line
@@ -85,8 +89,9 @@ plants.history:
   area: plants
   purpose: Every time this plant was watered, newest first.
   presentation: push
+  status: proposed
   layout:
-    - {region: title, kind: header}
+    - {region: title, kind: header, label: Watering history}
     - {region: last-watered, kind: text, label: Last watered 2 days ago}
     - {region: waterings, kind: list, label: 'Every watering, newest first'}
     - {region: water-now, kind: primary-action, label: Water now, to: plants.detail}

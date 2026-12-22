@@ -6,10 +6,10 @@ sidebar:
 art:
   image: /tutorials/lint/source.webp
   tools: [starboard]
-  alt: The Source tab with the screens.yaml the app wrote and the lint findings under it.
+  alt: The Source tab with the screens.yaml the app wrote and the problem under it.
 ---
 
-The app runs `starboard lint` on every change. The count in the toolbar is its errors and warnings; the **Lint findings** panel under the canvas lists them, each with its rule and a link to the rule's page.
+The app runs `starboard lint` on every change. The count in the toolbar is its errors and warnings; select it, or open **Problems** under the canvas, for the list. Each problem names its rule, with a link to the rule's page, and selecting one goes to the screen and region it is about.
 
 ## An edit lint refuses
 
@@ -17,33 +17,28 @@ Open **plants.detail**, clear its **Purpose**, then select the **water** action 
 
 <figure class="shot">
   <a href="/tutorials/lint/problem.webp"><img src="/tutorials/lint/problem.webp" width="1400" height="880" alt="The plant screen with the edit to Navigates to refused: plants.history is not a registered screen." loading="lazy" decoding="async"></a>
-  <figcaption>Edits that would leave the files invalid are never written.</figcaption>
+  <figcaption>A link to a screen that does not exist is not written.</figcaption>
 </figure>
 
 ## Read it in the Source tab
 
-Choose **Source** to see `docs/flows/screens.yaml` as it is on disk, with the findings under it: the missing purpose and the generated files now out of date.
+Choose **Source** to see `docs/flows/screens.yaml` as it is on disk, with the problem under it: the missing purpose.
 
 <figure class="shot">
-  <a href="/tutorials/lint/source.webp"><img src="/tutorials/lint/source.webp" width="1400" height="880" alt="The Source tab with screens.yaml and two findings, generated-stale and missing-purpose." loading="lazy" decoding="async"></a>
+  <a href="/tutorials/lint/source.webp"><img src="/tutorials/lint/source.webp" width="1400" height="880" alt="The Source tab with screens.yaml and one problem under it, missing-purpose." loading="lazy" decoding="async"></a>
   <figcaption>Each finding names the file and line; Docs opens the rule.</figcaption>
 </figure>
 
 ## Fix them
 
-Write the purpose back. The warning goes; the generated files are still out of date.
+Write the purpose back, and the toolbar shows 0. The app also regenerates the wireframes and the app map each time it saves, so they never fall behind what you edit here.
 
 <figure class="shot">
-  <a href="/tutorials/lint/purpose.webp"><img src="/tutorials/lint/purpose.webp" width="1400" height="880" alt="The plant screen with its purpose written back and one error left." loading="lazy" decoding="async"></a>
-  <figcaption>Only generated-stale is left: the screens changed since the last generate.</figcaption>
-</figure>
-
-Select **Fix automatically**: the app regenerates what is stale, as `starboard lint --fix` and `starboard generate` do. The toolbar shows 0.
-
-<figure class="shot">
-  <a href="/tutorials/lint/fixed.webp"><img src="/tutorials/lint/fixed.webp" width="1400" height="880" alt="The plant screen with no problems left in the toolbar." loading="lazy" decoding="async"></a>
+  <a href="/tutorials/lint/purpose.webp"><img src="/tutorials/lint/purpose.webp" width="1400" height="880" alt="The plant screen with its purpose written back and no problems left in the toolbar." loading="lazy" decoding="async"></a>
   <figcaption>Commit the YAML and the generated files together.</figcaption>
 </figure>
+
+Files edited outside the app can still be out of date or unformatted. **Problems** then has a **Fix automatically** button, which does what `starboard lint --fix` and `starboard generate` do.
 
 ## From the command line
 

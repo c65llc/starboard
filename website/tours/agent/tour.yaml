@@ -5,4 +5,4 @@ shots:
     app: starboard
     route: "#/screens/plants.list"
     steps:
-      - click: "role=tab[name='Agent']"
+      - click: "role=button[name='Agent']"

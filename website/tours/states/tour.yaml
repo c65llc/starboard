@@ -14,6 +14,19 @@ shots:
       - select: {selector: "select:near(:text('State'))", value: focus}
       - wait: 600
     alt: The welcome screen in its focus state, the Focus card shown and the Back and Next buttons for that state.
+  - id: interactions
+    app: starboard
+    route: "#/screens/welcome.intro"
+    steps:
+      - click: "role=treeitem[name=/^card-breathe/]"
+      - wait: 300
+      - click: "summary:has-text('Interactions')"
+      - wait: 300
+      - click: "summary:has-text('Shown in states')"
+      - wait: 300
+      - scroll: "summary:has-text('Interactions')"
+      - wait: 300
+    alt: "The Inspector's Interactions for the Breathe card: when it is swiped left, change the state to focus on the step transition, and shown in the breathe state."
   - id: source
     app: starboard
     route: "#/screens/welcome.intro"

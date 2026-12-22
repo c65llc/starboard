@@ -13,17 +13,17 @@ A widget is a part that several screens repeat, such as a card or a toolbar. It 
 
 ## Define the widget
 
-On any screen, choose **New widget** at the top of the library. Give it the ID `plant-card`, the title **Plant card** and a one-sentence purpose. **Preview** checks the draft without saving.
+On any screen, choose **New widget** at the top of the library. Give it the title **Plant card** and a one-sentence purpose. The ID, `plant-card`, follows the title. **Preview** checks the draft without saving.
 
 <figure class="shot">
   <a href="/tutorials/widgets/dialog.webp"><img src="/tutorials/widgets/dialog.webp" width="1400" height="880" alt="The New widget dialog with the ID plant-card, the title Plant card and a purpose." loading="lazy" decoding="async"></a>
-  <figcaption>The ID is lower-case letters, digits and hyphens.</figcaption>
+  <figcaption>Screens name the widget by its ID: lower-case letters, digits and hyphens.</figcaption>
 </figure>
 
-Select **Create widget**. The editor opens the widget's definition: its own canvas and layout tree, with one root region. Lay it out from the library as you would a screen.
+Select **Create widget**. The editor opens the widget's definition: its own canvas and layout tree, starting with a row that holds one text. Lay it out from the library as you would a screen.
 
 <figure class="shot">
-  <a href="/tutorials/widgets/created.webp"><img src="/tutorials/widgets/created.webp" width="1400" height="880" alt="The plant-card widget definition open in the editor with its single root region." loading="lazy" decoding="async"></a>
+  <a href="/tutorials/widgets/created.webp"><img src="/tutorials/widgets/created.webp" width="1400" height="880" alt="The plant-card widget definition open in the editor: a row holding one text." loading="lazy" decoding="async"></a>
   <figcaption>Back to screens returns to the screen you came from.</figcaption>
 </figure>
 

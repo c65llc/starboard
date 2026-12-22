@@ -6,8 +6,8 @@ shots:
     route: "#/screens/plants.list"
     steps: &dialog
       - click: "role=button[name='New widget']"
-      - fill: {selector: "role=dialog >> role=textbox >> nth=0", value: plant-card}
-      - fill: {selector: "role=dialog >> role=textbox >> nth=1", value: Plant card}
+      - fill: {selector: "role=dialog >> role=textbox >> nth=0", value: Plant card}
+      - fill: {selector: "role=dialog >> role=textbox >> nth=1", value: plant-card}
       - fill: {selector: "role=dialog >> role=textbox >> nth=2", value: "One plant and when it next needs water."}
   - id: created
     app: starboard
