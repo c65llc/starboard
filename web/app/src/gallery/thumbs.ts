@@ -62,6 +62,21 @@ export function configHash(text: string): string {
  */
 const noLines = (key: string, value: unknown) => (key === "line" && typeof value === "number" ? undefined : value);
 
+const entries = new WeakMap<Screen, string>();
+/**
+ * entryText is a screen's entry as JSON less its line numbers, written out
+ * once per entry (the model makes new ones, never changes one): writing out
+ * hundreds again held the main thread on every change of theme.
+ */
+function entryText(screen: Screen): string {
+  let text = entries.get(screen);
+  if (text === undefined) {
+    text = JSON.stringify(screen, noLines);
+    entries.set(screen, text);
+  }
+  return text;
+}
+
 /**
  * thumbKey is what a thumbnail depends on: the screen's entry as the model
  * has it, the config (as configHash has it), the form factor and, with a
@@ -72,8 +87,10 @@ const noLines = (key: string, value: unknown) => (key === "line" && typeof value
  * the screen draws.
  */
 export function thumbKey(screen: Screen, config: string, formFactor: string, theme: Theme | null = null, contractHash?: string): string {
-  if (contractHash === undefined) return JSON.stringify([formFactor, config, screen], noLines);
-  return JSON.stringify([formFactor, config, screen, canonicalTheme(theme), contractHash], noLines);
+  // One JSON array, put together from its parts, as the entry's is already written.
+  const parts = [JSON.stringify(formFactor), JSON.stringify(config), entryText(screen)];
+  if (contractHash !== undefined) parts.push(JSON.stringify(canonicalTheme(theme)), JSON.stringify(contractHash));
+  return `[${parts.join(",")}]`;
 }
 
 /**

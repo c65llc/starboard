@@ -307,6 +307,19 @@ describe("thumbKey", () => {
   const a = screen("a.one");
   const b = screen("a.two");
 
+  it("writes an entry out once, however often the theme changes", () => {
+    let reads = 0;
+    const counted = new Proxy(screen("a.three"), {
+      get(target, prop, receiver) {
+        if (prop === "layout") reads++;
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const keys = ["cosy", "compact", "comfortable"].map((density) => thumbKey(counted, CONFIG, "phone", { modes: { density } }, "hash"));
+    expect(new Set(keys).size).toBe(3);
+    expect(reads).toBe(1);
+  });
+
   it("changes for a screen whose own entry changed, and for no other", () => {
     const changed = screen("a.one", "A new title");
     expect(thumbKey(changed, CONFIG, "phone")).not.toBe(thumbKey(a, CONFIG, "phone"));

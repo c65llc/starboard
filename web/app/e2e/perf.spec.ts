@@ -173,6 +173,9 @@ test("switching the wireframe theme on the gallery of a 300-screen project draws
   const before = last;
   const count = await thumbs.count();
 
+  await page.evaluate(() => {
+    (globalThis as unknown as { __starboardRenders: Record<string, number> }).__starboardRenders = {};
+  });
   await watchMainThread(page);
   const started = Date.now();
   // Choosing density compact, as the select's own change does.
@@ -201,6 +204,10 @@ test("switching the wireframe theme on the gallery of a 300-screen project draws
   test.info().annotations.push({ type: "perf", description: `${count} cards drawn again in ${redrawnMs} ms; long tasks [${said}]` });
   if (frames.length > 0) test.info().annotations.push({ type: "long frames", description: frames.join(" | ") });
   expect(Math.max(0, ...longTasks.map(([, ms]) => ms)), `long tasks: ${said}; long frames: ${frames.join(" | ")}`).toBeLessThan(100);
+  // Every card has a new thumbnail, and none has new text.
+  const renders = await page.evaluate(() => (globalThis as unknown as { __starboardRenders: Record<string, number> }).__starboardRenders);
+  expect(renders["card"]).toBe(SCREENS);
+  expect(renders["cardText"] ?? 0).toBe(0);
   await expect(page.getByRole("group", { name: "Wireframe theme" }).getByLabel("density", { exact: true })).toHaveValue("compact");
 });
 
