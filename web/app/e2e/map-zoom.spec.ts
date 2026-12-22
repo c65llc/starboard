@@ -590,6 +590,8 @@ test("a press released outside the box leaves no drag behind", async ({ page }) 
   await page.mouse.move(start.x + 2, start.y);
   await page.mouse.move(outside.x, outside.y);
   await page.mouse.up();
+  // The press selects no text, which a browser would scroll the box to by itself.
+  expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe("");
   // Where the box rests once the button is up. WebKit scrolls a box on its own
   // while a button is held outside it (its drag autoscroll), once per timer
   // tick, so how far depends on how long the press lasted, which load stretches;

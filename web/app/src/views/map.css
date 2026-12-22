@@ -297,11 +297,13 @@
 /* Panning: a drag on the background (MapCanvas). Screens, as links, keep the pointer. */
 .map__scroll {
   cursor: grab;
+  /* Never a text selection: a browser scrolls the box to one, even after the button is up. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .map__scroll[data-panning] {
   cursor: grabbing;
-  user-select: none;
 }
 
 /* As large as the scaled drawing, so the box scrolls over exactly that; clip, not hidden, so it is no scroll container of its own. */
