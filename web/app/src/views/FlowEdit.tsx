@@ -4,7 +4,7 @@
 // The flow editor (#/flows/<id>/edit): the flow list; the source (front
 // matter fields, the Markdown body, its findings); and the preview (the
 // diagram, live, and a chip per reference). Saving is src/flows/session.ts:
-// ⌘/Ctrl-S, the Save button, or 1.5 s after the last change.
+// 1.5 s after the last change, or at once on ⌘/Ctrl-S.
 
 import { useEffect, useMemo, useState } from "preact/hooks";
 
@@ -21,7 +21,6 @@ import { isUnwritten } from "../flows/step-builder.ts";
 import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
-import { keyLabel } from "../menu-commands.ts";
 import type { Route } from "../router.ts";
 import { app, registerPendingDraft } from "../store.ts";
 import "./flows.css";
@@ -76,8 +75,9 @@ function Editor({ session }: { session: FlowSession }) {
   const screens = new Map(model.screens.map((s) => [s.id, s]));
   const screenIds = new Set(screens.keys());
   const status = session.status.value;
-  const line = status === "Saving…" ? status : session.dirty.value ? "Unsaved changes" : status;
-  const save = () => void session.save();
+  const isInvalid = session.plan().invalid.length > 0;
+  const isRefused = status?.startsWith("Not saved") ?? false;
+  const line = status === "Saving…" || isRefused ? status : isInvalid ? "Not saved: a required field is empty." : session.dirty.value ? "Saving…" : (status ?? "Changes save as you type.");
 
   return (
     <div class="flow-edit__body">
@@ -88,18 +88,22 @@ function Editor({ session }: { session: FlowSession }) {
         <span class="flow-edit__status" role="status">
           {line}
         </span>
-        <button type="button" class="button button--primary button--small" onClick={save} aria-keyshortcuts="Control+S Meta+S">
-          Save <span class="flow-edit__key">{keyLabel("CmdOrCtrl+S")}</span>
-        </button>
+        {isRefused ? (
+          <button type="button" class="button button--small" onClick={() => void session.save()}>
+            Save again
+          </button>
+        ) : null}
       </div>
-      {flow.steps.length === 0 && isUnwritten(body) ? <StepBuilder flow={flow} model={model} add={(next) => session.rewrite(next)} /> : null}
+      {flow.steps.length === 0 && isUnwritten(body) ? <StepBuilder flow={flow} model={model} add={(next, entry) => session.rewrite(next, entry === flow.entry ? {} : { entry })} /> : null}
       <div class="flow-edit__panes">
         <FlowSource session={session} flow={flow} model={model} diagramIssue={diagramIssue} />
         <section class="flow-preview" aria-label="Preview">
           {diagram !== null ? (
             <FlowDiagram source={diagram.source} syntax={syntax} screens={screenIds} steps={flow.steps} onFailure={setDiagramFailure} />
           ) : (
-            <p class="view__note">This flow has no diagram. Add a ```mermaid block to the body to draw one.</p>
+            <p class="view__note">
+              {isUnwritten(body) ? "The diagram shows here once the flow has steps." : "This flow has no diagram. Add a ```mermaid block to the body to draw one."}
+            </p>
           )}
           <div class="refs-chips">
             <h2 class="refs-chips__title" id="flow-refs-title">

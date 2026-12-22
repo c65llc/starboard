@@ -33,7 +33,7 @@ import { ZoomControl } from "../components/ZoomControl.tsx";
 import { wireframeZoom } from "../zoom.ts";
 import { hrefFor } from "../router.ts";
 import type { Route } from "../router.ts";
-import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
+import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, sourceLine, tab } from "../screens/editor.ts";
 import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
@@ -255,6 +255,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
               title: titleFrom(id),
               area: model.areas.includes(prefix) ? prefix : screen.area,
               presentation: model.presentations.includes("push") ? "push" : (model.presentations[0] ?? ""),
+              status: "proposed",
             } },
             { op: "set", screen: screen.id, path, key: "to", value: id },
           ]);
@@ -321,6 +322,8 @@ export function Screens({ route }: { route: Route }) {
       return;
     }
     if (id === "source") {
+      // Where the layout was, so what was selected is what the source opens on.
+      sourceLine.value = (sel.screen === screen?.id && sel.region ? findRegion(shownLayout, sel.region)?.line : undefined) ?? screen?.line ?? null;
       tab.value = "source";
       return;
     }

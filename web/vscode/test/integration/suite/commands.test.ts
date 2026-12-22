@@ -16,6 +16,7 @@ import { dirname } from "node:path";
 import * as vscode from "vscode";
 
 import type { EditOp } from "@c65llc/starboard-core";
+import { ALL_LINKS, buildMap, entryOf } from "@c65llc/starboard-app/src/map/graph.ts";
 
 import { SCREENS } from "../../fixtures/fixtures.ts";
 import type { Choice, Ui } from "../../../src/commands.ts";
@@ -31,7 +32,7 @@ const STALE = "docs/flows/generated/wireframes/gone.phone.svg";
 /** The addScreen op the New screen answers below make, as NewScreen.tsx sends it. */
 const ADD_RESET: EditOp = {
   op: "addScreen",
-  value: { id: "auth.reset", title: "Reset password", area: "auth", presentation: "push" },
+  value: { id: "auth.reset", title: "Reset password", area: "auth", presentation: "push", status: "proposed" },
 };
 
 /** An answer: the text or label to give, and anything to do first (the user typing meanwhile). */
@@ -159,7 +160,7 @@ describe("New screen, New flow, Format and Fix", () => {
 
   it("New flow writes the flow file NewFlow.tsx writes, and opens it", async () => {
     const model = await project.model();
-    const entry = model.screens[0]?.id;
+    const entry = entryOf(model, buildMap(model, ALL_LINKS));
     assert.ok(entry);
     const ui = new Scripted(["plan-a-day", "Plan a day"], [
       { value: "Plan a day", says: /lower-case letters/ },

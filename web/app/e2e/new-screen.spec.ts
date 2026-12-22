@@ -81,7 +81,7 @@ test("an empty registry offers New screen… in the screen picker, and the dialo
   await expect(screenPicker(page)).toContainText("home.start");
   await expectScreenListed(page, "home.start");
   const yaml = (await hostFiles(page))[REGISTRY] ?? "";
-  expect(yaml).toMatch(/home\.start:\n\s+title: Start\n\s+area: home\n\s+presentation: root/);
+  expect(yaml).toMatch(/home\.start:\n\s+title: Start\n\s+area: home\n\s+presentation: root\n\s+status: proposed/);
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });

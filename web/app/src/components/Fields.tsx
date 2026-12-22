@@ -29,6 +29,8 @@ interface TextProps {
   multiline?: boolean;
   /** What is wrong with a value, in words, or undefined when it can be saved. */
   check?(value: string): string | undefined;
+  /** What is saved for a value check passes, when that is not the value as typed: a name made into an ID. */
+  tidy?(value: string): string;
   /** The ways out offered with what check says of value. */
   remedies?(value: string): Remedy[];
 }
@@ -43,7 +45,7 @@ interface TextProps {
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, remedies }: TextProps) {
+export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, tidy, remedies }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -79,7 +81,13 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
     setProblem(wrong);
     if (wrong !== undefined) return;
     sent.current = next;
-    commit(next);
+    const kept = tidy?.(next) ?? next;
+    if (kept === value) {
+      setTyped(null);
+      return;
+    }
+    if (kept !== next) setTyped(kept);
+    commit(kept);
   };
   const describedBy = [hint ? `${id}-hint` : "", problem ? `${id}-problem` : ""].filter(Boolean).join(" ");
   // The same handlers on either element: one line, or a purpose that wraps and grows.

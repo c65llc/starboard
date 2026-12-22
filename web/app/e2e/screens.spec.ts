@@ -351,7 +351,8 @@ test("the Source tab shows screens.yaml, read-only while it parses", async ({ pa
   const editor = page.getByRole("textbox", { name: "screens.yaml source" });
   await expect(editor).toBeVisible();
   await expect(editor).toHaveAttribute("aria-readonly", "true");
-  await expect(editor).toContainText("auth.sign-in:");
+  // It opens where the screen that was shown is written.
+  await expect(editor).toContainText("trip.timeline:");
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });

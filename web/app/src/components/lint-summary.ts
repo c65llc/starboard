@@ -14,11 +14,11 @@ function count(n: number, one: string): string {
 export interface LintSummary {
   /** "0 errors · 2 warnings". */
   text: string;
-  /** What a screen reader hears: "Lint: 0 errors, 2 warnings". */
+  /** What a screen reader hears: "Lint: 0 errors, 2 warnings", and "3 in all" where there are both, so it holds the number shown. */
   label: string;
   /** error, warn, ok or busy. */
   tone: string;
-  /** The number the toolbar shows beside its glyph: errors, else warnings, else 0. */
+  /** The number the toolbar shows beside its glyph: every error and warning, as the list it opens has them. */
   shown: number;
 }
 
@@ -27,6 +27,7 @@ export function lintSummary(lint: LintResult | null): LintSummary {
   const errors = count(lint.errors, "error");
   const warnings = count(lint.warnings, "warning");
   const tone = lint.errors > 0 ? "error" : lint.warnings > 0 ? "warn" : "ok";
-  const shown = lint.errors > 0 ? lint.errors : lint.warnings;
-  return { text: `${errors} · ${warnings}`, label: `Lint: ${errors}, ${warnings}`, tone, shown };
+  const shown = lint.errors + lint.warnings;
+  const inAll = lint.errors > 0 && lint.warnings > 0 ? `, ${shown} in all` : "";
+  return { text: `${errors} · ${warnings}`, label: `Lint: ${errors}, ${warnings}${inAll}`, tone, shown };
 }

@@ -41,6 +41,24 @@ describe("Starboard's shell host", () => {
     expect(shellHost.openFolderKbd).toBe("⌘O");
   });
 
+  it("says what a link followed here opens, for the start screen", () => {
+    const at = route.value;
+    for (const [to, words] of [
+      [{ name: "screens", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "play", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "map", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "flowEdit", flow: "plan" }, "the flow plan"],
+      [{ name: "flowWalk", flow: "plan" }, "the flow plan"],
+      [{ name: "widgets", widget: "row" }, "the widget row"],
+      [{ name: "screens" }, null],
+      [{ name: "gallery" }, null],
+    ] as const) {
+      route.value = to as typeof route.value;
+      expect(shellHost.linkedTo()).toBe(words);
+    }
+    route.value = at;
+  });
+
   it("switches between the four views, and Problems opens over the one showing", () => {
     expect(shellHost.views.map((v) => [v.label, hrefFor(v.to)])).toEqual([
       ["Gallery", "#/gallery"],

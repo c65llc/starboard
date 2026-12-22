@@ -269,17 +269,17 @@ test("autosaves after 1.5 s idle, and not before", async ({ page }) => {
   await openFlow(page);
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
   await typeAtEnd(page, "6. Check @trip.timeline#days.");
-  const unsaved = page.getByRole("status").filter({ hasText: "Unsaved changes" });
-  await expect(unsaved).toHaveCount(1);
+  await expect(status(page)).toHaveText("Saving…");
+  // Typing is all it takes: no button to press as well.
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 
   await page.clock.runFor(1_499);
   await page.keyboard.press("Escape"); // close the completion list, which opened on the way
-  // The save sets "Saving…" in its timer's own task, so a save already begun would show here.
-  await expect(unsaved, "nothing is written within 1.5 s of the last keystroke").toHaveCount(1);
+  // The page's clock stands still, so this wall-clock wait only lets a save already begun reach the file.
+  await page.waitForTimeout(500);
   expect((await hostFiles(page))[FLOW], "nothing is written within 1.5 s of the last keystroke").not.toContain("6. Check");
 
   await page.clock.runFor(1);
-  await expect(unsaved, "the save starts at 1.5 s").toHaveCount(0);
   await page.clock.resume();
   await expect.poll(async () => (await hostFiles(page))[FLOW], { timeout: 5_000, intervals: [50] }).toContain("6. Check @trip.timeline#days.");
   await expect(status(page)).toHaveText("Saved · formatted");

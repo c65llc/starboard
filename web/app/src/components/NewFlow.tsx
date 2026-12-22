@@ -10,6 +10,7 @@ import { useRef, useState } from "preact/hooks";
 import type { Model } from "@c65llc/starboard-core";
 
 import { newFlowProblem } from "../flows/body.ts";
+import { ALL_LINKS, buildMap, entryOf } from "../map/graph.ts";
 import { navigate } from "../router.ts";
 import { words } from "../screens/editor.ts";
 import { idFrom } from "../screens/naming.ts";
@@ -33,7 +34,7 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
     setId("");
     setTitle("");
     setStatus("proposed");
-    setEntry(model.screens[0]?.id ?? "");
+    setEntry(entryOf(model, buildMap(model, ALL_LINKS)) ?? "");
     setProblem(null);
     dialog.current?.showModal();
     titleField.current?.focus();
@@ -123,6 +124,7 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
                 </option>
               ))}
             </select>
+            <small class="field__hint">Where the flow starts. It follows step 1 when you add the first steps.</small>
           </label>
           {problem ? (
             <p class="dialog__problem" role="alert">

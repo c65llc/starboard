@@ -591,9 +591,8 @@
 /* --- the table ------------------------------------------------------------ */
 
 .map-table summary {
-  display: inline-flex;
-  align-items: center;
   min-height: var(--target-min);
+  line-height: var(--target-min);
   font-size: var(--text-sm);
   color: var(--color-nav);
   cursor: pointer;

@@ -154,7 +154,7 @@
 .walk__figure {
   flex: 3 1 420px;
   max-width: min(100%, calc(var(--walk-height) * var(--wireframe-aspect, 0.5)));
-  --walk-height: max(600px, 100dvh - 380px);
+  --walk-height: max(360px, 100dvh - 392px);
 }
 
 .walk__figure[data-fixed-zoom] {
