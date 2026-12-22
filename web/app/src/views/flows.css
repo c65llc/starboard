@@ -173,11 +173,6 @@
   color: var(--color-muted);
 }
 
-.flow-edit__key {
-  font-weight: var(--weight-regular);
-  opacity: 0.85;
-}
-
 .modes {
   display: flex;
   gap: 2px;

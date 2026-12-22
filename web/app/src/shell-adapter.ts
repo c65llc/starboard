@@ -214,6 +214,13 @@ export const shellHost: ShellHost = {
   cliSetup: () => cliSetup.value,
 
   recentCounts: (s) => `${s.screens} screens · ${s.flows} flows`,
+  linkedTo: () => {
+    const r = route.value;
+    if ((r.name === "screens" || r.name === "play" || r.name === "map") && r.screen) return `the screen ${r.screen}`;
+    if (r.name === "flowEdit" || r.name === "flowWalk") return `the flow ${r.flow}`;
+    if (r.name === "widgets") return `the widget ${r.widget}`;
+    return null;
+  },
   notice: () => null,
 
   pendingChanges: () => {

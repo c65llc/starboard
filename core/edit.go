@@ -48,6 +48,10 @@ var (
 //   - addScreen: Value is a mapping holding the new screen's id and its
 //     fields, such as title, area and presentation.
 //   - removeScreen: removes Screen.
+//   - renameScreen: gives Screen the ID To, and follows it in every link
+//     (to:) of the registry, every reference in a flow's body and every
+//     flow's entry. Files outside the content root that name the screen,
+//     such as another tool's records, are not Edit's to change.
 //   - insertRegion: inserts the region mapping Value at Index among Path's
 //     children: the top-level layout when Path is "", a layout override's
 //     top level for layouts.<formFactor>, else the children of the region
@@ -241,7 +245,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "renameScreen", "set", "setFlowMeta", "writeFlowBody"}
 
 // sourceValue is parsed only through the safe source-edit boundary.
 type sourceValue struct{ node *yaml.Node }
@@ -293,6 +297,8 @@ func (e *editor) apply(op EditOp, f Files) error {
 		return setKey(d.fm.Content[0], op.Key, op.Value)
 	case "addScreen":
 		return e.addScreen(op.Value)
+	case "renameScreen":
+		return e.renameScreen(op.Screen, op.To, f)
 	case "addFlow":
 		return e.addFlow(op.Flow, op.Value, f)
 	case "addWidget":

@@ -65,3 +65,30 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });
+
+test("a new flow starts where the app does, and the first steps written move its entry to step 1's screen", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(
+    page,
+    {
+      ...noFlows,
+      [REGISTRY]:
+        "screens:\n  trip.detail:\n    title: Detail\n    area: trip\n    presentation: push\n    status: proposed\n    layout:\n      - {region: note, kind: text}\n" +
+        "  trip.timeline:\n    title: Timeline\n    area: trip\n    presentation: root\n    status: proposed\n    layout:\n      - {region: days, kind: list, to: trip.detail}\n",
+    },
+    "fresh",
+  );
+  await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Flows" }).click();
+  await page.getByRole("button", { name: "New flow" }).click();
+  const dialog = page.getByRole("dialog", { name: "New flow" });
+  // The first screen in the file is one the app only pushes to.
+  await expect(dialog.getByRole("combobox", { name: "Entry screen" })).toHaveValue("trip.timeline");
+  await dialog.getByLabel("Title").fill("Plan a day");
+  await dialog.getByRole("button", { name: "Add flow" }).click();
+
+  const steps = page.getByRole("region", { name: "Add the first steps" });
+  await steps.getByRole("combobox", { name: /^Screen/ }).selectOption("trip.detail");
+  await steps.getByRole("button", { name: "Write this step" }).click();
+  await expect.poll(async () => (await hostFiles(page))[NEW]).toContain("entry: trip.detail\n");
+  expect((await hostFiles(page))[NEW]).toContain("1. ");
+});

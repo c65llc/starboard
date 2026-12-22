@@ -13,8 +13,9 @@ import type { Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 import { PixelsField, Select, TextField } from "./Fields.tsx";
 import { ParameterFields } from "./ParameterFields.tsx";
 import { RegionProperties } from "./RegionProperties.tsx";
+import { ScreenIdentity } from "./ScreenIdentity.tsx";
 import { ScreenProperties } from "./ScreenProperties.tsx";
-import { closeIds, titleFrom } from "../screens/naming.ts";
+import { closeIds, idFrom, titleFrom } from "../screens/naming.ts";
 import { instanceHint, newScreenProblem, regionName, widgetPartHint, yamlSource } from "../screens/logic.ts";
 
 interface SharedProps {
@@ -83,6 +84,7 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
         />
         <TextField label="Purpose" multiline live={liveDraft} value={screen.purpose} commit={(v) => set("", "purpose", orNull(v))} />
         <ScreenProperties screen={screen} model={model} set={(key, value) => set("", key, value)} />
+        {model ? <ScreenIdentity screen={screen} model={model} /> : null}
       </form> : <form class="inspector__form" aria-label="Widget" onSubmit={noSubmit} key={scope}>
         <h2 class="inspector__title">Widget · {widget.id}</h2>
         <TextField label="Title" value={widget.title} required commit={v => set("", "title", v)} />
@@ -107,7 +109,9 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
           key={`region:${scope}:${region.path}:${region.line}`}
         >
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
-          <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} commit={(v) => set(region.path, "region", orNull(v))} />
+          <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} tidy={idFrom}
+            check={(v) => (v !== "" && idFrom(v) === "" ? "A name needs a letter, such as save-button." : undefined)}
+            commit={(v) => set(region.path, "region", orNull(v))} />
           {region.widget ? (
             <div><Select label="Widget" value={region.widget} options={widgetIds ?? []} commit={value => set(region.path, "widget", value)} /><p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>{definitionButton(region.widget)}</div>
           ) : (

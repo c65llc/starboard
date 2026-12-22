@@ -78,7 +78,7 @@
 }
 
 .field input::placeholder {
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
 }
 
 .field__hint {
@@ -151,7 +151,7 @@
    factor's shape; a tall one keeps a legible height and the page scrolls. A
    chosen scale (zoom.ts) is the width itself, and the panel scrolls. */
 .window:not(.window--studio) .screens__canvas .canvas:not([data-fixed-zoom]) {
-  width: min(100%, calc(max(600px, 100dvh - 260px) * var(--wireframe-aspect, 0.5)));
+  width: min(100%, calc(max(440px, 100dvh - 264px) * var(--wireframe-aspect, 0.5)));
 }
 
 .window:not(.window--studio) .screens__panel:has(.canvas[data-fixed-zoom]) {
@@ -320,7 +320,7 @@
 }
 
 .library__search input::placeholder {
-  color: var(--search-field-placeholder);
+  color: var(--label-secondary);
 }
 
 .library__tree {
@@ -596,7 +596,7 @@
 }
 
 .screen-picker__field::placeholder {
-  color: var(--search-field-placeholder);
+  color: var(--label-secondary);
 }
 
 .screen-picker__list {

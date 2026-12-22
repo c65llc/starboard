@@ -68,7 +68,7 @@ export function NewScreen({ model, button = true }: Props) {
     const screen = id.trim();
     setBusy(true);
     const outcome = await edit([
-      { op: "addScreen", value: { id: screen, title: title.trim(), area: area.trim(), presentation } },
+      { op: "addScreen", value: { id: screen, title: title.trim(), area: area.trim(), presentation, status: "proposed" } },
     ]);
     setBusy(false);
     if (outcome !== "saved" && outcome !== "pending") {
@@ -149,6 +149,7 @@ export function NewScreen({ model, button = true }: Props) {
               ))}
             </select>
           </label>
+          <p class="field__hint">It starts as proposed: still to be built. Mark it shipped once it is.</p>
           {problem ? (
             <p class="dialog__problem" role="alert">
               {problem}

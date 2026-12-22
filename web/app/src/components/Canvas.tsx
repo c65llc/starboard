@@ -497,13 +497,15 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
       ) : (
         <p class="canvas__note">Drawing the wireframe…</p>
       )}
-      <figcaption>{target.widget === undefined ? formFactor : "Shared widget definition"} · generated from screens.yaml</figcaption>
+      <figcaption>
+        <button type="button" class="button button--small canvas__move" disabled={!canMove} onClick={() => enterMove(selected)}>
+          Move
+        </button>
+        <span>{target.widget === undefined ? formFactor : "Shared widget definition"} · generated from screens.yaml</span>
+      </figcaption>
       <div class="visually-hidden" role="status">
         {said}
       </div>
-      <button type="button" class="button button--small canvas__move" disabled={!canMove} onClick={() => enterMove(selected)}>
-        Move
-      </button>
     </figure>
   );
 }

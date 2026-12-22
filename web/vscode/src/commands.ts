@@ -137,7 +137,7 @@ export class Commands implements vscode.Disposable {
       const screen = id.trim();
       const op: EditOp = {
         op: "addScreen",
-        value: { id: screen, title: name.trim(), area: area.trim(), presentation: presentation.value },
+        value: { id: screen, title: name.trim(), area: area.trim(), presentation: presentation.value, status: "proposed" },
       };
       const changed = await this.edit(project, read, [op]);
       const after = await project.core.model({ ...read.files, ...changed });

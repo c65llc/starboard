@@ -71,7 +71,11 @@ problems count, which opens the lint panel under Screens.
   the **screen picker** at the start of the bar above the canvas, or press
   **Cmd+P** (**Ctrl+P**): it lists every screen by area, filters as you
   type (the ID or title, or `status:proposed`), and Enter opens the one
-  highlighted. **New screen…** is at its foot and in the project menu.
+  highlighted. **New screen…** is at its foot and in the project menu; a
+  screen made there starts as `proposed`. **Rename or remove**, in the
+  inspector, changes a screen's ID, with every link and flow that names it,
+  or removes the screen, after saying what would then point at nothing.
+  Undo takes either back.
   `#/screens/<id>` links still open a screen directly. A screen with
   [states](../../reference/screens-yaml/#screen-states) has a **State**
   menu above its wireframe (beside the zoom in the desktop app) that draws
@@ -99,7 +103,9 @@ problems count, which opens the lint panel under Screens.
   **Leads to** follows its link. A flow with no steps yet starts with
   **Add the first steps**: choose the screen and region each step uses, say
   what the person does, and Starboard writes the numbered steps and the
-  diagram.
+  diagram, and starts the flow on the first step's screen. Changes save as
+  you type. To remove a flow, delete its file: Starboard never deletes a
+  file you wrote.
 - **Links:** **Navigates to** takes the ID of a screen. For an ID no screen
   has, it says so under the field and offers the IDs you may have meant, or
   to create the screen: that registers it and links to it in one change.

@@ -14,7 +14,7 @@ import type { BuiltStep } from "../flows/step-builder.ts";
 import { namedRegions } from "../screens/properties.ts";
 import { app } from "../store.ts";
 
-export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; add(body: string): void }) {
+export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; add(body: string, entry: string): void }) {
   const key = `flow-steps:${flow.id}`;
   const start: BuiltStep = { screen: model.screens.some((s) => s.id === flow.entry) ? flow.entry : model.screens[0]?.id ?? "", region: "", action: "" };
   const steps = draftOf<BuiltStep[]>(key) ?? [start];
@@ -35,7 +35,7 @@ export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; ad
   return (
     <section class="step-builder" aria-labelledby="step-builder-title">
       <h2 id="step-builder-title">Add the first steps</h2>
-      <p class="view__note">Say where each step happens. This writes the numbered steps and the diagram; edit either as text afterwards.</p>
+      <p class="view__note">Say where each step happens. This writes the numbered steps and the diagram, and starts the flow on step 1’s screen; edit any of them afterwards.</p>
       <ol>
         {steps.map((step, at) => {
           return (
@@ -88,7 +88,7 @@ export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; ad
           disabled={broken.length > 0}
           onClick={() => {
             keepDraft(key, undefined);
-            add(builtBody(steps));
+            add(builtBody(steps), steps[0]?.screen ?? flow.entry);
           }}
         >
           Write {steps.length === 1 ? "this step" : `these ${steps.length} steps`}
