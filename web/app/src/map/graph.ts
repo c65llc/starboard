@@ -2,12 +2,12 @@
 // Copyright 2026 C65 LLC
 
 // The app map's graph, from core.model: navigation structure only. Every
-// to: in a screen's default layout or a form factor's override is a link; a link between two drawn
-// screens is an edge. A tabs region's links are two-way, so a pair of
-// screens joined by tabs is one edge with arrowheads at both ends. There is
-// no order and no action wording: an edge is labelled with the region that
-// navigates. Everything is sorted by ID, so the same model always gives the
-// same graph (layout.ts relies on it).
+// to: in a screen's default layout or a form factor's override is a link; the
+// links between two drawn screens are one edge, with an arrowhead at each end
+// a link leads to (a tabs region's links are two-way). There is no order and
+// no action wording: an edge is labelled with the region that navigates, or
+// with how many links it stands for. Everything is sorted by ID, so the same
+// model always gives the same graph (layout.ts relies on it).
 
 import type { Flow, Model, NavItem, Region, Screen } from "@c65llc/starboard-core";
 
@@ -47,13 +47,13 @@ export interface MapLink {
   registered: boolean;
 }
 
-/** One drawn edge. A two-way edge stands for the tabs links either way between from and to. */
+/** One drawn edge: every link between from and to, whose arrows point both ways when twoWay. */
 export interface MapEdge {
   id: string;
   from: string;
   to: string;
+  /** The region that navigates, or how many links there are when several do. */
   label: string;
-  kind: string;
   twoWay: boolean;
   proposed: boolean;
 }
@@ -173,6 +173,23 @@ export function buildMap(model: Model, filters: MapFilters): MapGraph {
   };
 }
 
+/** edgeOf is the one edge drawn for the links between a pair of screens. */
+function edgeOf(first: MapLink, links: MapLink[]): MapEdge {
+  const { from, to } = first;
+  const twoWay = links.some((l) => l.twoWay || l.from !== from);
+  const [a, b] = twoWay && to < from ? [to, from] : [from, to];
+  const [region, ...others] = new Set(links.map((l) => l.region));
+  return {
+    id: `${a}${twoWay ? "<->" : "->"}${b}`,
+    from: a,
+    to: b,
+    // The regions are named in the panel and the table; a longer label would spread the map.
+    label: region !== undefined && others.length === 0 ? region : `${links.length} links`,
+    twoWay,
+    proposed: links.every((l) => l.proposed),
+  };
+}
+
 function buildFiltered(model: Model, filters: MapFilters): MapGraph {
   const areaIndex = (area: string) => {
     const i = model.areas.indexOf(area);
@@ -249,32 +266,38 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
   links.splice(0, links.length, ...counted);
   links.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.path, b.path));
 
-  // A drawn edge joins two different drawn screens. Tabs links between the
-  // same pair, either way, become one two-way edge; it is proposed only
-  // when every link it stands for is.
-  const edges = new Map<string, MapEdge & { labels: Set<string> }>();
+  // A drawn edge joins two different drawn screens, and stands for every
+  // link between them: one line per pair, however many regions lead across,
+  // or a dozen screens become a tangle. It has an arrowhead at each end a
+  // link leads to, and is proposed only when all its links are.
+  const pairs = new Map<string, { first: MapLink; links: MapLink[] }>();
   for (const l of links) {
     if (!l.registered || l.from === l.to) continue;
-    if (l.twoWay) {
-      const [a, b] = l.from < l.to ? [l.from, l.to] : [l.to, l.from];
-      const id = `${a}<->${b}`;
-      const had = edges.get(id);
-      if (had) {
-        had.labels.add(l.region);
-        had.proposed &&= l.proposed;
-      } else {
-        edges.set(id, { id, from: a, to: b, label: "", kind: l.kind, twoWay: true, proposed: l.proposed, labels: new Set([l.region]) });
-      }
-    } else {
-      const id = `${l.from}->${l.to}@${l.path}`;
-      edges.set(id, { id, from: l.from, to: l.to, label: l.region, kind: l.kind, twoWay: false, proposed: l.proposed, labels: new Set() });
-    }
+    const pair = JSON.stringify([l.from, l.to].sort(cmp));
+    const had = pairs.get(pair);
+    if (had) had.links.push(l);
+    else pairs.set(pair, { first: l, links: [l] });
   }
-  const drawn = [...edges.values()]
-    .map(({ labels, ...e }) => (e.twoWay ? { ...e, label: [...labels].filter(Boolean).sort().join(" / ") } : e))
-    .sort(byId);
+  const drawn = [...pairs.values()].map((p) => edgeOf(p.first, p.links)).sort(byId);
 
   return { nodes: [...shown.values()].sort((a, b) => a.areaIndex - b.areaIndex || byId(a, b)), edges: drawn, links };
+}
+
+/**
+ * entryOf is the screen a map too large to show whole opens on: the one most
+ * flows start from, else the first that no other screen leads to, else the
+ * first. Null only for a graph with no screens.
+ */
+export function entryOf(model: Model, graph: MapGraph): string | null {
+  const syntax = refSyntax(model.refPattern);
+  const starts = new Map<string, number>();
+  for (const flow of model.flows) {
+    const id = flow.steps.map((s) => s.screen || findRefs(s.text, syntax)[0]?.screen).find(Boolean);
+    if (id) starts.set(id, (starts.get(id) ?? 0) + 1);
+  }
+  const started = graph.nodes.filter((n) => starts.has(n.id)).sort((a, b) => (starts.get(b.id) ?? 0) - (starts.get(a.id) ?? 0))[0];
+  const led = new Set(graph.links.filter((l) => l.from !== l.to).map((l) => l.to));
+  return (started ?? graph.nodes.find((n) => !led.has(n.id)) ?? graph.nodes[0])?.id ?? null;
 }
 
 /** A flow passing through a screen, and the first step that references it. */

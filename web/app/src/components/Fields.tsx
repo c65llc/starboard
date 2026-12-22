@@ -10,6 +10,12 @@ import { signal } from "@preact/signals";
 import type { ComponentChildren, TargetedEvent, TargetedKeyboardEvent } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 
+/** A way out of a refused value, offered under it: another value to save, or something to do about it. */
+export interface Remedy {
+  label: string;
+  run(): void;
+}
+
 interface TextProps {
   label: string;
   value: string;
@@ -23,6 +29,8 @@ interface TextProps {
   multiline?: boolean;
   /** What is wrong with a value, in words, or undefined when it can be saved. */
   check?(value: string): string | undefined;
+  /** The ways out offered with what check says of value. */
+  remedies?(value: string): Remedy[];
 }
 
 /**
@@ -35,10 +43,12 @@ interface TextProps {
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check }: TextProps) {
+export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, remedies }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
+  // The value problem is about, whatever is typed since.
+  const refused = useRef("");
   const sent = useRef<string | null>(null);
   const id = useId();
   const displayedText = live ? focusedText ?? value : typed ?? value;
@@ -65,6 +75,7 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
       return;
     }
     const wrong = check?.(next);
+    refused.current = next;
     setProblem(wrong);
     if (wrong !== undefined) return;
     sent.current = next;
@@ -114,7 +125,9 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
       }
     },
   };
+  const waysOut = problem === undefined ? [] : (remedies?.(refused.current) ?? []);
   return (
+    <>
     <label class="field">
       <span>{label}</span>
       {multiline ? (
@@ -133,6 +146,19 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
         </small>
       ) : null}
     </label>
+    {waysOut.length > 0 ? (
+      <div class="field__remedies" role="group" aria-label={`${label}: ways to fix it`}>
+        {waysOut.map(({ label: text, run }) => (
+          <button key={text} type="button" class="button button--small" onClick={() => {
+            // The refused text goes: what is saved next may be the value already saved, which would not replace it.
+            setTyped(null);
+            setProblem(undefined);
+            run();
+          }}>{text}</button>
+        ))}
+      </div>
+    ) : null}
+    </>
   );
 }
 

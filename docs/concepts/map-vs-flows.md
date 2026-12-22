@@ -13,6 +13,8 @@ The web app says it in one line, under its map:
 
 The **app map** is the navigation structure: every `to:` in `screens.yaml`,
 drawn as an arrow from the screen that links to the screen it links to.
+Several links between the same two screens share one line, with an
+arrowhead at each end a link leads to.
 That includes links in list items, in tab bars and in menus, and in every
 form factor's layout.
 

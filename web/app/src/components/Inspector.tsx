@@ -14,7 +14,8 @@ import { PixelsField, Select, TextField } from "./Fields.tsx";
 import { ParameterFields } from "./ParameterFields.tsx";
 import { RegionProperties } from "./RegionProperties.tsx";
 import { ScreenProperties } from "./ScreenProperties.tsx";
-import { instanceHint, regionName, widgetPartHint, yamlSource } from "../screens/logic.ts";
+import { closeIds, titleFrom } from "../screens/naming.ts";
+import { instanceHint, newScreenProblem, regionName, widgetPartHint, yamlSource } from "../screens/logic.ts";
 
 interface SharedProps {
   /** What the project has to choose from: areas, platforms, form factors, screens and interactions. */
@@ -38,6 +39,8 @@ interface SharedProps {
   previewSource?(path: string, key: string, source: string): Promise<void>;
   sourceVersion?: object;
   liveDraft?: boolean;
+  /** createScreen registers a screen called id and links the region at path to it, in one change; absent where it cannot. */
+  createScreen?(id: string, path: string): unknown;
 }
 
 type Props = SharedProps & ({ screen: Screen; screenTitleDraft?: string | undefined; widget?: never } | { widget: Widget; screen?: never; screenTitleDraft?: never });
@@ -56,7 +59,7 @@ const CONTAINERS = new Set([
 /** The containers that align and justify their children (registry.Aligned). */
 const ALIGNED = new Set(["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]);
 
-export function Inspector({ model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft }: Props) {
+export function Inspector({ model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft, createScreen }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const noSubmit = (e: Event) => e.preventDefault();
@@ -68,9 +71,8 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
     !instance.requires && region.requires ? `capability ${region.requires}` : "",
     !instance.platformNote && region.platformNote ? `note ${region.platformNote}` : "",
   ].filter(Boolean).join(" · ") : "";
-  return (
-    <div class="inspector">
-      {screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
+  const linkTo = (path: string, id: string) => (setSource ? setSource(path, "to", yamlSource(orNull(id))) : set(path, "to", orNull(id)));
+  const own = (screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
         <h2 class="inspector__title">Screen · {screen.id}</h2>
         <TextField label="Title" live={liveDraft} value={screenTitleDraft ?? screen.title} required commit={(v) => set("", "title", v)} />
         <Select
@@ -87,8 +89,10 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
         <TextField label="Purpose" multiline value={widget.purpose} commit={v => set("", "purpose", orNull(v))} />
         <TextField label="Token widget" value={widget.tokens} list="inspector-token-widgets" hint="An Airframe widget ID; clear to remove the token link." commit={v => set("", "tokens", orNull(v))} />
         <datalist id="inspector-token-widgets">{tokenWidgets?.map(id => <option key={id} value={id} />)}</datalist>
-      </form>}
-
+      </form>);
+  return (
+    <div class="inspector">
+      {/* The region selected comes first: it is what the last click was for, and its fields must be in view after it. */}
       {region?.inWidget ? (
         <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${scope}:${region.path}`}>
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
@@ -145,7 +149,14 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
                 value={region.to}
                 list="inspector-screen-ids"
                 hint="A screen ID; leave empty for none."
-                commit={(v) => setSource ? setSource(region.path, "to", yamlSource(orNull(v))) : set(region.path, "to", orNull(v))}
+                check={(v) => (v === "" || screenIds.includes(v) ? undefined : `No screen is called ${v}.`)}
+                remedies={(v) => [
+                  ...closeIds(v, screenIds).map((id) => ({ label: `Use ${id}`, run: () => void linkTo(region.path, id) })),
+                  ...(createScreen && model && newScreenProblem({ id: v, title: titleFrom(v) }, model.screens, model.idPattern) === null
+                    ? [{ label: `Create ${v}`, run: () => void createScreen(v, region.path) }]
+                    : []),
+                ]}
+                commit={(v) => linkTo(region.path, v)}
               />
               <datalist id="inspector-screen-ids">
                 {screenIds.map((id) => (
@@ -203,9 +214,9 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
             preview={previewSource ? (key, source) => previewSource(region.path, key, source) : undefined}
           />
         </form>
-      ) : (
-        <p class="inspector__hint">Select a region in the layout to edit it.</p>
-      )}
+      ) : null}
+      {own}
+      {region ? null : <p class="inspector__hint">Select a region in the layout to edit it.</p>}
     </div>
   );
 }

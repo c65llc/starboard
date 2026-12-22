@@ -50,6 +50,24 @@
   border-bottom: 1px solid var(--separator);
 }
 
+/* Beside the fields, a long outline scrolls in its own box, or it would push them out of view. */
+.screens__aside .region-tree {
+  max-height: 40vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.screens__aside .region-tree__row {
+  flex: none;
+}
+
+.field__remedies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: calc(var(--inspector-form-row-label-w) + var(--inspector-form-row-gap));
+}
+
 .region-tree__row {
   height: 24px;
   display: flex;

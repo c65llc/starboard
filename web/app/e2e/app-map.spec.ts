@@ -37,9 +37,9 @@ test("renders the map: every screen a link, areas in config order, the map-vs-fl
   expect(order.slice(0, 3)).toEqual(["#/screens/auth.sign-in", "#/screens/auth.sign-up", "#/screens/auth.welcome"]);
   expect(order.at(-1)).toBe("#/screens/settings.main");
   await expect(page.getByText("auth", { exact: true }).first()).toBeVisible();
-  await expect(edges(page)).toHaveCount(39);
+  await expect(edges(page)).toHaveCount(33);
   await expect(page.getByText(/The map shows every place a person can go\. A flow is one path someone does take, in order/)).toBeVisible();
-  await expect(page.getByText(/39 links/)).toBeVisible();
+  await expect(page.getByText(/49 links/)).toBeVisible();
 
   // The text alternative lists every to:, the self links the drawing leaves out included.
   await page.getByText("Every link as a table").click();
@@ -73,21 +73,21 @@ test("select highlights only its edges: links in and out of the selected screen,
   await page.keyboard.press("Escape");
 
   // Only links of selected (on by default): the other edges are hidden.
-  await expect(edges(page)).toHaveCount(11);
-  await expect(page.locator('[data-edge][data-on="true"]')).toHaveCount(11);
+  await expect(edges(page)).toHaveCount(10);
+  await expect(page.locator('[data-edge][data-on="true"]')).toHaveCount(10);
   for (const e of await edges(page).all()) {
     const ends = [await e.getAttribute("data-from"), await e.getAttribute("data-to")];
     expect(ends).toContain("trip.timeline");
   }
-  // Tabs are one edge with arrowheads at both ends.
+  // Links both ways are one edge with arrowheads at both ends.
   const tabs = page.locator('[data-edge][data-from="trip.map"][data-to="trip.timeline"]');
   await expect(tabs).toHaveAttribute("data-two-way", "true");
   await expect(tabs.locator("path").first()).toHaveAttribute("marker-start", /url\(#/);
 
   await page.getByRole("checkbox", { name: "Only links of selected" }).uncheck();
-  await expect(edges(page)).toHaveCount(39);
-  await expect(page.locator('[data-edge][data-on="true"]')).toHaveCount(11);
-  await expect(page.locator('[data-edge][data-on="false"]')).toHaveCount(28);
+  await expect(edges(page)).toHaveCount(33);
+  await expect(page.locator('[data-edge][data-on="true"]')).toHaveCount(10);
+  await expect(page.locator('[data-edge][data-on="false"]')).toHaveCount(23);
 
   await expect(panel(page).getByRole("heading", { name: "trip.timeline" })).toBeVisible();
   await expect(panel(page).getByRole("list", { name: /^Links out/ }).getByRole("listitem")).toHaveCount(7);
@@ -140,19 +140,19 @@ test("proposed toggle hides dashed nodes: a proposed screen and its links are da
   await expect(node(page, "sharing.invite")).toHaveAttribute("data-proposed", "true");
   await expect(node(page, "sharing.invite")).toContainText("proposed");
   const dashed = page.locator('[data-edge][data-proposed="true"]');
-  await expect(dashed).toHaveCount(3);
+  await expect(dashed).toHaveCount(2);
   await expect(dashed.locator("path").first()).toHaveClass(/map-edge__line--proposed/);
 
   await page.getByRole("checkbox", { name: "Show proposed" }).uncheck();
   await expect(node(page, "sharing.invite")).toHaveCount(0);
   await expect(dashed).toHaveCount(0);
-  await expect(edges(page)).toHaveCount(36);
+  await expect(edges(page)).toHaveCount(31);
   await expect(map(page).getByRole("link")).toHaveCount(19);
 
   await page.getByRole("checkbox", { name: "Show proposed" }).check();
   await platform.selectOption("All");
   await expect(node(page, "sharing.invite")).toHaveAttribute("data-proposed", "false");
-  await expect(edges(page)).toHaveCount(39);
+  await expect(edges(page)).toHaveCount(33);
 });
 
 test("platform filter: a screen not on the platform leaves the map with its links", async ({ page }) => {
@@ -169,7 +169,7 @@ test("platform filter: a screen not on the platform leaves the map with its link
   await page.getByRole("combobox", { name: "Platform" }).selectOption("ios");
   await expect(node(page, "trip.map")).toHaveCount(0);
   await expect(page.locator('[data-edge][data-to="trip.map"], [data-edge][data-from="trip.map"]')).toHaveCount(0);
-  await expect(edges(page)).toHaveCount(36);
+  await expect(edges(page)).toHaveCount(30);
 });
 
 test("cycles: screens in one area that link both ways, in several areas, still lay out", async ({ page }) => {
@@ -218,8 +218,8 @@ test("cycles: screens in one area that link both ways, in several areas, still l
   await expect(page.getByText(/could not (draw|lay out) the map/)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(map(page).getByRole("link")).toHaveCount(ids.length);
-  // 15 links: the self link is not drawn; the tabs link is one more edge.
-  await expect(edges(page)).toHaveCount(15);
+  // One line a pair: three pairs link both ways, the self link is not drawn, and the tabs link is one more.
+  await expect(edges(page)).toHaveCount(12);
 });
 
 test("keyboard traversal: Tab reaches the nodes, focus selects, arrows move to the nearest node, Enter opens the screen", async ({
