@@ -6,7 +6,7 @@
 // can't (the file was never added, or changed since), the dialog says to
 // commit first; where the index can't be read, it asks the person to check.
 
-import { useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Flow } from "@c65llc/starboard-core";
 
 import type { FlowSession } from "../flows/session.ts";
@@ -20,8 +20,12 @@ import { app } from "../store.ts";
 /** deletedNotice says a flow is gone; Toasts gives it an Undo button. */
 export const deletedNotice = (id: string): string => `Deleted the flow ${id}.`;
 
-/** said is what the dialog says of the file, for what git holds of it. */
-export function said(saved: GitSaved, file: string): string {
+/** Checked is what stands between a flow and deleting it: what git holds of it, or that what was typed could not be saved for git to hold. */
+export type Checked = GitSaved | "unsaved";
+
+/** said is what the dialog says of the file, for what the check found. */
+export function said(saved: Checked, file: string): string {
+  if (saved === "unsaved") return `What you typed in ${file} is not saved, so deleting it would lose it. Close this, put the flow right or take the change back, then check again.`;
   if (saved === "saved") return `Git has ${file} as it is now, so you can get it back from there at any time.`;
   if (saved === "untracked") return `Git doesn't have ${file} yet, so deleting it would lose it. Commit it, then check again.`;
   if (saved === "changed") return `${file} has changes git doesn't have yet, so deleting it would lose them. Commit it, then check again.`;
@@ -33,21 +37,34 @@ export function DeleteFlow({ flow, session }: { flow: Flow; session: FlowSession
   const opener = useRef<HTMLButtonElement>(null);
   /** Counts the checks, so a slow one never answers for a later one, or for a closed dialog. */
   const sequence = useRef(0);
-  const [saved, setSaved] = useState<GitSaved | null>(null);
+  const [saved, setSaved] = useState<Checked | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isDeleting, setDeleting] = useState(false);
-  const isRefused = saved === "changed" || saved === "untracked";
+  const isRefused = saved === "changed" || saved === "untracked" || saved === "unsaved";
+
+  // A check still out when the editor goes, as when another project opens, answers for nothing. A layout effect, as its clean-up does not wait for a paint.
+  useLayoutEffect(() => () => void sequence.current++, []);
 
   /** check asks git about the file as it is on disk, with what was typed saved first. */
-  const check = async (): Promise<GitSaved | null> => {
+  const check = async (): Promise<Checked | null> => {
     const request = ++sequence.current;
     setSaved(null);
     setProblem(null);
-    if (session.dirty.peek()) await session.save();
     const host = app.host.peek();
-    const text = app.files.peek()[flow.file];
-    const answer = host && text !== undefined ? await gitSaved(host, flow.file, text) : "unknown";
-    if (sequence.current !== request) return null;
+    if (session.dirty.peek()) await session.save();
+    // The answer is of the project that was open when it was asked for.
+    const isStale = () => sequence.current !== request || app.host.peek() !== host;
+    if (isStale()) return null;
+    let answer: Checked = "unknown";
+    // A save that was refused leaves the draft: git's answer would be of the older text.
+    if (session.dirty.peek()) {
+      answer = "unsaved";
+      setProblem(session.status.peek());
+    } else {
+      const text = app.files.peek()[flow.file];
+      if (host && text !== undefined) answer = await gitSaved(host, flow.file, text);
+      if (isStale()) return null;
+    }
     setSaved(answer);
     return answer;
   };
@@ -62,7 +79,7 @@ export function DeleteFlow({ flow, session }: { flow: Flow; session: FlowSession
     setDeleting(true);
     // Again, as a commit, or an edit elsewhere, may have come since.
     const answer = await check();
-    if (answer === null || answer === "changed" || answer === "untracked") {
+    if (answer !== "saved" && answer !== "unknown") {
       setDeleting(false);
       return;
     }
