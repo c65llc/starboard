@@ -21,13 +21,14 @@ mkdirSync(icons, { recursive: true });
 const mark = readFileSync(new URL("starboard-mark.svg", brand), "utf8");
 const midnight = "#101E30";
 
-// Each icon: its size, and how much of it the mark fills. Maskable and
-// Apple icons are full-bleed Midnight with the mark inside the safe zone.
+// Each icon: its size, and how much of it the tile fills. Maskable and Apple
+// icons are full-bleed Midnight, which hides the tile's own corners; the
+// maskable one shrinks the tile to keep the star inside the safe zone.
 const targets: { file: string; size: number; fill: number; bleed: boolean }[] = [
   { file: "icon-192.png", size: 192, fill: 1, bleed: false },
   { file: "icon-512.png", size: 512, fill: 1, bleed: false },
-  { file: "icon-maskable-512.png", size: 512, fill: 0.72, bleed: true },
-  { file: "apple-touch-icon.png", size: 180, fill: 0.86, bleed: true },
+  { file: "icon-maskable-512.png", size: 512, fill: 0.86, bleed: true },
+  { file: "apple-touch-icon.png", size: 180, fill: 1, bleed: true },
 ];
 
 const browser = await chromium.launch();
