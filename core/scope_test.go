@@ -488,6 +488,13 @@ func TestScopeReadsTheGantryRulingsBesideTheProject(t *testing.T) {
 	assert.Equal(t, []string{"gantry.yaml", "ledger/rulings/a.md"}, got.Read)
 	assert.Equal(t, []string{"gantry.yaml", "ledger/rulings", "ledger/rulings/a.md"}, got.Optional, "a host goes on without them")
 
+	f["starboard.yaml"] = strings.Replace(scopeConfig, "content: design\n", "", 1)
+	got, err = Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows", "ios", "ledger/rulings", "web/src"}, got.Walk)
+	assert.Contains(t, got.Optional, "ledger/rulings", "among a project's own folders too")
+	f["starboard.yaml"] = "version: 1\n"
+
 	f["gantry.yaml"] = "content: ../out\n"
 	got, err = Scope(f)
 	require.NoError(t, err)

@@ -93,9 +93,9 @@ func Scope(f Files) (ScopeResult, error) {
 	if cfg := f[rulings.ConfigFile]; cfg != "" {
 		if dir, ok := rulings.Dir([]byte(cfg)); ok {
 			rulingsDir = dir
-			walked := res.Walk
-			res.Walk = addWalk(walked, dir)
-			if slices.Contains(res.Walk, dir) && !slices.Contains(walked, dir) {
+			wasWalked := slices.Contains(res.Walk, dir) // asked first: addWalk may sort in place
+			res.Walk = addWalk(res.Walk, dir)
+			if slices.Contains(res.Walk, dir) && !wasWalked {
 				res.Optional = append(res.Optional, dir)
 			}
 			res.Named = slices.DeleteFunc(res.Named, func(name string) bool { return under(name, dir) })
