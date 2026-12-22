@@ -27,7 +27,7 @@ import { shellHost } from "../shell-adapter.ts";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
 import type { SelectBy } from "../map/centre.ts";
-import { buildMap, entryOf, mapPlatforms } from "../map/graph.ts";
+import { buildMap, entryOf, isCrowded, mapPlatforms } from "../map/graph.ts";
 import type { MapFilters } from "../map/graph.ts";
 import { layoutFailure, layoutMap, nextTask } from "../map/layout.ts";
 import type { MapLayout } from "../map/layout.ts";
@@ -106,6 +106,15 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   // The centre is the address's screen, at any level (a pick at All is still
   // a link that restores it); an unknown or filtered-out one is no centre.
   const centre = route.screen !== undefined && findable.nodes.some((n) => n.id === route.screen) ? route.screen : null;
+
+  // A crowded map is a tangle all at once, so it is first shown around the
+  // screen the app starts at, unless the viewer keeps Focus at All. Before the
+  // layout effect, so the whole map is not laid out first; only on opening, so
+  // All screens still shows them.
+  useEffect(() => {
+    const start = route.screen === undefined && saved > 0 && isCrowded(findable) ? entryOf(model, findable) : null;
+    if (start !== null) replaceRoute({ name: "map", screen: start, steps: saved });
+  }, []);
 
   // What is drawn: the shown screens, cut to the centre's neighbourhood. It
   // depends on the centre and level only, never on the selection, so an

@@ -775,12 +775,15 @@ test("Back to a focused view is a new view; a level change and All screens keep 
 test("a zoom chosen while a pick's layout is made survives the new view", async ({ page }) => {
   test.slow(); // a 300-screen project to open, lint and lay out
   const csp = cspViolations(page);
+  // The whole map first: one this crowded opens on one screen's links unless Focus is All.
+  await page.addInitScript(() => localStorage.setItem("starboard.map.focusLevel", "0"));
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
   await expect(level(page)).toHaveText("80%");
+  await page.getByRole("radio", { name: "1 step" }).check();
   const count = page.locator(".map__count");
   const whole = await count.innerText();
   // A pick at 1 step, then three zoom steps, in one task: the pick's layout, made in the worker, cannot have come yet.

@@ -262,10 +262,14 @@ const setValue = (el: Locator, value: string) =>
     e.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
 
+/** keepAllScreens sets Focus to All before the app loads: a map this crowded would open on one screen's links, and the whole of it is what is measured. */
+const keepAllScreens = (page: Page) => page.addInitScript(() => localStorage.setItem("starboard.map.focusLevel", "0"));
+
 /** activate clicks el from inside the page (HTMLElement.click()): the app's handlers run, without Playwright's synthetic mouse input. */
 const activate = (el: Locator) => el.evaluate((e) => (e as HTMLElement).click());
 
 test("the app map of a 300-screen project is laid out in the worker, without a long task of 100 ms", { tag: "@performance" }, async ({ page }) => {
+  await keepAllScreens(page);
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
@@ -364,6 +368,7 @@ test("the app map of a 300-screen project is laid out in the worker, without a l
 });
 
 test("zooming, panning and focusing the 300-screen map makes no long task of 100 ms", { tag: "@performance" }, async ({ page }) => {
+  await keepAllScreens(page);
   await page.goto("./");
   await openFiles(page, largeProject(), "large");
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });

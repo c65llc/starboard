@@ -4,7 +4,7 @@
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { buildMap, entryOf, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
+import { buildMap, entryOf, isCrowded, neighbourhood, type MapFilters } from "../../src/map/graph.ts";
 import { REF_PATTERN } from "./ref-pattern.ts";
 
 function screen(id: string, to: string[] = [], proposed = false): Screen {
@@ -212,6 +212,21 @@ describe("the edge between a pair of screens", () => {
   });
 });
 
+describe("isCrowded", () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `s${i}`);
+  /** n screens that each link to the next few. */
+  const ring = (n: number, links: number) => {
+    const m = { ...app(), screens: ids.slice(0, n).map((id, i) => screen(id, Array.from({ length: links }, (_, k) => ids[(i + k + 1) % n] ?? id))) };
+    return isCrowded(buildMap(m, { platform: "", showProposed: true }));
+  };
+
+  it("is a map with many more lines than screens, not a long or a small one", () => {
+    expect(ring(12, 3)).toBe(true);
+    expect(ring(30, 1)).toBe(false);
+    expect(ring(6, 2)).toBe(false);
+  });
+});
+
 describe("entryOf", () => {
   const all = { platform: "", showProposed: true };
   const flow = (id: string, first: string) => ({ id, title: id, steps: [{ number: 1, text: "", screen: first, region: "", state: "", branches: [], line: 1 }] }) as unknown as Model["flows"][number];
@@ -219,6 +234,8 @@ describe("entryOf", () => {
   it("is where most flows start, then the first screen nothing leads to, then the first", () => {
     const m = app();
     expect(entryOf({ ...m, flows: [flow("one", "d"), flow("two", "c"), flow("three", "c")] }, buildMap(m, all))).toBe("c");
+    const rooted = { ...m, flows: [flow("one", "c"), flow("two", "d")], screens: m.screens.map((s) => (s.id === "d" ? { ...s, presentation: "root" } : s)) };
+    expect(entryOf(rooted, buildMap(rooted, all))).toBe("d");
     expect(entryOf(m, buildMap(m, all))).toBe("e");
     const loop = { ...m, screens: [screen("a", ["b"]), screen("b", ["a"])] };
     expect(entryOf(loop, buildMap(loop, all))).toBe("a");
