@@ -5,7 +5,7 @@
 // does: the screens that link to it, the flows that reference it, and the
 // Gantry rulings that cite it, which Starboard does not edit.
 
-import type { Model, Region } from "@c65llc/starboard-core";
+import type { Interaction, Model, Region } from "@c65llc/starboard-core";
 
 export interface ScreenUses {
   /** The other screens with a link to it, by ID. */
@@ -18,8 +18,15 @@ export interface ScreenUses {
   rulings: number;
 }
 
+/** leads reports whether part has a link of its own to screen id: its to, or that of an interaction. */
+const leads = (part: { to?: string; on?: Interaction[] }, id: string): boolean => part.to === id || (part.on ?? []).some((interaction) => interaction.to === id);
+
 const linksTo = (region: Region, id: string): boolean =>
-  region.to === id || region.items.some((item) => item.to === id) || region.children.some((child) => linksTo(child, id)) || (region.item !== null && linksTo(region.item, id));
+  leads(region, id) ||
+  region.items.some((item) => leads(item, id)) ||
+  Object.values(region.set).some((fields) => leads(fields, id)) ||
+  region.children.some((child) => linksTo(child, id)) ||
+  (region.item !== null && linksTo(region.item, id));
 
 /** usesOf is what in model names screen id. */
 export function usesOf(model: Model, id: string): ScreenUses {
