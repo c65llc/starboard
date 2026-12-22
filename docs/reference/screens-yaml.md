@@ -52,7 +52,7 @@ digits and hyphens starting with a letter: `trip.timeline`,
 | `states` | no | The states the screen can be in, such as `[empty, filled]`: lowercase letters, digits and hyphens, each once. The first is the one the screen opens in, and the one its wireframe draws. A region's `in` shows it only in some states ([state-unknown](../../rules/state-unknown/)). See [Screen states](#screen-states). |
 | `files` | no | Per platform, the source files that implement the screen: exact paths from the project root, not patterns. Each must exist unless the screen is proposed on that platform ([file-missing](../../rules/file-missing/)). Two screens may claim the same file. |
 | `screenshots` | no | Per platform, one screenshot: an exact path from the project root ([screenshot-missing](../../rules/screenshot-missing/)). The catalog shows it beside the wireframes. |
-| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a Figma frame and committed PNG; see [Figma comp sources](#figma-comp-sources). The catalog shows the local file. |
+| `comp` | no | The design comp the screen is built to match: an exact path from the project root to an image (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.svg`) or an HTML board (`.html`, `.htm`), or a mapping of form factor to one ([comp-unreadable](../../rules/comp-unreadable/), [unknown-form-factor](../../rules/unknown-form-factor/)), or `pending` while it is still to be made. Once one screen in an area has a comp, every shipped screen in it should ([comp-missing](../../rules/comp-missing/)); a pending one is not reported. Per-form-factor entries may also name a design frame or board and its committed PNG; see [Figma comp sources](#figma-comp-sources) and [Penpot comp sources](#penpot-comp-sources). The catalog shows the local file. |
 | `fidelity` | no | How the build compares with the comp, as last judged: `matched`, `drifted` or `waived`. Needs `comp`. Starboard records it; it does not measure it. |
 | `fidelityNote` | with `fidelity: waived` | Why the build may differ from the comp. |
 | `layout` | no | The default layout: a list of regions. |
@@ -84,8 +84,31 @@ objects can share one mapping; global paths and `pending` retain their meaning.
 Lint, the catalog and fidelity tools use the committed file without contacting
 Figma. Formatting and structured edits preserve the source metadata. Capture
 leaves Figma-managed comps alone; refresh their committed PNGs from their Figma
-frames. Automated pulling and remote-version checks are not available in this
-contract layer. Never store an access token in the comp source.
+frames with `starboard comps pull` and check their versions with `starboard comps check`. Never store an access token in the comp source.
+
+## Penpot comp sources
+
+A form factor can instead name a specific Penpot board and its committed PNG:
+
+```yaml
+comp:
+  phone:
+    penpot: https://design.penpot.app/?screen=workspace&file-id=12345678-1234-1234-1234-123456789abc&page-id=23456789-1234-1234-1234-123456789abc&board-id=34567890-1234-1234-1234-123456789abc
+    file: docs/design/comps/plans-phone.png
+    version: "123"
+```
+
+The `penpot` and `file` fields are required nonempty strings; the link must belong to the instance configured by `penpot.baseUrl` in
+`starboard.yaml` (hosted Penpot by default) and identify the file, page and
+board; either the current query-string workspace route or the older hash route is accepted. The existing `comp-source-invalid` rule checks that identity offline.
+Use one provider per entry and a project-relative PNG path. The optional
+version records the design file revision. Catalog, formatting, structured
+edits and fidelity readers keep working with the committed PNG.
+
+Runtime capture protects this file in the same way as a Figma comp, including
+alternate registry paths or filesystem aliases. The Penpot pull and revision
+transport are being implemented separately; until then, refresh the local board
+PNG manually. Credentials are never stored in the project.
 
 ## Regions
 

@@ -9,10 +9,11 @@
 import { h } from "preact";
 import type { Region } from "@c65llc/starboard-core";
 import { getCore } from "./core.ts";
+import { countDrafts } from "./drafts.ts";
 import { flowPreviewIssue } from "./flows/preview-state.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
-import { navigate, route } from "./router.ts";
+import { navigate, route, withoutProblems } from "./router.ts";
 import type { Route } from "./router.ts";
 import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
@@ -192,7 +193,9 @@ export const shellHost: ShellHost = {
   subtitle: subtitleFor,
   get problems(): ShellHost["problems"] {
     const flow = studioBridge.value ? visibleFlowPreviewIssue() : null;
-    return { to: flow ? { name: "flowEdit", flow } : { name: "screens" }, isView: false };
+    if (flow) return { to: { name: "flowEdit", flow }, isView: false };
+    // Over the view that shows, which stays; pressed again, it closes.
+    return { to: route.value.problems ? withoutProblems(route.value) : { ...route.value, problems: true }, isView: false };
   },
   commands: starboardCommands,
   get nativeMenu() {
@@ -211,10 +214,17 @@ export const shellHost: ShellHost = {
   cliSetup: () => cliSetup.value,
 
   recentCounts: (s) => `${s.screens} screens · ${s.flows} flows`,
+  linkedTo: () => {
+    const r = route.value;
+    if ((r.name === "screens" || r.name === "play" || r.name === "map") && r.screen) return `the screen ${r.screen}`;
+    if (r.name === "flowEdit" || r.name === "flowWalk") return `the flow ${r.flow}`;
+    if (r.name === "widgets") return `the widget ${r.widget}`;
+    return null;
+  },
   notice: () => null,
 
   pendingChanges: () => {
-    const draftCount = screenDraft.value?.ops.length ?? 0;
+    const draftCount = (screenDraft.value?.ops.length ?? 0) + countDrafts();
     const host = app.host.value;
     if (!(host instanceof ReadonlyHost)) return draftCount;
     const { changed, deleted } = host.downloadSummary();

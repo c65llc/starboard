@@ -26,7 +26,7 @@ test("plays the screens from the editor: tap a region, go back, act from the lis
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
 
   const list = page.getByRole("region", { name: "On this screen" });
-  await list.getByRole("button", { name: /Create an account instead tap go to auth\.sign-up/ }).click();
+  await list.getByRole("button", { name: /Create an account instead Tap go to auth\.sign-up/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play · Create an account");
 
   await page.getByRole("button", { name: "Restart" }).click();

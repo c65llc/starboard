@@ -489,11 +489,20 @@ func TestModelJSONHasNoNulls(t *testing.T) {
 	}
 }
 
+// Platforms keep config order, and a form factor two of them name is listed once.
+func TestModelConfiguredPlatforms(t *testing.T) {
+	m, err := Model(Files{config.FileName: "version: 1\nplatforms:\n  web: {formFactors: [web-wide, phone]}\n  ios: {formFactors: [phone]}\n"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"web", "ios"}, m.Platforms)
+	assert.Equal(t, []string{"web-wide", "phone"}, m.FormFactors)
+}
+
 func TestModelEmptyProject(t *testing.T) {
 	m, err := Model(Files{config.FileName: "version: 1\n"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"screens":[],"flows":[],"areas":[],"idPattern":`+marshal(t, m.IDPattern)+
-		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`,"kindInfo":`+marshal(t, m.KindInfo)+`}`, marshal(t, m))
+		`,"refPattern":`+marshal(t, m.RefPattern)+`,"flowIdPattern":`+marshal(t, m.FlowIDPattern)+`,"flowKeys":`+marshal(t, m.FlowKeys)+`,"kinds":`+marshal(t, m.Kinds)+`,"presentations":`+marshal(t, m.Presentations)+`,"widgets":[],"styleRoles":`+marshal(t, m.StyleRoles)+`,"kindInfo":`+marshal(t, m.KindInfo)+
+		`,"platforms":[],"formFactors":[],"triggers":`+marshal(t, m.Triggers)+`,"actions":`+marshal(t, m.Actions)+`}`, marshal(t, m))
 }
 
 // The vocabularies the app's inspector offers are the registry's, sorted.
@@ -508,6 +517,10 @@ func TestModelVocabularies(t *testing.T) {
 	assert.Equal(t, flows.RefPattern.String(), m.RefPattern)
 	assert.Equal(t, flows.IDPattern.String(), m.FlowIDPattern)
 	assert.Equal(t, []string{"id", "title", "status", "entry", "actors", "platforms"}, m.FlowKeys)
+	assert.Equal(t, slices.Sorted(maps.Keys(registry.Triggers)), m.Triggers)
+	assert.Contains(t, m.Actions, Action{Action: "navigate", Needs: "to"})
+	assert.Contains(t, m.Actions, Action{Action: "back"})
+	assert.Len(t, m.Actions, len(registry.Actions))
 
 	// kindInfo has every kind once, grouped, with the registry's flags.
 	require.Len(t, m.KindInfo, len(m.Kinds))

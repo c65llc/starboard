@@ -16,7 +16,6 @@ const area = (i: number) => `area${i % AREAS}`;
 const id = (i: number) => `${area(i)}.screen-${String(i).padStart(3, "0")}`;
 
 function screen(i: number): string {
-  const next = id((i + 1) % SCREENS);
   const proposed = i % 7 === 0 ? "    status: proposed\n" : "";
   return [
     `  ${id(i)}:`,
@@ -33,10 +32,10 @@ function screen(i: number): string {
     `          - {region: back, kind: action, label: Back, to: ${id((i + SCREENS - 1) % SCREENS)}}`,
     `      - region: items`,
     `        kind: list`,
-    `        item: {kind: card, label: Item, to: ${next}}`,
+    `        item: {kind: card, label: Item, to: ${id((i + 3) % SCREENS)}}`,
     `        empty:`,
     `          label: Nothing yet`,
-    `      - {region: go, kind: primary-action, label: Continue, to: ${next}}`,
+    `      - {region: go, kind: primary-action, label: Continue, to: ${id((i + 2) % SCREENS)}}`,
   ]
     .filter((l) => l !== "")
     .join("\n");

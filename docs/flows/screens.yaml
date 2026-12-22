@@ -328,7 +328,7 @@ widgets:
               - {label: Screens, to: app.screens}
               - {label: Flows, to: app.flows}
               - {label: App map, to: app.map}
-          - {region: problems, kind: action, label: Problems, to: app.screens}
+          - {region: problems, kind: action, label: Problems}
           - {region: agent, kind: action, label: Agent}
           - {region: inspector, kind: action, label: Inspector}
 unmapped:
@@ -336,3 +336,5 @@ unmapped:
     reason: Lazy loading wrapper for the app map.
   - path: web/app/src/views/LintPanel.tsx
     reason: Lint panel inside the screen registry.
+  - path: web/app/src/views/ProblemsPanel.tsx
+    reason: The project's problems, listed over whichever view is showing.

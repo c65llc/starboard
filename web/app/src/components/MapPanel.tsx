@@ -55,7 +55,7 @@ export function MapLegend({ title = false }: { title?: boolean }) {
             <path class="map-key__head-on" d="M20 1 L27 5 L20 9 Z" />
             <path class="map-key__head-on" d="M8 1 L1 5 L8 9 Z" />
           </svg>
-          Two-way (tabs)
+          Links both ways
         </li>
         <li>
           <span class="map-key__box map-key__box--proposed" aria-hidden="true" />

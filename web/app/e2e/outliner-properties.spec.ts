@@ -31,17 +31,22 @@ test("outliner shared metadata and phone overrides edit, reopen and restore inhe
   await openFiles(page, fixture, "outliner");
   await page.evaluate(() => { location.hash = "#/screens/outline.editor"; });
   const screen = page.getByRole("form", { name: "Screen", exact: true });
-  await screen.getByText("More screen properties", { exact: true }).click();
-  await screen.getByLabel("States", { exact: true }).fill('["empty","editing","collapsed"]');
-  await screen.getByRole("button", { name: "Apply States", exact: true }).click();
-  await expect(screen.getByLabel("States", { exact: true })).toHaveValue('[\n  "empty",\n  "editing",\n  "collapsed"\n]');
+  await screen.locator("summary", { hasText: "States" }).click();
+  await screen.getByLabel("Add state", { exact: true }).fill("collapsed");
+  await screen.getByLabel("Add state", { exact: true }).press("Enter");
+  await expect(screen.getByLabel("State 3", { exact: true })).toHaveValue("collapsed");
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("states: [empty, editing, collapsed]");
+  await screen.getByText("Where it appears", { exact: true }).click();
   await screen.getByLabel("Platform note", { exact: true }).fill("Native input on both platforms");
-  await screen.getByRole("button", { name: "Apply Platform note", exact: true }).click();
+  await screen.getByLabel("Platform note", { exact: true }).blur();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Native input on both platforms");
   const before = await hostFiles(page);
-  await screen.getByLabel("States", { exact: true }).fill('[1]');
-  await screen.getByRole("button", { name: "Apply States", exact: true }).click();
-  await expect(screen.getByRole("alert")).toContainText("wrong shape");
+  // As code, text that is not a list of names stays with the reason, and is not written.
+  await screen.getByText("Edit screen as code", { exact: true }).click();
+  await screen.getByLabel("States as code", { exact: true }).fill("[1]");
+  await screen.getByLabel("States as code", { exact: true }).blur();
+  await expect(screen.getByRole("alert")).toContainText("Write a list of names");
+  await screen.getByRole("button", { name: "Discard change to States as code", exact: true }).click();
   expect((await hostFiles(page))[REGISTRY]).toBe(before[REGISTRY]);
 
   await page.getByRole("tab", { name: "phone", exact: true }).click();
@@ -49,9 +54,9 @@ test("outliner shared metadata and phone overrides edit, reopen and restore inhe
   await expect(page.getByRole("tab", { name: "phone · override", exact: true })).toBeVisible();
   await page.getByRole("treeitem", { name: /^rows / }).click();
   const region = page.getByRole("form", { name: "Region · rows", exact: true });
-  await region.getByText("More region properties", { exact: true }).click();
+  await region.getByText("Size and style", { exact: true }).click();
   await region.getByLabel("Region platform note", { exact: true }).fill("Touch actions beside the row");
-  await region.getByRole("button", { name: "Apply Region platform note", exact: true }).click();
+  await region.getByLabel("Region platform note", { exact: true }).blur();
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("Touch actions beside the row");
   await page.getByRole("button", { name: "Use shared layout for phone", exact: true }).click();
   await expect(page.getByRole("tab", { name: "phone", exact: true })).toBeVisible();
@@ -60,9 +65,9 @@ test("outliner shared metadata and phone overrides edit, reopen and restore inhe
   expect(saved[REGISTRY]).toContain("Native input on both platforms");
   await openFiles(page, saved, "outliner reopened");
   await page.evaluate(() => { location.hash = "#/screens/outline.editor"; });
-  await screen.getByText("More screen properties", { exact: true }).click();
+  // The fold opened before stays open.
   await expect(screen.getByLabel("Platform note", { exact: true })).toHaveValue("Native input on both platforms");
-  await expect(screen.getByLabel("Status (shared value or platform map)", { exact: true })).toHaveValue(/android/);
+  await expect(screen.getByRole("combobox", { name: /android/ })).toHaveValue("proposed");
   await expectNoAxeViolations(page);
 });
 
@@ -108,28 +113,35 @@ test("screen form factors and motion fields survive variant copy, inheritance an
   await page.evaluate(() => { location.hash = "#/screens/outline.editor"; });
   const screen = page.getByRole("form", { name: "Screen", exact: true });
   const more = async (form: ReturnType<typeof page.getByRole>, name: string) => {
-    const summary = form.getByText(name, { exact: true });
+    const summary = form.locator("summary", { hasText: new RegExp(`^${name}$`) });
     const open = await summary.evaluate(element => element.parentElement?.hasAttribute("open"));
     if (!open) await summary.click();
   };
-  await more(screen, "More screen properties");
-  await screen.getByLabel("Form factors", { exact: true }).fill('["desktop","phone","tablet"]');
-  await screen.getByRole("button", { name: "Apply Form factors", exact: true }).click();
-  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("formFactors: [desktop, phone, tablet]");
+  await more(screen, "Where it appears");
+  const factors = screen.getByRole("group", { name: "Form factors", exact: true });
+  await factors.getByLabel("tablet", { exact: true }).uncheck();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("formFactors: [desktop, phone]");
+  await expect(page.getByRole("tab", { name: "tablet", exact: true })).toHaveCount(0);
+  await factors.getByLabel("tablet", { exact: true }).check();
+  await expect(page.getByRole("tab", { name: "tablet", exact: true })).toBeVisible();
 
   await page.getByRole("treeitem", { name: /^details / }).click();
   const details = page.getByRole("form", { name: "Region · details", exact: true });
-  await more(details, "More region properties");
-  await details.getByLabel("Visible in states", { exact: true }).fill('["empty","editing"]');
-  await details.getByRole("button", { name: "Apply Visible in states", exact: true }).click();
-  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("in: [empty, editing]");
-  await more(details, "More region properties");
-  await details.getByLabel("Interactions", { exact: true }).fill('[{"trigger":"tap","action":"set-state","state":"editing"}]');
-  await details.getByRole("button", { name: "Apply Interactions", exact: true }).click();
+  await more(details, "Shown in states");
+  await details.getByRole("group", { name: "Shows in", exact: true }).getByLabel("empty", { exact: true }).uncheck();
+  await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("in: [editing]");
+  await more(details, "Interactions");
+  await details.getByRole("button", { name: "Add interaction", exact: true }).click();
+  const interaction = details.getByRole("group", { name: "Interaction 1", exact: true });
+  await interaction.getByRole("combobox", { name: "Then", exact: true }).selectOption({ label: "Change this screen's state" });
+  // Nothing is written until it has the state it needs.
+  await expect(interaction).toContainText("Not saved yet.");
+  expect((await hostFiles(page))[REGISTRY]).not.toMatch(/trigger:\s*tap/);
+  await interaction.getByRole("combobox", { name: "State", exact: true }).selectOption("editing");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toMatch(/(?:"trigger"|trigger):\s*(?:"tap"|tap)(?=[,\s}])/);
-  await more(details, "More region properties");
-  await details.getByLabel("Transition token", { exact: true }).fill("@token:slide");
-  await details.getByRole("button", { name: "Apply Transition token", exact: true }).click();
+  const transition = details.getByRole("combobox", { name: /^Transition/ }).last();
+  await transition.fill("slide");
+  await transition.press("Enter");
   await expect.poll(async () => (await hostFiles(page))[REGISTRY]).toContain("@token:slide");
 
   for (const factor of ["phone", "tablet"]) {
@@ -137,17 +149,18 @@ test("screen form factors and motion fields survive variant copy, inheritance an
     await page.getByRole("button", { name: `Override layout for ${factor}`, exact: true }).click();
     await expect(page.getByRole("tab", { name: `${factor} · override`, exact: true })).toBeVisible();
     await page.getByRole("treeitem", { name: /^details / }).click();
-    await more(details, "More region properties");
-    await expect(details.getByLabel("Interactions", { exact: true })).toHaveValue(/set-state/);
-    await expect(details.getByLabel("Transition token", { exact: true })).toHaveValue("@token:slide");
+    await more(details, "Interactions");
+    await expect(interaction.getByRole("combobox", { name: "Then", exact: true })).toHaveValue("set-state");
+    await expect(transition).toHaveValue("slide");
 
     await page.getByRole("treeitem", { name: /^inherited-row / }).click();
     const instance = page.getByRole("form", { name: "Region · inherited-row", exact: true });
-    await more(instance, "More region properties");
-    await expect(instance.getByLabel("Width", { exact: true })).toHaveValue("");
+    await more(instance, "Size and style");
+    await expect(instance.getByLabel(/^Width/)).toHaveValue("");
     await expect(instance.getByText(/Inherited values.*width 180/)).toBeVisible();
-    await expect(instance.getByLabel("Interactions", { exact: true })).toHaveValue(/long-press/);
-    await expect(instance.getByLabel("Interactions", { exact: true })).not.toHaveValue(/hover/);
+    await more(instance, "Interactions");
+    await expect(instance.getByRole("group", { name: "Interaction 1", exact: true }).getByRole("combobox", { name: "When", exact: true })).toHaveValue("long-press");
+    await expect(instance.getByRole("group", { name: "Interaction 2", exact: true })).toHaveCount(0);
   }
   await page.getByRole("tab", { name: "phone · override", exact: true }).click();
   await page.getByRole("button", { name: "Use shared layout for phone", exact: true }).click();
@@ -161,12 +174,12 @@ test("screen form factors and motion fields survive variant copy, inheritance an
 
   await openFiles(page, saved, "outline motion reopened");
   await page.evaluate(() => { location.hash = "#/screens/outline.editor"; });
-  await more(screen, "More screen properties");
-  await expect(screen.getByLabel("Form factors", { exact: true })).toHaveValue(/desktop[\s\S]*phone[\s\S]*tablet/);
+  await more(screen, "Where it appears");
+  for (const factor of ["desktop", "phone", "tablet"]) await expect(factors.getByLabel(factor, { exact: true })).toBeChecked();
   await expect(page.getByRole("tab", { name: "phone", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "tablet · override", exact: true }).click();
   await page.getByRole("treeitem", { name: /^details / }).click();
-  await more(details, "More region properties");
-  await expect(details.getByLabel("Transition token", { exact: true })).toHaveValue("@token:slide");
+  await more(details, "Interactions");
+  await expect(transition).toHaveValue("slide");
   await expectNoAxeViolations(page);
 });

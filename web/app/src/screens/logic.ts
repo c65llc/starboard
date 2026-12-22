@@ -305,11 +305,12 @@ class SourceScalar {
 
 function yamlString(value: string): string {
   // YAML resolves reserved words as scalar types, so string values must keep quotes.
-  return /^[a-z][a-z0-9-]*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
+  return /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
     ? value : JSON.stringify(value);
 }
 
-function yamlSource(value: unknown): string {
+/** yamlSource writes value as one line of YAML, plain where its text reads back as the same string. */
+export function yamlSource(value: unknown): string {
   if (value instanceof SourceScalar) return value.source;
   if (Array.isArray(value)) return `[${value.map(yamlSource).join(", ")}]`;
   if (value !== null && typeof value === "object") {
@@ -348,6 +349,13 @@ function sourceRegionValue(region: Region): Mapping {
 export function regionPropertySource(region: Region, key: string): string {
   const value = sourceRegionValue(region)[key];
   return value === undefined ? "" : yamlSource(value);
+}
+
+/** navItemsSource is region's navigation entries as change leaves them, as source that keeps each entry's parameter types. */
+export function navItemsSource(region: Region, change: (items: unknown[]) => unknown[]): string {
+  const items = sourceRegionValue(region)["items"];
+  const next = change(Array.isArray(items) ? items : []);
+  return next.length > 0 ? yamlSource(next) : "null";
 }
 
 /**
@@ -488,11 +496,11 @@ export function fixable(diagnostics: Diagnostic[]): number {
  */
 export function newScreenProblem(s: { id: string; title: string }, screens: Screen[], pattern: string): string | null {
   const id = s.id.trim();
+  if (s.title.trim() === "") return "Enter a title.";
   if (id === "") return "Enter an ID, such as trip.timeline.";
   if (!new RegExp(pattern).test(id)) {
-    return `${id} is not a screen ID: an ID must match ${pattern}, as trip.timeline does.`;
+    return `${id} is not a screen ID. Use lower-case words joined with dots or hyphens, such as trip.timeline.`;
   }
   if (screens.some((x) => x.id === id)) return `A screen ${id} already exists; choose another ID.`;
-  if (s.title.trim() === "") return "Enter a title.";
   return null;
 }

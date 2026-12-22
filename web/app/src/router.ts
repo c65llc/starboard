@@ -12,13 +12,17 @@
 //   #/map                   App map (Task 8)
 //   #/map/<id>              The map centred on screen id
 //   #/map/<id>?steps=0|1|2  ... at focus level 0, 1 or 2 (steps from the centre)
+//   <any of these>?problems ... with the project's problems listed over it
 
 import { signal } from "@preact/signals";
 
 /** How many steps from the centre screen the map keeps in focus. */
 export type FocusLevel = 0 | 1 | 2;
 
-export type Route =
+/** A view, and whether the project's problems are listed over it (any address with ?problems). */
+export type Route = View & { problems?: true };
+
+type View =
   | { name: "open" }
   | { name: "gallery" }
   | { name: "screens"; screen?: string }
@@ -32,8 +36,15 @@ export type Route =
 
 export type RouteName = Route["name"];
 
+const PROBLEMS = /[?&]problems$/;
+
 /** parseRoute reads a location hash such as "#/screens/trip.timeline". */
 export function parseRoute(hash: string): Route {
+  const view = parseView(hash.replace(PROBLEMS, ""));
+  return PROBLEMS.test(hash) && view.name !== "open" && view.name !== "notFound" ? { ...view, problems: true } : view;
+}
+
+function parseView(hash: string): View {
   // Split the query off before decoding: an ID's own "?" arrives as %3F.
   const [rawPath = "", query] = hash.replace(/^#/, "").split(/\?(.*)/s, 2);
   const path = rawPath.replace(/^\/+|\/+$/g, "");
@@ -80,13 +91,24 @@ export function parseRoute(hash: string): Route {
 
 // Anything but 0, 1 or 2 is dropped rather than rejected, so a hand-edited
 // URL still opens the map.
-function withSteps(r: Route & { name: "map" }, query: string | undefined): Route {
+function withSteps(r: View & { name: "map" }, query: string | undefined): View {
   const n = new URLSearchParams(query).get("steps");
   return n === "0" || n === "1" || n === "2" ? { ...r, steps: Number(n) as FocusLevel } : r;
 }
 
 /** hrefFor is the hash of route. */
 export function hrefFor(route: Route): string {
+  const hash = viewHref(route);
+  return route.problems ? `${hash}${hash.includes("?") ? "&" : "?"}problems` : hash;
+}
+
+/** withoutProblems is route with the problems list closed. */
+export function withoutProblems(route: Route): Route {
+  // The query is all that differs, so the view is read back from its own address.
+  return parseRoute(viewHref(route));
+}
+
+function viewHref(route: View): string {
   const e = encodeURIComponent;
   switch (route.name) {
     case "open":

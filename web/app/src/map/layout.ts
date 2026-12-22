@@ -117,7 +117,8 @@ const thoroughness = (nodes: number) => (nodes > 100 ? "2" : "7");
  * left of the screens it leads to: first the screens reached from an
  * earlier area, then those no screen in their own area leads to, then the
  * rest; each group, and each screen's edges, in ID order, so the choice is
- * deterministic.
+ * deterministic. A two-way edge has no back: it runs from whichever end the
+ * search reaches first, so a pair reads onwards from the entrance too.
  *
  * ELK cannot be left to break cycles itself. Its cycle breaker ignores
  * partitions: on a graph with cycles inside areas it can reverse an edge
@@ -129,7 +130,9 @@ const thoroughness = (nodes: number) => (nodes > 100 ? "2" : "7");
 export function backEdges(graph: MapGraph): Set<string> {
   const area = new Map(graph.nodes.map((n) => [n.id, n.areaIndex]));
   const back = new Set<string>();
-  const within = new Map<string, MapEdge[]>();
+  // Each screen's edges inside its area, by the screen at the other end; a two-way edge is at both ends.
+  const within = new Map<string, { edge: MapEdge; to: string }[]>();
+  const add = (edge: MapEdge, from: string, to: string) => within.set(from, [...(within.get(from) ?? []), { edge, to }]);
   const entered = new Set<string>();
   const led = new Set<string>();
   for (const e of graph.edges) {
@@ -137,21 +140,24 @@ export function backEdges(graph: MapGraph): Set<string> {
     if (from > to) back.add(e.id);
     else if (from < to) entered.add(e.to);
     else {
-      within.set(e.from, [...(within.get(e.from) ?? []), e]);
-      led.add(e.to);
+      add(e, e.from, e.to);
+      if (e.twoWay) add(e, e.to, e.from);
+      else led.add(e.to);
     }
   }
   const rank = (id: string) => (entered.has(id) ? 0 : led.has(id) ? 2 : 1);
   const roots = [...area.keys()].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
-  for (const es of within.values()) es.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : a.id < b.id ? -1 : 1));
+  for (const es of within.values()) es.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : a.edge.id < b.edge.id ? -1 : 1));
   // 0 unvisited, 1 on the search's path, 2 done.
   const state = new Map<string, number>();
   const visit = (id: string) => {
     state.set(id, 1);
-    for (const e of within.get(id) ?? []) {
-      const s = state.get(e.to) ?? 0;
-      if (s === 1) back.add(e.id);
-      else if (s === 0) visit(e.to);
+    for (const { edge, to } of within.get(id) ?? []) {
+      const s = state.get(to) ?? 0;
+      // Met from its far end while the near one is still on the path: that end decides it.
+      if (edge.twoWay && s === 1) continue;
+      if (s === 1 || (edge.twoWay && edge.from !== id)) back.add(edge.id);
+      if (s === 0) visit(to);
     }
     state.set(id, 2);
   };

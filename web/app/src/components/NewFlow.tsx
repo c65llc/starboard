@@ -10,18 +10,23 @@ import { useRef, useState } from "preact/hooks";
 import type { Model } from "@c65llc/starboard-core";
 
 import { newFlowProblem } from "../flows/body.ts";
+import { ALL_LINKS, buildMap, entryOf } from "../map/graph.ts";
 import { navigate } from "../router.ts";
 import { words } from "../screens/editor.ts";
+import { idFrom } from "../screens/naming.ts";
 import { app } from "../store.ts";
 
 export function NewFlow({ model, dashed = false }: { model: Model; dashed?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const idField = useRef<HTMLInputElement>(null);
-  const [id, setId] = useState("");
+  const titleField = useRef<HTMLInputElement>(null);
+  // The ID follows the name until it is typed over; emptied, it follows again.
+  const [typedId, setId] = useState("");
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState("proposed");
   const [entry, setEntry] = useState("");
+  const id = typedId || idFrom(title);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,10 +34,10 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
     setId("");
     setTitle("");
     setStatus("proposed");
-    setEntry(model.screens[0]?.id ?? "");
+    setEntry(entryOf(model, buildMap(model, ALL_LINKS)) ?? "");
     setProblem(null);
     dialog.current?.showModal();
-    idField.current?.focus();
+    titleField.current?.focus();
   };
   const close = () => dialog.current?.close();
 
@@ -41,7 +46,7 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
     const wrong = newFlowProblem({ id, title }, model.flows, model.flowIdPattern);
     if (wrong) {
       setProblem(wrong);
-      idField.current?.focus();
+      (title.trim() === "" ? titleField : idField).current?.focus();
       return;
     }
     const flow = id.trim();
@@ -81,7 +86,11 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
             New flow
           </h2>
           <label class="field">
-            <span>ID</span>
+            <span>Title</span>
+            <input ref={titleField} type="text" value={title} autocomplete="off" onInput={(e) => setTitle(e.currentTarget.value)} />
+          </label>
+          <label class="field">
+            <span id="new-flow-id-label">ID</span>
             <input
               ref={idField}
               type="text"
@@ -89,17 +98,14 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
               autocomplete="off"
               spellcheck={false}
               placeholder="add-activity"
+              aria-labelledby="new-flow-id-label"
               aria-describedby="new-flow-id-hint"
               aria-invalid={problem ? "true" : undefined}
               onInput={(e) => setId(e.currentTarget.value)}
             />
             <small class="field__hint" id="new-flow-id-hint">
-              Names the file, flows/ID.md: lower-case letters, digits and hyphens.
+              Follows the title. Names the file, flows/ID.md.
             </small>
-          </label>
-          <label class="field">
-            <span>Title</span>
-            <input type="text" value={title} onInput={(e) => setTitle(e.currentTarget.value)} />
           </label>
           <label class="field">
             <span>Status</span>
@@ -118,6 +124,7 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
                 </option>
               ))}
             </select>
+            <small class="field__hint">Where the flow starts. It follows step 1 when you add the first steps.</small>
           </label>
           {problem ? (
             <p class="dialog__problem" role="alert">

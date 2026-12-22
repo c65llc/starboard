@@ -78,7 +78,7 @@
 }
 
 .field input::placeholder {
-  color: var(--label-tertiary);
+  color: var(--label-secondary);
 }
 
 .field__hint {
@@ -145,6 +145,21 @@
   justify-content: center;
   align-items: flex-start;
   gap: var(--space-8);
+}
+
+/* Fitted: as large as the window holds without cropping, whatever the form
+   factor's shape; a tall one keeps a legible height and the page scrolls. A
+   chosen scale (zoom.ts) is the width itself, and the panel scrolls. */
+.window:not(.window--studio) .screens__canvas .canvas:not([data-fixed-zoom]) {
+  width: min(100%, calc(max(440px, 100dvh - 264px) * var(--wireframe-aspect, 0.5)));
+}
+
+.window:not(.window--studio) .screens__panel:has(.canvas[data-fixed-zoom]) {
+  overflow-x: auto;
+}
+
+.canvas[data-fixed-zoom] {
+  flex: none;
 }
 
 /* The state picker and Play sit on their own line above the wireframe. */
@@ -305,7 +320,7 @@
 }
 
 .library__search input::placeholder {
-  color: var(--search-field-placeholder);
+  color: var(--label-secondary);
 }
 
 .library__tree {
@@ -581,7 +596,7 @@
 }
 
 .screen-picker__field::placeholder {
-  color: var(--search-field-placeholder);
+  color: var(--label-secondary);
 }
 
 .screen-picker__list {
@@ -700,7 +715,7 @@
   color: var(--label-secondary);
 }
 
-.window--studio .screens__aside > .refs {
+.screens__aside > .refs {
   padding: var(--space-3);
   flex: 0 1 auto;
 }
@@ -796,8 +811,9 @@
 
 .studio-viewport .screen-toolbar { flex-wrap: wrap; }
 .studio-viewport__zoom { display: flex; align-items: center; gap: var(--space-2); }
-.studio-viewport__zoom select {
+.zoom-control select {
   min-height: 24px;
+  padding: 0 var(--space-2);
   color: var(--label-primary);
   background: var(--bg-control);
   border: 1px solid var(--border-control);

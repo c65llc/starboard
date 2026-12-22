@@ -8,7 +8,9 @@ import { dryEdit, getCore } from "../core.ts";
 import { route } from "../router.ts";
 import { openWidgetDefinition, saveStatus, words } from "../screens/editor.ts";
 import { edit } from "../screens/history.ts";
+import { plainProblem } from "../screens/plain-problem.ts";
 import { sameTarget, targetSelection } from "../screens/target.ts";
+import { idFrom } from "../screens/naming.ts";
 import { app } from "../store.ts";
 import { wireframeTheme } from "../state/theme.ts";
 
@@ -20,7 +22,7 @@ export function NewWidget() {
   const previousHost = useRef(host);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const idField = useRef<HTMLInputElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
   const sequence = useRef(0);
   const [draft, setDraft] = useState({ id: "", title: "", purpose: "" });
   const [problem, setProblem] = useState<string>();
@@ -53,7 +55,7 @@ export function NewWidget() {
     setPreview(undefined);
     setPreviewing(false);
     dialog.current?.showModal();
-    idField.current?.focus();
+    titleField.current?.focus();
   };
   const close = () => {
     sequence.current++;
@@ -61,10 +63,11 @@ export function NewWidget() {
   };
   const perform = async (create: boolean) => {
     if (isSaving || isPreviewing || !model) return;
-    const id = draft.id.trim();
     const title = draft.title.trim();
+    // The ID follows the title until it is typed over.
+    const id = draft.id.trim() || idFrom(title);
     if (!id || !title) {
-      setProblem(!id ? "Enter a widget ID, such as note-row." : "Enter a title for the widget.");
+      setProblem(!title ? "Enter a title for the widget." : "Enter a widget ID, such as note-row.");
       return;
     }
     if (!model.kinds.includes("row") || !model.kinds.includes("text")) {
@@ -108,7 +111,7 @@ export function NewWidget() {
       app.selection.value = { widget: id };
       openWidgetDefinition(id);
     } catch (error) {
-      if (current()) setProblem(`Widget not ${create ? "created" : "previewed"}: ${error instanceof Error ? error.message : String(error)}. Check the named input and try again.`);
+      if (current()) setProblem(`Widget not ${create ? "created" : "previewed"}: ${plainProblem(error instanceof Error ? error.message : String(error))}`);
     } finally {
       if (sequence.current === request || (create && app.reads.peek() === project)) {
         setSaving(false);
@@ -125,10 +128,10 @@ export function NewWidget() {
       onClose={() => { sequence.current++; opener.current?.focus(); }}>
       <form class="dialog__form" onSubmit={event => { event.preventDefault(); void perform(true); }} noValidate>
         <h2 id="new-widget-title" class="dialog__title">New widget</h2>
-          <label class="field"><span id="new-widget-id-label">ID</span><input disabled={isSaving} aria-labelledby="new-widget-id-label" ref={idField} value={draft.id} autocomplete="off" spellcheck={false}
+          <label class="field"><span>Title</span><input ref={titleField} disabled={isSaving} autocomplete="off" value={draft.title} onInput={event => change("title", event.currentTarget.value)} /></label>
+          <label class="field"><span id="new-widget-id-label">ID</span><input disabled={isSaving} aria-labelledby="new-widget-id-label" value={draft.id || idFrom(draft.title)} autocomplete="off" spellcheck={false}
             aria-describedby="new-widget-id-hint" onInput={event => change("id", event.currentTarget.value)} />
-            <small id="new-widget-id-hint" class="field__hint">Lowercase letters, digits and hyphens, such as note-row.</small></label>
-          <label class="field"><span>Title</span><input disabled={isSaving} value={draft.title} onInput={event => change("title", event.currentTarget.value)} /></label>
+            <small id="new-widget-id-hint" class="field__hint">Follows the title. Screens name the widget by it.</small></label>
           <label class="field"><span>Purpose</span><input disabled={isSaving} value={draft.purpose} onInput={event => change("purpose", event.currentTarget.value)} /></label>
         {preview ? <img src={preview.src} alt={`Preview of widget ${preview.id}`} /> : null}
         {problem ? <p class="dialog__problem" role="alert">{problem}</p> : null}

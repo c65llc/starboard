@@ -35,6 +35,17 @@ export function RegionTree({ label, rows, selected, onSelect, onMove }: Props) {
     el?.focus();
   });
 
+  // A region selected on the canvas is brought into the outline's own box,
+  // which scrolls alone: scrollIntoView would move the pane's fields too.
+  useLayoutEffect(() => {
+    const box = tree.current;
+    const row = selected === undefined ? null : box?.querySelector<HTMLElement>(`[data-path="${CSS.escape(selected)}"]`);
+    if (!box || !row) return;
+    const [b, r] = [box.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }, [selected]);
+
   const focusRow = (at: number) => {
     const row = rows[at];
     if (!row) return;

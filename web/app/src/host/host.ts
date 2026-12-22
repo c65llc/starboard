@@ -201,11 +201,6 @@ export function checkChanges(changes: Record<string, string | null>, content: st
   }
 }
 
-/** byteLength is the UTF-8 size of text, as a file holding it would have. */
-export function byteLength(text: string): number {
-  return new TextEncoder().encode(text).length;
-}
-
 /**
  * A project folder as selectFiles reads it: the files under a directory,
  * whether one path is a file, and one file's text.
@@ -238,7 +233,8 @@ const MAX_SCOPE_PASSES = 4;
  * under scope's walk and each file it names. scope is asked again, until it
  * names nothing new (at most MAX_SCOPE_PASSES times), as the content root
  * and each screen name more files; the content
- * root, the vocabulary files and starboard.yaml are read in full; the
+ * root, the vocabulary files and starboard.yaml are read in full (one that
+ * scope says is optional is left out, with a warning, when it cannot be); the
  * other files are given by name (as ""), which lint only checks exist. It
  * returns the files, the content root, and those names (listedOnly).
  */
@@ -261,23 +257,34 @@ export async function selectFiles(
     return found.includes(true);
   };
 
+  const walked = new Set<string>();
+  // walkInto lists each directory not walked yet, saying whether any was.
+  const walkInto = async ({ walk, optional = [] }: ScopeResult): Promise<boolean> => {
+    const fresh = walk.filter((dir) => !walked.has(dir));
+    fresh.forEach((dir) => walked.add(dir));
+    for (const paths of await Promise.all(fresh.map((dir) => (optional.includes(dir) ? orWarn(dir, tree.walk(dir)) : tree.walk(dir))))) {
+      for (const path of paths ?? []) if (path !== CONFIG_FILE) listed.add(path);
+    }
+    return fresh.length > 0;
+  };
+
   const first = await scope(files);
-  for (const paths of await Promise.all(first.walk.map((dir) => tree.walk(dir)))) {
-    for (const path of paths) if (path !== CONFIG_FILE) listed.add(path);
-  }
+  await walkInto(first);
   await probe(first.named);
   await readInto(files, tree, [...listed].filter((p) => inContent(p, first.content)));
 
   // Each pass can name more files (a design's contract is known only once its
-  // airframe.yaml is read), so ask again until nothing new is named or to
+  // airframe.yaml is read, and where the Gantry rulings are once its
+  // gantry.yaml is), so ask again until nothing new is named or to
   // read, up to MAX_SCOPE_PASSES.
   const done = new Set<string>();
   let second = await scope(view());
   for (let pass = 1; ; pass++) {
-    const fresh = await probe(second.named);
+    const [found, went] = [await probe(second.named), await walkInto(second)];
+    const fresh = found || went;
     const toRead = second.read.filter((p) => !done.has(p));
     toRead.forEach((p) => done.add(p));
-    await readInto(files, tree, toRead);
+    await readInto(files, tree, toRead, second.optional);
     if ((!fresh && toRead.length === 0) || pass >= MAX_SCOPE_PASSES) break;
     second = await scope(view());
   }
@@ -285,9 +292,20 @@ export async function selectFiles(
   return { files, content: second.content, listedOnly: new Set(second.present) };
 }
 
-async function readInto(files: Files, tree: Tree, paths: string[]): Promise<void> {
-  const texts = await Promise.all(paths.map((p) => tree.read(p)));
+async function readInto(files: Files, tree: Tree, paths: string[], optional: readonly string[] = []): Promise<void> {
+  const texts = await Promise.all(paths.map((p) => (optional.includes(p) ? orWarn(p, tree.read(p)) : tree.read(p))));
   paths.forEach((p, i) => {
-    files[p] = texts[i] ?? "";
+    const text = texts[i];
+    if (text !== undefined) files[p] = text;
   });
+}
+
+/** orWarn is what reading gives, or undefined, with a warning that says why, when it fails. */
+async function orWarn<T>(path: string, reading: Promise<T>): Promise<T | undefined> {
+  try {
+    return await reading;
+  } catch (err) {
+    console.warn(`Starboard could not read ${path}, so the Gantry rulings in it are not shown; check its permissions and reload.`, err);
+    return undefined;
+  }
 }

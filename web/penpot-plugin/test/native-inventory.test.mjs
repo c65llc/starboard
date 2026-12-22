@@ -80,6 +80,20 @@ test("stamp detects each unsaved native child layout property without geometry o
   }
 });
 
+test("stamp detects each unsaved effect, text style and outline without geometry or revision changes", () => {
+  const shadow = { style: "drop-shadow", offsetX: 0, offsetY: 2, blur: 4, spread: 0, hidden: false, color: { color: "#000000", opacity: 0.2 } };
+  const original = { blendMode: "normal", shadows: [shadow], blur: { value: 2, hidden: false }, backgroundBlur: undefined, fontStyle: "normal", fontVariantId: "regular", lineHeight: "1.2", letterSpacing: "0", textTransform: null, textDecoration: null, direction: "ltr", align: "left", verticalAlign: "top", growType: "fixed", d: "M0 0L1 1" };
+  const changed = { blendMode: "multiply", shadows: [{ ...shadow, blur: 8 }], blur: { value: 2, hidden: true }, backgroundBlur: { value: 4 }, fontStyle: "italic", fontVariantId: "bold", lineHeight: "1.5", letterSpacing: "1", textTransform: "uppercase", textDecoration: "underline", direction: "rtl", align: "center", verticalAlign: "bottom", growType: "auto-width", d: "M0 0L2 2" };
+  assert.deepEqual(Object.keys(changed), Object.keys(original));
+  for (const [property, value] of Object.entries(changed)) {
+    const state = fixture();
+    Object.assign(state.region, original);
+    const before = readPenpotSnapshot(state.file).stamp;
+    state.region[property] = value;
+    assert.notEqual(readPenpotSnapshot(state.file).stamp, before, property);
+  }
+});
+
 test("refuses ambiguous ownership, missing file, duplicate shapes and incomplete inventory", () => {
   assert.throws(() => readPenpotSnapshot(null), ScenePlanError);
   assert.throws(() => readPenpotSnapshot({ id: "", revn: 0, pages: [] }), ScenePlanError);

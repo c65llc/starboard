@@ -24,6 +24,7 @@ import {
   treeRows,
   uniqueName,
   visibleRange,
+  yamlSource,
 } from "../../src/screens/logic.ts";
 
 function region(name: string, path: string, more: Partial<Region> = {}): Region {
@@ -396,11 +397,12 @@ describe("a new screen", () => {
   it("needs an ID of the registry's form that no screen has, and a title", () => {
     expect(newScreenProblem({ id: "trip.map", title: "Map" }, screens, pattern)).toBeNull();
     expect(newScreenProblem({ id: "", title: "Map" }, screens, pattern)).toMatch(/Enter an ID/);
-    // The form is core's pattern, quoted, not restated in prose that could drift from it.
-    expect(newScreenProblem({ id: "map", title: "Map" }, screens, pattern)).toBe(
-      `map is not a screen ID: an ID must match ${pattern}, as trip.timeline does.`,
-    );
-    expect(newScreenProblem({ id: "Trip.Map", title: "Map" }, screens, pattern)).toContain(pattern);
+    // What the pattern refuses is said in words, never as the pattern itself.
+    for (const id of ["map", "Trip.Map"]) {
+      expect(newScreenProblem({ id, title: "Map" }, screens, pattern)).toBe(
+        `${id} is not a screen ID. Use lower-case words joined with dots or hyphens, such as trip.timeline.`,
+      );
+    }
     expect(newScreenProblem({ id: "trip.timeline", title: "T" }, screens, pattern)).toMatch(/already/);
     expect(newScreenProblem({ id: "trip.map", title: " " }, screens, pattern)).toMatch(/title/);
   });
@@ -499,4 +501,10 @@ it("copies authored story links without pinning a widget's inherited story ID", 
     { region: "caption", kind: "text", story: "components-caption--default" },
   ]);
   expect(layoutSourceValue([inherited, explicit, regionLink])).not.toContain("components-card--default");
+});
+
+describe("yamlSource", () => {
+  it("quotes only text YAML would read as something else", () => {
+    expect(["plants.history", "due-plant", null, "true", "12", "Mark as watered", "a.1"].map(yamlSource)).toEqual(["plants.history", "due-plant", "null", '"true"', '"12"', '"Mark as watered"', '"a.1"']);
+  });
 });

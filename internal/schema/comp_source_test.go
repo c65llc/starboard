@@ -27,6 +27,8 @@ func TestScreensSchemaShouldValidateFigmaCompSources(t *testing.T) {
 		valid  bool
 	}{
 		"source":          {map[string]any{"figma": "https://www.figma.com/design/ExampleKey/Plans?node-id=1-2", "file": "comps/phone.png", "version": "123"}, true},
+		"penpot source":   {map[string]any{"penpot": "https://design.penpot.app/#/workspace?file-id=123", "file": "comps/phone.png", "version": "123"}, true},
+		"mixed providers": {map[string]any{"penpot": "example", "figma": "example", "file": "comps/phone.png"}, false},
 		"unpulled source": {map[string]any{"figma": "https://www.figma.com/design/ExampleKey/Plans?node-id=1-2", "file": "comps/phone.png"}, true},
 		"missing source":  {map[string]any{"file": "comps/phone.png"}, false},
 		"missing path":    {map[string]any{"figma": "example"}, false},
@@ -46,4 +48,12 @@ func TestScreensSchemaShouldValidateFigmaCompSources(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPenpotConfigurationSchemaAcceptsOnlyBaseURLString(t *testing.T) {
+	compiled := compile(t, "config")
+	assert.NoError(t, compiled.Validate(map[string]any{"version": 1, "penpot": map[string]any{"baseUrl": "http://127.0.0.1:9287"}}))
+	assert.NoError(t, compiled.Validate(map[string]any{"version": 1, "penpot": map[string]any{}}))
+	assert.Error(t, compiled.Validate(map[string]any{"version": 1, "penpot": map[string]any{"baseUrl": 123}}))
+	assert.Error(t, compiled.Validate(map[string]any{"version": 1, "penpot": map[string]any{"token": "example"}}))
 }

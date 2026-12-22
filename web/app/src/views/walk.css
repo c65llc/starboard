@@ -145,10 +145,25 @@
 
 .walk__wireframe {
   display: block;
-  max-width: min(100%, 420px);
-  max-height: 600px;
-  width: auto;
+  width: 100%;
   height: auto;
+}
+
+/* The wireframe takes the room beside the step's text, up to the size that
+   shows all of it; at a chosen scale it scrolls in that room instead. */
+.walk__figure {
+  flex: 3 1 420px;
+  max-width: min(100%, calc(var(--walk-height) * var(--wireframe-aspect, 0.5)));
+  --walk-height: max(360px, 100dvh - 392px);
+}
+
+.walk__figure[data-fixed-zoom] {
+  flex: none;
+  max-width: none;
+}
+
+.walk__current:has(.walk__figure[data-fixed-zoom]) {
+  overflow-x: auto;
 }
 
 .walk__figure--stale .walk__wireframe {
@@ -289,9 +304,8 @@
   justify-content: center;
 }
 
-.window--studio .walk__wireframe {
-  max-width: min(100cqw, 420px);
-  max-height: max(96px, calc(100cqh - 2rem));
+.window--studio .walk__figure {
+  --walk-height: max(96px, 100cqh - 2rem);
 }
 
 .window--studio .walk__detail {

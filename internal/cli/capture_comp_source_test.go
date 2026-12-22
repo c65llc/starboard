@@ -230,3 +230,53 @@ func TestCaptureShouldPreserveManagedPNGAcrossFilesystemNormalizedNames(t *testi
 		assert.Equal(t, ExitOK, code, "distinct filenames may be captured without modifying the managed image")
 	}
 }
+
+const penpotBoardURL = "https://design.penpot.app/#/workspace?file-id=12345678-1234-1234-1234-123456789abc&page-id=23456789-1234-1234-1234-123456789abc&board-id=34567890-1234-1234-1234-123456789abc"
+
+func TestCaptureShouldProtectPenpotBoardCompsAndRetainTheirMetadata(t *testing.T) {
+	for _, localOnly := range []bool{false, true} {
+		var ran []string
+		stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+		directory := t.TempDir()
+		source := "    comp:\n      phone: {penpot: '" + penpotBoardURL + "', file: designs/phone.png, version: '123'}\n"
+		screens := strings.Replace(captureScreens, "    presentation: root\n", "    presentation: root\n"+source, 1)
+		write(t, directory, map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, "designs/phone.png": "designer image"})
+		option := "--comps"
+		if localOnly {
+			option = "--local-comps-only"
+		}
+		code, output, errors := run("--dir", directory, "capture", option)
+		if localOnly {
+			assert.Equal(t, ExitOK, code, errors)
+		} else {
+			assert.Equal(t, ExitFindings, code)
+			assert.Contains(t, errors, "Penpot")
+		}
+		assert.Contains(t, output, "wrote 1 comps")
+		assert.Equal(t, "designer image", read(t, directory, "designs/phone.png"))
+		assert.Equal(t, png, read(t, directory, "docs/flows/comps/trip.timeline.web-wide.png"))
+		result := read(t, directory, "docs/flows/screens.yaml")
+		assert.Contains(t, result, "penpot:")
+		assert.Contains(t, result, "version: \"123\"")
+	}
+}
+
+func TestCaptureShouldRefuseScreenshotAliasingPenpotCompBeforeWritingPlan(t *testing.T) {
+	var ran []string
+	stubProcesses(t, fakeShell(t, nil, &ran), noProgram(t))
+	directory := t.TempDir()
+	managed := "designs/trip.timeline.phone.png"
+	plan := ".starboard/captures/plan.json"
+	screens := strings.Replace(captureScreens, "    status: proposed\n", "    status: proposed\n    comp: {phone: {penpot: '"+penpotBoardURL+"', file: "+managed+"}}\n", 1)
+	originals := map[string]string{"starboard.yaml": captureConfig, "docs/flows/screens.yaml": screens, managed: "designer image", plan: "previous plan"}
+	write(t, directory, originals)
+	createCaptureDirectoryAlias(t, filepath.Join(directory, ".starboard", "captures", "web"), filepath.Join(directory, "designs"))
+	code, output, errors := run("--dir", directory, "capture", "--comps")
+	assert.Equal(t, ExitUsage, code)
+	assert.Empty(t, output)
+	assert.Empty(t, ran)
+	assert.Contains(t, errors, "Penpot")
+	for name, data := range originals {
+		assert.Equal(t, data, read(t, directory, name))
+	}
+}

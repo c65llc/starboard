@@ -63,6 +63,10 @@ export interface NativePenpotShape extends PluginDataReader {
   readonly flipX?: boolean;
   readonly flipY?: boolean;
   readonly opacity?: number;
+  readonly blendMode?: string;
+  readonly shadows?: unknown;
+  readonly blur?: unknown;
+  readonly backgroundBlur?: unknown;
   readonly fills?: unknown;
   readonly strokes?: unknown;
   readonly borderRadius?: unknown;
@@ -74,6 +78,18 @@ export interface NativePenpotShape extends PluginDataReader {
   readonly fontFamily?: string;
   readonly fontSize?: string;
   readonly fontWeight?: string;
+  readonly fontStyle?: string | null;
+  readonly fontVariantId?: string;
+  readonly lineHeight?: string;
+  readonly letterSpacing?: string;
+  readonly textTransform?: string | null;
+  readonly textDecoration?: string | null;
+  readonly direction?: string | null;
+  readonly align?: string | null;
+  readonly verticalAlign?: string | null;
+  readonly growType?: string;
+  /** A path's or boolean's outline, as SVG path data. */
+  readonly d?: string;
   readonly clipContent?: boolean;
   readonly flex?: NativeLayout;
   readonly grid?: NativeLayout;
@@ -143,11 +159,22 @@ function childLayoutStamp(layout: NativeChildLayout | undefined): unknown {
     layout.leftMargin, layout.marginType, layout.minWidth, layout.maxWidth, layout.minHeight, layout.maxHeight];
 }
 
+// What a layer looks like beyond its geometry and paint: a designer can change
+// any of these before the file's revision moves.
+function effectStamp(shape: NativePenpotShape): unknown {
+  return [shape.blendMode, shape.shadows, shape.blur, shape.backgroundBlur];
+}
+
+function textStamp(shape: NativePenpotShape): unknown {
+  return [shape.characters, shape.fontFamily, shape.fontSize, shape.fontWeight, shape.fontStyle, shape.fontVariantId,
+    shape.lineHeight, shape.letterSpacing, shape.textTransform, shape.textDecoration, shape.direction, shape.align,
+    shape.verticalAlign, shape.growType];
+}
+
 function shapeStamp(shape: NativePenpotShape): unknown {
   return [shape.type, shape.name, shape.x, shape.y, shape.width, shape.height, shape.hidden, shape.rotation, shape.flipX, shape.flipY,
     shape.opacity, shape.fills, shape.strokes, shape.borderRadius, shape.borderRadiusTopLeft, shape.borderRadiusTopRight,
-    shape.borderRadiusBottomLeft, shape.borderRadiusBottomRight, shape.characters, shape.fontFamily, shape.fontSize, shape.fontWeight,
-    shape.clipContent, layoutStamp(shape.flex), layoutStamp(shape.grid), childLayoutStamp(shape.layoutChild), shape.tokens];
+    shape.borderRadiusBottomLeft, shape.borderRadiusBottomRight, effectStamp(shape), textStamp(shape), shape.d, shape.clipContent, layoutStamp(shape.flex), layoutStamp(shape.grid), childLayoutStamp(shape.layoutChild), shape.tokens];
 }
 
 /** Capture every native page and layer, plus relevant current proxy values.
