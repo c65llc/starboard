@@ -396,6 +396,8 @@ test("zooming, panning and focusing the 300-screen map makes no long task of 100
     };
     const level = () => (document.querySelector(".map-zoom [role=status]") as HTMLElement).textContent ?? "";
     const seen: string[] = [];
+    // The map opens fitted.
+    await key("0");
     for (let i = 0; i < 6; i++) {
       await key("-");
       seen.push(level());

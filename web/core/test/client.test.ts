@@ -64,6 +64,24 @@ describe("createClient", () => {
     ]);
   });
 
+  it("encodes a frozen project once, and one that may change each time", () => {
+    const { spawned, factory } = fakes();
+    const core = createClient(factory);
+    const encoded = vi.spyOn(JSON, "stringify");
+    const frozen = Object.freeze({ ...files });
+    void core.model(frozen);
+    void core.lint(frozen, true);
+    expect(encoded.mock.calls.filter(([value]) => value === frozen)).toHaveLength(1);
+    encoded.mockRestore();
+    const open: Record<string, string> = { ...files };
+    void core.model(open);
+    open["new.yaml"] = "x: 1\n";
+    void core.model(open);
+    expect(calls(at(spawned, 0)).map((call) => call.arg)).toEqual([
+      { files }, { files, strict: true }, { files }, { files: { ...files, "new.yaml": "x: 1\n" } },
+    ]);
+  });
+
   it("sends every function's named arguments", () => {
     const { spawned, factory } = fakes();
     const core = createClient(factory);

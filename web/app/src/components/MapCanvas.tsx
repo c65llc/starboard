@@ -511,6 +511,14 @@ export function MapCanvas({ layout, selected, onlySelected, errors, select, focu
     settle();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moving: false };
   };
+  // The press starts no text selection, which a browser would stretch over the page
+  // beside the map (WebKit does so even from unselectable text) and scroll the box to.
+  // Preventing that also stops the press taking focus, so the field it left is blurred here.
+  const onMouseDown = (e: MouseEvent) => {
+    if (!drag.current || e.button !== 0) return;
+    e.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   // A drag lasts only while its button is held: a release the box never saw
   // (outside it, before capture) must not leave a hover that pans.
   const drop = () => {
@@ -594,7 +602,7 @@ export function MapCanvas({ layout, selected, onlySelected, errors, select, focu
   );
 
   return (
-    <div ref={box} class="map__scroll" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onPointerLeave={onPointerLeave} onLostPointerCapture={onPointerEnd}>
+    <div ref={box} class="map__scroll" onPointerDown={onPointerDown} onMouseDown={onMouseDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onPointerLeave={onPointerLeave} onLostPointerCapture={onPointerEnd}>
       <div ref={sizer} class="map__sizer" style={{ width: `${layout.width * shownZoom.current}px`, height: `${layout.height * shownZoom.current}px` }}>
         <div
           ref={canvas}

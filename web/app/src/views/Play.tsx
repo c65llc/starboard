@@ -16,6 +16,9 @@ import { getCore } from "../core.ts";
 import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyOf, matchesKey, motionInUse, movementOf, transitionFor } from "../play/engine.ts";
 import type { Frame, LoadedMotion, Movement, PlayAction } from "../play/engine.ts";
 import { hrefFor } from "../router.ts";
+import { triggerWords } from "../screens/words.ts";
+import { wireframeZoom, zoomStyle } from "../zoom.ts";
+import { ZoomControl } from "../components/ZoomControl.tsx";
 import type { Route } from "../router.ts";
 import { formFactorOf } from "../screens/editor.ts";
 import { wireframeTheme } from "../state/theme.ts";
@@ -185,6 +188,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
   }, [drawn, key, actions]);
 
   const title = screen?.title || top.screen;
+  const zoom = wireframeZoom.value;
   return (
     <>
       <div class="play__head">
@@ -207,6 +211,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
               </select>
             </label>
           ) : null}
+          <ZoomControl />
           <label class="play__check">
             <input type="checkbox" checked={reduce} onChange={(e) => setReduce((e.currentTarget as HTMLInputElement).checked)} />
             Reduce motion
@@ -224,7 +229,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
           ) : drawn && drawn.key === key && "error" in drawn ? (
             <p class="view__note">The screen could not be drawn: {drawn.error}</p>
           ) : drawn && "src" in drawn ? (
-            <div class="play__frame" ref={image} style={{ aspectRatio: `${drawn.width} / ${drawn.height}` }}>
+            <div class="play__frame" ref={image} data-fixed-zoom={zoom === undefined ? undefined : ""} style={{ aspectRatio: `${drawn.width} / ${drawn.height}`, ...zoomStyle(drawn.width, drawn.height, zoom) }}>
               <img class="play__image" src={drawn.src} alt={`${title} on ${formFactor}${top.state ? ` in ${top.state}` : ""}`} />
               {hotspots.map(({ box, action }) => (
                 <button
@@ -250,7 +255,7 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
               {actions.map((a, i) => (
                 <li key={`${a.source}\u0000${i}`}>
                   <button type="button" class="play__action" onClick={() => act(a)}>
-                    <span class="play__label">{a.label}</span> <span class="play__trigger">{a.trigger}</span> {describe(a)}
+                    <span class="play__label">{a.label}</span> <span class="play__trigger">{triggerWords(a.trigger)}</span> {describe(a)}
                   </button>
                 </li>
               ))}

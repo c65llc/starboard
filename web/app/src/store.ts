@@ -10,7 +10,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { Files } from "@c65llc/starboard-core";
 
 import { getCore } from "./core.ts";
-import { demoFiles, fetchDemo } from "./demo.ts";
+import { demoFiles, fetchDemo, holdsDemo } from "./demo.ts";
 import { canOpenInPlace, createProjectFolder, FsAccessHost, openFolder, reconnect, summaryRecorder } from "./host/fsaccess.ts";
 import type { RecentEntry } from "./host/fsaccess.ts";
 import type { CliSetup, Host, NativeOpener, ScopeFn } from "./host/host.ts";
@@ -143,7 +143,7 @@ export async function openDemo(name: string): Promise<void> {
   const hash = location.hash;
   await openWith(async () => {
     const demo = await fetchDemo(name);
-    return createMemoryHost(demoFiles(demo), { name: demo.name, scope });
+    return holdsDemo(createMemoryHost(demoFiles(demo), { name: demo.name, scope }), name);
   });
   if (app.host.value && hash.length > 2) location.hash = hash;
 }

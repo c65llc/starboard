@@ -81,6 +81,18 @@ describe("hrefFor", () => {
     expect(hrefFor(r)).toBe(href);
   });
 
+  it("lists the problems over any view, and keeps the view's own query", () => {
+    for (const [route, href] of [
+      [{ name: "gallery", problems: true }, "#/gallery?problems"],
+      [{ name: "map", screen: "trip.timeline", steps: 1, problems: true }, "#/map/trip.timeline?steps=1&problems"],
+    ] satisfies [Route, string][]) {
+      expect(hrefFor(route)).toBe(href);
+      expect(parseRoute(href)).toEqual(route);
+    }
+    expect(parseRoute("#/?problems")).toEqual({ name: "open" });
+    expect(parseRoute("#/nowhere/x/y?problems").problems).toBeUndefined();
+  });
+
   it("round-trips an ID with ? / # and a space", () => {
     for (const screen of ["a b", "a?b", "a/b", "a#b"]) {
       const r: Route = { name: "map", screen, steps: 2 };

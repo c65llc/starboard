@@ -101,13 +101,13 @@ func TestScopeIgnoresInvalidRootsAndVocabularies(t *testing.T) {
 	got, err := Scope(folder(cfg, "", "docs/flows/x.md"))
 	require.NoError(t, err)
 	// An invalid content root is not walked, nor is anything else here.
-	assert.Equal(t, ScopeResult{Content: "docs/flows", Read: []string{}, Present: []string{}, Walk: []string{}, Named: []string{}}, got)
+	assert.Equal(t, ScopeResult{Content: "docs/flows", Read: []string{}, Present: []string{}, Walk: []string{}, Named: []string{"gantry.yaml"}}, got)
 
 	cfg = "version: 1\nplatforms:\n  web:\n    roots: ['../up', 'a/', 'b\\\\c']\n    screenFiles: ['**/*.tsx']\nvocabularies:\n  requires:\n    file: ../caps.json\n    select: .x[]\n"
 	got, err = Scope(folder(cfg, ""))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"docs/flows"}, got.Walk, "the CLI globs no invalid root")
-	assert.Equal(t, []string{}, got.Named, "nor reads an invalid vocabulary file")
+	assert.Equal(t, []string{"gantry.yaml"}, got.Named, "nor reads an invalid vocabulary file")
 }
 
 func TestScopeErrors(t *testing.T) {
@@ -143,7 +143,7 @@ func TestScopeWithAnInvalidContentRootStillWalksTheRootsAndReadsTheVocabularies(
 		Read:    []string{"caps.json"},
 		Present: []string{"web/App.tsx"},
 		Walk:    []string{"web"},
-		Named:   []string{"caps.json"},
+		Named:   []string{"caps.json", "gantry.yaml"},
 	}, got)
 }
 
@@ -160,7 +160,7 @@ func TestScopeWalksTheContentRootAndEachRoot(t *testing.T) {
 	got, err := Scope(Files{"starboard.yaml": scopeConfig})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"design", "ios", "web/src"}, got.Walk)
-	assert.Equal(t, []string{"caps.json"}, got.Named, "named whether or not the folder holds it")
+	assert.Equal(t, []string{"caps.json", "gantry.yaml"}, got.Named, "named whether or not the folder holds it")
 }
 
 func TestScopeNamesEachScreensFilesAndScreenshotsOutsideTheWalk(t *testing.T) {
@@ -182,7 +182,7 @@ func TestScopeNamesEachScreensFilesAndScreenshotsOutsideTheWalk(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"design", "ios", "web/src"}, got.Walk)
 	// ios/ and web/src/ are walked anyway; invalid paths are never opened.
-	assert.Equal(t, []string{"caps.json", "dist/Home.swift", "shots/home.png"}, got.Named)
+	assert.Equal(t, []string{"caps.json", "dist/Home.swift", "gantry.yaml", "shots/home.png"}, got.Named)
 }
 
 func TestScopeKnowsEachComp(t *testing.T) {
@@ -200,7 +200,7 @@ func TestScopeKnowsEachComp(t *testing.T) {
 `
 	got, err := Scope(folder(scopeConfig, reg, "comps/home.png", "comps/more.html", "comps/other.png"))
 	require.NoError(t, err)
-	assert.Equal(t, []string{"caps.json", "comps/home.png", "comps/more.html"}, got.Named)
+	assert.Equal(t, []string{"caps.json", "comps/home.png", "comps/more.html", "gantry.yaml"}, got.Named)
 	assert.Equal(t, []string{"comps/home.png", "comps/more.html"}, got.Present)
 }
 
@@ -252,7 +252,7 @@ func TestScopeWithContentDotWalksFlowsAndGeneratedAndNamesTheRegistry(t *testing
 	got, err := Scope(Files{"starboard.yaml": "version: 1\ncontent: .\n"})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"flows", "generated"}, got.Walk)
-	assert.Equal(t, []string{"screens.yaml"}, got.Named)
+	assert.Equal(t, []string{"gantry.yaml", "screens.yaml"}, got.Named)
 }
 
 // hostView is what a host lists of f by following Scope: starboard.yaml,
@@ -457,7 +457,7 @@ func TestScopeWithAnExplicitContractNeedsNoAirframeYaml(t *testing.T) {
 	got, err := Scope(f)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"brand/out/tokens.json"}, got.Read)
-	assert.Equal(t, []string{"brand/out/tokens.json"}, got.Named)
+	assert.Equal(t, []string{"brand/out/tokens.json", "gantry.yaml"}, got.Named)
 }
 
 func TestScopeNamesNothingOutsideTheRootForADesign(t *testing.T) {
@@ -472,4 +472,42 @@ func TestScopeNamesNothingOutsideTheRootForADesign(t *testing.T) {
 			assert.NotContains(t, name, "etc/x.json", design)
 		}
 	}
+}
+
+func TestScopeReadsTheGantryRulingsBesideTheProject(t *testing.T) {
+	f := folder("version: 1\n", "", "ledger/rulings/a.md", "ledger/rulings/notes.txt", "ledger/passes/001.md")
+	got, err := Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows"}, got.Walk)
+	assert.Contains(t, got.Named, "gantry.yaml", "named whether or not the folder holds it")
+
+	f["gantry.yaml"] = "content: ledger\n"
+	got, err = Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows", "ledger/rulings"}, got.Walk)
+	assert.Equal(t, []string{"gantry.yaml", "ledger/rulings/a.md"}, got.Read)
+	assert.Equal(t, []string{"gantry.yaml", "ledger/rulings", "ledger/rulings/a.md"}, got.Optional, "a host goes on without them")
+
+	f["starboard.yaml"] = strings.Replace(scopeConfig, "content: design\n", "", 1)
+	got, err = Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows", "ios", "ledger/rulings", "web/src"}, got.Walk)
+	assert.Contains(t, got.Optional, "ledger/rulings", "among a project's own folders too")
+	f["starboard.yaml"] = "version: 1\n"
+
+	f["gantry.yaml"] = "content: ../out\n"
+	got, err = Scope(f)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"docs/flows"}, got.Walk, "a folder outside the project is not walked")
+}
+
+func TestModelListsTheRulingsThatCiteAScreen(t *testing.T) {
+	f := folder("version: 1\n", "")
+	f["gantry.yaml"] = "version: 1\n"
+	f["docs/design/rulings/pay.md"] = "---\nid: pay\nnoun: Pay button\nstatus: ruled\n---\nOn @screen:cart.main#pay and @screen:cart.review.\n"
+	m, err := Model(f)
+	require.NoError(t, err)
+	assert.Equal(t, []Ruling{{ID: "pay", Noun: "Pay button", Status: "ruled", Cites: []RulingCitation{
+		{Screen: "cart.main", Regions: []string{"pay"}}, {Screen: "cart.review", Regions: []string{}},
+	}}}, m.Rulings)
 }

@@ -86,8 +86,7 @@ async function openMap(page: Page): Promise<Links> {
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("App map");
   await expect(node(page, CENTRE)).toBeVisible({ timeout: 30_000 });
-  const links = Number((await page.locator(".map__count").innerText()).match(/(\d+) links?/)?.[1]);
-  await expect(page.locator("[data-edge]")).toHaveCount(links);
+  await expect(page.locator("[data-edge]")).toHaveCount(33); // the pairs its 49 links join
   everyId.set(page, await drawn(page));
   return page.locator("[data-edge]").evaluateAll((es) => es.map((e) => [e.getAttribute("data-from") ?? "", e.getAttribute("data-to") ?? ""] as [string, string]));
 }
@@ -122,7 +121,7 @@ test("focus at 1 step shows exactly the neighbourhood", async ({ page }) => {
   // At 1 step (the default) with nothing centred, the map is whole and says why.
   await expect(page.getByRole("radio", { name: "1 step" })).toBeChecked();
   await expect(page.getByText("Select a screen to focus on it")).toBeVisible();
-  await expect(page.locator(".map__count")).toHaveText(`${total} screens · ${links.length} links`);
+  await expect(page.locator(".map__count")).toHaveText(`${total} screens · 49 links`);
   await expectNoAxeViolations(page);
 
   await node(page, CENTRE).click();
@@ -151,7 +150,7 @@ test("focus at 1 step shows exactly the neighbourhood", async ({ page }) => {
   await expect(page).toHaveURL(/#\/map\/trip\.timeline\?steps=0$/);
   await expect.poll(() => drawn(page)).toEqual(allIds(page));
   await expect(node(page, CENTRE)).toHaveAttribute("aria-current", "true");
-  await expect(page.locator(".map__count")).toHaveText(`${total} screens · ${links.length} links`);
+  await expect(page.locator(".map__count")).toHaveText(`${total} screens · 49 links`);
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
 });

@@ -150,13 +150,13 @@ async function record(
   const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
-    const changesWidgetLifecycle = ops.some(op => op.op === "addWidget" || op.op === "removeWidget");
-    const selectBefore = changesWidgetLifecycle ? requestedSelection : selectionFor(view, requestedSelection);
+    const changesDocument = ops.some(op => ["addWidget", "removeWidget", "renameScreen", "removeScreen"].includes(op.op));
+    const selectBefore = changesDocument ? requestedSelection : selectionFor(view, requestedSelection);
     let recorded: Step | undefined;
     const outcome = await run(
       start((change) => {
         const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
-        if (differs) recorded = { change, selectBefore, selectAfter: changesWidgetLifecycle ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view, ...(sel?.beforeRoute ? { beforeRoute: sel.beforeRoute } : {}), ...(sel?.afterRoute ? { afterRoute: sel.afterRoute } : {}) };
+        if (differs) recorded = { change, selectBefore, selectAfter: changesDocument ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view, ...(sel?.beforeRoute ? { beforeRoute: sel.beforeRoute } : {}), ...(sel?.afterRoute ? { afterRoute: sel.afterRoute } : {}) };
       }),
       () => reads === app.reads.value,
     );

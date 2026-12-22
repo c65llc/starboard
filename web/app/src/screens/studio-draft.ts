@@ -6,6 +6,7 @@ import type { Files, Model } from "@c65llc/starboard-core";
 
 import { dryEdit, getCore } from "../core.ts";
 import type { Host } from "../host/host.ts";
+import { editChanges } from "../edits/validate.ts";
 import { app, registerPendingDraft } from "../store.ts";
 import { projectCommand } from "./history.ts";
 import { planDraftSave, stageProperty } from "./studio-draft-plan.ts";
@@ -85,6 +86,13 @@ export function discardScreenDraft(): void {
   if (screenDraft.value?.phase !== "saving") pending.value = null;
 }
 
+/** generatedPages is every page generated from files, with null for each obsolete one. */
+async function generatedPages(files: Files): Promise<Record<string, string | null>> {
+  const pages = await getCore().generate(files);
+  const { removed } = await getCore().edit(files, [{ op: "generate" }]);
+  return editChanges({ files: pages, ...(removed ? { removed } : {}) });
+}
+
 /** Commit the validated draft and its generated outputs through the normal write and undo queue. */
 export async function saveScreenDraft(): Promise<void> {
   let draft = screenDraft.value;
@@ -102,7 +110,7 @@ export async function saveScreenDraft(): Promise<void> {
   }
   const saving: Draft = { ...draft, phase: "saving" };
   pending.value = saving;
-  const plan = await planDraftSave(source, preview.writes, files => getCore().generate(files));
+  const plan = await planDraftSave(source, preview.writes, generatedPages);
   if (pending.value !== saving || app.host.value !== draft.host) return;
   const outcome = await projectCommand(
     onChange => app.applyChanges(plan.writes, onChange, plan.expected),

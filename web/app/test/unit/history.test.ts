@@ -30,6 +30,7 @@ vi.mock("../../src/store.ts", async () => {
     async edit(_files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
       for (const op of ops) {
+        if (op.op === "generate") continue;
         if (op.key === "boom") throw new Error("core refused");
         if (op.key === "held") {
           await held.wait();

@@ -34,6 +34,7 @@ import (
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/render"
+	"github.com/c65llc/starboard/internal/rulings"
 )
 
 // Files is a project: file contents keyed by project-relative slash path,
@@ -475,6 +476,9 @@ type ModelResult struct {
 	// Widgets are the registry's widgets: the project's own in file order,
 	// then the extended base's, read-only, in the base's order.
 	Widgets []Widget `json:"widgets"`
+	// Rulings are the live Gantry rulings that cite a screen, by noun; absent
+	// with none, as with no gantry.yaml beside starboard.yaml.
+	Rulings []Ruling `json:"rulings,omitempty"`
 	// Base is the base the project extends, absent when it extends none or
 	// the base did not load.
 	Base *BaseInfo `json:"base,omitempty"`
@@ -486,6 +490,49 @@ type ModelResult struct {
 	// Design summarises the linked design system; it is absent when
 	// starboard.yaml has no design key.
 	Design *DesignInfo `json:"design,omitempty"`
+	// Platforms are the configured platforms in config order, and
+	// FormFactors the form factors they are drawn at, each once, in that
+	// order.
+	Platforms   []string `json:"platforms"`
+	FormFactors []string `json:"formFactors"`
+	// Triggers are the triggers an interaction may have that take no
+	// argument, and Actions what it may do, both sorted.
+	Triggers []string `json:"triggers"`
+	Actions  []Action `json:"actions"`
+}
+
+// Action is one action of a region's interactions and the field it needs:
+// "to" (a screen), "state" or "target" (a region), or "" for none.
+type Action struct {
+	Action string `json:"action"`
+	Needs  string `json:"needs"`
+}
+
+// actions are registry.Actions, sorted.
+func actions() []Action {
+	out := []Action{}
+	for _, name := range slices.Sorted(maps.Keys(registry.Actions)) {
+		a := Action{Action: name}
+		if needs := registry.Actions[name]; len(needs) > 0 {
+			a.Needs = needs[0]
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// configuredFormFactors are the form factors p's platforms name, each once,
+// in config order.
+func configuredFormFactors(p *project.Project) []string {
+	out := []string{}
+	for _, pl := range p.Config.PlatformOrder {
+		for _, ff := range p.Config.Platforms[pl].FormFactors {
+			if !slices.Contains(out, ff) {
+				out = append(out, ff)
+			}
+		}
+	}
+	return out
 }
 
 // KindInfo is one region kind for an editor's library: its group (an ID
@@ -767,6 +814,33 @@ type FlowStep struct {
 	Line     int      `json:"line"`
 }
 
+// Ruling is a Gantry ruling that cites one of the project's screens.
+type Ruling struct {
+	ID     string           `json:"id"`
+	Noun   string           `json:"noun"`
+	Status string           `json:"status"`
+	Cites  []RulingCitation `json:"cites"`
+}
+
+// RulingCitation is a screen a ruling cites and the regions of it the
+// ruling names, never nil.
+type RulingCitation struct {
+	Screen  string   `json:"screen"`
+	Regions []string `json:"regions"`
+}
+
+func rulingsOf(fsys fs.FS) []Ruling {
+	var out []Ruling
+	for _, r := range rulings.Citing(fsys) {
+		cites := make([]RulingCitation, len(r.Cites))
+		for i, c := range r.Cites {
+			cites[i] = RulingCitation{Screen: c.Screen, Regions: nonNil(c.Regions)}
+		}
+		out = append(out, Ruling{ID: r.ID, Noun: r.Noun, Status: r.Status, Cites: cites})
+	}
+	return out
+}
+
 // Model returns f's screens and flows as far as they loaded: a registry
 // that does not parse gives no screens. It returns ErrNotLoaded only when
 // starboard.yaml does not parse. Malformed array entries keep placeholders so
@@ -789,8 +863,13 @@ func Model(f Files) (ModelResult, error) {
 		Kinds:         slices.Sorted(maps.Keys(registry.Kinds)),
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 		Widgets:       []Widget{},
+		Rulings:       rulingsOf(fsys),
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
 		KindInfo:      kindInfo(),
+		Platforms:     nonNil(slices.Clone(p.Config.PlatformOrder)),
+		FormFactors:   configuredFormFactors(p),
+		Triggers:      slices.Sorted(maps.Keys(registry.Triggers)),
+		Actions:       actions(),
 	}
 	for _, id := range p.Registry.AllWidgetIDs() {
 		w := p.Registry.Widgets[id]

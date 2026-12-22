@@ -8,9 +8,10 @@
 export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2] as const;
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 2;
-// A freshly opened view never starts below half size, even when Fit would
-// pick a smaller zoom, so the first screen stays legible.
-export const NEW_VIEW_FLOOR = 0.5;
+// A freshly opened view never starts below this, even when Fit would pick a
+// smaller zoom: a screen's 12px name is still about 10px here, and unreadable
+// at half size. The rest of the map is a scroll, or Fit, away.
+export const NEW_VIEW_FLOOR = 0.8;
 
 // Steps are compared with an epsilon because 0.33 and 0.67 are rounded values:
 // without it, a zoom that already sits on a step would step to the next one.

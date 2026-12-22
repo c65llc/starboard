@@ -15,6 +15,7 @@ import { DEFAULT_CONTENT } from "../host/host.ts";
 import { navigate, route } from "../router.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
+import { plainProblem } from "./plain-problem.ts";
 import type { Placeable } from "./library.ts";
 import { placeTarget } from "./logic.ts";
 import type { Target } from "./logic.ts";
@@ -145,7 +146,7 @@ export async function run(change: Promise<EditOutcome>, current: () => boolean =
     say(current, words(outcome));
     return outcome;
   } catch (err) {
-    say(current, `Not saved: ${err instanceof Error ? err.message : String(err)}`);
+    say(current, `Not saved: ${plainProblem(err instanceof Error ? err.message : String(err))}`);
     return "failed";
   }
 }

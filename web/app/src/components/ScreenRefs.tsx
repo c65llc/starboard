@@ -2,13 +2,17 @@
 // Copyright 2026 C65 LLC
 
 // What a screen connects to: the files that implement it on each
-// platform, the flows it appears in, and the screens it navigates to.
+// platform, the flows it appears in, the screens it navigates to, and the
+// Gantry rulings that cite it.
 
 import { Fragment } from "preact";
-import type { Flow, Screen } from "@c65llc/starboard-core";
+import type { Flow, Ruling, Screen } from "@c65llc/starboard-core";
 
+import { demoIn } from "../demo.ts";
 import { hrefFor } from "../router.ts";
 import { flowsUsing, navigatesTo } from "../screens/logic.ts";
+import { hasSuiteRecord, jumpToSuiteRecord } from "../shell-adapter.ts";
+import { app } from "../store.ts";
 
 /** PathText lets a path wrap after each / and before each ., so a file name stays whole on its line. */
 export function PathText({ path }: { path: string }) {
@@ -16,10 +20,39 @@ export function PathText({ path }: { path: string }) {
   return <>{parts.map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>)}</>;
 }
 
-export function ScreenRefs({ screen, flows }: { screen: Screen; flows: Flow[] }) {
+/** hrefInGantry is ruling id's page in Gantry on the web, in the demo open here if one is. */
+function hrefInGantry(id: string): string {
+  const demo = demoIn(app.host.value);
+  return `https://gantry.uijig.com/app/${demo ? `?demo=${encodeURIComponent(demo)}` : ""}#/ruling/${encodeURIComponent(id)}`;
+}
+
+/** RulingName is a ruling's noun, as a way to it in Gantry where there is one. */
+function RulingName({ ruling }: { ruling: Ruling }) {
+  if (hasSuiteRecord("gantry", "ruling", ruling.id)) {
+    return (
+      <button type="button" class="button button--small" aria-label={`Open the ruling ${ruling.noun} in Gantry`} onClick={() => {
+        jumpToSuiteRecord("gantry", "ruling", ruling.id);
+      }}>{ruling.noun}</button>
+    );
+  }
+  // The desktop window and an editor's panel have no Gantry on the web beside them that holds this project.
+  const kind = app.host.value?.kind;
+  if (kind === "tauri" || kind === "vscode") return <>{ruling.noun}</>;
+  return (
+    <a href={hrefInGantry(ruling.id)} target="_blank" rel="noopener noreferrer">
+      {ruling.noun}<span class="visually-hidden"> (open in Gantry, in a new tab)</span>
+    </a>
+  );
+}
+
+export function ScreenRefs({ screen, flows, rulings = [] }: { screen: Screen; flows: Flow[]; rulings?: Ruling[] | undefined }) {
   const files = Object.entries(screen.files).flatMap(([platform, paths]) => paths.map((p) => ({ platform, path: p })));
   const used = flowsUsing(flows, screen.id);
   const to = navigatesTo(screen);
+  const ruled = rulings.flatMap((ruling) => {
+    const cited = ruling.cites.find((cite) => cite.screen === screen.id);
+    return cited ? [{ ruling, regions: cited.regions }] : [];
+  });
   return (
     <section class="refs" aria-label="References">
       <h2 class="refs__title">Implemented in</h2>
@@ -60,6 +93,19 @@ export function ScreenRefs({ screen, flows }: { screen: Screen; flows: Flow[] })
           ))}
         </ul>
       )}
+      {ruled.length > 0 ? (
+        <>
+          <h2 class="refs__title">Rulings that cite it</h2>
+          <ul class="refs__list">
+            {ruled.map(({ ruling, regions }) => (
+              <li key={ruling.id}>
+                <RulingName ruling={ruling} /> · {ruling.status}
+                {regions.length > 0 ? <span class="refs__none"> · {regions.join(", ")}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
