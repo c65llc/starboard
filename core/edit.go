@@ -161,7 +161,7 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 	maps.Copy(next, changed)
 	var removed []string
 	if e.generate {
-		pages := map[string]string{}
+		var pages map[string]string
 		pages, removed = stalePages(next)
 		maps.Copy(changed, pages)
 		maps.Copy(next, pages)
