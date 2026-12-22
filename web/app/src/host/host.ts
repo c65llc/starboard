@@ -233,7 +233,8 @@ const MAX_SCOPE_PASSES = 4;
  * under scope's walk and each file it names. scope is asked again, until it
  * names nothing new (at most MAX_SCOPE_PASSES times), as the content root
  * and each screen name more files; the content
- * root, the vocabulary files and starboard.yaml are read in full; the
+ * root, the vocabulary files and starboard.yaml are read in full (one that
+ * scope says is optional is left out, with a warning, when it cannot be); the
  * other files are given by name (as ""), which lint only checks exist. It
  * returns the files, the content root, and those names (listedOnly).
  */
@@ -258,17 +259,17 @@ export async function selectFiles(
 
   const walked = new Set<string>();
   // walkInto lists each directory not walked yet, saying whether any was.
-  const walkInto = async (dirs: string[]): Promise<boolean> => {
-    const fresh = dirs.filter((dir) => !walked.has(dir));
+  const walkInto = async ({ walk, optional = [] }: ScopeResult): Promise<boolean> => {
+    const fresh = walk.filter((dir) => !walked.has(dir));
     fresh.forEach((dir) => walked.add(dir));
-    for (const paths of await Promise.all(fresh.map((dir) => tree.walk(dir)))) {
-      for (const path of paths) if (path !== CONFIG_FILE) listed.add(path);
+    for (const paths of await Promise.all(fresh.map((dir) => (optional.includes(dir) ? orWarn(dir, tree.walk(dir)) : tree.walk(dir))))) {
+      for (const path of paths ?? []) if (path !== CONFIG_FILE) listed.add(path);
     }
     return fresh.length > 0;
   };
 
   const first = await scope(files);
-  await walkInto(first.walk);
+  await walkInto(first);
   await probe(first.named);
   await readInto(files, tree, [...listed].filter((p) => inContent(p, first.content)));
 
@@ -279,11 +280,11 @@ export async function selectFiles(
   const done = new Set<string>();
   let second = await scope(view());
   for (let pass = 1; ; pass++) {
-    const [found, went] = [await probe(second.named), await walkInto(second.walk)];
+    const [found, went] = [await probe(second.named), await walkInto(second)];
     const fresh = found || went;
     const toRead = second.read.filter((p) => !done.has(p));
     toRead.forEach((p) => done.add(p));
-    await readInto(files, tree, toRead);
+    await readInto(files, tree, toRead, second.optional);
     if ((!fresh && toRead.length === 0) || pass >= MAX_SCOPE_PASSES) break;
     second = await scope(view());
   }
@@ -291,9 +292,20 @@ export async function selectFiles(
   return { files, content: second.content, listedOnly: new Set(second.present) };
 }
 
-async function readInto(files: Files, tree: Tree, paths: string[]): Promise<void> {
-  const texts = await Promise.all(paths.map((p) => tree.read(p)));
+async function readInto(files: Files, tree: Tree, paths: string[], optional: readonly string[] = []): Promise<void> {
+  const texts = await Promise.all(paths.map((p) => (optional.includes(p) ? orWarn(p, tree.read(p)) : tree.read(p))));
   paths.forEach((p, i) => {
-    files[p] = texts[i] ?? "";
+    const text = texts[i];
+    if (text !== undefined) files[p] = text;
   });
+}
+
+/** orWarn is what reading gives, or undefined, with a warning that says why, when it fails. */
+async function orWarn<T>(path: string, reading: Promise<T>): Promise<T | undefined> {
+  try {
+    return await reading;
+  } catch (err) {
+    console.warn(`Starboard could not read ${path}, so the Gantry rulings in it are not shown; check its permissions and reload.`, err);
+    return undefined;
+  }
 }

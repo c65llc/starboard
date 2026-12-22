@@ -36,13 +36,17 @@ import (
 //
 // A Gantry project beside this one is read for the rulings that cite its
 // screens (ModelResult.Rulings): gantry.yaml is always in Named, and once
-// it is read, the folder its rulings are in is in Walk.
+// it is read, the folder its rulings are in is in Walk. Optional is those of
+// Read and Walk that the project does without: a host that fails to read one
+// leaves it out and goes on.
 type ScopeResult struct {
 	Content string   `json:"content"`
 	Read    []string `json:"read"`
 	Present []string `json:"present"`
 	Walk    []string `json:"walk"`
 	Named   []string `json:"named"`
+	// Optional is sorted, and absent with none.
+	Optional []string `json:"optional,omitempty"`
 }
 
 // Scope says which of f's files the project uses. f is a folder as a host
@@ -89,7 +93,11 @@ func Scope(f Files) (ScopeResult, error) {
 	if cfg := f[rulings.ConfigFile]; cfg != "" {
 		if dir, ok := rulings.Dir([]byte(cfg)); ok {
 			rulingsDir = dir
-			res.Walk = addWalk(res.Walk, dir)
+			walked := res.Walk
+			res.Walk = addWalk(walked, dir)
+			if slices.Contains(res.Walk, dir) && !slices.Contains(walked, dir) {
+				res.Optional = append(res.Optional, dir)
+			}
 			res.Named = slices.DeleteFunc(res.Named, func(name string) bool { return under(name, dir) })
 		}
 	}
@@ -123,10 +131,12 @@ func Scope(f Files) (ScopeResult, error) {
 
 	for name := range f {
 		isRuling := rulingsDir != "" && path.Dir(name) == rulingsDir && path.Ext(name) == ".md"
-		if (isRuling || name == rulings.ConfigFile) && inScope(name) {
+		if (isRuling || name == rulings.ConfigFile) && inScope(name) && !read[name] {
 			read[name] = true
+			res.Optional = append(res.Optional, name)
 		}
 	}
+	slices.Sort(res.Optional)
 
 	present := map[string]bool{}
 	var roots []string

@@ -140,7 +140,8 @@ folder of rulings and one of them cites a screen. Each has the ruling's `id`,
 `noun` and `status`, and `cites`: the screens it names in `@screen:` references,
 each with the regions it names. Retired and superseded rulings are left out, as
 is a record that does not read. `scope` names `gantry.yaml` and walks that
-folder, so a host that reads by scope supplies both. Starboard never writes
+folder, so a host that reads by scope supplies both; its `optional` lists them,
+as a project still opens when one of them cannot be read. Starboard never writes
 them, and its lint does not check them.
 
 ## Parameter source values

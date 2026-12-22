@@ -142,7 +142,7 @@ export const RENDER_RESULT: Fields<RenderResult> = { screen: true, formFactor: t
 
 export const MOTION: Fields<Motion> = { transitions: true, durations: true, defaults: true, hasReduced: true, problems: true };
 
-export const SCOPE: Fields<ScopeResult> = { content: true, read: true, present: true, walk: true, named: true };
+export const SCOPE: Fields<ScopeResult> = { content: true, read: true, present: true, walk: true, named: true, optional: false };
 
 /**
  * keysMatch reports how value's keys differ from fields: the keys Go sent

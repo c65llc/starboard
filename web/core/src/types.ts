@@ -489,6 +489,8 @@ export interface ScopeResult {
   present: string[];
   walk: string[];
   named: string[];
+  /** Those of read and walk the project does without: one that fails to read is left out. Absent with none. */
+  optional?: string[];
 }
 
 /** core.RenderReq: one wireframe to draw; "" formFactor is the screen's first. */

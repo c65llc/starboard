@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { checkChanges, DeletionRefusedError, NoProjectError, selectFiles, VendorWriteRefusedError } from "../../src/host/host.ts";
 import type { ScopeFn, Tree } from "../../src/host/host.ts";
@@ -82,6 +82,31 @@ describe("selectFiles over several scope passes", () => {
     const { files } = await selectFiles(l, scope);
     expect(files["docs/design/rulings/pay.md"]).toContain("id: pay");
     expect(l.walks).toEqual(["docs/flows", "docs/design/rulings"]);
+  });
+
+  it.each(["gantry.yaml", "docs/design/rulings", "docs/design/rulings/pay.md"])("goes on without %s when it cannot be read, and says so", async (broken) => {
+    const l = tree({ "starboard.yaml": "version: 1\n", "gantry.yaml": "version: 1\n", "docs/design/rulings/pay.md": "---\nid: pay\n---\n", "docs/design/rulings/add.md": "---\nid: add\n---\n" });
+    const denied = new Error("permission denied");
+    const guard = <T>(path: string, go: () => Promise<T>) => (path === broken ? Promise.reject(denied) : go());
+    const folder: Tree = { ...l, walk: (dir) => guard(dir, () => l.walk(dir)), read: (path) => guard(path, () => l.read(path)) };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const scope: ScopeFn = (files) => {
+      const read = ["docs/design/rulings/add.md", "docs/design/rulings/pay.md", "gantry.yaml"].filter((p) => p in files);
+      return Promise.resolve({ content: "docs/flows", read, present: [], walk: files["gantry.yaml"] ? ["docs/design/rulings", "docs/flows"] : ["docs/flows"], named: ["gantry.yaml"], optional: ["docs/design/rulings", ...read] });
+    };
+    const { files } = await selectFiles(folder, scope);
+    expect(files["starboard.yaml"]).toBe("version: 1\n");
+    expect(files).not.toHaveProperty([broken]);
+    expect("docs/design/rulings/add.md" in files).toBe(broken === "docs/design/rulings/pay.md");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(broken), denied);
+    warn.mockRestore();
+  });
+
+  it("still fails when a file the project needs cannot be read", async () => {
+    const l = tree({ "starboard.yaml": "version: 1\n", "caps.json": "{}" });
+    const folder: Tree = { ...l, read: (path) => (path === "caps.json" ? Promise.reject(new Error("permission denied")) : l.read(path)) };
+    const scope: ScopeFn = (files) => Promise.resolve({ content: "docs/flows", read: "caps.json" in files ? ["caps.json"] : [], present: [], walk: [], named: ["caps.json"] });
+    await expect(selectFiles(folder, scope)).rejects.toThrow("permission denied");
   });
 
   it("stops after four passes when scope keeps naming new files", async () => {
