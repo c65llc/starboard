@@ -11,6 +11,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
+import { largeProject, SCREENS } from "./fixtures/large-project.ts";
 import { travelApp } from "./fixtures/travel-app.ts";
 import { cspViolations, expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
 
@@ -633,4 +634,43 @@ test("a Find choice made just after Back is drawn takes keyboard focus", async (
   await expect(node(page, target)).toHaveAttribute("aria-current", "true");
   await expectNoAxeViolations(page);
   expect(csp).toEqual([]);
+});
+
+test("a map with too many lines to follow opens on the start screen's links; All screens shows the rest, and Focus All opens there", async ({ page }) => {
+  test.slow(); // a 300-screen project to open and lint
+  // What each layout asks of ELK's worker: its message carries the graph.
+  await page.addInitScript(() => {
+    const sizes: number[] = ((window as unknown as { __layouts: number[] }).__layouts = []);
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: []) {
+      if ((message as { cmd?: string } | null)?.cmd === "layout") sizes.push((JSON.stringify(message).match(/"width"/g) ?? []).length);
+      return post.call(this, message, ...rest);
+    };
+  });
+  await page.goto("./");
+  await openFiles(page, largeProject(), "large");
+  await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
+  const openTab = (name: string) => page.getByRole("navigation", { name: "Project" }).getByRole("link", { name, exact: true }).click();
+  await openTab("App map");
+  const count = page.locator(".map__count");
+  await expect(count).toHaveText(new RegExp(`of ${SCREENS} screens: 1 step from `), { timeout: 60_000 });
+  await expect(map(page).locator('a.map-node[aria-current="true"]')).toHaveCount(1);
+  // Only the neighbourhood was laid out: the whole map would have held the worker first.
+  const layouts = await page.evaluate(() => (window as unknown as { __layouts: number[] }).__layouts);
+  expect(layouts.length).toBeGreaterThan(0);
+  expect(Math.max(...layouts)).toBeLessThan(SCREENS);
+  await page.getByRole("link", { name: "All screens" }).click();
+  await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
+  // Opened with the problems listed over it, it keeps them listed.
+  await openTab("Flows");
+  await expect(map(page)).toHaveCount(0); // the map itself is made again
+  await page.evaluate(() => (location.hash = "#/map?problems"));
+  await expect(page).toHaveURL(/#\/map\/[^?]+\?steps=1&problems$/);
+  await expect(page.getByRole("dialog", { name: "All problems" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "All problems" })).toHaveCount(0);
+  await chooseLevel(page, "All");
+  await openTab("Flows");
+  await openTab("App map");
+  await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
 });

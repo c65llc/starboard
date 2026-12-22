@@ -283,9 +283,19 @@ function buildFiltered(model: Model, filters: MapFilters): MapGraph {
   return { nodes: [...shown.values()].sort((a, b) => a.areaIndex - b.areaIndex || byId(a, b)), edges: drawn, links };
 }
 
+/** The fewest lines that can tangle: under this a map is readable however they run. */
+const CROWDED_LINES = 24;
+/** The lines for each screen past which they cross more than they lead. */
+const CROWDED_LINES_PER_SCREEN = 2;
+
+/** isCrowded is whether a graph has too many lines to follow when it is all drawn at once. */
+export function isCrowded(graph: MapGraph): boolean {
+  return graph.edges.length > Math.max(CROWDED_LINES, CROWDED_LINES_PER_SCREEN * graph.nodes.length);
+}
+
 /**
  * entryOf is the screen a map too large to show whole opens on: the one most
- * flows start from, else the first that no other screen leads to, else the
+ * flows start from, a root screen where several tie, else the first that no other screen leads to, else the
  * first. Null only for a graph with no screens.
  */
 export function entryOf(model: Model, graph: MapGraph): string | null {
@@ -295,7 +305,8 @@ export function entryOf(model: Model, graph: MapGraph): string | null {
     const id = flow.steps.map((s) => s.screen || findRefs(s.text, syntax)[0]?.screen).find(Boolean);
     if (id) starts.set(id, (starts.get(id) ?? 0) + 1);
   }
-  const started = graph.nodes.filter((n) => starts.has(n.id)).sort((a, b) => (starts.get(b.id) ?? 0) - (starts.get(a.id) ?? 0))[0];
+  const isRoot = (n: MapNode) => Number(n.presentation === "root");
+  const started = graph.nodes.filter((n) => starts.has(n.id)).sort((a, b) => (starts.get(b.id) ?? 0) - (starts.get(a.id) ?? 0) || isRoot(b) - isRoot(a))[0];
   const led = new Set(graph.links.filter((l) => l.from !== l.to).map((l) => l.to));
   return (started ?? graph.nodes.find((n) => !led.has(n.id)) ?? graph.nodes[0])?.id ?? null;
 }

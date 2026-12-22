@@ -137,7 +137,9 @@ problems count, which opens the lint panel under Screens.
   view opens at 100% with the centre in the middle, or fitted if the
   map or the neighbourhood is larger than the box, but never below 80%, so
   its names can be read: a larger map opens on the screen most flows start
-  from. A new view
+  from (a root screen, if several tie). A map with more than twice as many lines as screens opens focused on
+  that screen's links, unless Focus is **All**; **All screens** shows the
+  rest. A new view
   is the map first shown, a pick that re-centres it, or Back, Forward or
   a pasted address to a focused view. A pick under Focus **All**, a change
   of level or filter, and **All screens** keep the zoom and bring the

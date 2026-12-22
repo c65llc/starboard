@@ -27,7 +27,7 @@ import { shellHost } from "../shell-adapter.ts";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
 import type { SelectBy } from "../map/centre.ts";
-import { buildMap, entryOf, mapPlatforms } from "../map/graph.ts";
+import { buildMap, entryOf, isCrowded, mapPlatforms } from "../map/graph.ts";
 import type { MapFilters } from "../map/graph.ts";
 import { layoutFailure, layoutMap, nextTask } from "../map/layout.ts";
 import type { MapLayout } from "../map/layout.ts";
@@ -107,12 +107,29 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   // a link that restores it); an unknown or filtered-out one is no centre.
   const centre = route.screen !== undefined && findable.nodes.some((n) => n.id === route.screen) ? route.screen : null;
 
+  // A crowded map is a tangle all at once, so it is first shown around the
+  // screen the app starts at, unless the viewer keeps Focus at All. Only on
+  // opening, so All screens still shows them. The layout effect below runs
+  // once more with the whole map before the new address reaches it, so it is
+  // told to pass that one by: the worker cannot drop a layout it was asked for.
+  const opening = useRef(false);
+  useEffect(() => {
+    const start = route.screen === undefined && saved > 0 && isCrowded(findable) ? entryOf(model, findable) : null;
+    if (start === null) return;
+    opening.current = true;
+    replaceRoute({ ...route, screen: start, steps: saved });
+  }, []);
+
   // What is drawn: the shown screens, cut to the centre's neighbourhood. It
   // depends on the centre and level only, never on the selection, so an
   // arrow under Picks selects without a new layout.
   const steps = centre !== null && level > 0 ? level : 0;
   const filters = useMemo<MapFilters>(() => (centre === null || steps === 0 ? shown : { ...shown, focus: { id: centre, steps } }), [shown, centre, steps]);
   useEffect(() => {
+    if (opening.current) {
+      opening.current = false;
+      return;
+    }
     let live = true;
     layoutMap(model, filters)
       // Drawn in a task of its own, not the one the layout arrived in (nextTask).
@@ -178,7 +195,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   const chosen = picked.era === era.current.n ? picked.id : (era.current.kept ?? centre);
   // A vanished or unknown centre leaves the address too, in place: Back should not lead to it.
   useEffect(() => {
-    if (route.screen !== undefined && centre === null) replaceRoute({ name: "map" });
+    if (route.screen !== undefined && centre === null) replaceRoute({ name: "map", ...(route.problems ? { problems: true } : {}) });
   }, [route.screen, centre]);
 
   // Until a new layout arrives (another filter, an edit) the last one stays.
