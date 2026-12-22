@@ -31,7 +31,7 @@ const STALE = "docs/flows/generated/wireframes/gone.phone.svg";
 /** The addScreen op the New screen answers below make, as NewScreen.tsx sends it. */
 const ADD_RESET: EditOp = {
   op: "addScreen",
-  value: { id: "auth.reset", title: "Reset password", area: "auth", presentation: "push" },
+  value: { id: "auth.reset", title: "Reset password", area: "auth", presentation: "push", status: "proposed" },
 };
 
 /** An answer: the text or label to give, and anything to do first (the user typing meanwhile). */
