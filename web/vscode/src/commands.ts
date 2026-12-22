@@ -15,6 +15,7 @@ import * as vscode from "vscode";
 import type { EditOp, Files } from "@c65llc/starboard-core";
 import { newFlowProblem } from "@c65llc/starboard-app/src/flows/body.ts";
 import { editChanges } from "@c65llc/starboard-app/src/edits/validate.ts";
+import { ALL_LINKS, buildMap, entryOf } from "@c65llc/starboard-app/src/map/graph.ts";
 import { newScreenProblem } from "@c65llc/starboard-app/src/screens/logic.ts";
 
 import type { Project, Projects } from "./projects.ts";
@@ -165,8 +166,8 @@ export class Commands implements vscode.Disposable {
       const name = await this.ui.input({ title, prompt: "Title", validate: (v) => (v.trim() === "" ? "Enter a title." : undefined) });
       if (name === undefined) return;
       const flow = id.trim();
-      // The web app's dialog starts on status proposed and the first screen as the entry.
-      const entry = model.screens[0]?.id ?? "";
+      // The web app's dialog starts on status proposed and the app's start screen as the entry.
+      const entry = entryOf(model, buildMap(model, ALL_LINKS)) ?? "";
       const op: EditOp = { op: "addFlow", flow, value: { title: name.trim(), status: "proposed", ...(entry ? { entry } : {}) } };
       const changed = await this.edit(project, read, [op]);
       const file = Object.keys(changed).find((p) => p.endsWith(`/flows/${flow}.md`)) ?? Object.keys(changed)[0];
