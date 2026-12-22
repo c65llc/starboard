@@ -30,7 +30,8 @@ function StatusFields({ screen, set }: { screen: Screen; set(value: unknown): vo
   const written = mapOf(screen, "status");
   const isSplit = Object.keys(written).length > 0;
   const statuses = ["shipped", "proposed"];
-  const each = Object.fromEntries(screen.platforms.map((platform) => [platform, screen.status[platform] ?? "shipped"]));
+  const all = textOf(screen, "status");
+  const each = Object.fromEntries(screen.platforms.map((platform) => [platform, String(written[platform] ?? (all || (screen.status[platform] ?? "shipped")))]));
   return (
     <>
       <Select

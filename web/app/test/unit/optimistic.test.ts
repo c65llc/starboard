@@ -56,6 +56,21 @@ it("keeps a renamed file when another is removed before the rename is saved", as
   expect(document.querySelector('[aria-label="Remove w.ts"]')).not.toBeNull();
 });
 
+it("keeps one platform's status when another's changes before it is saved", async () => {
+  const set = vi.fn<(key: string, value: unknown) => Promise<void>>(() => new Promise(() => undefined));
+  const shipped = { ios: "shipped", web: "shipped" };
+  const screen = { id: "a", area: "a", platforms: ["ios", "web"], formFactors: ["phone"], status: shipped, properties: { status: shipped } } as unknown as Screen;
+  await act(() => render(h(ScreenProperties, { screen, set }), document.body));
+  for (const label of ["Status on ios", "Status on web"]) {
+    await act(() => {
+      const field = [...document.querySelectorAll("label")].find((each) => each.textContent?.startsWith(label))?.control as HTMLSelectElement;
+      field.value = "proposed";
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  expect(set).toHaveBeenLastCalledWith("status", { ios: "proposed", web: "proposed" });
+});
+
 it("keeps a renamed entry when the entries change before the rename is saved", async () => {
   const waits = () => new Promise<void>(() => undefined);
   const set = vi.fn(waits);
