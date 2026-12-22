@@ -117,7 +117,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
     const start = route.screen === undefined && saved > 0 && isCrowded(findable) ? entryOf(model, findable) : null;
     if (start === null) return;
     opening.current = true;
-    replaceRoute({ name: "map", screen: start, steps: saved });
+    replaceRoute({ ...route, screen: start, steps: saved });
   }, []);
 
   // What is drawn: the shown screens, cut to the centre's neighbourhood. It
@@ -195,7 +195,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   const chosen = picked.era === era.current.n ? picked.id : (era.current.kept ?? centre);
   // A vanished or unknown centre leaves the address too, in place: Back should not lead to it.
   useEffect(() => {
-    if (route.screen !== undefined && centre === null) replaceRoute({ name: "map" });
+    if (route.screen !== undefined && centre === null) replaceRoute({ name: "map", ...(route.problems ? { problems: true } : {}) });
   }, [route.screen, centre]);
 
   // Until a new layout arrives (another filter, an edit) the last one stays.

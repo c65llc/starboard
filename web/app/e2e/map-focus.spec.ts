@@ -661,6 +661,14 @@ test("a map with too many lines to follow opens on the start screen's links; All
   expect(Math.max(...layouts)).toBeLessThan(SCREENS);
   await page.getByRole("link", { name: "All screens" }).click();
   await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
+  // Opened with the problems listed over it, it keeps them listed.
+  await openTab("Flows");
+  await expect(map(page)).toHaveCount(0); // the map itself is made again
+  await page.evaluate(() => (location.hash = "#/map?problems"));
+  await expect(page).toHaveURL(/#\/map\/[^?]+\?steps=1&problems$/);
+  await expect(page.getByRole("dialog", { name: "All problems" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "All problems" })).toHaveCount(0);
   await chooseLevel(page, "All");
   await openTab("Flows");
   await openTab("App map");
