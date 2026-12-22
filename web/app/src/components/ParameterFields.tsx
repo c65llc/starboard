@@ -20,6 +20,17 @@ interface Props {
 }
 
 /**
+ * mergeRows is saved, what the file now holds, with what was typed since sent
+ * went to be written: a row still as it was sent takes the file's value, and
+ * one changed, added or removed since stays so. Rows keep their identity
+ * until they are edited.
+ */
+function mergeRows(saved: ParameterRow[], sent: ParameterRow[], typed: ParameterRow[]): ParameterRow[] {
+  const kept = typed.flatMap((row) => sent.includes(row) ? saved.filter(({ name }) => name === row.name) : [row]);
+  return [...kept, ...saved.filter(({ name }) => !sent.some((row) => row.name === name) && !kept.some((row) => row.name === name))];
+}
+
+/**
  * ParameterFields are what a link opens its screen with: a name and a value
  * each. They save when a parameter is left (or on Enter), once core has
  * taken the values without writing them; one it refuses stays as typed,
@@ -50,19 +61,36 @@ export function ParameterFields({ to, params, sources, version, preview, commit 
     setProblem(why);
     if (why !== null && !isShown.current) app.notice.value = `Link parameters: not saved. ${why}`;
   };
-  // What the file now holds is what to edit from.
+  const latest = useRef(rows);
+  latest.current = rows;
+  // The rows last sent to be written, and those still being checked.
+  const sent = useRef<ParameterRow[] | null>(null);
+  const checking = useRef<ParameterRow[] | null>(null);
   const shown = useRef(saved);
   useEffect(() => {
-    if (shown.current === saved) return;
-    shown.current = saved;
-    setRows(parameterRows(params, sources));
-    refuse(null);
-  }, [saved]);
-  // A check of the files as they were says nothing of the ones there now.
-  useEffect(() => { sequence.current++; }, [version]);
+    // A check of the files as they were says nothing of the ones there now.
+    sequence.current++;
+    if (shown.current !== saved) {
+      shown.current = saved;
+      const own = sent.current;
+      sent.current = null;
+      // What the file now holds is what to edit from, but typing since this form's own save stays.
+      if (own === null || own === latest.current) {
+        checking.current = null;
+        setRows(initial);
+        refuse(null);
+        return;
+      }
+      const merged = mergeRows(initial, own, latest.current);
+      setRows(merged);
+      if (checking.current !== null) checking.current = merged;
+    }
+    if (checking.current !== null) void save(checking.current);
+  }, [version, saved]);
   const isChanged = JSON.stringify(rows) !== saved;
   const update = (next: ParameterRow[]) => {
     sequence.current++;
+    checking.current = null;
     refuse(null);
     setRows(next);
   };
@@ -72,17 +100,24 @@ export function ParameterFields({ to, params, sources, version, preview, commit 
     const built = parameterSource(next, to);
     if ("problem" in built) { refuse(built.problem); return; }
     const request = ++sequence.current;
+    checking.current = next;
     refuse(null);
     const files = app.files.value;
     try {
       await preview(built.source);
     } catch (error) {
-      if (sequence.current === request) refuse(plainProblem(error instanceof Error ? error.message : String(error)));
+      if (sequence.current !== request) return;
+      checking.current = null;
+      refuse(plainProblem(error instanceof Error ? error.message : String(error)));
       return;
     }
     if (sequence.current !== request) return;
     if (files !== app.files.value) refuse("The project changed while they were checked. Enter them again.");
-    else commit(built.source);
+    else {
+      checking.current = null;
+      sent.current = next;
+      commit(built.source);
+    }
   };
   const leave = (event: TargetedFocusEvent<HTMLElement>) => {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) void save(rows);

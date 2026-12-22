@@ -79,7 +79,7 @@ it("removes a parameter at once, and the property with the last one", async () =
   expect(commit).toHaveBeenCalledWith("null");
 });
 
-it("drops a check that newer typing or newer files overtook", async () => {
+it("drops a check that newer typing overtook, and checks again once newer files are there", async () => {
   let finish: (() => void) | undefined;
   const preview = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
   const commit = vi.fn();
@@ -90,10 +90,49 @@ it("drops a check that newer typing or newer files overtook", async () => {
   await change("Parameter 1 value", "22");
   await act(async () => { finish?.(); await Promise.resolve(); });
   await leave("Parameter 1 value");
-  await act(() => render(h(ParameterFields, { ...props, version: {} }), document.body));
-  await act(async () => { finish?.(); await Promise.resolve(); });
   expect(commit).not.toHaveBeenCalled();
+  const older = finish;
+  await act(() => render(h(ParameterFields, { ...props, version: {} }), document.body));
+  await act(async () => { older?.(); await Promise.resolve(); });
+  expect(commit).not.toHaveBeenCalled();
+  await act(async () => { finish?.(); await Promise.resolve(); });
+  expect(commit).toHaveBeenCalledExactlyOnceWith('"count":\n  22');
   expect(input("Parameter 1 value").value).toBe("22");
+});
+
+it("keeps what is typed in one parameter while another's save lands", async () => {
+  const commit = vi.fn();
+  const draw = (params: Record<string, string>) => act(() => render(h(ParameterFields, { to: "plans.home", params, preview: async () => undefined, commit, version: {} }), document.body));
+  await draw({ count: "20", tab: "a", old: "x" });
+  await change("Parameter 1 value", '"21"');
+  await leave("Parameter 1 value");
+  expect(commit).toHaveBeenCalledTimes(1);
+  await change("Parameter 2 value", '"b"');
+  // The save lands, with a parameter someone else added.
+  await draw({ count: "21", tab: "a", old: "x", new: "y" });
+  expect([1, 2, 3, 4].map(n => input(`Parameter ${n} value`).value)).toEqual(['"21"', '"b"', '"x"', '"y"']);
+  await leave("Parameter 2 value");
+  expect(commit).toHaveBeenLastCalledWith('"count":\n  "21"\n"tab":\n  "b"\n"old":\n  "x"\n"new":\n  "y"');
+  // With nothing typed since, the file's own text is what shows.
+  await draw({ count: "21" });
+  expect(document.querySelectorAll('input[aria-label$=" name"]')).toHaveLength(1);
+});
+
+it("checks a parameter left during another's save again once that save lands", async () => {
+  const finish: (() => void)[] = [];
+  const commit = vi.fn();
+  const preview = () => new Promise<void>(resolve => { finish.push(resolve); });
+  const draw = (params: Record<string, string>) => act(() => render(h(ParameterFields, { to: "plans.home", params, preview, commit, version: {} }), document.body));
+  await draw({ count: "20", tab: "a" });
+  await change("Parameter 1 value", '"21"');
+  await leave("Parameter 1 value");
+  await act(async () => { finish.shift()?.(); await Promise.resolve(); });
+  await change("Parameter 2 value", '"b"');
+  await leave("Parameter 2 value");
+  await draw({ count: "21", tab: "a" });
+  await act(async () => { finish.forEach(done => done()); await Promise.resolve(); });
+  expect(commit).toHaveBeenCalledTimes(2);
+  expect(commit).toHaveBeenLastCalledWith('"count":\n  "21"\n"tab":\n  "b"');
 });
 
 it("requires a link before offering writable parameter controls", () => {
