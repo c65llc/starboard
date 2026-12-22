@@ -480,7 +480,7 @@ widgets:
     expect(walk.steps.map((s) => [s.number, s.screen, s.region, s.next])).toEqual([
       [1, "trip.timeline", "add-activity", "activity.editor"],
       [2, "activity.editor", "title", "activity.editor"],
-      [3, "activity.editor", "save", ""],
+      [3, "activity.editor", "save", "trip.timeline"],
     ]);
     expect(walk.steps[0]?.svg).toMatch(/^<svg/);
     const model = await core.model(files);

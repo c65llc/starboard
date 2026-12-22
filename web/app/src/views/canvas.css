@@ -14,6 +14,20 @@
   width: min(100%, 520px);
 }
 
+/* Under a blank screen: what to do first. */
+.canvas__blank {
+  position: absolute;
+  inset: auto 0 0;
+  top: 40%;
+  margin: 0 auto;
+  max-width: 28ch;
+  padding: 0 var(--space-3);
+  color: var(--canvas-select);
+  font-size: var(--text-sm);
+  text-align: center;
+  pointer-events: none;
+}
+
 /* The stage is the surface core drew the wireframe on (set on the element
    from the drawing: white without a design, the design's own with one), in
    either of the app's themes. What is drawn on it is fixed, in two tones:

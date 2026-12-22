@@ -20,7 +20,7 @@ test("new widgets preview without writing, save and reopen through the definitio
   await pickScreen(page, MOVES);
   await library(page).getByRole("button", { name: "New widget", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New widget", exact: true });
-  await expect(dialog.getByLabel("ID", { exact: true })).toBeFocused();
+  await expect(dialog.getByLabel("Title", { exact: true })).toBeFocused();
   await dialog.getByLabel("ID", { exact: true }).fill("note-row");
   await dialog.getByLabel("Title", { exact: true }).fill("Note · 漢字");
   await dialog.getByLabel("Purpose", { exact: true }).fill("Reusable note for the outline");

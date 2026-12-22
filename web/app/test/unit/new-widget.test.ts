@@ -100,13 +100,15 @@ it("cancel discards a pending preview without source writes or late preview cont
 
 it("refuses blank fields and unavailable starter kinds before asking core to preview", async () => {
   await open();
+  await fill("Title", "");
+  await act(() => button("Create widget").click());
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain("title");
+  // A title with nothing an ID can be made from leaves the ID to be typed.
+  await fill("Title", "植物");
   await fill("ID", "");
   await act(() => button("Preview").click());
   expect(document.querySelector('[role="alert"]')?.textContent).toContain("widget ID");
   await fill("ID", "new-row");
-  await fill("Title", "");
-  await act(() => button("Create widget").click());
-  expect(document.querySelector('[role="alert"]')?.textContent).toContain("title");
   await fill("Title", "Draft");
   const original = app.model.peek();
   if (!original) throw new Error("Expected the open project model");

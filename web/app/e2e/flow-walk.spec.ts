@@ -93,7 +93,8 @@ test("next moves highlight: Next and Previous change the step, its address and t
   await expectStep(page, 5, "activity.add", "save");
   await expect(page.getByRole("button", { name: "Next step" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Previous step" })).toBeFocused();
-  await expect(current(page)).toContainText("End of the flow");
+  // The last step still leads where its region links.
+  await expect(current(page)).toContainText("Leads to@trip.timeline");
 
   // A step picked in the strip.
   await stepButtons(page).nth(2).click();

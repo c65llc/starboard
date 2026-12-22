@@ -39,7 +39,7 @@ async function parameterSources(page: Page, widget = false): Promise<Record<stri
 }
 
 
-test("parameter drafts preview without writes, preserve scalar types through save/reopen and reset locally", async ({ page }) => {
+test("parameters save when left, keep their scalar types through reopening, and can be taken back", async ({ page }) => {
   const csp = cspViolations(page);
   await page.goto("./");
   await openFiles(page, { ...fixture, ...await coreFormat(page, fixture) }, "typed parameters");
@@ -49,10 +49,9 @@ test("parameter drafts preview without writes, preserve scalar types through sav
   await expect(value(page, "literal")).toHaveValue('"20"');
   const before = await hostFiles(page);
   await value(page, "count").fill("9007199254740993");
-  await parameters(page).getByRole("button", { name: "Preview parameters", exact: true }).click();
-  await expect(parameters(page)).toContainText("Preview: opens plans.home");
+  // Typing writes nothing; leaving the parameter does.
   expect(await hostFiles(page)).toEqual(before);
-  await parameters(page).getByRole("button", { name: "Save parameters", exact: true }).click();
+  await value(page, "count").press("Enter");
   await expect.poll(() => parameterSources(page)).toEqual(savedSources);
   const saved = await hostFiles(page);
   expect(saved[REGISTRY]).not.toContain("paramsSource");
@@ -60,8 +59,9 @@ test("parameter drafts preview without writes, preserve scalar types through sav
   await selectParameters(page);
   await expect(value(page, "count")).toHaveValue("9007199254740993");
   await expect(value(page, "literal")).toHaveValue('"20"');
-  await value(page, "count").fill("21");
-  await parameters(page).getByRole("button", { name: "Reset parameters", exact: true }).click();
+  await value(page, "count").fill("null");
+  await value(page, "count").press("Enter");
+  await parameters(page).getByRole("button", { name: "Discard changes to parameters", exact: true }).click();
   await expect(value(page, "count")).toHaveValue("9007199254740993");
   expect(await hostFiles(page)).toEqual(saved);
   await parameters(page).getByRole("button", { name: "Add parameter", exact: true }).click();
@@ -69,13 +69,12 @@ test("parameter drafts preview without writes, preserve scalar types through sav
   await expect(added.getByRole("textbox", { name: / name$/ })).toBeFocused();
   await added.getByRole("textbox", { name: / name$/ }).fill("filter");
   await value(page, "filter").fill('"active"');
-  await parameters(page).getByRole("button", { name: "Preview parameters", exact: true }).click();
-  await expect(parameters(page).getByRole("button", { name: "Save parameters", exact: true })).toBeEnabled();
-  await parameters(page).getByRole("button", { name: "Save parameters", exact: true }).click();
+  await value(page, "filter").press("Enter");
   await expect.poll(() => parameterSources(page)).toEqual({ ...savedSources, filter: '!!str "active"' });
   const afterAdd = await hostFiles(page);
   await parameters(page).getByRole("group", { name: "Parameter filter", exact: true }).getByRole("button", { name: /^Remove parameter/ }).click();
-  await parameters(page).getByRole("button", { name: "Reset parameters", exact: true }).click();
+  await expect.poll(() => parameterSources(page)).toEqual(savedSources);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(value(page, "filter")).toHaveValue('"active"');
   expect(await hostFiles(page)).toEqual(afterAdd);
   const link = page.getByRole("form", { name: "Region · choose", exact: true }).getByRole("combobox", { name: /^Navigates to/ });
@@ -98,17 +97,16 @@ test("invalid keys, nested/null values and orphaned parameters cannot write", as
   await selectParameters(page);
   const before = await hostFiles(page);
   await parameters(page).getByRole("group", { name: "Parameter count", exact: true }).getByRole("textbox", { name: / name$/ }).fill("Count");
-  await parameters(page).getByRole("button", { name: "Preview parameters", exact: true }).click();
+  await page.keyboard.press("Enter");
   await expect(parameters(page).getByRole("alert")).toContainText("lowercase");
   expect(await hostFiles(page)).toEqual(before);
-  await parameters(page).getByRole("button", { name: "Reset parameters", exact: true }).click();
+  await parameters(page).getByRole("button", { name: "Discard changes to parameters", exact: true }).click();
   for (const invalid of ["{nested: 1}", "null", "20, extra: true"]) {
     await value(page, "count").fill(invalid);
-    await parameters(page).getByRole("button", { name: "Preview parameters", exact: true }).click();
+    await value(page, "count").press("Enter");
     await expect(parameters(page).getByRole("alert")).toContainText("must be a single value");
-    await expect(parameters(page).getByRole("button", { name: "Save parameters", exact: true })).toBeDisabled();
     expect(await hostFiles(page)).toEqual(before);
-    await parameters(page).getByRole("button", { name: "Reset parameters", exact: true }).click();
+    await parameters(page).getByRole("button", { name: "Discard changes to parameters", exact: true }).click();
   }
   await page.getByRole("treeitem", { name: /^plain / }).click();
   await expect(parameters(page)).toContainText("Set Navigates to");
@@ -118,7 +116,7 @@ test("invalid keys, nested/null values and orphaned parameters cannot write", as
   expect(csp).toEqual([]);
 });
 
-test("shared definition parameters preview without writes and preserve instance overrides after save and reopen", async ({ page }) => {
+test("shared definition parameters save when left, and preserve instance overrides after save and reopen", async ({ page }) => {
   const csp = cspViolations(page);
   const files = { ...fixture, [REGISTRY]: `${fixture[REGISTRY]}      - {region: shared, widget: linked-action}
       - {region: pinned, widget: linked-action, set: {choose: {params: {count: 7}}}}
@@ -138,10 +136,9 @@ widgets:
   await chooseDefinition();
   const before = await hostFiles(page);
   await value(page, "count").fill("9007199254740993");
-  await parameters(page).getByRole("button", { name: "Preview parameters", exact: true }).click();
-  await expect(parameters(page)).toContainText("Preview: opens plans.home");
+  // Typing writes nothing; leaving the parameter does.
   expect(await hostFiles(page)).toEqual(before);
-  await parameters(page).getByRole("button", { name: "Save parameters", exact: true }).click();
+  await value(page, "count").press("Enter");
   await expect.poll(() => parameterSources(page, true)).toEqual(savedSources);
   const saved = await hostFiles(page);
   expect(saved[REGISTRY]?.split("widgets:\n")[0]).toBe(before[REGISTRY]?.split("widgets:\n")[0]);

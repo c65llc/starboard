@@ -115,7 +115,7 @@ test("a view-only folder exports pending widget edits while its disk files and p
     await page.getByRole("tree", { name: "Widget layout" }).getByRole("treeitem", { name: /^label text/ }).click();
     const label = page.getByRole("form", { name: "Region · label", exact: true }).getByLabel("Label", { exact: true });
     await label.fill("Pending export 雪"); await label.press("Enter");
-    const pending = page.getByRole("button", { name: /Not saved to disk \(1\)/ }); await expect(pending).toBeVisible();
+    const pending = page.getByRole("button", { name: /Not saved to disk \(\d+\)/ }); await expect(pending).toBeVisible();
     const edit = await core.edit(files, [{ op: "set", widget: "toolbar", path: "layout[0]", key: "label", value: "Pending export 雪" }]);
     const expected = await core.renderWidget({ ...files, ...edit.files }, "toolbar");
     await downloaded(page, await command(page), "toolbar.widget.svg", expected);

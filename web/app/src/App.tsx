@@ -24,6 +24,7 @@ import { LazyAppMap } from "./views/LazyAppMap.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Open } from "./views/Open.tsx";
 import { Play } from "./views/Play.tsx";
+import { ProblemsPanel } from "./views/ProblemsPanel.tsx";
 import { Screens } from "./views/Screens.tsx";
 import { Widgets } from "./views/Widgets.tsx";
 
@@ -54,6 +55,7 @@ export function App({ externalLinks = true }: { externalLinks?: boolean }) {
     <>
       <AppShell inProject={inProject} externalLinks={externalLinks}>
         {View ? <View route={r} /> : <Open externalLinks={externalLinks} />}
+        {inProject && r.problems ? <ProblemsPanel route={r} /> : null}
       </AppShell>
       {!inProject ? <NewProjectStartAction /> : null}
       <NewProject />

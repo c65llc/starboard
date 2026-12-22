@@ -287,11 +287,12 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   const viewing = useRef<ViewRequest | null>(null);
   if (!current || owed.current === null || (owed.current !== "first" && owed.current !== filters)) viewing.current = null;
   else if (!viewing.current) {
-    const initialStudioView = Boolean(shellHost.studio && owed.current === "first" && !laid?.filters?.focus);
+    const opensFitted = owed.current === "first" && !laid?.filters?.focus && selected === null;
     viewing.current = {
-      id: initialStudioView ? null : laid?.filters?.focus?.id ?? selected,
-      fit: initialStudioView || laid?.filters?.focus !== undefined,
-      fitFull: initialStudioView,
+      id: opensFitted ? null : laid?.filters?.focus?.id ?? selected,
+      fit: opensFitted || laid?.filters?.focus !== undefined,
+      // The studio shows the whole map; the browser stops where its labels can still be read.
+      fitFull: opensFitted && Boolean(shellHost.studio),
       keepZoom: zoomChosen.current,
     };
   }
@@ -357,13 +358,15 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
     // [laid] only, on purpose: this runs once when a layout lands, not on every selection or focus change, which would select the centre again under an arrow's move.
   }, [laid]);
 
+  // The browser's toolbar row has Find and zoom; what is drawn is chosen in the sidebar, with the filters.
+  const focusControls = <MapFocus level={level} recentre={mode} onLevel={changeLevel} onRecentre={changeMode} centred={centre !== null} onAll={clear} />;
   return (
     <main id="main" class={studio ? "view map map--studio" : "view map"}>
       <div class="map__head">
         <h1>App map</h1>
         <p class="map__count">{count}</p>
         <MapFind nodes={findable.nodes} choose={found} disabled={findable.nodes.length === 0} />
-        <MapFocus level={level} recentre={mode} onLevel={changeLevel} onRecentre={changeMode} centred={centre !== null} onAll={clear} />
+        {studio ? focusControls : null}
         {!studio ? <MapZoom zoom={zoom} announced={announced} onZoom={changeZoom} onFit={fit} /> : null}
       </div>
       <InSidebar>
@@ -388,6 +391,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
               <input type="checkbox" checked={onlySelected} onChange={(e) => setOnlySelected((e.currentTarget as HTMLInputElement).checked)} />
               Only links of selected
             </label>
+            {studio ? null : focusControls}
           </div>
         </div>
       </InSidebar>

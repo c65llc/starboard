@@ -159,6 +159,25 @@ export interface ClientOptions {
 /** The default ClientOptions.timeoutMs: ten minutes. */
 export const DEFAULT_TIMEOUT_MS = 600_000;
 
+/** The JSON of each frozen project sent, as one save asks core several things of the same files. */
+const encodedFiles = new WeakMap<object, string>();
+
+/**
+ * encode is args as JSON. Encoding a large project takes tens of ms, so
+ * files that cannot change (frozen; their texts are strings) are encoded once.
+ */
+function encode(args: Record<string, unknown>): string {
+  const { files, ...rest } = args;
+  if (typeof files !== "object" || files === null || !Object.isFrozen(files)) return JSON.stringify(args);
+  let text = encodedFiles.get(files);
+  if (text === undefined) {
+    text = JSON.stringify(files);
+    encodedFiles.set(files, text);
+  }
+  const others = JSON.stringify(rest);
+  return others === "{}" ? `{"files":${text}}` : `{"files":${text},${others.slice(1)}`;
+}
+
 /**
  * createClient returns a StarboardCore over workers from spawn. It starts
  * one on the first call, gives every call the next id and settles it with
@@ -238,7 +257,7 @@ export function createClient(spawn: TransportFactory, opts: ClientOptions = {}):
   function call<T>(fn: FnName, args: Record<string, unknown>): Promise<T> {
     let arg: string;
     try {
-      arg = JSON.stringify(args);
+      arg = encode(args);
     } catch (err) {
       return Promise.reject(new StarboardError(`${fn}: the arguments cannot be encoded as JSON`, { cause: err }));
     }

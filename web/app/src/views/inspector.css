@@ -247,3 +247,103 @@
   border: 0;
   min-width: 0;
 }
+
+/* The less-used properties: a fold for each group, and in it lists, sets of
+   checkboxes and interactions, each a fieldset without extra chrome. */
+.inspector__fold > summary {
+  min-height: 24px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.inspector__fold[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: var(--space-2);
+}
+
+.inspector__fold::details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector .field__problem,
+.inspector p.field__problem {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--status-error-text);
+}
+
+.inspector__choices,
+.inspector__list,
+.inspector__interaction {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-small);
+}
+
+.inspector__choices {
+  display: grid;
+  grid-template-columns: var(--inspector-form-row-label-w) minmax(0, 1fr);
+  column-gap: var(--inspector-form-row-gap);
+}
+
+.inspector__choices > legend {
+  float: left;
+  grid-column: 1;
+  padding: 4px 0 0;
+  text-align: right;
+  color: var(--inspector-form-row-label);
+}
+
+.inspector__choices > div {
+  grid-column: 2;
+}
+
+.inspector__choices .radio {
+  align-items: center;
+}
+
+.inspector__choices .radio input {
+  margin: 0;
+}
+
+.inspector__list,
+.inspector__interaction,
+.inspector__interactions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector__list > legend,
+.inspector__interaction > legend {
+  padding: var(--space-1) 0;
+  font-weight: 600;
+}
+
+.inspector__list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.inspector__list-row > .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspector__buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.inspector__fold .button--small {
+  align-self: flex-start;
+  min-height: 24px;
+}

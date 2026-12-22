@@ -26,6 +26,10 @@ function fakeCore(log: string[] = []): StateCore {
       log.push("edit");
       const changed: Record<string, string> = {};
       for (const op of ops) {
+        if (op.op === "generate") {
+          log.push("generate");
+          continue;
+        }
         const key = op.key ?? "";
         changed[key] = op.op === "writeFlowBody" ? (changed[key] ?? files[key] ?? "") + String(op.value) : String(op.value);
       }
@@ -180,6 +184,25 @@ describe("open", () => {
 });
 
 describe("applyEdit", () => {
+  it("writes the generated pages an edit makes stale with it, and removes the obsolete ones", async () => {
+    const asked: EditOp[][] = [];
+    const core: StateCore = {
+      ...fakeCore(),
+      edit: (_files, ops) => {
+        asked.push(ops);
+        return Promise.resolve({ files: { "docs/flows/generated/app-map.md": "# New map\n" }, removed: ["docs/flows/generated/old.md"], diagnostics: [] });
+      },
+    };
+    const state = createState(core);
+    await state.open(createMemoryHost({ ...project, "docs/flows/generated/old.md": "# Old\n" }, { name: "p" }));
+    const heard: FileChange[] = [];
+    expect(await state.applyEdit([{ op: "addScreen" }], (c) => heard.push(c))).toBe("saved");
+    expect(asked).toEqual([[{ op: "addScreen" }, { op: "generate" }]]);
+    expect(state.files.value["docs/flows/generated/app-map.md"]).toBe("# New map\n");
+    expect(state.files.value).not.toHaveProperty(["docs/flows/generated/old.md"]);
+    expect(heard[0]?.after).toEqual({ "docs/flows/generated/app-map.md": "# New map\n", "docs/flows/generated/old.md": null });
+  });
+
   it("edits through core, sets files, stats each file, then writes", async () => {
     const log: string[] = [];
     const host = createMemoryHost(project, { name: "p" });
@@ -190,7 +213,7 @@ describe("applyEdit", () => {
     const result = await state.applyEdit([setOp("docs/flows/screens.yaml", "screens: {a: 1}\n")]);
     expect(result).toBe("saved");
     const firstWrite = log.findIndex((l) => l.startsWith("write"));
-    expect(log.slice(0, firstWrite + 1)).toEqual(["edit", "stat docs/flows/screens.yaml", "write docs/flows/screens.yaml"]);
+    expect(log.slice(0, firstWrite + 1)).toEqual(["edit", "generate", "stat docs/flows/screens.yaml", "write docs/flows/screens.yaml"]);
     expect(state.files.value["docs/flows/screens.yaml"]).toBe("screens: {a: 1}\n");
     expect((await host.readAll())["docs/flows/screens.yaml"]).toBe("screens: {a: 1}\n");
     expect(state.dirty.value.size).toBe(0);
@@ -710,7 +733,7 @@ describe("empty files", () => {
 describe("onChange", () => {
   it("hears each changed path's text before and after, null when absent", async () => {
     const state = createState(fakeCore());
-    await state.open(createMemoryHost(project, { name: "p" }));
+    await state.open(createMemoryHost({ ...project, "docs/flows/generated/old.md": "# Old\n" }, { name: "p" }));
     const heard: FileChange[] = [];
     const outcome = await state.applyEdit(
       [setOp("docs/flows/screens.yaml", "screens: {a: 1}\n"), setOp("docs/flows/new.md", "# New\n")],

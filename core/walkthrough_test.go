@@ -42,7 +42,7 @@ func TestWalkthroughSteps(t *testing.T) {
 	last := w.Steps[2]
 	assert.Equal(t, 3, last.Number)
 	assert.Equal(t, "save", last.Region)
-	assert.Empty(t, last.Next)
+	assert.Equal(t, "trip.timeline", last.Next, "Save opens the timeline, though the flow ends here")
 	assert.Contains(t, last.SVG, `stroke="#0B6B4E"`)
 }
 
@@ -206,4 +206,63 @@ func TestRenderInState(t *testing.T) {
 	assert.Equal(t, "filled", got[0].State)
 	assert.Contains(t, got[0].SVG, "(filled)")
 	assert.Contains(t, got[1].Error, "unknown state")
+}
+
+func TestWalkthroughPointsAtTheRegionToActOn(t *testing.T) {
+	const registry = `screens:
+  shop.cart:
+    title: Cart
+    area: trip
+    presentation: root
+    layout:
+      - region: continue
+        kind: button
+        to: shop.review
+      - region: tabs
+        kind: tabs
+        items:
+          - label: Home
+            to: shop.home
+          - label: Review
+            to: shop.review
+          - label: Cart
+            to: shop.cart
+      - region: list
+        kind: list
+        item:
+          kind: row
+          children:
+            - region: open
+              kind: button
+              on:
+                - trigger: tap
+                  action: navigate
+                  to: shop.home
+  shop.review: {title: Review, area: trip, presentation: root}
+  shop.home: {title: Home, area: trip, presentation: root}
+`
+	for name, tc := range map[string]struct{ steps, region, state, next string }{
+		"first region on the step's screen": {"1. On @shop.cart, choose @shop.cart#continue to open @shop.review.\n", "continue", "", "shop.review"},
+		"region on the next line":           {"1. On @shop.cart,\n   choose @shop.cart#continue~full.\n", "continue", "full", "shop.review"},
+		"region of another screen":          {"1. Leave @shop.cart for @shop.review#title.\n", "", "", ""},
+		"the link the text names":           {"1. In @shop.cart#tabs choose Home to open @shop.home.\n2. On @shop.review, read.\n", "tabs", "", "shop.home"},
+		"several links, none named":         {"1. Use @shop.cart#tabs.\n2. On @shop.review, read.\n", "tabs", "", "shop.review"},
+		"a region linking to its screen":    {"1. Choose @shop.cart#tabs to open @shop.home.\n2. On @shop.review, read.\n", "tabs", "", "shop.home"},
+		"the region after its screen":       {"1. On @shop.cart, use @shop.cart#tabs to open @shop.home.\n", "tabs", "", "shop.home"},
+		"back to the same screen":           {"1. Choose @shop.cart#tabs to reload @shop.cart.\n2. On @shop.review, read.\n", "tabs", "", "shop.cart"},
+		"a link inside the region":          {"1. Pick a row in @shop.cart#list.\n2. On @shop.review, read.\n", "list", "", "shop.home"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := trip(t)
+			f["docs/flows/screens.yaml"] = registry
+			f["docs/flows/flows/buy.md"] = "---\nid: buy\ntitle: Buy\nstatus: shipped\nentry: shop.cart\n---\n\n## Steps\n\n" + tc.steps
+			w, err := Walkthrough(f, "buy", "phone", nil)
+			require.NoError(t, err)
+			first := w.Steps[0]
+			assert.Equal(t, "shop.cart", first.Screen)
+			assert.Equal(t, tc.region, first.Region)
+			assert.Equal(t, tc.state, first.State)
+			assert.Equal(t, tc.next, first.Next)
+		})
+	}
 }

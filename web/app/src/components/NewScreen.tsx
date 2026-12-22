@@ -14,6 +14,7 @@ import type { Model } from "@c65llc/starboard-core";
 import { navigate } from "../router.ts";
 import { newScreenOpen, selectRegion, words } from "../screens/editor.ts";
 import { edit } from "../screens/history.ts";
+import { screenIdFrom } from "../screens/naming.ts";
 import { newScreenProblem } from "../screens/logic.ts";
 
 interface Props {
@@ -28,10 +29,13 @@ export function NewScreen({ model, button = true }: Props) {
   // Where focus was when the dialog opened: it goes back there.
   const from = useRef<HTMLElement | null>(null);
   const idField = useRef<HTMLInputElement>(null);
-  const [id, setId] = useState("");
+  const titleField = useRef<HTMLInputElement>(null);
+  // The ID follows the name until it is typed over; emptied, it follows again.
+  const [typedId, setId] = useState("");
   const [title, setTitle] = useState("");
   const [area, setArea] = useState("");
   const [presentation, setPresentation] = useState("push");
+  const id = typedId || screenIdFrom(area, title);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +47,7 @@ export function NewScreen({ model, button = true }: Props) {
     setPresentation(model.presentations.includes("push") ? "push" : (model.presentations[0] ?? ""));
     setProblem(null);
     dialog.current?.showModal();
-    idField.current?.focus();
+    titleField.current?.focus();
   };
   const close = () => dialog.current?.close();
   const asked = newScreenOpen.value;
@@ -58,7 +62,7 @@ export function NewScreen({ model, button = true }: Props) {
     const wrong = newScreenProblem({ id, title }, model.screens, model.idPattern);
     if (wrong) {
       setProblem(wrong);
-      idField.current?.focus();
+      (title.trim() === "" ? titleField : idField).current?.focus();
       return;
     }
     const screen = id.trim();
@@ -97,25 +101,8 @@ export function NewScreen({ model, button = true }: Props) {
             New screen
           </h2>
           <label class="field">
-            <span>ID</span>
-            <input
-              ref={idField}
-              type="text"
-              value={id}
-              autocomplete="off"
-              spellcheck={false}
-              placeholder="area.name"
-              aria-describedby="new-screen-id-hint"
-              aria-invalid={problem ? "true" : undefined}
-              onInput={(e) => setId(e.currentTarget.value)}
-            />
-            <small class="field__hint" id="new-screen-id-hint">
-              Such as trip.timeline: dotted, lower-case.
-            </small>
-          </label>
-          <label class="field">
             <span>Title</span>
-            <input type="text" value={title} onInput={(e) => setTitle(e.currentTarget.value)} />
+            <input ref={titleField} type="text" value={title} autocomplete="off" onInput={(e) => setTitle(e.currentTarget.value)} />
           </label>
           {model.areas.length > 0 ? (
             <label class="field">
@@ -134,6 +121,24 @@ export function NewScreen({ model, button = true }: Props) {
               <input type="text" value={area} onInput={(e) => setArea(e.currentTarget.value)} />
             </label>
           )}
+          <label class="field">
+            <span id="new-screen-id-label">ID</span>
+            <input
+              ref={idField}
+              type="text"
+              value={id}
+              autocomplete="off"
+              spellcheck={false}
+              placeholder="area.name"
+              aria-labelledby="new-screen-id-label"
+              aria-describedby="new-screen-id-hint"
+              aria-invalid={problem ? "true" : undefined}
+              onInput={(e) => setId(e.currentTarget.value)}
+            />
+            <small class="field__hint" id="new-screen-id-hint">
+              Follows the title and area. Flows and links name the screen by it.
+            </small>
+          </label>
           <label class="field">
             <span>Presentation</span>
             <select value={presentation} onChange={(e) => setPresentation(e.currentTarget.value)}>

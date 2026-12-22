@@ -33,6 +33,11 @@ export type AuthoringCore = StarboardCore & {
   previewWidget(files: Files, ops: EditOp[], widget: string, theme?: Theme): Promise<string>;
 };
 
+/** editChanges is what an edit writes: its files, and null for each generated file it leaves obsolete. */
+export function editChanges(result: Pick<EditResult, "files" | "removed">): Record<string, string | null> {
+  return { ...result.files, ...Object.fromEntries((result.removed ?? []).map((path) => [path, null])) };
+}
+
 interface Location { path: string; key: string }
 
 /** Region names survive reordering; nameless template parts retain their owner and slot. */

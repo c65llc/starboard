@@ -248,7 +248,7 @@ test("controls are the system's: buttons, segmented controls, search fields and 
   expect(await height(select)).toBeLessThanOrEqual(30);
   expect(isGrey(await colourOf(select, "background-color"))).toBe(true);
   // A button: neutral fill, a hairline, the control's radius.
-  const button = page.getByRole("button", { name: /^Override layout for/ });
+  const button = page.getByRole("button", { name: "New widget", exact: true });
   expect(isGrey(await colourOf(button, "background-color"))).toBe(true);
   expect(Number.parseFloat(await style(button, "border-top-left-radius"))).toBeGreaterThan(0);
 });

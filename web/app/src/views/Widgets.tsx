@@ -18,6 +18,7 @@ import { canvasPort, documentShown, openWidgetDefinition, pickerOpen, returnToSc
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { findRegion, moveTarget, regionName, treeRows } from "../screens/logic.ts";
 import { sameTarget, targetSelection } from "../screens/target.ts";
+import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
@@ -51,6 +52,7 @@ function InheritedPreview({ files, widget }: { files: Files; widget: Widget }) {
 export function Widgets({ route }: { route: Route }) {
   const model = app.model.value;
   const files = app.files.value;
+  const transitions = useTransitions(files);
   const wanted = route.name === "widgets" ? route.widget : "";
   const widget = model?.widgets.find(w => w.id === wanted);
   const selection = app.selection.value;
@@ -121,12 +123,12 @@ export function Widgets({ route }: { route: Route }) {
         <RemoveWidget id={wanted} />
         <fieldset class="widget-inspector" disabled={inherited}>
           <legend class="visually-hidden">Widget properties</legend>
-          <Inspector widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
+          <Inspector model={model} transitions={transitions} widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
             bases={new Map(model.widgets.filter(w => w.base).map(w => [w.id, w.base]))}
             sourceVersion={files}
             previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
-            setSource={(path, key, valueSource) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
-            set={(path, key, value) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, value }]); }} />
+            setSource={(path, key, valueSource) => saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }])}
+            set={(path, key, value) => saveAt(selected, [{ op: "set", widget: wanted, path, key, value }])} />
         </fieldset>
       </aside>
     </InInspector> : null}
