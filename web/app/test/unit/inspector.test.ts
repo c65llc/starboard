@@ -509,6 +509,53 @@ describe("the inspector's screen properties", () => {
     expect(document.body.textContent).toContain("Enter the delay");
   });
 
+  it("holds back a kept interaction naming what is gone, and only that", async () => {
+    let sets: [string, string, unknown][] = [];
+    const on = [{ trigger: "tap", action: "navigate", to: "trip.old", line: 4 }];
+    const show = (screens: Screen[], states: string[] = []) => {
+      render(null, document.body);
+      sets = [];
+      render(h(Inspector, { model: { ...model, screens }, screen: { ...both, states }, region: { ...region, on }, kinds: [], presentations: ["push"], screenIds: [], transitions: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
+    };
+    const row = (at: number) => [...document.querySelectorAll(".inspector__interaction")][at];
+    const pick = (at: number, name: string, value: string) => act(() => {
+      const label = [...(row(at)?.querySelectorAll("label") ?? [])].find((l) => l.querySelector("span")?.textContent === name);
+      const field = label?.querySelector("select");
+      if (!field) throw new Error(`no ${name} in ${at}`);
+      field.value = value;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    show(model.screens, ["empty"]);
+    await press("Add interaction");
+    await press("Add interaction");
+    await press("Add interaction");
+    await pick(1, "Screen", "trip.map");
+    await pick(2, "Then", "set-state");
+    await pick(2, "State", "empty");
+    expect(sets).toEqual([]);
+
+    show([screen]);
+    expect(row(0)?.textContent).not.toContain("Not saved yet");
+    expect(row(1)?.textContent).toContain("Not saved yet. The screen trip.map is no longer there. Choose another.");
+    expect(row(2)?.textContent).toContain("Not saved yet. The state empty is no longer there. Choose another.");
+    await pick(3, "Then", "back");
+    await pick(1, "Screen", screen.id);
+    expect(sets).toEqual([]);
+    await press("Remove interaction 3");
+    expect(sets).toEqual([["layout[0]", "on", [{ trigger: "tap", action: "navigate", to: "trip.old" }, { trigger: "tap", action: "navigate", to: screen.id }, { trigger: "tap", action: "back" }]]]);
+  });
+
+  it("holds back a kept interaction whose region is gone", async () => {
+    mountWith({ ...both, layout: [region, { ...region, name: "panel", path: "layout[1]" }] }, region);
+    await press("Add interaction");
+    await press("Add interaction");
+    await choose("Then", "reveal");
+    await choose("Region", "panel");
+    render(null, document.body);
+    mountWith({ ...both, layout: [region] }, region);
+    expect(document.body.textContent).toContain("Not saved yet. The region panel is no longer there. Choose another.");
+  });
+
   it("changes, retimes and removes a saved interaction", async () => {
     const saved = { ...region, on: [{ trigger: "tap", action: "navigate", to: "trip.map", line: 4 }] };
     const sets = mountWith(both, saved);

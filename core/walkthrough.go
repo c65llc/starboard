@@ -82,8 +82,12 @@ func leadsTo(s *registry.Screen, formFactor, region, text, next string) string {
 		return next
 	}
 	targets := linksOf(s.LayoutFor(formFactor), region)
-	for _, m := range flows.RefPattern.FindAllStringSubmatch(text, -1) {
-		if targets[m[2]] {
+	for i, m := range flows.RefPattern.FindAllStringSubmatch(text, -1) {
+		// The first reference, and any region of this screen, is where the step
+		// happens. It names the destination too when the region links to its own
+		// screen, as a tab bar does.
+		isSource := i == 0 || (m[2] == s.ID && m[3] != "")
+		if targets[m[2]] && !isSource {
 			return m[2]
 		}
 	}

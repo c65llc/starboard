@@ -225,6 +225,8 @@ func TestWalkthroughPointsAtTheRegionToActOn(t *testing.T) {
             to: shop.home
           - label: Review
             to: shop.review
+          - label: Cart
+            to: shop.cart
       - region: list
         kind: list
         item:
@@ -245,6 +247,9 @@ func TestWalkthroughPointsAtTheRegionToActOn(t *testing.T) {
 		"region of another screen":          {"1. Leave @shop.cart for @shop.review#title.\n", "", "", ""},
 		"the link the text names":           {"1. In @shop.cart#tabs choose Home to open @shop.home.\n2. On @shop.review, read.\n", "tabs", "", "shop.home"},
 		"several links, none named":         {"1. Use @shop.cart#tabs.\n2. On @shop.review, read.\n", "tabs", "", "shop.review"},
+		"a region linking to its screen":    {"1. Choose @shop.cart#tabs to open @shop.home.\n2. On @shop.review, read.\n", "tabs", "", "shop.home"},
+		"the region after its screen":       {"1. On @shop.cart, use @shop.cart#tabs to open @shop.home.\n", "tabs", "", "shop.home"},
+		"back to the same screen":           {"1. Choose @shop.cart#tabs to reload @shop.cart.\n2. On @shop.review, read.\n", "tabs", "", "shop.cart"},
 		"a link inside the region":          {"1. Pick a row in @shop.cart#list.\n2. On @shop.review, read.\n", "list", "", "shop.home"},
 	} {
 		t.Run(name, func(t *testing.T) {

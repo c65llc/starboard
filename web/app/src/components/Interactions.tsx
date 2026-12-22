@@ -44,10 +44,23 @@ interface Props {
   commit(rows: InteractionRow[]): unknown;
 }
 
-function Row({ row, at, offers, change, remove }: { row: InteractionRow; at: number; offers: InteractionOffers; change(row: InteractionRow): void; remove(): void }) {
+/**
+ * goneFrom says what row names that the project no longer has, or undefined
+ * when nothing: a kept draft can outlive the screen, state or region chosen
+ * in it. What a saved row already names is the file's to report, and must
+ * not hold back another change.
+ */
+function goneFrom(row: InteractionRow, offers: InteractionOffers, saved: readonly InteractionRow[]): string | undefined {
+  const target = offers.screens.find((s) => s.id === row.to);
+  if (row.to && !target && !saved.some((old) => old.to === row.to)) return `The screen ${row.to} is no longer there. Choose another.`;
+  if (row.state && !(row.to ? target?.states ?? [] : offers.states).includes(row.state) && !saved.some((old) => old.to === row.to && old.state === row.state)) return `The state ${row.state} is no longer there. Choose another.`;
+  if (row.target && !offers.regions.includes(row.target) && !saved.some((old) => old.target === row.target)) return `The region ${row.target} is no longer there. Choose another.`;
+  return undefined;
+}
+
+function Row({ row, at, missing, offers, change, remove }: { row: InteractionRow; at: number; missing: string | undefined; offers: InteractionOffers; change(row: InteractionRow): void; remove(): void }) {
   const [kind, argument] = splitTrigger(row.trigger);
   const needs = offers.actions.find((a) => a.action === row.action)?.needs;
-  const missing = missingFrom(row, offers.actions);
   const target = offers.screens.find((s) => s.id === row.to);
   return (
     <fieldset class="inspector__interaction">
@@ -106,8 +119,9 @@ export function Interactions({ region, draftKey, isCurrent, offers, commit }: Pr
   const key = `interactions:${draftKey}`;
   const draft = draftOf<Draft>(key);
   const rows = draft?.base === base ? draft.rows : saved;
+  const problemOf = (row: InteractionRow) => missingFrom(row, offers.actions) ?? goneFrom(row, offers, saved);
   const change = (next: InteractionRow[]) => {
-    if (next.some((row) => missingFrom(row, offers.actions))) {
+    if (next.some(problemOf)) {
       keepDraft(key, { base, rows: next } satisfies Draft, (model) => isCurrent(model, base));
       return;
     }
@@ -117,7 +131,7 @@ export function Interactions({ region, draftKey, isCurrent, offers, commit }: Pr
   return (
     <div class="inspector__interactions">
       {rows.map((row, at) => (
-        <Row key={at} row={row} at={at} offers={offers} change={(next) => change(rows.map((old, i) => (i === at ? next : old)))} remove={() => change(rows.filter((_old, i) => i !== at))} />
+        <Row key={at} row={row} at={at} missing={problemOf(row)} offers={offers} change={(next) => change(rows.map((old, i) => (i === at ? next : old)))} remove={() => change(rows.filter((_old, i) => i !== at))} />
       ))}
       {rows.length === 0 ? <p class="inspector__hint">Nothing happens here besides the region's own link.</p> : null}
       <button type="button" class="button button--small" onClick={() => change([...rows, { trigger: "tap", action: "navigate" }])}>
