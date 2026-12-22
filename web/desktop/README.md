@@ -200,7 +200,7 @@ Every crate is pinned exactly (`=x.y.z`) and locked in the committed
 `Cargo.lock`, each version published at least three days before it was
 added; the only Tauri plugins are `tauri-plugin-dialog` and
 `tauri-plugin-updater`. The icons are made
-from `web/app/public/icons/icon-512.png` with `pnpm tauri icon`, keeping
+from `docs/brand/starboard-mark.svg` with `pnpm tauri icon`, keeping
 those `tauri.conf.json` names and `icon.png`.
 
 ### New Project folder boundary
