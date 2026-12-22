@@ -48,6 +48,25 @@ interface NativeChildLayout {
   readonly maxHeight?: number | null;
 }
 
+/** The styling of some of a text's characters. Penpot reports a property as
+ * "mixed" where they differ, on a range as on the whole text. */
+export interface NativePenpotTextRange {
+  readonly fills?: unknown;
+  readonly fontId?: string;
+  readonly fontFamily?: string;
+  readonly fontSize?: string;
+  readonly fontWeight?: string;
+  readonly fontStyle?: string | null;
+  readonly fontVariantId?: string;
+  readonly lineHeight?: string;
+  readonly letterSpacing?: string;
+  readonly textTransform?: string | null;
+  readonly textDecoration?: string | null;
+  readonly direction?: string | null;
+  readonly align?: string | null;
+  readonly verticalAlign?: string | null;
+}
+
 /** Read-only subset of the Penpot shape proxy needed by the redraw review. */
 export interface NativePenpotShape extends PluginDataReader {
   readonly id: string;
@@ -75,6 +94,7 @@ export interface NativePenpotShape extends PluginDataReader {
   readonly borderRadiusBottomLeft?: unknown;
   readonly borderRadiusBottomRight?: unknown;
   readonly characters?: string;
+  readonly fontId?: string;
   readonly fontFamily?: string;
   readonly fontSize?: string;
   readonly fontWeight?: string;
@@ -88,6 +108,7 @@ export interface NativePenpotShape extends PluginDataReader {
   readonly align?: string | null;
   readonly verticalAlign?: string | null;
   readonly growType?: string;
+  getRange?(start: number, end: number): NativePenpotTextRange;
   /** A path's or boolean's outline, as SVG path data. */
   readonly d?: string;
   readonly clipContent?: boolean;
@@ -165,10 +186,38 @@ function effectStamp(shape: NativePenpotShape): unknown {
   return [shape.blendMode, shape.shadows, shape.blur, shape.backgroundBlur];
 }
 
+function textStyle(text: NativePenpotTextRange): readonly unknown[] {
+  return [text.fills, text.fontId, text.fontFamily, text.fontSize, text.fontWeight, text.fontStyle, text.fontVariantId,
+    text.lineHeight, text.letterSpacing, text.textTransform, text.textDecoration, text.direction, text.align, text.verticalAlign];
+}
+
+// "mixed" says only that styles differ, so a change to one of them would leave
+// it as it was. Halve the text until each piece has one style: that reads a
+// few ranges for each change of style, not one for each character.
+function textRuns(shape: NativePenpotShape): unknown {
+  if (!textStyle(shape).includes("mixed")) return null;
+  const unreadable = (): never => refuse(`Text layer "${shape.name}" mixes styles that cannot be read`);
+  const length = shape.characters?.length ?? 0;
+  if (length === 0) unreadable();
+  const runs: unknown[] = [];
+  const read = (start: number, end: number): void => {
+    const style = textStyle(shape.getRange?.(start, end) ?? unreadable());
+    if (!style.includes("mixed")) {
+      runs.push([start, end, style]);
+    } else if (end - start === 1) {
+      unreadable();
+    } else {
+      const middle = start + Math.floor((end - start) / 2);
+      read(start, middle);
+      read(middle, end);
+    }
+  };
+  read(0, length);
+  return runs;
+}
+
 function textStamp(shape: NativePenpotShape): unknown {
-  return [shape.characters, shape.fontFamily, shape.fontSize, shape.fontWeight, shape.fontStyle, shape.fontVariantId,
-    shape.lineHeight, shape.letterSpacing, shape.textTransform, shape.textDecoration, shape.direction, shape.align,
-    shape.verticalAlign, shape.growType];
+  return [shape.characters, textStyle(shape), shape.growType, textRuns(shape)];
 }
 
 function shapeStamp(shape: NativePenpotShape): unknown {

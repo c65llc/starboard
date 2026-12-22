@@ -94,6 +94,47 @@ test("stamp detects each unsaved effect, text style and outline without geometry
   }
 });
 
+// styledText is a text whose characters each have a style, read as Penpot
+// reads it: a property is "mixed" over characters that differ in it.
+function styledText(styles, reads = []) {
+  const over = (start, end) => Object.fromEntries(Object.keys(styles[0]).map(property => {
+    const values = styles.slice(start, end).map(style => style[property]);
+    return [property, values.every(value => JSON.stringify(value) === JSON.stringify(values[0])) ? values[0] : "mixed"];
+  }));
+  return { type: "text", characters: "x".repeat(styles.length), ...over(0, styles.length),
+    getRange(start, end) { reads.push([start, end]); return over(start, end); } };
+}
+
+test("stamp detects a style change to part of a text that already mixes styles", () => {
+  const plain = { fills: [{ fillColor: "#000000" }], fontId: "sans", fontWeight: "400" };
+  const styles = Array.from({ length: 4096 }, (_, at) => (at < 7 ? { ...plain, fills: [{ fillColor: "#ff0000" }], fontWeight: "700" } : plain));
+  const stamped = (values, reads) => {
+    const state = fixture();
+    Object.assign(state.board.children[1], styledText(values, reads));
+    assert.equal(state.board.children[1].fills, "mixed");
+    return readPenpotSnapshot(state.file).stamp;
+  };
+  const reads = [];
+  const before = stamped(styles, reads);
+  assert.ok(reads.length < 50, `${reads.length} ranges read for two styles`);
+  assert.equal(stamped(styles), before);
+  for (const change of [{ fills: [{ fillColor: "#00ff00" }] }, { fontWeight: "500" }, { fontId: "serif" }]) {
+    assert.notEqual(stamped(styles.map((style, at) => (at === 2000 ? { ...style, ...change } : style))), before, Object.keys(change)[0]);
+  }
+});
+
+test("refuses a text whose mixed styles cannot be read", () => {
+  for (const text of [
+    { characters: "Notes", fills: "mixed" },
+    { characters: "", fills: "mixed", getRange: () => ({ fills: "mixed" }) },
+    { characters: "Notes", fills: "mixed", getRange: () => ({ fills: "mixed" }) },
+  ]) {
+    const state = fixture();
+    Object.assign(state.board.children[1], text);
+    assert.throws(() => readPenpotSnapshot(state.file), /mixes styles that cannot be read/);
+  }
+});
+
 test("refuses ambiguous ownership, missing file, duplicate shapes and incomplete inventory", () => {
   assert.throws(() => readPenpotSnapshot(null), ScenePlanError);
   assert.throws(() => readPenpotSnapshot({ id: "", revn: 0, pages: [] }), ScenePlanError);
