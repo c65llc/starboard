@@ -15,7 +15,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json && node scripts/build-validator.mjs",
-    "test": "node --test --experimental-test-coverage --test-coverage-include=dist/input.js --test-coverage-include=dist/drawing-plan.js --test-coverage-include=dist/reconciliation.js --test-coverage-include=dist/redraw-session.js --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 test/*.test.mjs"
+    "test": "node --test --experimental-test-coverage --test-coverage-include=dist/input.js --test-coverage-include=dist/drawing-plan.js --test-coverage-include=dist/reconciliation.js --test-coverage-include=dist/redraw-session.js --test-coverage-include=dist/native-inventory.js --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 test/*.test.mjs"
   },
   "dependencies": {
     "@c65llc/starboard-core": "workspace:*"
