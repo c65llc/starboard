@@ -29,6 +29,7 @@ describe("a refused edit in plain words", () => {
   it("drops the rule and the path, and keeps the field's name", () => {
     expect(plainProblem("schema-invalid at screens.trip.timeline.layout[0].on[0].to: is required")).toBe("is required");
     expect(plainProblem("screens.trip.timeline.layout[0].kind must be a string")).toBe("kind must be a string");
+    expect(plainProblem('edit: op 0 (addWidget): invalid edit: a widget ID is lowercase letters, not "Plant card"')).toBe('a widget ID is lowercase letters, not "Plant card"');
     expect(plainProblem("Nothing to say about it")).toBe("Nothing to say about it");
   });
 });

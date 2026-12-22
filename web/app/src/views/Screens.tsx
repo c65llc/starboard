@@ -210,7 +210,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
           ))}
         </div>
       ) : null}
-      {studio && inspector === "Code & Links" ? <ScreenRefs screen={screen} flows={model.flows} /> : null}
+      {studio && inspector === "Code & Links" ? <ScreenRefs screen={screen} flows={model.flows} rulings={model.rulings} /> : null}
       {studio && inspector === "History" ? (
         <section class="studio-inspector__history" aria-label="Edit history">
           <button type="button" class="button" disabled={draft !== null || !canUndo.value} onClick={() => void undo()}>Undo last change</button>
@@ -252,7 +252,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
         }}
       />
       </fieldset>
-      {studio ? null : <ScreenRefs screen={screen} flows={model.flows} />}
+      {studio ? null : <ScreenRefs screen={screen} flows={model.flows} rulings={model.rulings} />}
       {studio ? <ScreenDraftBar files={files} preview={preview} setPreview={setPreview} /> : null}
     </aside>
   );

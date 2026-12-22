@@ -24,6 +24,7 @@ import {
   treeRows,
   uniqueName,
   visibleRange,
+  yamlSource,
 } from "../../src/screens/logic.ts";
 
 function region(name: string, path: string, more: Partial<Region> = {}): Region {
@@ -500,4 +501,10 @@ it("copies authored story links without pinning a widget's inherited story ID", 
     { region: "caption", kind: "text", story: "components-caption--default" },
   ]);
   expect(layoutSourceValue([inherited, explicit, regionLink])).not.toContain("components-card--default");
+});
+
+describe("yamlSource", () => {
+  it("quotes only text YAML would read as something else", () => {
+    expect(["plants.history", "due-plant", null, "true", "12", "Mark as watered", "a.1"].map(yamlSource)).toEqual(["plants.history", "due-plant", "null", '"true"', '"12"', '"Mark as watered"', '"a.1"']);
+  });
 });

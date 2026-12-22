@@ -305,11 +305,12 @@ class SourceScalar {
 
 function yamlString(value: string): string {
   // YAML resolves reserved words as scalar types, so string values must keep quotes.
-  return /^[a-z][a-z0-9-]*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
+  return /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/.test(value) && !/^(true|false|null|yes|no|on|off)$/.test(value)
     ? value : JSON.stringify(value);
 }
 
-function yamlSource(value: unknown): string {
+/** yamlSource writes value as one line of YAML, plain where its text reads back as the same string. */
+export function yamlSource(value: unknown): string {
   if (value instanceof SourceScalar) return value.source;
   if (Array.isArray(value)) return `[${value.map(yamlSource).join(", ")}]`;
   if (value !== null && typeof value === "object") {
