@@ -6,6 +6,7 @@ import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { ParameterFields } from "../../src/components/ParameterFields.tsx";
+import { app } from "../../src/store.ts";
 
 afterEach(() => render(null, document.body));
 function button(label: string): HTMLButtonElement {
@@ -99,4 +100,37 @@ it("requires a link before offering writable parameter controls", () => {
   render(h(ParameterFields, { to: "", params: {}, preview: vi.fn(), commit: vi.fn() }), document.body);
   expect(document.body.textContent).toContain("Navigates to");
   expect(button("Add parameter").disabled).toBe(true);
+});
+
+it("saves what a reader leaves for another region, and says so when it cannot", async () => {
+  let finish: (() => void) | undefined;
+  const preview = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+  const commit = vi.fn();
+  const files = app.files.value;
+  const draw = () => render(h(ParameterFields, { to: "plans.home", params: { count: "20" }, preview, commit, version: files }), document.body);
+  const go = async (value: string) => {
+    draw();
+    await change("Parameter 1 value", value);
+    await leave("Parameter 1 value");
+    render(null, document.body);
+  };
+  app.notice.value = null;
+  await go("21");
+  await act(async () => { finish?.(); await Promise.resolve(); });
+  expect(commit).toHaveBeenCalledWith('"count":\n  21');
+  expect(app.notice.value).toBeNull();
+
+  await go("22");
+  app.files.value = { ...files };
+  await act(async () => { finish?.(); await Promise.resolve(); });
+  expect(commit).toHaveBeenCalledTimes(1);
+  expect(app.notice.value).toContain("Link parameters: not saved. The project changed");
+
+  draw();
+  await change("Parameter 1 name", "Bad");
+  await leave("Parameter 1 name");
+  render(null, document.body);
+  expect(app.notice.value).toContain("lowercase");
+  app.files.value = files;
+  app.notice.value = null;
 });

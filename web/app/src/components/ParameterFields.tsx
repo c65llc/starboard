@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { plainProblem } from "../screens/plain-problem.ts";
 import { parameterRows, parameterSource } from "../screens/parameters.ts";
 import type { ParameterRow } from "../screens/parameters.ts";
+import { app } from "../store.ts";
 
 interface Props {
   to: string;
@@ -37,39 +38,51 @@ export function ParameterFields({ to, params, sources, version, preview, commit 
     shouldFocusNew.current = false;
     fieldset.current?.querySelector<HTMLInputElement>(`input[aria-label="Parameter ${rows.length} name"]`)?.focus();
   }, [rows.length]);
+  // Leaving a parameter for another region or view saves it too: the check then ends after the fields are gone.
+  const isShown = useRef(true);
+  const refused = useRef<string | null>(null);
+  useLayoutEffect(() => () => {
+    isShown.current = false;
+    if (refused.current !== null) app.notice.value = `Link parameters: not saved. ${refused.current}`;
+  }, []);
+  const refuse = (why: string | null) => {
+    refused.current = why;
+    setProblem(why);
+    if (why !== null && !isShown.current) app.notice.value = `Link parameters: not saved. ${why}`;
+  };
   // What the file now holds is what to edit from.
   const shown = useRef(saved);
   useEffect(() => {
     if (shown.current === saved) return;
     shown.current = saved;
     setRows(parameterRows(params, sources));
-    setProblem(null);
+    refuse(null);
   }, [saved]);
   // A check of the files as they were says nothing of the ones there now.
-  useEffect(() => {
-    sequence.current++;
-    return () => { sequence.current++; };
-  }, [version]);
+  useEffect(() => { sequence.current++; }, [version]);
   const isChanged = JSON.stringify(rows) !== saved;
   const update = (next: ParameterRow[]) => {
     sequence.current++;
-    setProblem(null);
+    refuse(null);
     setRows(next);
   };
 
   const save = async (next: ParameterRow[]) => {
     if (JSON.stringify(next) === saved) return;
     const built = parameterSource(next, to);
-    if ("problem" in built) { setProblem(built.problem); return; }
+    if ("problem" in built) { refuse(built.problem); return; }
     const request = ++sequence.current;
-    setProblem(null);
+    refuse(null);
+    const files = app.files.value;
     try {
       await preview(built.source);
     } catch (error) {
-      if (sequence.current === request) setProblem(plainProblem(error instanceof Error ? error.message : String(error)));
+      if (sequence.current === request) refuse(plainProblem(error instanceof Error ? error.message : String(error)));
       return;
     }
-    if (sequence.current === request) commit(built.source);
+    if (sequence.current !== request) return;
+    if (files !== app.files.value) refuse("The project changed while they were checked. Enter them again.");
+    else commit(built.source);
   };
   const leave = (event: TargetedFocusEvent<HTMLElement>) => {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) void save(rows);

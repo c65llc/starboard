@@ -82,15 +82,26 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
   // The latest check asked for: an earlier one's answer is about older text.
   const asked = useRef(0);
   const isShown = useRef(true);
-  useLayoutEffect(() => () => { isShown.current = false; }, []);
+  const refused = useRef<string | null>(null);
+  // Text refused as its reader leaves for another region or view goes with the field, so the notice says it.
+  const say = (why: string) => { app.notice.value = `${label}: not saved. ${why}`; };
+  useLayoutEffect(() => () => {
+    isShown.current = false;
+    if (refused.current !== null) say(refused.current);
+  }, []);
+  const refuse = (why: string | null) => {
+    refused.current = why;
+    setProblem(why);
+    if (why !== null && !isShown.current) say(why);
+  };
   const id = `property-${label.replace(/[^a-zA-Z0-9]/g, "-")}`;
   const save = async () => {
     const request = ++asked.current;
     if (text === initial) return;
     if (!usesSource) {
       const parsed = parseProperty(text, kind);
-      if ("problem" in parsed) return setProblem(parsed.problem);
-      setProblem(null);
+      if ("problem" in parsed) return refuse(parsed.problem);
+      refuse(null);
       return commit(parsed.value);
     }
     const written = text.trim() || "null";
@@ -100,22 +111,21 @@ export function PropertyField({ label, kind, value, commit, source, commitSource
     try {
       await check?.(written);
     } catch (error) {
-      if (request === asked.current) setProblem(plainProblem(error instanceof Error ? error.message : String(error)));
+      if (request === asked.current) refuse(plainProblem(error instanceof Error ? error.message : String(error)));
       return;
     }
     if (request !== asked.current) return;
     if (files !== app.files.value) {
-      setProblem("The project changed while this was checked. Leave the field again to save it.");
-      if (!isShown.current) app.notice.value = `${label}: the project changed while your text was checked, so it was not saved. Enter it again.`;
+      refuse(isShown.current ? "The project changed while this was checked. Leave the field again to save it." : "The project changed while your text was checked. Enter it again.");
       return;
     }
-    setProblem(null);
+    refuse(null);
     commitSource(written);
   };
   const discard = () => {
     asked.current++;
     setText(initial);
-    setProblem(null);
+    refuse(null);
   };
   return (
     <div class="field">

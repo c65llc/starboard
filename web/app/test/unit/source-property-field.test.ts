@@ -73,6 +73,6 @@ it.each([["stays open", false], ["is gone", true]])("saves nothing when the proj
   if (leaves) render(null, document.body);
   await act(async () => { passed(); await Promise.resolve(); });
   expect(commitSource).not.toHaveBeenCalled();
-  if (leaves) expect(app.notice.value).toContain("Interactions as code: the project changed");
+  if (leaves) expect(app.notice.value).toContain("Interactions as code: not saved. The project changed");
   else expect(document.querySelector('[role="alert"]')?.textContent).toContain("Leave the field again to save it.");
 });
