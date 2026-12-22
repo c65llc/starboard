@@ -113,10 +113,10 @@ describe("buildMap", () => {
   it("draws every to: between registered screens once, with tabs as one two-way edge labelled by region", () => {
     const g = buildMap(app(), ALL);
     expect(g.nodes.map((n) => n.id)).toEqual(["home.list", "trip.a", "trip.b", "trip.new"]);
-    expect(g.edges.map((e) => [e.from, e.to, e.label, e.kind, e.twoWay, e.proposed])).toEqual([
-      ["home.list", "trip.a", "trips", "push", false, false],
-      ["trip.a", "trip.b", "tabs", "tabs", true, false],
-      ["trip.b", "trip.new", "add", "sheet", false, true],
+    expect(g.edges.map((e) => [e.from, e.to, e.label, e.twoWay, e.proposed])).toEqual([
+      ["home.list", "trip.a", "trips", false, false],
+      ["trip.a", "trip.b", "tabs", true, false],
+      ["trip.b", "trip.new", "add", false, true],
     ]);
   });
 
@@ -287,20 +287,32 @@ describe("layoutMap", () => {
   }
 
   it("reverses for ELK only edges into an earlier area and, inside one, the edge that closes a cycle, reading from the area's entrance", () => {
-    // home.list enters trip at trip.z; trip.z → trip.a → trip.z is a cycle,
-    // so the edge back to the entrance is the one reversed, not trip.z → trip.a.
+    // home.list enters trip at trip.z; trip.z → trip.a → trip.b → trip.z is a
+    // cycle, so the edge back to the entrance is the one reversed.
     const m = model([
       screen("home.list", "home", { edges: [edge("home.list", "trip.z", "go", "layout[0]")] }),
-      screen("trip.a", "trip", { edges: [edge("trip.a", "trip.z", "back", "layout[0]"), edge("trip.a", "home.list", "home", "layout[1]")] }),
+      screen("trip.a", "trip", { edges: [edge("trip.a", "trip.b", "next", "layout[0]"), edge("trip.a", "home.list", "home", "layout[1]")] }),
+      screen("trip.b", "trip", { edges: [edge("trip.b", "trip.z", "back", "layout[0]")] }),
       screen("trip.z", "trip", { edges: [edge("trip.z", "trip.a", "on", "layout[0]")] }),
     ]);
-    expect([...backEdges(buildMap(m, ALL))].sort()).toEqual(["trip.a->home.list@layout[1]", "trip.a->trip.z@layout[0]"]);
+    expect([...backEdges(buildMap(m, ALL))].sort()).toEqual(["trip.a->home.list", "trip.b->trip.z"]);
+  });
+
+  it("runs a two-way edge onwards from the area's entrance, whichever way it is stored", () => {
+    const m = model([
+      screen("home.list", "home", { edges: [edge("home.list", "trip.z", "go", "layout[0]")] }),
+      screen("trip.a", "trip", { edges: [edge("trip.a", "trip.z", "back", "layout[0]")] }),
+      screen("trip.z", "trip", { edges: [edge("trip.z", "trip.a", "on", "layout[0]")] }),
+    ]);
+    const g = buildMap(m, ALL);
+    expect(g.edges.map((e) => e.id)).toEqual(["home.list->trip.z", "trip.a<->trip.z"]);
+    expect([...backEdges(g)]).toEqual(["trip.a<->trip.z"]);
   });
 
   it("lays out screens in one area that link to each other both ways", async () => {
     const l = await layoutMap(cycles(), ALL, elk);
     expect(l.nodes).toHaveLength(10);
-    expect(l.edges).toHaveLength(13);
+    expect(l.edges).toHaveLength(10);
     expect(l.lanes.map((x) => x.area)).toEqual(["auth", "home", "trip", "activity", "sharing"]);
   });
 

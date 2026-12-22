@@ -53,7 +53,8 @@ flowchart TD
 - **The diagram** is a Mermaid flowchart. Nodes that are screens are written
   as references; decisions and system events are plain text.
 - **Steps** are a numbered list under a `## Steps` heading. Each step's
-  first reference is *where* it happens. Nested bullets are branches: what
+  first reference is the screen it happens on, and the first region it names
+  on that screen is what to act on. Nested bullets are branches: what
   happens otherwise.
 - **Platform adaptations**, an optional `## Platform adaptations` section,
   says how the flow differs on one platform.

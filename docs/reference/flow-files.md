@@ -76,8 +76,10 @@ the text refers to a screen the diagram leaves out.
 
 **Steps.** The first numbered list after a heading named `Steps` (any
 level, any case). Each item is one step, numbered in order whatever number
-the Markdown gives it. The step's first reference is where it happens,
-which the web app's walk-through shows;
+the Markdown gives it. The step's first reference is the screen it
+happens on, and the first region it names on that screen is where to act:
+"On `@plants.list`, choose `@plants.list#due-plant`" acts on `due-plant`.
+The web app's walk-through shows both;
 [step-without-ref](../../rules/step-without-ref/) warns about a step
 without one. A step's nested bullets are its branches. The list ends at the
 next heading, an unindented bullet, or an unindented line after a blank

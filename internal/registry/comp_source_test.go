@@ -67,3 +67,31 @@ func TestFigmaCompShouldRejectMalformedMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestPenpotCompPreservesProviderVersionAndOfflinePath(t *testing.T) {
+	reg := parseOK(t, `screens:
+  plans.home:
+    title: Plans
+    area: plans
+    presentation: root
+    comp:
+      phone: {penpot: "https://design.penpot.app/#/workspace?file-id=12345678-1234-1234-1234-123456789abc&page-id=23456789-1234-1234-1234-123456789abc&board-id=34567890-1234-1234-1234-123456789abc", file: comps/phone.png, version: "123"}
+      web-wide: {figma: "https://figma.com/design/Key/Plans?node-id=1-2", file: comps/web.png}
+`)
+	comp := reg.Screens["plans.home"].Comp
+	assert.Equal(t, [][2]string{{"phone", "comps/phone.png"}, {"web-wide", "comps/web.png"}}, comp.Paths())
+	requireValue, ok := comp.Values()["phone"].(map[string]any)
+	if assert.True(t, ok) {
+		assert.Equal(t, "123", requireValue["version"])
+		assert.Contains(t, requireValue["penpot"], "board-id=")
+		requireValue["file"] = "changed.png"
+		assert.Equal(t, "comps/phone.png", comp.Values()["phone"].(map[string]any)["file"])
+	}
+}
+
+func TestPenpotCompRejectsMixedProviderAndInvalidMetadata(t *testing.T) {
+	for _, value := range []string{`{penpot: example, figma: example, file: comps/phone.png}`, `{penpot: example}`, `{penpot: "", file: comps/phone.png}`, `{penpot: example, file: ../phone.png}`, `{penpot: example, file: comps/phone.png, version: 123}`} {
+		_, diagnostics := Parse([]byte("screens:\n  plans.home:\n    title: Plans\n    area: plans\n    presentation: root\n    comp:\n      phone: " + value + "\n"))
+		assert.NotEmpty(t, diagnostics)
+	}
+}

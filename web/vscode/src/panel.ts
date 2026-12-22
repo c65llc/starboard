@@ -23,7 +23,7 @@ import * as vscode from "vscode";
 
 import type { Files, Model, RenderReq, Theme } from "@c65llc/starboard-core";
 import { previewWidget } from "@c65llc/starboard-app/src/edits/preview-widget.ts";
-import { editWithoutNewWidgetErrors } from "@c65llc/starboard-app/src/edits/validate.ts";
+import { editChanges, editWithoutNewWidgetErrors } from "@c65llc/starboard-app/src/edits/validate.ts";
 import { checkToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 import type { EmbedConfig, FromExtension, ReadAllResult, Reply, Request, ToExtension } from "@c65llc/starboard-app/src/host/vscode-messages.ts";
 
@@ -541,7 +541,7 @@ class Panel {
     switch (req.fn) {
       case "edit": {
         const result = await editWithoutNewWidgetErrors(core, read, args[1] as Parameters<typeof core.edit>[1]);
-        this.edits.add(result.files, read);
+        this.edits.add(editChanges(result), read);
         return result;
       }
       case "linkWidget": {

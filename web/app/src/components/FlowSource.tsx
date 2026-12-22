@@ -54,7 +54,7 @@ function Fields({ session, flow, model }: Props) {
     const label = LABELS[key] ?? key;
     const id = `flow-field-${key}`;
     const bad = invalid.includes(key);
-    const hint = bad ? `${label} is required: fill it in to save the flow.` : key === "id" ? `Kept equal to the file name, ${flow.id}.` : HINTS[key];
+    const hint = bad ? `${label} is required: fill it in to save the flow.` : key === "id" ? `Kept equal to the file name, ${flow.id}. To remove the flow, delete its file: Starboard never deletes files you wrote.` : HINTS[key];
     const describe = hint ? `${id}-hint` : undefined;
     const common = {
       id,

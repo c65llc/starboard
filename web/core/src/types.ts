@@ -47,6 +47,20 @@ export interface FixResult {
   remove: string[];
 }
 
+/** core.Ruling: a live Gantry ruling that cites one of the project's screens. */
+export interface Ruling {
+  id: string;
+  noun: string;
+  status: string;
+  cites: RulingCitation[];
+}
+
+/** core.RulingCitation: a screen a ruling cites, and the regions of it the ruling names. */
+export interface RulingCitation {
+  screen: string;
+  regions: string[];
+}
+
 /** core.ModelResult: the screens in registry order, the flows in file order, and the vocabularies the editor offers. */
 export interface Model {
   screens: Screen[];
@@ -68,6 +82,8 @@ export interface Model {
   kinds: string[];
   /** Every screen presentation, sorted. */
   presentations: string[];
+  /** The live Gantry rulings that cite a screen, by noun; absent when there are none. */
+  rulings?: Ruling[];
   /** The linked design system; absent when starboard.yaml has no design key. */
   design?: DesignInfo;
   /** The widgets screens.yaml defines, in file order, then the extended base's (base set), in its order. */
@@ -78,6 +94,20 @@ export interface Model {
   styleRoles: string[];
   /** Every region kind, grouped, in the reference's order (registry.KindGroups). */
   kindInfo: KindInfo[];
+  /** The configured platforms, in config order; absent, like the three below, from models made before it existed. */
+  platforms?: string[];
+  /** The form factors the platforms are drawn at, each once, in config order. */
+  formFactors?: string[];
+  /** The triggers an interaction may have that take no argument, sorted (registry.Triggers). */
+  triggers?: string[];
+  /** What an interaction may do, sorted (registry.Actions). */
+  actions?: InteractionAction[];
+}
+
+/** core.Action: one action and the field it needs: a screen (to), a state, a region (target), or none (""). */
+export interface InteractionAction {
+  action: string;
+  needs: string;
 }
 
 /** core.KindInfo: one region kind for an editor's library. */
@@ -342,7 +372,7 @@ export interface Flow {
   screens: string[];
 }
 
-/** core.FlowStep: screen, region and state are the step's first reference's, or "". */
+/** core.FlowStep: screen and state are the step's first reference's, or "", and region is the first region the step names on that screen. */
 export interface FlowStep {
   number: number;
   text: string;
@@ -400,6 +430,7 @@ export type EditOpName =
   | "set"
   | "addScreen"
   | "removeScreen"
+  | "renameScreen"
   | "insertRegion"
   | "removeRegion"
   | "moveRegion"
@@ -408,7 +439,8 @@ export type EditOpName =
   | "writeFlowBody"
   | "addFlow"
   | "addWidget"
-  | "removeWidget";
+  | "removeWidget"
+  | "generate";
 
 /** core.EditOp. Fields an op does not use may be left out. */
 export interface EditOp {
@@ -423,7 +455,10 @@ export interface EditOp {
   /** Any JSON value; null removes the key. */
   value?: unknown;
   index?: number;
-  /** moveRegionTo: the list to move into, as insertRegion's path: "", "layouts.<formFactor>" or a container region's path. */
+  /**
+   * moveRegionTo: the list to move into, as insertRegion's path: "", "layouts.<formFactor>" or a container region's path.
+   * renameScreen: the screen's new ID.
+   */
   to?: string;
   /** A flow file's stem, as Flow.id. */
   flow?: string;
@@ -431,9 +466,10 @@ export interface EditOp {
   widget?: string;
 }
 
-/** core.EditResult: the files the edit changed, formatted, and the lint of the result. */
+/** core.EditResult: the files the edit changed, formatted, the generated files a generate op found obsolete, and the lint of the result. */
 export interface EditResult {
   files: Record<string, string>;
+  removed?: string[];
   diagnostics: Diagnostic[];
 }
 
@@ -457,6 +493,8 @@ export interface ScopeResult {
   present: string[];
   walk: string[];
   named: string[];
+  /** Those of read and walk the project does without: one that fails to read is left out. Absent with none. */
+  optional?: string[];
 }
 
 /** core.RenderReq: one wireframe to draw; "" formFactor is the screen's first. */

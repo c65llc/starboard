@@ -24,7 +24,7 @@ function layoutOf(ids: number[], shift = 0): MapLayout {
   for (const [k, i] of ids.entries()) {
     for (const d of [1, 2, 3]) {
       const to = ids[(k + d) % ids.length] as number;
-      edges.push({ id: `${id(i)}>${id(to)}`, from: id(i), to: id(to), label: "go", kind: "push", twoWay: false, proposed: false });
+      edges.push({ id: `${id(i)}>${id(to)}`, from: id(i), to: id(to), label: "go", twoWay: false, proposed: false });
     }
   }
   return {

@@ -22,6 +22,7 @@ import (
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/osfs"
 	"github.com/c65llc/starboard/internal/project"
+	"github.com/c65llc/starboard/internal/registry"
 )
 
 // shell and runProgram start processes; tests replace them.
@@ -69,14 +70,14 @@ func runCapture(inv *invocation) int {
 	if err != nil {
 		return inv.captureError("%v", err)
 	}
-	managedFiles := collectFigmaManagedFiles(p)
+	managedFiles := collectManagedCompFiles(p)
 	for _, shot := range plan.Shots {
-		isManaged, err := isFigmaManagedDestination(d, managedFiles, shot.File)
+		provider, err := managedCompDestination(d, managedFiles, shot.File)
 		if err != nil {
-			return inv.captureError("cannot verify Figma protection for screenshot %s: %v; check capture.dir and comp file paths, then retry", shot.File, err)
+			return inv.captureError("cannot verify %s protection for screenshot %s: %v; check capture.dir and comp file paths, then retry", provider, shot.File, err)
 		}
-		if isManaged {
-			return inv.captureError("planned screenshot %s is a Figma-managed comp; change capture.dir or the comp file path, then retry", shot.File)
+		if provider != "" {
+			return inv.captureError("planned screenshot %s is a %s-managed comp; change capture.dir or the comp file path, then retry", shot.File, provider)
 		}
 	}
 	if len(plan.Shots) == 0 {
@@ -185,12 +186,12 @@ type captureWriteFS interface {
 // (an HTML board, a JPEG from a designer) or one comp for every form
 // factor is left alone, with a problem each: the capture cannot stand in
 // for it. It returns how many comps it wrote and for how many screens it
-// declared one. With localCompsOnly, explicitly Figma-owned factors are
+// declared one. With localCompsOnly, explicitly provider-owned factors are
 // intentionally skipped; filesystem aliases and capture failures still fail.
 func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map[string]bool, localCompsOnly bool) (written, declared int, problems []string, err error) {
 	content := path.Clean(p.Config.Content)
 	declare := map[string]map[string]any{} // screen -> its comp map, when it gains a form factor
-	managedFiles := collectFigmaManagedFiles(p)
+	managedFiles := collectManagedCompFiles(p)
 	// A comp is keyed by form factor, not platform: when two platforms share
 	// a form factor, which capture is the comp is ambiguous, so take neither.
 	platforms := map[[2]string][]string{}
@@ -205,9 +206,9 @@ func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map
 			continue
 		}
 		c := p.Registry.Screens[s.Screen].Comp
-		_, fromFigma := c.Figma[s.FormFactor]
+		provider := compProvider(c, s.FormFactor)
 		// Provider-owned factors have no local baseline to choose between platforms.
-		if localCompsOnly && fromFigma {
+		if localCompsOnly && provider != "" {
 			continue
 		}
 		if ps := platforms[[2]string{s.Screen, s.FormFactor}]; len(ps) > 1 {
@@ -219,8 +220,8 @@ func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map
 		dest := c.Per[s.FormFactor]
 		shouldDeclare := dest == ""
 		switch {
-		case fromFigma:
-			problems = append(problems, fmt.Sprintf("%s's %s comp is managed by Figma; left alone. Refresh the committed PNG from its Figma frame", s.Screen, s.FormFactor))
+		case provider != "":
+			problems = append(problems, fmt.Sprintf("%s's %s comp is managed by %s; left alone. Refresh the committed PNG from its %s %s", s.Screen, s.FormFactor, provider, provider, providerObject(provider)))
 			continue
 		case c.All != "":
 			problems = append(problems, fmt.Sprintf("%s has one comp, %s, for every form factor; give it one per form factor to capture comps (%s at %s left alone)", s.Screen, c.All, s.Platform, s.FormFactor))
@@ -231,12 +232,12 @@ func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map
 		case dest == "":
 			dest = path.Join(content, "comps", s.Screen+"."+s.FormFactor+".png")
 		}
-		isManaged, err := isFigmaManagedDestination(d, managedFiles, dest)
+		provider, err = managedCompDestination(d, managedFiles, dest)
 		if err != nil {
-			return written, 0, problems, fmt.Errorf("cannot verify Figma protection for comp %s; check its parent directory and retry: %w", dest, err)
+			return written, 0, problems, fmt.Errorf("cannot verify %s protection for comp %s; check its parent directory and retry: %w", provider, dest, err)
 		}
-		if isManaged {
-			problems = append(problems, fmt.Sprintf("%s's %s capture cannot replace comp %s because it is managed by Figma; left alone. Choose a different comp path or refresh the PNG from its Figma frame", s.Screen, s.FormFactor, dest))
+		if provider != "" {
+			problems = append(problems, fmt.Sprintf("%s's %s capture cannot replace comp %s because it is managed by %s; left alone. Choose a different comp path or refresh the PNG from its %s %s", s.Screen, s.FormFactor, dest, provider, provider, providerObject(provider)))
 			continue
 		}
 		if shouldDeclare {
@@ -277,30 +278,53 @@ func writeComps(d captureWriteFS, p *project.Project, plan capture.Plan, bad map
 	return written, len(declare), problems, nil
 }
 
-func collectFigmaManagedFiles(p *project.Project) map[string]bool {
-	managedFiles := map[string]bool{}
-	for _, screen := range p.Registry.Screens {
-		for formFactor := range screen.Comp.Figma {
-			managedFiles[screen.Comp.Per[formFactor]] = true
-		}
+// compProvider identifies the remote owner of a form-factor comp, if any.
+func compProvider(comp registry.Comp, formFactor string) string {
+	if _, ok := comp.Figma[formFactor]; ok {
+		return "Figma"
 	}
-	return managedFiles
+	if _, ok := comp.Penpot[formFactor]; ok {
+		return "Penpot"
+	}
+	return ""
 }
 
-func isFigmaManagedDestination(directory interface {
+func providerObject(provider string) string {
+	if provider == "Penpot" {
+		return "board"
+	}
+	return "frame"
+}
+
+func collectManagedCompFiles(p *project.Project) map[string]string {
+	managed := map[string]string{}
+	for _, screen := range p.Registry.Screens {
+		for formFactor := range screen.Comp.Figma {
+			managed[screen.Comp.Per[formFactor]] = "Figma"
+		}
+	}
+	for _, screen := range p.Registry.Screens {
+		for formFactor := range screen.Comp.Penpot {
+			file := screen.Comp.Per[formFactor]
+			if _, exists := managed[file]; !exists {
+				managed[file] = "Penpot"
+			}
+		}
+	}
+	return managed
+}
+
+func managedCompDestination(directory interface {
 	DestinationConflicts(string, string) (bool, error)
-}, managed map[string]bool, destination string) (bool, error) {
-	if managed[destination] {
-		return true, nil
+}, managed map[string]string, destination string) (string, error) {
+	if provider := managed[destination]; provider != "" {
+		return provider, nil
 	}
 	for _, name := range slices.Sorted(maps.Keys(managed)) {
 		conflicts, err := directory.DestinationConflicts(destination, name)
-		if err != nil {
-			return false, err
-		}
-		if conflicts {
-			return true, nil
+		if err != nil || conflicts {
+			return managed[name], err
 		}
 	}
-	return false, nil
+	return "", nil
 }

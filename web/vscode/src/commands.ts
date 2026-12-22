@@ -14,6 +14,8 @@ import * as vscode from "vscode";
 
 import type { EditOp, Files } from "@c65llc/starboard-core";
 import { newFlowProblem } from "@c65llc/starboard-app/src/flows/body.ts";
+import { editChanges } from "@c65llc/starboard-app/src/edits/validate.ts";
+import { ALL_LINKS, buildMap, entryOf } from "@c65llc/starboard-app/src/map/graph.ts";
 import { newScreenProblem } from "@c65llc/starboard-app/src/screens/logic.ts";
 
 import type { Project, Projects } from "./projects.ts";
@@ -116,7 +118,7 @@ export class Commands implements vscode.Disposable {
         title,
         prompt: "ID: dotted, lower-case, such as trip.timeline",
         placeHolder: "area.name",
-        // newScreenProblem checks the title last; the title is asked next.
+        // A placeholder title: the title is asked next.
         validate: (v) => newScreenProblem({ id: v, title: "-" }, model.screens, model.idPattern) ?? undefined,
       });
       if (id === undefined) return;
@@ -136,7 +138,7 @@ export class Commands implements vscode.Disposable {
       const screen = id.trim();
       const op: EditOp = {
         op: "addScreen",
-        value: { id: screen, title: name.trim(), area: area.trim(), presentation: presentation.value },
+        value: { id: screen, title: name.trim(), area: area.trim(), presentation: presentation.value, status: "proposed" },
       };
       const changed = await this.edit(project, read, [op]);
       const after = await project.core.model({ ...read.files, ...changed });
@@ -157,18 +159,18 @@ export class Commands implements vscode.Disposable {
         title,
         prompt: "ID: names the file, flows/ID.md: lower-case letters, digits and hyphens",
         placeHolder: "add-activity",
-        // newFlowProblem checks the title last; the title is asked next.
+        // A placeholder title: the title is asked next.
         validate: (v) => newFlowProblem({ id: v, title: "-" }, model.flows, model.flowIdPattern) ?? undefined,
       });
       if (id === undefined) return;
       const name = await this.ui.input({ title, prompt: "Title", validate: (v) => (v.trim() === "" ? "Enter a title." : undefined) });
       if (name === undefined) return;
       const flow = id.trim();
-      // The web app's dialog starts on status proposed and the first screen as the entry.
-      const entry = model.screens[0]?.id ?? "";
+      // The web app's dialog starts on status proposed and the app's start screen as the entry.
+      const entry = entryOf(model, buildMap(model, ALL_LINKS)) ?? "";
       const op: EditOp = { op: "addFlow", flow, value: { title: name.trim(), status: "proposed", ...(entry ? { entry } : {}) } };
       const changed = await this.edit(project, read, [op]);
-      const file = Object.keys(changed).find((p) => !Object.hasOwn(read.files, p)) ?? Object.keys(changed)[0];
+      const file = Object.keys(changed).find((p) => p.endsWith(`/flows/${flow}.md`)) ?? Object.keys(changed)[0];
       if (file) await vscode.window.showTextDocument(vscode.Uri.joinPath(project.root, ...file.split("/")), { preview: false });
       this.ui.info(`Added ${flow}.`);
     });
@@ -215,10 +217,10 @@ export class Commands implements vscode.Disposable {
     }
   }
 
-  /** edit has core work ops out on read and writes the result; it returns the files changed. */
+  /** edit has core work ops out on read and writes the result, with the generated pages it makes stale; it returns the files changed. */
   private async edit(project: Project, read: Read, ops: EditOp[]): Promise<Record<string, string>> {
-    const result = await project.core.edit(read.files, ops);
-    await applyCoreResult(project, result.files, read.files);
+    const result = await project.core.edit(read.files, [...ops, { op: "generate" }]);
+    await applyCoreResult(project, editChanges(result), read.files);
     return result.files;
   }
 }

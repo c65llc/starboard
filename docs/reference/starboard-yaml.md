@@ -43,6 +43,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `vocabularies` | no | Lists, kept elsewhere in the project, that a registry field's values must come from. See [vocabularies](#vocabularies). |
 | `areas` | no | The product areas, in the order generated pages list them. Each screen's `area` must be one ([unknown-area](../../rules/unknown-area/)). |
 | `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
+| `penpot` | no | Instance origin for Penpot-managed comp sources. See [penpot](#penpot). |
 | `capture` | no | How `starboard capture` gets screenshots of the running app. See [capture](#capture). |
 | `storybook` | no | Local Storybook source globs and an optional preview URL. See [storybook](#storybook). |
 | `extends` | no | A pinned base whose widgets the screens can use. See [extends](#extends). |
@@ -156,6 +157,18 @@ finding. A role left at its default whose token is absent keeps the neutral
 wireframe value. Colours may be `oklch` or `srgb`; dimensions are `px` or
 `rem` (16 px each). A value of any other kind or unit leaves its role
 neutral.
+
+## penpot
+
+The `penpot` section sets `baseUrl`, the instance origin for Penpot-managed comp sources. Omit this section to use
+`https://design.penpot.app`. A self-hosted instance uses its HTTPS origin,
+with optional port. Local development permits an explicit loopback HTTP origin.
+Paths, query parameters and credentials are invalid.
+
+```yaml
+penpot:
+  baseUrl: http://127.0.0.1:9287
+```
 
 ## capture
 

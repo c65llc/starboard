@@ -116,10 +116,11 @@ test("plans widget references as instances of a separate library component", () 
   assert.ok(instance);
   assert.equal(instance.target.region.source.widget, "example-widget");
   assert.equal(instance.target.name, region.name);
-  const result = planReconciliation(plans, []);
+  const result = planReconciliation([...plans].reverse(), []);
   const component = result.upserts.find((step) => step.target.kind === "component");
   assert.ok(component);
   assert.equal(component.target.name, "example-widget");
+  assert.ok(result.upserts.indexOf(component) < result.upserts.findIndex(step => step.target.kind === "instance"), "widget components must precede their instances even when the screen arrives first");
   assert.equal(result.upserts.find((step) => step.target.identity === component.target.parentIdentity).target.name, "Widgets");
   assert.ok(!result.upserts.some((step) => step.target.parentIdentity === instance.target.identity));
 });
@@ -146,4 +147,22 @@ test("refuses duplicate or incompatible ownership, missing parents, cycles and d
   refuses(Array.from({ length: 100_001 }, () => first));
   refuses([...snapshot, { id: "bad", parentId: null, kind: "unmanaged", identity: "not-owned", documentIdentity: null }]);
   assert.throws(() => planReconciliation([...plans, ...plans], []), ScenePlanError);
+});
+
+
+test("orders nested selected widget definitions before their dependents and refuses cycles", () => {
+  const source = scenes()[0];
+  const first = { ...JSON.parse(JSON.stringify(source)), screen: "", formFactor: "", widget: "first-widget" };
+  const second = { ...JSON.parse(JSON.stringify(source)), screen: "", formFactor: "", widget: "second-widget" };
+  first.regions[0].widget = "second-widget";
+  first.regions[0].children = [];
+  first.regions[0].item = null;
+  const plans = planSceneInput(JSON.stringify([first, second]));
+  const targets = planReconciliation(plans, []).upserts.map(step => step.target);
+  const names = targets.filter(target => target.kind === "component").map(target => target.name);
+  assert.deepEqual(names, ["second-widget", "first-widget"]);
+  second.regions[0].widget = "first-widget";
+  second.regions[0].children = [];
+  second.regions[0].item = null;
+  assert.throws(() => planReconciliation(planSceneInput(JSON.stringify([first, second])), []), /widget dependency cycle/i);
 });

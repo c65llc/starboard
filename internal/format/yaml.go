@@ -28,7 +28,7 @@ const MaxFlowWidth = 100
 // The canonical key orders. A key not listed keeps its place relative to the
 // other unlisted keys, after the listed ones.
 var (
-	configKeys    = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "capture", "storybook", "extends", "lint"}
+	configKeys    = []string{"version", "content", "platforms", "formFactors", "vocabularies", "areas", "design", "penpot", "capture", "storybook", "extends", "lint"}
 	extendsKeys   = []string{"name", "repo", "commit", "path", "overrides"}
 	overrideKeys  = []string{"widget", "reason"}
 	platformKeys  = []string{"formFactors", "roots", "screenFiles"}

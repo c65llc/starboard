@@ -86,6 +86,14 @@
         }
       }
     },
+    "penpot": {
+      "description": "Penpot instance for provider-owned comps. Omitted selects hosted Penpot.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseUrl": { "$ref": "#/$defs/string" }
+      }
+    },
     "capture": {
       "description": "How starboard capture gets screenshots of the running app.",
       "type": "object",

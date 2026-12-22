@@ -21,7 +21,7 @@ import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
 import type { Host, Stamp } from "./host/host.ts";
-import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
+import { editChanges, editWithoutNewWidgetErrors } from "./edits/validate.ts";
 
 /** The part of core the state calls. */
 export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model" | "linkWidget"> & {
@@ -112,7 +112,8 @@ function same(a: Stamp | null, b: Stamp | null): boolean {
 
 export function createState(core: StateCore) {
   const host = signal<Host | null>(null);
-  const files = signal<Files>({});
+  // Always frozen: a change replaces it, and core encodes a frozen project once for all it is asked of it.
+  const files = signal<Files>(Object.freeze({}));
   const model = signal<Model | null>(null);
   const modelHost = signal<Host | null>(null);
   // The previous model can remain on screen during a load, but belongs to its original checkout.
@@ -191,7 +192,7 @@ export function createState(core: StateCore) {
     unsaved = {};
     batch(() => {
       host.value = h;
-      files.value = f;
+      files.value = Object.freeze({ ...f });
       dirty.value = new Set();
       reads.value++;
     });
@@ -345,8 +346,8 @@ export function createState(core: StateCore) {
       for (const path of Object.keys(changes)) before[path] = Object.hasOwn(was, path) ? (was[path] as string) : null;
       batch(() => {
         const merged = { ...files.value, ...changes };
-        files.value = Object.fromEntries(
-          Object.entries(merged).filter((e): e is [string, string] => e[1] !== null),
+        files.value = Object.freeze(
+          Object.fromEntries(Object.entries(merged).filter((e): e is [string, string] => e[1] !== null)),
         );
         dirty.value = new Set([...dirty.value, ...Object.keys(changes)]);
       });
@@ -362,14 +363,19 @@ export function createState(core: StateCore) {
   }
 
   /**
-   * applyEdit runs ops through core and saves the files they change, after
-   * any save in progress. onChange hears what changed once it is saved (or
+   * applyEdit runs ops through core and saves the files they change, with
+   * the generated pages they make stale (so a save never leaves lint errors
+   * the person did not cause), after any save in progress. onChange hears what changed once it is saved (or
    * kept for download), or when the save failed and left it in memory,
    * unsaved; not when nothing changed in memory (core refused, another
    * project opened, a file changed on disk and was reloaded).
    */
   function applyEdit(ops: EditOp[], onChange?: (c: FileChange) => void): Promise<EditOutcome> {
-    return change(async (f) => (await (core.editValidated ? core.editValidated(f, ops) : editWithoutNewWidgetErrors(core, f, ops))).files, onChange);
+    const withPages: EditOp[] = [...ops, { op: "generate" }];
+    return change(async (f) => {
+      const result = await (core.editValidated ? core.editValidated(f, withPages) : editWithoutNewWidgetErrors(core, f, withPages));
+      return editChanges(result);
+    }, onChange);
   }
 
   /** Link an owned widget's declared tokens through the serialized save/undo transaction. Core refusals retain their cause. */
@@ -506,7 +512,7 @@ export function createState(core: StateCore) {
     batch(() => {
       projectSession.value++;
       host.value = null;
-      files.value = {};
+      files.value = Object.freeze({});
       model.value = null;
       modelHost.value = null;
       lint.value = null;

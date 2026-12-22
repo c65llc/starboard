@@ -10,6 +10,7 @@ import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
+import { keepDraft } from "../../src/drafts.ts";
 import { hrefFor, route } from "../../src/router.ts";
 import { chosen } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
@@ -40,14 +41,32 @@ describe("Starboard's shell host", () => {
     expect(shellHost.openFolderKbd).toBe("⌘O");
   });
 
-  it("switches between the four views, and Problems opens Screens", () => {
+  it("says what a link followed here opens, for the start screen", () => {
+    const at = route.value;
+    for (const [to, words] of [
+      [{ name: "screens", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "play", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "map", screen: "trip.map" }, "the screen trip.map"],
+      [{ name: "flowEdit", flow: "plan" }, "the flow plan"],
+      [{ name: "flowWalk", flow: "plan" }, "the flow plan"],
+      [{ name: "widgets", widget: "row" }, "the widget row"],
+      [{ name: "screens" }, null],
+      [{ name: "gallery" }, null],
+    ] as const) {
+      route.value = to as typeof route.value;
+      expect(shellHost.linkedTo()).toBe(words);
+    }
+    route.value = at;
+  });
+
+  it("switches between the four views, and Problems opens over the one showing", () => {
     expect(shellHost.views.map((v) => [v.label, hrefFor(v.to)])).toEqual([
       ["Gallery", "#/gallery"],
       ["Screens", "#/screens"],
       ["Flows", "#/flows"],
       ["App map", "#/map"],
     ]);
-    expect(shellHost.problems).toEqual({ to: { name: "screens" }, isView: false });
+    expect(shellHost.problems).toEqual({ to: { ...route.value, problems: true }, isView: false });
   });
 
   it("jumps to a region in a displayed override when every form factor overrides the shared layout", () => {
@@ -111,7 +130,9 @@ describe("Starboard's shell host", () => {
       expect(shellHost.problems.to).toEqual({ name: "flowEdit", flow: "add-activity" });
 
       route.value = { name: "gallery" };
-      expect(shellHost.problems.to).toEqual({ name: "screens" });
+      expect(shellHost.problems.to).toEqual({ name: "gallery", problems: true });
+      route.value = { name: "gallery", problems: true };
+      expect(shellHost.problems.to).toEqual({ name: "gallery" });
       expect(shellHost.studio?.status?.()).toBeUndefined();
     } finally {
       flowPreviewIssue.value = null;
@@ -152,6 +173,10 @@ describe("Starboard's shell host", () => {
     expect(shellHost.desktop()).toBe(opener);
     expect(shellHost.notice()).toBeNull();
     expect(shellHost.pendingChanges()).toBe(0);
+    // What is typed and not saved is lost with the project too, so closing it asks.
+    keepDraft("a form", "typed");
+    expect(shellHost.pendingChanges()).toBe(1);
+    keepDraft("a form", undefined);
   });
 
   it("says Recent may have changed after a desktop open is cancelled", async () => {

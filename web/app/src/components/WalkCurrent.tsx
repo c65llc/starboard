@@ -11,6 +11,7 @@ import type { Diagnostic, WalkStep } from "@c65llc/starboard-core";
 
 import type { RefSyntax } from "../flows/refs.ts";
 import { hrefFor } from "../router.ts";
+import { svgSize, wireframeZoom, zoomStyle } from "../zoom.ts";
 import { RefText } from "./RefText.tsx";
 import { dataUrl } from "./Wireframe.tsx";
 
@@ -68,9 +69,16 @@ function Picture({ step, formFactor, stale, registered, drawn, error, warning, b
     );
   }
   if (step.svg) {
+    const zoom = wireframeZoom.value;
+    const size = svgSize(step.svg);
     const where = step.region ? `, ${step.region} highlighted` : "";
     return (
-      <figure class={`walk__figure${stale ? " walk__figure--stale" : ""}`} aria-busy={stale ? "true" : undefined}>
+      <figure
+        class={`walk__figure${stale ? " walk__figure--stale" : ""}`}
+        aria-busy={stale ? "true" : undefined}
+        data-fixed-zoom={zoom === undefined ? undefined : ""}
+        style={size ? zoomStyle(size.width, size.height, zoom) : undefined}
+      >
         <div class="walk__art">
         <img class="walk__wireframe" src={dataUrl(step.svg)} alt={`Wireframe of ${step.screen} on ${formFactor}${where}`} />
         {beacon ? <span class="walk__beacon" aria-hidden="true" style={{ left: beacon.x + "%", top: beacon.y + "%" }}>{index}</span> : null}
@@ -126,7 +134,7 @@ export function WalkCurrent(props: Props) {
           <dt>Where to act</dt>
           <dd>{step.region ? <code class="walk__code">#{step.region}</code> : step.screen ? "The whole screen" : "Nowhere yet"}</dd>
           <dt>Leads to</dt>
-          <dd>{last ? "End of the flow" : step.next ? <ScreenLink screen={step.next} known={known} /> : nextUnnamed ? "A step that names no screen" : "—"}</dd>
+          <dd>{step.next ? <ScreenLink screen={step.next} known={known} /> : last ? "End of the flow" : nextUnnamed ? "A step that names no screen" : "—"}</dd>
         </dl>
         <div class={props.title && step.branches.length ? "walk__paths walk__paths--conditional" : "walk__paths"} hidden={Boolean(props.title && !step.branches.length)}>
           <h2 id="walk-paths">{props.title ? "Conditional branches" : "Other paths from this step"}</h2>

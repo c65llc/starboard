@@ -5,9 +5,10 @@
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Region, Screen } from "@c65llc/starboard-core";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 
 import { Inspector } from "../../src/components/Inspector.tsx";
+import { forgetDrafts } from "../../src/drafts.ts";
 
 const screen: Screen = {
   id: "trip.timeline",
@@ -185,12 +186,13 @@ describe("the inspector on a widget instance", () => {
     const region = { ...base, widget: "row", requires: "base-capability", width: "180", status: "shipped", on: [inherited, own], instanceProperties: { status: "shipped", on: [own] } };
     render(h(Inspector, { screen, region, kinds: ["section"], presentations: ["push"], screenIds: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
     expect(document.querySelector<HTMLInputElement>('input[aria-label="Requires capability"]')?.value).toBe("");
-    expect(document.getElementById("property-Width") as HTMLInputElement).toHaveProperty("value", "");
-    const interactions = document.getElementById("property-Interactions") as HTMLTextAreaElement | null;
-    expect(interactions?.value).toContain("long-press");
-    expect(interactions?.value).not.toContain("hover");
-    expect(interactions?.value).not.toContain("line");
-    expect(document.getElementById("property-Transition-token")).toBeNull();
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Width"]')?.value).toBe("");
+    const code = document.getElementById("property-Interactions-as-code") as HTMLTextAreaElement | null;
+    expect(code?.value).toContain("long-press");
+    expect(code?.value).not.toContain("hover");
+    expect(code?.value).not.toContain("line");
+    const groups = [...document.querySelectorAll("legend")].filter(legend => legend.textContent?.startsWith("Interaction "));
+    expect(groups).toHaveLength(1);
     const inherit = document.querySelector<HTMLInputElement>('input[type="radio"][value="inherit"]');
     expect(inherit).not.toBeNull();
     if (!inherit) throw new Error("missing inherited status control");
@@ -199,12 +201,12 @@ describe("the inspector on a widget instance", () => {
   });
 
   it("exposes motion on a widget definition while keeping screen-state visibility out of the definition", () => {
-    const region = { ...base, on: [{ trigger: "tap", action: "toggle", line: 1 }], transition: "@token:fade" };
+    const region = { ...base, to: "trip.timeline", on: [{ trigger: "tap", action: "toggle", line: 1 }], transition: "@token:fade" };
     const widget = { id: "row", title: "Row", purpose: "", tokens: "", base: "", layout: [region], line: 1 };
     render(h(Inspector, { widget, region, kinds: ["section"], presentations: ["push"], screenIds: [], set: () => undefined }), document.body);
-    expect((document.getElementById("property-Interactions") as HTMLTextAreaElement | null)?.value).toContain("toggle");
-    expect((document.getElementById("property-Transition-token") as HTMLInputElement | null)?.value).toBe("@token:fade");
-    expect(document.getElementById("property-Visible-in-states")).toBeNull();
+    expect((document.getElementById("property-Interactions-as-code") as HTMLTextAreaElement | null)?.value).toContain("toggle");
+    expect([...document.querySelectorAll<HTMLInputElement>('input[aria-label="Transition"]')].map(input => input.value)).toEqual(["", "fade"]);
+    expect([...document.querySelectorAll("summary")].map(summary => summary.textContent)).not.toContain("Shown in states");
   });
 
   it("shows a part of an instance read-only", () => {
@@ -375,7 +377,7 @@ it("offers dedicated parameter drafts on directly editable linked regions", () =
     setSource: (path, key, source) => { sourceEdits.push([path, key, source]); }, previewSource: async () => undefined, sourceVersion: {},
   }), document.body);
   expect(document.querySelector<HTMLInputElement>('input[aria-label="Parameter 1 value"]')?.value).toBe("20");
-  expect(document.body.textContent).toContain("Preview parameters");
+  expect(document.body.textContent).toContain("Add parameter");
   const link = document.querySelector<HTMLInputElement>('input[list="inspector-screen-ids"]');
   if (!link) throw new Error("Missing Navigates to field");
   link.value = "";
@@ -387,17 +389,204 @@ it("offers dedicated parameter drafts on directly editable linked regions", () =
   expect(document.querySelector('input[aria-label="Parameter 1 value"]')).toBeNull();
 });
 
-it("edits authored screen form factors through the existing property transaction", async () => {
-  const sets: [string, string, unknown][] = [];
-  render(h(Inspector, { screen: { ...screen, properties: { formFactors: ["phone"] } }, region: null, kinds: [], presentations: ["push"], screenIds: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
-  const field = document.getElementById("property-Form-factors") as HTMLTextAreaElement | null;
-  expect(field?.value).toContain("phone");
-  if (!field) throw new Error("missing authored form factors");
-  await act(() => { field.value = '["phone","tablet"]'; field.dispatchEvent(new Event("input", { bubbles: true })); });
-  const apply = [...document.querySelectorAll("button")].find(button => button.textContent === "Apply Form factors");
-  expect(apply).toBeDefined();
-  await act(() => apply?.click());
-  expect(sets).toEqual([["", "formFactors", ["phone", "tablet"]]]);
+describe("the inspector's screen properties", () => {
+  const model: Model = {
+    screens: [screen, { ...screen, id: "trip.map", states: ["loading", "ready"] }], flows: [], areas: ["trip", "home"], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [],
+    kinds: [], presentations: ["push"], widgets: [], styleRoles: ["surface"], kindInfo: [],
+    platforms: ["ios", "web"], formFactors: ["phone", "tablet"], triggers: ["hover", "tap"],
+    actions: [{ action: "back", needs: "" }, { action: "navigate", needs: "to" }, { action: "reveal", needs: "target" }, { action: "set-state", needs: "state" }],
+  };
+  const both: Screen = { ...screen, platforms: ["ios", "web"], formFactors: ["phone", "tablet"], status: { ios: "shipped", web: "shipped" } };
+  afterEach(() => forgetDrafts());
+
+  function mountWith(shown: Screen, region: Region | null = null): [string, string, unknown][] {
+    const sets: [string, string, unknown][] = [];
+    render(h(Inspector, { model, screen: shown, region, kinds: [], presentations: ["push"], screenIds: ["trip.timeline", "trip.map"], transitions: ["fade"], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
+    return sets;
+  }
+  function labelled<T extends HTMLElement>(name: string): T {
+    const label = [...document.querySelectorAll("label")].find(l => (l.querySelector("span")?.textContent ?? l.textContent)?.trim() === name);
+    const field = label?.querySelector<T>("input, select, textarea");
+    if (!field) throw new Error(`no ${name}`);
+    return field;
+  }
+  const choose = (name: string, value: string) => act(() => { const field = labelled<HTMLSelectElement>(name); field.value = value; field.dispatchEvent(new Event("change", { bubbles: true })); });
+  const enter = (name: string, value: string) => act(() => {
+    const field = labelled<HTMLInputElement>(name);
+    field.value = value;
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  const press = (name: string) => act(() => { const button = [...document.querySelectorAll("button")].find(b => (b.getAttribute("aria-label") ?? b.textContent) === name); if (!button) throw new Error(`no ${name}`); button.click(); });
+
+  it("narrows the form factors by unchecking one, and widens them back to all of them", async () => {
+    let sets = mountWith(both);
+    await act(() => labelled<HTMLInputElement>("tablet").click());
+    expect(sets).toEqual([["", "formFactors", ["phone"]]]);
+    render(null, document.body);
+    sets = mountWith({ ...both, properties: { formFactors: ["phone"] } });
+    expect(labelled<HTMLInputElement>("phone").disabled).toBe(true);
+    await act(() => labelled<HTMLInputElement>("tablet").click());
+    expect(sets).toEqual([["", "formFactors", null]]);
+  });
+
+  it("splits the status by platform and changes one of them", async () => {
+    let sets = mountWith(both);
+    await choose("Status", "per-platform");
+    expect(sets).toEqual([["", "status", { ios: "shipped", web: "shipped" }]]);
+    sets = mountWith({ ...both, properties: { status: { ios: "shipped", web: "shipped" } } });
+    await choose("Status on web", "proposed");
+    expect(sets).toEqual([["", "status", { ios: "shipped", web: "proposed" }]]);
+  });
+
+  it("adds, renames, orders and removes states, refusing a name the file would not take", async () => {
+    const sets = mountWith({ ...both, properties: { states: ["empty", "ready"] } });
+    await enter("Add state", "Read only");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("lowercase");
+    await enter("Add state", "empty");
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("empty is already in the list.");
+    expect(sets).toEqual([]);
+    await enter("Add state", "read-only");
+    await enter("State 1", "none");
+    await press("Move ready up");
+    await press("Remove empty");
+    expect(sets).toEqual([
+      ["", "states", ["empty", "ready", "read-only"]],
+      ["", "states", ["none", "ready"]],
+      ["", "states", ["ready", "empty"]],
+      ["", "states", ["ready"]],
+    ]);
+  });
+
+  it("gives each platform its own files, and drops the property with the last one", async () => {
+    let sets = mountWith({ ...both, properties: { files: { ios: ["a.swift"] } } });
+    const adders = [...document.querySelectorAll("fieldset")].filter(f => f.querySelector("legend")?.textContent === "Files on web");
+    const add = adders[0]?.querySelector<HTMLInputElement>("input");
+    if (!add) throw new Error("no web files");
+    await act(() => { add.value = "a.tsx"; add.dispatchEvent(new InputEvent("input", { bubbles: true })); });
+    await act(() => { add.dispatchEvent(new FocusEvent("blur")); });
+    expect(sets).toEqual([["", "files", { ios: ["a.swift"], web: ["a.tsx"] }]]);
+    sets = mountWith({ ...both, properties: { files: { ios: ["a.swift"] } } });
+    await press("Remove a.swift");
+    expect(sets).toEqual([["", "files", null]]);
+  });
+
+  it("gives one design for every form factor a path each, and removes the fidelity with the last design", async () => {
+    let sets = mountWith({ ...both, properties: { comp: "all.png" } });
+    await enter("Design for tablet", "tablet.png");
+    expect(sets).toEqual([["", "comp", { phone: "all.png", tablet: "tablet.png" }]]);
+    sets = mountWith({ ...both, properties: { comp: { phone: "p.png" }, fidelity: "matched" } });
+    expect([...labelled<HTMLSelectElement>("Fidelity").options].map(o => o.value)).not.toContain("waived");
+    await enter("Design for phone", "");
+    expect(sets).toEqual([["", "fidelity", null], ["", "comp", null]]);
+  });
+
+  const region: Region = {
+    name: "choose", kind: "action", label: "Choose", to: "", requires: "", status: "", platformNote: "", width: "",
+    style: {}, widget: "", inWidget: "", set: {}, children: [], item: null, empty: null, items: [], path: "layout[0]", line: 1,
+  };
+
+  it("builds an interaction from menus, and saves it once it has the screen it leads to", async () => {
+    const sets = mountWith(both, region);
+    await press("Add interaction");
+    expect(document.body.textContent).toContain("Not saved yet. Choose the screen it leads to.");
+    expect(sets).toEqual([]);
+    await choose("When", "hover");
+    await choose("Screen", "trip.map");
+    expect(sets).toEqual([["layout[0]", "on", [{ trigger: "hover", action: "navigate", to: "trip.map" }]]]);
+  });
+
+  it("keeps an unfinished interaction while another region is shown", async () => {
+    mountWith(both, region);
+    await press("Add interaction");
+    await choose("When", "after");
+    render(null, document.body);
+    mountWith(both, { ...region, name: "other", path: "layout[1]" });
+    expect(document.body.textContent).not.toContain("Not saved yet");
+    render(null, document.body);
+    mountWith(both, region);
+    expect(labelled<HTMLSelectElement>("When").value).toBe("after");
+    expect(document.body.textContent).toContain("Enter the delay");
+  });
+
+  it("holds back a kept interaction naming what is gone, and only that", async () => {
+    let sets: [string, string, unknown][] = [];
+    const on = [{ trigger: "tap", action: "navigate", to: "trip.old", line: 4 }];
+    const show = (screens: Screen[], states: string[] = []) => {
+      render(null, document.body);
+      sets = [];
+      render(h(Inspector, { model: { ...model, screens }, screen: { ...both, states }, region: { ...region, on }, kinds: [], presentations: ["push"], screenIds: [], transitions: [], set: (path, key, value) => void sets.push([path, key, value]) }), document.body);
+    };
+    const row = (at: number) => [...document.querySelectorAll(".inspector__interaction")][at];
+    const pick = (at: number, name: string, value: string) => act(() => {
+      const label = [...(row(at)?.querySelectorAll("label") ?? [])].find((l) => l.querySelector("span")?.textContent === name);
+      const field = label?.querySelector("select");
+      if (!field) throw new Error(`no ${name} in ${at}`);
+      field.value = value;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    show(model.screens, ["empty"]);
+    await press("Add interaction");
+    await press("Add interaction");
+    await press("Add interaction");
+    await pick(1, "Screen", "trip.map");
+    await pick(2, "Then", "set-state");
+    await pick(2, "State", "empty");
+    expect(sets).toEqual([]);
+
+    show([screen]);
+    expect(row(0)?.textContent).not.toContain("Not saved yet");
+    expect(row(1)?.textContent).toContain("Not saved yet. The screen trip.map is no longer there. Choose another.");
+    expect(row(2)?.textContent).toContain("Not saved yet. The state empty is no longer there. Choose another.");
+    await pick(3, "Then", "back");
+    await pick(1, "Screen", screen.id);
+    expect(sets).toEqual([]);
+    await press("Remove interaction 3");
+    expect(sets).toEqual([["layout[0]", "on", [{ trigger: "tap", action: "navigate", to: "trip.old" }, { trigger: "tap", action: "navigate", to: screen.id }, { trigger: "tap", action: "back" }]]]);
+  });
+
+  it("holds back a kept interaction whose region is gone", async () => {
+    mountWith({ ...both, layout: [region, { ...region, name: "panel", path: "layout[1]" }] }, region);
+    await press("Add interaction");
+    await press("Add interaction");
+    await choose("Then", "reveal");
+    await choose("Region", "panel");
+    render(null, document.body);
+    mountWith({ ...both, layout: [region] }, region);
+    expect(document.body.textContent).toContain("Not saved yet. The region panel is no longer there. Choose another.");
+  });
+
+  it("changes, retimes and removes a saved interaction", async () => {
+    const saved = { ...region, on: [{ trigger: "tap", action: "navigate", to: "trip.map", line: 4 }] };
+    const sets = mountWith(both, saved);
+    await choose("Opens in", "ready");
+    await enter("Transition", "fade");
+    await choose("Then", "back");
+    await press("Remove interaction 1");
+    expect(sets.map(([, , value]) => value)).toEqual([
+      [{ trigger: "tap", action: "navigate", to: "trip.map", state: "ready" }],
+      [{ trigger: "tap", action: "navigate", to: "trip.map", transition: "@token:fade" }],
+      [{ trigger: "tap", action: "back" }],
+      null,
+    ]);
+  });
+
+  it("shows a region in some of the screen's states, and refuses a width the file would not take", async () => {
+    const sets = mountWith({ ...both, states: ["empty", "ready"], properties: { states: ["empty", "ready"] } }, region);
+    await act(() => labelled<HTMLInputElement>("empty").click());
+    await enter("Width", "wide");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("such as 1/3");
+    await enter("Width", "1/3");
+    expect(sets).toEqual([["layout[0]", "in", ["ready"]], ["layout[0]", "width", "1/3"]]);
+  });
+
+  it("edits a tab bar's entries in place", async () => {
+    const tabs = { ...region, kind: "tabs", items: [{ label: "Home", to: "", requires: "", status: "", path: "layout[0].items[0]", line: 2 }] } as Region;
+    const sets = mountWith(both, tabs);
+    await enter("Entry label", "Trips");
+    await choose("Goes to", "trip.map");
+    expect(sets).toEqual([["layout[0].items[0]", "label", "Trips"], ["layout[0].items[0]", "to", "trip.map"]]);
+  });
 });
 
 it("edits a widget's story and distinguishes an inherited instance story from its authored override", () => {
