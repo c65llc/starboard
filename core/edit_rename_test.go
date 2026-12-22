@@ -86,6 +86,30 @@ entry: trip.home
 	assert.Contains(t, flow, "See @trip.homes.")
 }
 
+func TestRenameScreenReadsFlowsAsTheParserDoes(t *testing.T) {
+	files := editProject(t)
+	const broken = "docs/flows/flows/broken.md"
+	files[broken] = "---\nentry: [\n---\n"
+	files["docs/flows/flows/plain.md"] = "See @trip.timeline.\n"
+	files["docs/flows/flows/escaped.md"] = `---
+id: escaped
+title:   Escaped
+status: proposed
+entry: "trip\u002etimeline"
+---
+
+` + "```text\n@trip.timeline\n```\n\n~~~Mermaid\nflowchart TD\n  a[\"@trip.timeline\"]\n~~~\n\nSee @trip.timeline.\n"
+	got, err := Edit(files, []EditOp{{Op: "renameScreen", Screen: "trip.timeline", To: "trip.days"}})
+	require.NoError(t, err)
+	flow := got.Files["docs/flows/flows/escaped.md"]
+	assert.Contains(t, flow, `entry: "trip.days"`)
+	assert.Contains(t, flow, "```text\n@trip.timeline\n```", "a code sample is not a reference")
+	assert.Contains(t, flow, `a["@trip.days"]`)
+	assert.Contains(t, flow, "See @trip.days.")
+	assert.Equal(t, "See @trip.days.\n", got.Files["docs/flows/flows/plain.md"], "a flow without front matter is not given one")
+	assert.NotContains(t, got.Files, broken)
+}
+
 func TestRenameScreenWithOtherOps(t *testing.T) {
 	f := editProject(t)
 	got, err := Edit(f, []EditOp{

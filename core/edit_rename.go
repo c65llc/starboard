@@ -82,35 +82,78 @@ func (e *editor) renameInFlow(id, from, to string, f Files) error {
 	body := renameRefs(d.body, from, to)
 	isChanged := body != d.body
 	d.body = body
-	// A front matter that does not name the screen is not decoded, so one
-	// that does not parse is no reason to refuse the rename.
-	if d.fm != nil || strings.Contains(d.raw, from) {
-		if err := d.decode(id); err != nil {
-			return err
-		}
-		if entry := lookup(d.fm.Content[0], "entry"); entry != nil && entry.Kind == yaml.ScalarNode && entry.Value == from {
-			entry.Value = to
-			isChanged = true
-		}
+	isEntry, err := d.renameEntry(id, from, to)
+	if err != nil {
+		return err
 	}
+	isChanged = isChanged || isEntry
 	if !edited && !isChanged {
 		delete(e.docs, id)
 	}
 	return nil
 }
 
-// renameRefs is text with every reference to screen from naming to, whatever
-// region or state follows. It reads references as the flow parser does.
-func renameRefs(text, from, to string) string {
-	var out strings.Builder
-	at := 0
-	for _, m := range flows.RefPattern.FindAllStringSubmatchIndex(text, -1) {
-		start, end := m[4], m[5] // the screen's group
-		if text[start:end] != from {
+// renameEntry follows the rename in d's entry, and reports whether it named
+// the screen. A front matter that does not is kept as it is written, and one
+// that does not parse is a reason to refuse only when the screen is in it.
+func (d *flowDoc) renameEntry(id, from, to string) (bool, error) {
+	fm := d.fm
+	if fm == nil {
+		if !d.hasFM {
+			return false, nil
+		}
+		var err error
+		if fm, err = mappingDoc(d.raw, "the front matter of "+id); err != nil {
+			if strings.Contains(d.raw, from) {
+				return false, err
+			}
+			return false, nil
+		}
+	}
+	entry := lookup(fm.Content[0], "entry")
+	if entry == nil || entry.Kind != yaml.ScalarNode || entry.Value != from {
+		return false, nil
+	}
+	entry.Value = to
+	d.fm = fm
+	return true, nil
+}
+
+// renameRefs is a flow's body with every reference to screen from naming to,
+// whatever region or state follows. It reads references where the flow
+// parser does: in the text and in mermaid diagrams, not in other fences.
+func renameRefs(body, from, to string) string {
+	lines := strings.Split(body, "\n")
+	fence, isDiagram := "", false
+	for i, line := range lines {
+		if fence != "" {
+			switch {
+			case flows.IsFenceClose(line, fence):
+				fence = ""
+			case isDiagram:
+				lines[i] = renameLineRefs(line, from, to)
+			}
 			continue
 		}
-		out.WriteString(text[at:start] + to)
+		if run, info, ok := flows.OpenFence(line); ok {
+			fence, isDiagram = run, strings.EqualFold(info, "mermaid")
+			continue
+		}
+		lines[i] = renameLineRefs(line, from, to)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func renameLineRefs(line, from, to string) string {
+	var out strings.Builder
+	at := 0
+	for _, m := range flows.RefPattern.FindAllStringSubmatchIndex(line, -1) {
+		start, end := m[4], m[5] // the screen's group
+		if line[start:end] != from {
+			continue
+		}
+		out.WriteString(line[at:start] + to)
 		at = end
 	}
-	return out.String() + text[at:]
+	return out.String() + line[at:]
 }
