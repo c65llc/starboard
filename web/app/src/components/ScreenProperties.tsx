@@ -8,7 +8,9 @@
 import type { Model, Screen } from "@c65llc/starboard-core";
 
 import { compOn, compWith, listOf, mapOf, stateProblem, textOf, withKey } from "../screens/properties.ts";
+import { without } from "../without.ts";
 import { Checks, Fold, ListField, Select, TextField } from "./Fields.tsx";
+import { useOptimistic } from "./optimistic.ts";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 
@@ -102,10 +104,13 @@ function DesignFields({ screen, set }: { screen: Screen; set(key: string, value:
 interface Props {
   screen: Screen;
   model?: Model | undefined;
-  set(key: string, value: unknown): void;
+  set(key: string, value: unknown): unknown;
 }
 
-export function ScreenProperties({ screen, model, set }: Props) {
+export function ScreenProperties({ screen: saved, model, set: write }: Props) {
+  const [properties, edit] = useOptimistic(saved.properties ?? {});
+  const screen: Screen = { ...saved, properties };
+  const set = (key: string, value: unknown) => edit((now) => (value === null ? without(now, key) : { ...now, [key]: value }), () => write(key, value));
   const files = mapOf(screen, "files");
   const screenshots = mapOf(screen, "screenshots");
   const area = textOf(screen, "area") || screen.area;

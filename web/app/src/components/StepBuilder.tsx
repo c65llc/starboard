@@ -8,15 +8,17 @@
 import type { Flow, Model } from "@c65llc/starboard-core";
 
 import { draftOf, keepDraft } from "../drafts.ts";
-import { builtBody } from "../flows/step-builder.ts";
+import { splitFlow } from "../flows/body.ts";
+import { builtBody, isUnwritten } from "../flows/step-builder.ts";
 import type { BuiltStep } from "../flows/step-builder.ts";
 import { namedRegions } from "../screens/properties.ts";
+import { app } from "../store.ts";
 
 export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; add(body: string): void }) {
   const key = `flow-steps:${flow.id}`;
   const start: BuiltStep = { screen: model.screens.some((s) => s.id === flow.entry) ? flow.entry : model.screens[0]?.id ?? "", region: "", action: "" };
   const steps = draftOf<BuiltStep[]>(key) ?? [start];
-  const change = (next: BuiltStep[]) => keepDraft(key, next, (now) => now.flows.some((f) => f.id === flow.id));
+  const change = (next: BuiltStep[]) => keepDraft(key, next, (now) => now.flows.some((f) => f.id === flow.id && f.steps.length === 0 && isUnwritten(splitFlow(app.files.value[f.file] ?? "").body)));
   const update = (at: number, fields: Partial<BuiltStep>) => change(steps.map((step, i) => (i === at ? { ...step, ...fields } : step)));
   /** The step after one whose region links somewhere most likely happens there. */
   const following = (): BuiltStep => {

@@ -31,9 +31,9 @@ interface SharedProps {
   /** The extended base each base widget is from, by widget ID; absent or empty when the project extends none. */
   bases?: ReadonlyMap<string, string>;
   /** set sets key on the region at path, or on the screen when path is "". */
-  set(path: string, key: string, value: unknown): void;
+  set(path: string, key: string, value: unknown): unknown;
   /** setSource preserves scalar values in structured property replacements. */
-  setSource?(path: string, key: string, source: string): void;
+  setSource?(path: string, key: string, source: string): unknown;
   /** previewSource uses the authoritative dry-run transaction and never writes. */
   previewSource?(path: string, key: string, source: string): Promise<void>;
   sourceVersion?: object;

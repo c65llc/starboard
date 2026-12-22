@@ -14,6 +14,7 @@ import type { InteractionRow } from "../screens/properties.ts";
 import { actionWords, triggerWords } from "../screens/words.ts";
 import { without } from "../without.ts";
 import { Select, TextField } from "./Fields.tsx";
+import { useOptimistic } from "./optimistic.ts";
 
 /** What an interaction can refer to: the project's screens and their states, and this layout's regions. */
 export interface InteractionOffers {
@@ -40,7 +41,7 @@ interface Props {
   /** Whether model still has this region, with base as the interactions its file holds. */
   isCurrent: (model: Model, base: string) => boolean;
   offers: InteractionOffers;
-  commit(rows: InteractionRow[]): void;
+  commit(rows: InteractionRow[]): unknown;
 }
 
 function Row({ row, at, offers, change, remove }: { row: InteractionRow; at: number; offers: InteractionOffers; change(row: InteractionRow): void; remove(): void }) {
@@ -100,7 +101,7 @@ function Row({ row, at, offers, change, remove }: { row: InteractionRow; at: num
 }
 
 export function Interactions({ region, draftKey, isCurrent, offers, commit }: Props) {
-  const saved = interactionsWritten(region);
+  const [saved, edit] = useOptimistic(interactionsWritten(region));
   const base = JSON.stringify(saved);
   const key = `interactions:${draftKey}`;
   const draft = draftOf<Draft>(key);
@@ -111,7 +112,7 @@ export function Interactions({ region, draftKey, isCurrent, offers, commit }: Pr
       return;
     }
     keepDraft(key, undefined);
-    if (JSON.stringify(next) !== base) commit(next);
+    if (JSON.stringify(next) !== base) edit(() => next, () => commit(next));
   };
   return (
     <div class="inspector__interactions">

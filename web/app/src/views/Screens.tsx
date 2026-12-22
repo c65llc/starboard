@@ -244,11 +244,11 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
         previewSource={async (path, key, valueSource) => { await dryEdit(previewFiles, [{ op: "set", screen: screen.id, path, key, valueSource }]); }}
         setSource={(path, key, valueSource) => {
           const op = { op: "set", screen: screen.id, path, key, valueSource } as const;
-          void (studio ? stageScreenProperty(op) : edit([op]));
+          return studio ? stageScreenProperty(op) : edit([op]);
         }}
         set={(path, key, value) => {
           const op = { op: "set", screen: screen.id, path, key, value } as const;
-          void (studio ? stageScreenProperty(op) : edit([op]));
+          return studio ? stageScreenProperty(op) : edit([op]);
         }}
       />
       </fieldset>

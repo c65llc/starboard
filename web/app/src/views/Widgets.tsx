@@ -127,8 +127,8 @@ export function Widgets({ route }: { route: Route }) {
             bases={new Map(model.widgets.filter(w => w.base).map(w => [w.id, w.base]))}
             sourceVersion={files}
             previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
-            setSource={(path, key, valueSource) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }]); }}
-            set={(path, key, value) => { void saveAt(selected, [{ op: "set", widget: wanted, path, key, value }]); }} />
+            setSource={(path, key, valueSource) => saveAt(selected, [{ op: "set", widget: wanted, path, key, valueSource }])}
+            set={(path, key, value) => saveAt(selected, [{ op: "set", widget: wanted, path, key, value }])} />
         </fieldset>
       </aside>
     </InInspector> : null}

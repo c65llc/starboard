@@ -5,12 +5,13 @@
 // what it does, when it shows, how it is drawn, and a navigation region's
 // entries. "Edit as code" holds the structured ones as the file has them.
 
-import type { Model, Region, Screen, Widget } from "@c65llc/starboard-core";
+import type { Model, NavItem, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { layoutValue, navItemsSource, regionPropertySource } from "../screens/logic.ts";
 import { interactionsWritten, namedRegions, regionIdentity, regionsIn, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
 import { Checks, Fold, Select, TextField } from "./Fields.tsx";
 import { Interactions } from "./Interactions.tsx";
+import { useOptimistic } from "./optimistic.ts";
 import { PropertyField } from "./PropertyField.tsx";
 import type { PropertyKind } from "./PropertyField.tsx";
 
@@ -29,30 +30,39 @@ interface Props {
   /** Whether the region's kind holds children. */
   isContainer: boolean;
   /** set sets key on the region, or on its navigation entry at path. */
-  set(key: string, value: unknown, path?: string): void;
-  setSource?: ((key: string, source: string) => void) | undefined;
+  set(key: string, value: unknown, path?: string): unknown;
+  setSource?: ((key: string, source: string) => unknown) | undefined;
   preview?: ((key: string, source: string) => Promise<void>) | undefined;
 }
 
 /** Entries are a navigation region's links, in order. */
 function Entries({ region, screenIds, set, setSource }: Pick<Props, "region" | "screenIds" | "set" | "setSource">) {
+  const [items, edit] = useOptimistic(region.items);
   // Core keeps an entry's typed parameters only when the list is written as source.
-  const rewrite = (change: (items: unknown[]) => unknown[]) => {
-    if (setSource) setSource("items", navItemsSource(region, change));
+  const rewrite = (change: <T>(entries: T[], added: T) => T[]) => {
+    if (!setSource) return;
+    const label = `Entry ${items.length + 1}`;
+    const added: NavItem = { label, to: "", requires: "", status: "", path: "", line: 0 };
+    edit(
+      (now) => change(now, added).map((item, at) => ({ ...item, path: `${region.path}.items[${at}]` })),
+      () => setSource("items", navItemsSource({ ...region, items }, (entries) => change(entries, { label }))),
+    );
   };
+  const setOn = (at: number, path: string, key: "label" | "to", value: string) =>
+    edit((now) => now.map((item, i) => (i === at ? { ...item, [key]: value } : item)), () => set(key, value || null, path));
   return (
     <>
-      {region.items.map((item, at) => (
+      {items.map((item, at) => (
         <fieldset key={at} class="inspector__interaction">
           <legend>Entry {at + 1}</legend>
-          <TextField label="Entry label" value={item.label} required commit={(v) => set("label", v, item.path)} />
-          <Select label="Goes to" value={item.to} options={[{ value: "", label: "Nowhere yet" }, ...screenIds]} commit={(v) => set("to", v || null, item.path)} />
+          <TextField label="Entry label" value={item.label} required commit={(v) => setOn(at, item.path, "label", v)} />
+          <Select label="Goes to" value={item.to} options={[{ value: "", label: "Nowhere yet" }, ...screenIds]} commit={(v) => setOn(at, item.path, "to", v)} />
           {setSource ? (
             <div class="inspector__buttons">
-              <button type="button" class="button button--small" aria-label={`Move ${item.label} up`} disabled={at === 0} onClick={() => rewrite((items) => items.flatMap((entry, i) => (i === at - 1 ? [items[at], entry] : i === at ? [] : [entry])))}>
+              <button type="button" class="button button--small" aria-label={`Move ${item.label} up`} disabled={at === 0} onClick={() => rewrite((entries) => [...entries.slice(0, at - 1), ...entries.slice(at, at + 1), ...entries.slice(at - 1, at), ...entries.slice(at + 1)])}>
                 ↑
               </button>
-              <button type="button" class="button button--small" aria-label={`Remove ${item.label}`} onClick={() => rewrite((items) => items.filter((_entry, i) => i !== at))}>
+              <button type="button" class="button button--small" aria-label={`Remove ${item.label}`} onClick={() => rewrite((entries) => entries.filter((_entry, i) => i !== at))}>
                 Remove
               </button>
             </div>
@@ -60,7 +70,7 @@ function Entries({ region, screenIds, set, setSource }: Pick<Props, "region" | "
         </fieldset>
       ))}
       {setSource ? (
-        <button type="button" class="button button--small" onClick={() => rewrite((items) => [...items, { label: `Entry ${items.length + 1}` }])}>
+        <button type="button" class="button button--small" onClick={() => rewrite((entries, added) => [...entries, added])}>
           Add entry
         </button>
       ) : null}
@@ -69,20 +79,21 @@ function Entries({ region, screenIds, set, setSource }: Pick<Props, "region" | "
 }
 
 /** Styles is the token each part of the region is painted with. */
-function Styles({ region, roles, set }: { region: Region; roles: readonly string[]; set(key: string, value: unknown): void }) {
-  const offered = [...new Set([...roles, ...Object.keys(region.style)])];
+function Styles({ region, roles, set }: { region: Region; roles: readonly string[]; set(key: string, value: unknown): unknown }) {
+  const [style, edit] = useOptimistic(region.style);
+  const offered = [...new Set([...roles, ...Object.keys(style)])];
   return (
     <>
       {offered.map((role) => (
         <TextField
           key={role}
           label={`${role.charAt(0).toUpperCase()}${role.slice(1)} token`}
-          value={region.style[role] ?? ""}
+          value={style[role] ?? ""}
           placeholder="From the kind"
           commit={(v) => {
-            const next = { ...region.style, [role]: v };
+            const next = { ...style, [role]: v };
             const kept = Object.fromEntries(Object.entries(next).filter(([, token]) => token !== ""));
-            set("style", Object.keys(kept).length > 0 ? kept : null);
+            edit(() => kept, () => set("style", Object.keys(kept).length > 0 ? kept : null));
           }}
         />
       ))}
@@ -118,6 +129,7 @@ export function RegionProperties({ region, screen, widget, model, screenIds, tra
   const layout = screen ? Object.values(screen.layouts).find((override) => holds(override, region)) ?? screen.layout : widget?.layout ?? [];
   const identity = regionIdentity(layout, region);
   const states = screen?.states ?? [];
+  const [shownIn, editIn] = useOptimistic(owned.in);
   const values = layoutValue([region])[0] as Record<string, unknown>;
   const code: [key: string, label: string, kind: PropertyKind][] = [
     region.widget ? ["set", "Changes to the widget", "object"] : ["style", "Style", "object"],
@@ -166,7 +178,7 @@ export function RegionProperties({ region, screen, widget, model, screenIds, tra
       </Fold>
       {screen ? (
         <Fold label="Shown in states">
-          {states.length > 0 ? <Checks legend="Shows in" options={states} value={owned.in} commit={(v) => set("in", v)} /> : <p class="inspector__hint">This screen has one state. Add more under the screen's States to show this region in only some of them.</p>}
+          {states.length > 0 ? <Checks legend="Shows in" options={states} value={shownIn} commit={(v) => editIn(() => v ?? undefined, () => set("in", v))} /> : <p class="inspector__hint">This screen has one state. Add more under the screen's States to show this region in only some of them.</p>}
         </Fold>
       ) : null}
       <Fold label="Size and style">
