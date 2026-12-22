@@ -47,7 +47,8 @@ func (e *editor) renameScreen(from, to string, f Files) error {
 // what names it: the same region in the screen's other layouts, the targets
 // of the screen's interactions, and the references in the flows' bodies. A
 // region written in one layout and its override is one region to a flow, so
-// it keeps one name.
+// it keeps one name. When a layout has two regions of the old name, only the
+// one at path is renamed.
 func (e *editor) renameRegion(screen, path, to string, f Files) error {
 	screens, err := e.screens()
 	if err != nil {
@@ -79,11 +80,15 @@ func (e *editor) renameRegion(screen, path, to string, f Files) error {
 	}
 	layouts := layoutsOf(node)
 	for _, layout := range layouts {
-		if namesRegion(layout, to) {
+		if countRegions(layout, to) > 0 {
 			return fmt.Errorf("%w: screen %s already has a region called %s", ErrBadEdit, screen, to)
 		}
 	}
-	if from == "" {
+	// Two regions of one layout with the same name are a mistake that this
+	// rename repairs. What refers to the name could mean either of them, so it
+	// stays with the one that keeps it.
+	isShared := slices.ContainsFunc(layouts, func(layout *yaml.Node) bool { return countRegions(layout, from) > 1 })
+	if from == "" || isShared {
 		return setKey(t.node, "region", to)
 	}
 	for _, layout := range layouts {
@@ -132,14 +137,15 @@ func eachRegion(list *yaml.Node, do func(*yaml.Node)) {
 	}
 }
 
-func namesRegion(layout *yaml.Node, name string) bool {
-	found := false
+// countRegions is how many regions of layout are called name.
+func countRegions(layout *yaml.Node, name string) int {
+	count := 0
 	eachRegion(layout, func(region *yaml.Node) {
 		if n := lookup(region, "region"); n != nil && n.Value == name {
-			found = true
+			count++
 		}
 	})
-	return found
+	return count
 }
 
 // renameRegionIn renames region from in layout, with the interactions that

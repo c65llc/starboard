@@ -259,6 +259,26 @@ func TestRenameRegionNamesANamelessRegion(t *testing.T) {
 	assert.NotContains(t, got.Files, "docs/flows/flows/go.md")
 }
 
+func TestRenameRegionRepairsADuplicateName(t *testing.T) {
+	f := regionProject()
+	before := f["docs/flows/screens.yaml"]
+	duplicated := strings.Replace(before, "{region: buy, widget: card}", "{region: go, widget: card}", 1)
+	require.NotEqual(t, before, duplicated)
+	f["docs/flows/screens.yaml"] = duplicated
+
+	got, err := Edit(f, []EditOp{{Op: "renameRegion", Screen: "trip.home", Path: "layout[0].children[4]", To: "buy"}})
+	require.NoError(t, err)
+	registry := got.Files["docs/flows/screens.yaml"]
+	assert.Contains(t, registry, "{region: buy, widget: card}")
+	assert.Equal(t, strings.Count(before, "region: go,"), strings.Count(registry, "region: go,"), "the other regions called go keep their name")
+	assert.Contains(t, registry, "target: go}", "what names the region stays with the one that keeps the name")
+	for id := range f {
+		if id != "docs/flows/screens.yaml" {
+			assert.NotContains(t, got.Files, id, "no flow changes")
+		}
+	}
+}
+
 func TestRenameRegionKeepsAnEarlierFlowEdit(t *testing.T) {
 	got, err := Edit(regionProject(), []EditOp{
 		{Op: "setFlowMeta", Flow: "other", Key: "title", Value: "Changed"},
