@@ -101,8 +101,9 @@ export function drawMissing(body: string, missing: readonly Undrawn[], syntax: R
   const block = extractDiagramBlock(body);
   if (!block || !isFlowchart(block.source)) return body;
   const ids = new Map<string, string>();
-  for (const m of block.source.matchAll(/([A-Za-z][\w-]*)\s*[[({>]+"?(@[^"\])}\s]+)/g)) {
-    const screen = findRefs(m[2] ?? "", syntax)[0]?.screen;
+  // Comments, edge labels and loose quotes are taken whole, and so is a node's label, so that no match starts inside one.
+  for (const m of block.source.matchAll(/%%.*|\|[^|\n]*\||"[^"]*"|([A-Za-z]\w*(?:-\w+)*)[ \t]*[[({>]+[ \t]*(?:"([^"]*)"|([^"\])}\n]*))/g)) {
+    const screen = findRefs(m[2] ?? m[3] ?? "", syntax)[0]?.screen;
     if (screen && m[1] && !ids.has(screen)) ids.set(screen, m[1]);
   }
   const taken = new Set([...block.source.matchAll(/[A-Za-z][\w-]*/g)].map((m) => m[0]));

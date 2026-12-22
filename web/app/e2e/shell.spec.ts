@@ -294,6 +294,11 @@ test("after Close Project with the sidebar hidden, the start screen shows Recent
   await recent.getByRole("button", { name: "Hide sidebar" }).click();
   await expect(recent).toBeHidden();
   await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
+  // A project opened while it covers the window is not opened behind it.
+  await page.getByRole("button", { name: "Show sidebar" }).click();
+  await page.getByRole("button", { name: "Open Example Project" }).click();
+  await expect(page.getByRole("link", { name: /^Lint:/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("complementary", { name: "Navigator" })).toBeHidden();
 });
 
 test("on a narrow window the sidebar starts hidden, so the project menu is not under it, and shows from the toolbar", async ({ page }) => {

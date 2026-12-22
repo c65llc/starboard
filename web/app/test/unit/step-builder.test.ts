@@ -73,6 +73,16 @@ describe("steps the diagram does not show", () => {
     expect(drawMissing("No diagram", [{ screen: "a.b", from: undefined }], syntax)).toBe("No diagram");
   });
 
+  it.each([
+    ['home["Home (@plants.list)"]', "home"],
+    ["home[@plants.list]", "home"],
+    ['a-->|"b[@plants.list]"|plant-list[("@plants.list")]', "plant-list"],
+    ['%% old["@plants.list"]\n  now(["See @plants.list"])', "now"],
+  ])("finds the node a screen is on, whatever its label holds: %s", (source, id) => {
+    const body = `\`\`\`mermaid\nflowchart TD\n  ${source}\n\`\`\`\n`;
+    expect(drawMissing(body, [{ screen: "plants.detail", from: "plants.list" }], syntax)).toContain(`\n  ${id} --> s1["@plants.detail"]\n`);
+  });
+
   it("adds nodes to flowcharts only, whatever comes before the word", () => {
     const body = "```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n";
     expect(drawMissing(body, [{ screen: "a.b", from: undefined }], syntax)).toBe(body);
