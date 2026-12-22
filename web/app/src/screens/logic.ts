@@ -350,6 +350,13 @@ export function regionPropertySource(region: Region, key: string): string {
   return value === undefined ? "" : yamlSource(value);
 }
 
+/** navItemsSource is region's navigation entries as change leaves them, as source that keeps each entry's parameter types. */
+export function navItemsSource(region: Region, change: (items: unknown[]) => unknown[]): string {
+  const items = sourceRegionValue(region)["items"];
+  const next = change(Array.isArray(items) ? items : []);
+  return next.length > 0 ? yamlSource(next) : "null";
+}
+
 /**
  * layoutSourceValue serializes a copied layout for EditOp.valueSource. Canonical
  * parameter literals retain scalar types and large integers; models without
@@ -488,11 +495,11 @@ export function fixable(diagnostics: Diagnostic[]): number {
  */
 export function newScreenProblem(s: { id: string; title: string }, screens: Screen[], pattern: string): string | null {
   const id = s.id.trim();
+  if (s.title.trim() === "") return "Enter a title.";
   if (id === "") return "Enter an ID, such as trip.timeline.";
   if (!new RegExp(pattern).test(id)) {
-    return `${id} is not a screen ID: an ID must match ${pattern}, as trip.timeline does.`;
+    return `${id} is not a screen ID. Use lower-case words joined with dots or hyphens, such as trip.timeline.`;
   }
   if (screens.some((x) => x.id === id)) return `A screen ${id} already exists; choose another ID.`;
-  if (s.title.trim() === "") return "Enter a title.";
   return null;
 }

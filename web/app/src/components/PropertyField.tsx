@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
+
+import { plainProblem } from "../screens/plain-problem.ts";
 
 export type PropertyKind = "text" | "strings" | "stringMap" | "files" | "status" | "comp" | "fidelity" | "object" | "array" | "width";
+const WRONG_SHAPE: Partial<Record<PropertyKind, string>> = {
+  strings: 'Write a list of names, such as ["empty", "editing"].',
+  stringMap: 'Write one value for each name, such as {"web": "path.png"}.',
+  files: 'Write a list of paths for each platform, such as {"web": ["src/app.tsx"]}.',
+  status: 'Write "shipped" or "proposed", or one for each platform, such as {"web": "shipped"}.',
+  comp: 'Write a path, or one for each form factor, such as {"phone": "designs/phone.png"}.',
+  object: "Write the fields between { and }.",
+  array: "Write the entries between [ and ].",
+};
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
 const stringMap = (value: unknown): boolean => isObject(value) && Object.values(value).every((item) => typeof item === "string");
@@ -42,34 +53,82 @@ export function parseProperty(text: string, kind: PropertyKind): { value: unknow
       : kind === "comp" ? comp(value)
       : kind === "array" ? Array.isArray(value)
       : isObject(value);
-    return valid ? { value } : { problem: `The value has the wrong shape for ${kind}. Check the property and apply again.` };
-  } catch { return { problem: "This is not valid JSON. Fix it before applying the property." }; }
+    return valid ? { value } : { problem: `${WRONG_SHAPE[kind] ?? "The value has the wrong shape."}` };
+  } catch { return { problem: "This is not valid JSON. Check its quotes, commas and brackets." }; }
 }
 
-/** One explicit property edit; unrelated fields and variants never enter its set. */
-export function PropertyField({ label, kind, value, commit, source, commitSource }: { label: string; kind: PropertyKind; value: unknown; commit(value: unknown): void; source?: string | undefined; commitSource?: ((source: string) => void) | undefined }) {
+interface Props {
+  label: string;
+  kind: PropertyKind;
+  value: unknown;
+  commit(value: unknown): void;
+  source?: string | undefined;
+  commitSource?: ((source: string) => void) | undefined;
+  /** check tries source without writing it, and rejects with what is wrong. */
+  check?: ((source: string) => Promise<void>) | undefined;
+}
+
+/**
+ * PropertyField is one property as the file has it. It saves when it is
+ * left, like the other fields; text that cannot be saved stays, with the
+ * reason under it. Unrelated fields and variants never enter its edit.
+ */
+export function PropertyField({ label, kind, value, commit, source, commitSource, check }: Props) {
   const usesSource = source !== undefined && commitSource !== undefined;
   const initial = usesSource ? source : value === undefined || value === null ? "" : kind === "text" || kind === "width" || kind === "fidelity" ? String(value) : JSON.stringify(value, null, 2);
   const [text, setText] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
-  const simple = kind === "text" || kind === "width" || kind === "fidelity";
+  // The latest check asked for: an earlier one's answer is about older text.
+  const asked = useRef(0);
   const id = `property-${label.replace(/[^a-zA-Z0-9]/g, "-")}`;
-  const apply = () => {
-    if (usesSource) { setProblem(null); commitSource(text.trim() || "null"); return; }
-    const parsed = parseProperty(text, kind);
-    if ("problem" in parsed) { setProblem(parsed.problem); return; }
+  const save = async () => {
+    const request = ++asked.current;
+    if (text === initial) return;
+    if (!usesSource) {
+      const parsed = parseProperty(text, kind);
+      if ("problem" in parsed) return setProblem(parsed.problem);
+      setProblem(null);
+      return commit(parsed.value);
+    }
+    const written = text.trim() || "null";
+    try {
+      await check?.(written);
+    } catch (error) {
+      if (request === asked.current) setProblem(plainProblem(error instanceof Error ? error.message : String(error)));
+      return;
+    }
+    if (request !== asked.current) return;
     setProblem(null);
-    commit(parsed.value);
+    commitSource(written);
+  };
+  const discard = () => {
+    asked.current++;
+    setText(initial);
+    setProblem(null);
   };
   return (
     <div class="field">
       <label for={id}>{label}</label>
-      {simple ? <input id={id} value={text} onInput={(event) => setText(event.currentTarget.value)} />
-        : <textarea id={id} rows={4} value={text} spellcheck={false} onInput={(event) => setText(event.currentTarget.value)} />}
-      {usesSource ? <small class="field__hint">YAML values preserve parameter types. Changes are validated before saving.</small> : null}
-      {problem ? <p role="alert">{problem}</p> : null}
-      <button type="button" class="button button--small" disabled={text === initial} onClick={apply}>Apply {label}</button>
-      {usesSource ? <button type="button" class="button button--small" disabled={text === initial} onClick={() => { setText(initial); setProblem(null); }}>Reset {label}</button> : null}
+      <textarea
+        id={id}
+        rows={4}
+        value={text}
+        spellcheck={false}
+        aria-invalid={problem !== null ? true : undefined}
+        aria-describedby={problem !== null ? `${id}-problem` : undefined}
+        onInput={(event) => {
+          asked.current++;
+          setText(event.currentTarget.value);
+        }}
+        onBlur={() => void save()}
+      />
+      {problem ? <p class="field__problem" role="alert" id={`${id}-problem`}>Not saved. {problem}</p> : null}
+      {text !== initial ? (
+        // Pressing it must not first leave the field, which saves.
+        <button type="button" class="button button--small" onMouseDown={(event) => event.preventDefault()} onClick={discard}>
+          Discard change to {label}
+        </button>
+      ) : null}
     </div>
   );
 }

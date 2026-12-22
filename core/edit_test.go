@@ -173,7 +173,7 @@ func TestEditErrors(t *testing.T) {
 		msg  string
 	}{
 		{"unknown op", EditOp{Op: "rename"}, ErrUnknownOp,
-			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, addWidget, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, removeWidget, set, setFlowMeta, writeFlowBody"},
+			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, addWidget, generate, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, removeWidget, set, setFlowMeta, writeFlowBody"},
 		{"unknown screen", EditOp{Op: "removeScreen", Screen: "nope"}, ErrUnknownScreen,
 			"op 0 (removeScreen): unknown screen: nope; use one of activity.editor, odd.layouts, odd.scalar, odd.screen, trip.timeline"},
 		{"unknown flow", EditOp{Op: "setFlowMeta", Flow: "nope", Key: "title", Value: "x"}, ErrUnknownFlow,
@@ -791,4 +791,44 @@ func TestEditMotionFields(t *testing.T) {
 	for _, d := range got.Diagnostics {
 		assert.NotContains(t, []string{"state-unknown", "schema-invalid", "action-target-unknown"}, d.Rule, d.Message)
 	}
+}
+
+func TestEditGenerateLeavesNoStalePage(t *testing.T) {
+	f := trip(t)
+	want, err := Generate(f)
+	require.NoError(t, err)
+	maps.Copy(f, want)
+
+	res, err := Edit(f, []EditOp{
+		{Op: "generate"}, // runs last, wherever it is
+		{Op: "set", Screen: "trip.timeline", Key: "title", Value: "Days"},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, res.Files, "docs/flows/generated/screens.md")
+	assert.Empty(t, res.Removed)
+	assert.NotContains(t, rulesOf(res), "generated-stale")
+	maps.Copy(f, res.Files)
+
+	// Off a form factor, the screen's wireframe on it is obsolete.
+	res, err = Edit(f, []EditOp{{Op: "set", Screen: "trip.timeline", Key: "formFactors", Value: []any{"phone"}}, {Op: "generate"}})
+	require.NoError(t, err)
+	assert.Contains(t, res.Removed, "docs/flows/generated/wireframes/trip.timeline.web-wide.svg")
+	assert.NotContains(t, rulesOf(res), "generated-stale")
+}
+
+func TestEditGenerateSkipsAProjectWithLoadErrors(t *testing.T) {
+	f := trip(t)
+	f["docs/flows/flows/broken.md"] = "---\nid: [\n---\n"
+	res, err := Edit(f, []EditOp{{Op: "generate"}})
+	require.NoError(t, err)
+	assert.Empty(t, res.Files)
+	assert.Empty(t, res.Removed)
+}
+
+func rulesOf(res EditResult) []string {
+	var out []string
+	for _, d := range res.Diagnostics {
+		out = append(out, d.Rule)
+	}
+	return out
 }

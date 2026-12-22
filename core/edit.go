@@ -20,6 +20,7 @@ import (
 	"github.com/c65llc/starboard/internal/diag"
 	"github.com/c65llc/starboard/internal/flows"
 	"github.com/c65llc/starboard/internal/format"
+	"github.com/c65llc/starboard/internal/generate"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/yamlx"
@@ -73,6 +74,11 @@ var (
 //     (flows.IDPattern), with front matter id: Flow plus Value's keys (a
 //     mapping holding at least a title; only flow front matter keys) and an
 //     empty Steps section.
+//   - generate: writes the generated pages the edited sources make stale
+//     and names the ones they no longer make in EditResult.Removed, as
+//     Generate and Fix do. It runs after every other op, wherever it is in
+//     the list. A project that does not load clean generates nothing: its
+//     lint findings say why.
 //
 // Path is a region path as Model gives it: layout[2].children[0],
 // layout[1].item, layout[3].items[0] or layouts.tablet[0].
@@ -99,9 +105,11 @@ type EditOp struct {
 }
 
 // EditResult is an edit's outcome: the files it changed, in canonical
-// form, and the lint findings of the edited project, not strict.
+// form, the generated files a generate op found obsolete, sorted, and the
+// lint findings of the edited project with those removed, not strict.
 type EditResult struct {
 	Files       map[string]string `json:"files"`
+	Removed     []string          `json:"removed,omitempty"`
 	Diagnostics []diag.Diagnostic `json:"diagnostics"`
 }
 
@@ -151,8 +159,39 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 	}
 	next := maps.Clone(f)
 	maps.Copy(next, changed)
+	var removed []string
+	if e.generate {
+		pages := map[string]string{}
+		pages, removed = stalePages(next)
+		maps.Copy(changed, pages)
+		maps.Copy(next, pages)
+		for _, name := range removed {
+			delete(next, name)
+		}
+	}
 	res, _ := Lint(next, false) // Lint fails only as load does, and load passed
-	return EditResult{Files: changed, Diagnostics: res.Diagnostics}, nil
+	return EditResult{Files: changed, Removed: removed, Diagnostics: res.Diagnostics}, nil
+}
+
+// stalePages is what generate would change in f: the pages to write, and
+// the sorted obsolete ones to remove. Both are empty when f does not load
+// clean, as nothing can be generated from it.
+func stalePages(f Files) (write map[string]string, remove []string) {
+	write = map[string]string{}
+	_, p, err := loadClean(f)
+	if err != nil {
+		return write, nil
+	}
+	want := generate.All(p)
+	changes, _ := generate.Diff(p, want) // reading the MemFS f was loaded into cannot fail
+	for _, ch := range changes {
+		if ch.Kind == generate.Extra {
+			remove = append(remove, ch.Path)
+		} else {
+			write[ch.Path] = string(want[ch.Path])
+		}
+	}
+	return write, remove
 }
 
 // editor holds the decoded files ops have touched.
@@ -165,6 +204,8 @@ type editor struct {
 	reg     *yaml.Node // the registry's document node, once decoded
 	flows   map[string]string
 	docs    map[string]*flowDoc // by stem, once decoded
+
+	generate bool // a generate op asked for the generated pages too
 }
 
 // baseWidgets is the ID of every widget p takes from its base, as it is,
@@ -194,7 +235,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "addWidget", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "set", "setFlowMeta", "writeFlowBody"}
 
 // sourceValue is parsed only through the safe source-edit boundary.
 type sourceValue struct{ node *yaml.Node }
@@ -224,6 +265,9 @@ func (e *editor) apply(op EditOp, f Files) error {
 		return fmt.Errorf("%w: widget %s is base %q's; change it in the base's repository, then run starboard extends update", ErrBaseWidget, op.Widget, name)
 	}
 	switch op.Op {
+	case "generate":
+		e.generate = true
+		return nil
 	case "setFlowMeta", "writeFlowBody":
 		d, err := e.flow(op.Flow, f)
 		if err != nil {

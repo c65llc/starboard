@@ -12,7 +12,7 @@ import { getCore } from "./core.ts";
 import { flowPreviewIssue } from "./flows/preview-state.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
-import { navigate, route } from "./router.ts";
+import { navigate, route, withoutProblems } from "./router.ts";
 import type { Route } from "./router.ts";
 import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
@@ -192,7 +192,9 @@ export const shellHost: ShellHost = {
   subtitle: subtitleFor,
   get problems(): ShellHost["problems"] {
     const flow = studioBridge.value ? visibleFlowPreviewIssue() : null;
-    return { to: flow ? { name: "flowEdit", flow } : { name: "screens" }, isView: false };
+    if (flow) return { to: { name: "flowEdit", flow }, isView: false };
+    // Over the view that shows, which stays; pressed again, it closes.
+    return { to: route.value.problems ? withoutProblems(route.value) : { ...route.value, problems: true }, isView: false };
   },
   commands: starboardCommands,
   get nativeMenu() {

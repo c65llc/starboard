@@ -29,9 +29,12 @@ import { Wireframe } from "../components/Wireframe.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import type { TabSpec } from "../components/Toolbar.tsx";
+import { ZoomControl } from "../components/ZoomControl.tsx";
+import { wireframeZoom } from "../zoom.ts";
 import { hrefFor } from "../router.ts";
 import type { Route } from "../router.ts";
 import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, tab } from "../screens/editor.ts";
+import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { brokenRegistry, filterTreeRows, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
@@ -89,13 +92,14 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
   const draft = studio ? screenDraft.value : null;
   const draftTitle = draft?.ops.find(op => op.screen === screen.id && op.path === "" && op.key === "title")?.value;
   const files = app.files.value;
+  const transitions = useTransitions(files);
   const previewFiles = applicableDraft(draft, files)?.files ?? files;
   useEffect(() => {
     if (!studio) return;
     const shortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !event.metaKey || event.altKey || event.key.toLowerCase() !== "s") return;
       const field = document.activeElement;
-      if (field instanceof HTMLElement && field.matches(".inspector .field input:not([data-live-draft])")) field.blur();
+      if (field instanceof HTMLElement && field.matches(".inspector :is(input, textarea):not([data-live-draft])")) field.blur();
       if (!screenDraft.value) return;
       event.preventDefault();
       if (event.shiftKey) setPreview(true);
@@ -224,6 +228,8 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       }}>Use shared layout for {formFactor}</button> : null}
 
       <Inspector
+        model={model}
+        transitions={transitions}
         screen={screen}
         screenTitleDraft={typeof draftTitle === "string" ? draftTitle : undefined}
         region={region}
@@ -246,6 +252,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
         }}
       />
       </fieldset>
+      {studio ? null : <ScreenRefs screen={screen} flows={model.flows} />}
       {studio ? <ScreenDraftBar files={files} preview={preview} setPreview={setPreview} /> : null}
     </aside>
   );
@@ -284,7 +291,7 @@ export function Screens({ route }: { route: Route }) {
   const showSource = hasSource && (tab.value === "source" || !screen);
   const [navigatorView, setNavigatorView] = useState<"Outline" | "Insert">("Outline");
   const [split, setSplit] = useState(false);
-  const [zoom, setZoom] = useState<number | undefined>(undefined);
+  const zoom = wireframeZoom.value;
   const canSplit = studio && (screen?.formFactors.length ?? 0) > 1;
   const activeSplit = canSplit && split && !showSource;
   const outline = studio && navigatorView === "Outline" && Boolean(screen) && !showSource && !activeSplit;
@@ -308,7 +315,7 @@ export function Screens({ route }: { route: Route }) {
     if (screen) chosen.value = { screen: screen.id, formFactor: id.slice("ff-".length) };
   };
   const override =
-    screen && !showSource && !activeSplit && formFactor && !(formFactor in screen.layouts)
+    screen && !showSource && !activeSplit && formFactor && formFactor !== screen.formFactors[0] && !(formFactor in screen.layouts)
       ? {
           formFactor,
           disabled: layoutLocked,
@@ -331,7 +338,7 @@ export function Screens({ route }: { route: Route }) {
         const key = e.key.toLowerCase();
         const factor = screen?.formFactors[Number(key) - 1];
         if (key === "f" && !showSource) {
-          setZoom(undefined);
+          wireframeZoom.value = undefined;
           e.preventDefault();
         } else if (key === "i") {
           setNavigatorView("Insert");
@@ -369,19 +376,7 @@ export function Screens({ route }: { route: Route }) {
             <div class="studio-viewport__zoom">
               <PlayLink screen={screen} />
               <StatePicker screen={screen} />
-              <label>
-                <span class="visually-hidden">Canvas zoom</span>
-                <select value={zoom ?? "fit"} onChange={event => {
-                  const value = event.currentTarget.value;
-                  setZoom(value === "fit" ? undefined : Number(value));
-                }}>
-                  <option value="fit">Fit</option>
-                  <option value="0.75">75%</option>
-                  <option value="1">100%</option>
-                  <option value="1.25">125%</option>
-                </select>
-              </label>
-              <button type="button" class="button button--small" onClick={() => setZoom(undefined)}>Fit</button>
+              <ZoomControl />
             </div>
           ) : undefined}
           onSay={(text) => {
@@ -452,6 +447,7 @@ export function Screens({ route }: { route: Route }) {
                 <div class="screens__state-bar">
                   <StatePicker screen={screen} />
                   <PlayLink screen={screen} />
+                  <ZoomControl />
                 </div>
               )}
               {formFactor ? (
@@ -463,7 +459,7 @@ export function Screens({ route }: { route: Route }) {
                   state={state}
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
-                  zoom={studio ? zoom : undefined}
+                  zoom={zoom}
                   layoutLocked={layoutLocked}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
@@ -472,7 +468,6 @@ export function Screens({ route }: { route: Route }) {
               ) : (
                 <p class="screens__note">{NO_FORM_FACTOR}</p>
               )}
-              {!studio ? <ScreenRefs screen={screen} flows={model?.flows ?? []} /> : null}
             </div>
           ) : null}
         </div>

@@ -116,6 +116,17 @@
   color: var(--color-secondary);
 }
 
+/* In the sidebar, each control has its own line. */
+.sidebar-filters .map-focus {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block-start: var(--space-2);
+}
+
+.sidebar-filters .map-focus__legend {
+  float: none;
+}
+
 .map-focus__level {
   display: flex;
   align-items: center;

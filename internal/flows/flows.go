@@ -42,7 +42,7 @@ type Ref struct {
 // Step is one item of the list under the Steps heading. Number is its
 // 1-based position, whatever number the Markdown gives it. Text is the item's
 // own text, wrapped lines joined with a space. Ref is the first reference in
-// Text, or nil. Branches are the item's nested bullets as raw text.
+// Text, or nil, with the first region Text names on that screen. Branches are the item's nested bullets as raw text.
 type Step struct {
 	Number   int
 	Text     string
@@ -410,10 +410,20 @@ func (b *bodyScanner) start(text string, n int, refs []Ref) {
 	b.setRef(refs)
 }
 
+// setRef keeps the step's reference: its first, whose screen the step is on,
+// pointing at the first region the step names on that screen. "On
+// @plants.list, choose @plants.list#due-plant" acts on due-plant.
 func (b *bodyScanner) setRef(refs []Ref) {
-	if b.cur.Ref == nil && len(refs) > 0 {
-		r := refs[0]
-		b.cur.Ref = &r
+	for _, r := range refs {
+		switch {
+		case b.cur.Ref == nil:
+			b.cur.Ref = &r
+		case b.cur.Ref.Region == "" && r.Region != "" && r.Screen == b.cur.Ref.Screen:
+			b.cur.Ref.Region = r.Region
+			if b.cur.Ref.State == "" {
+				b.cur.Ref.State = r.State
+			}
+		}
 	}
 }
 

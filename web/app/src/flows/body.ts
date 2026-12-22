@@ -197,11 +197,11 @@ export function diff(a: string, b: string): { from: number; to: number; insert: 
  */
 export function newFlowProblem(f: { id: string; title: string }, flows: Flow[], pattern: string): string | null {
   const id = f.id.trim();
+  if (f.title.trim() === "") return "Enter a title.";
   if (id === "") return "Enter an ID, such as add-activity: it names the flow's file.";
   if (!new RegExp(pattern).test(id)) {
     return "An ID is lower-case letters, digits and hyphens, starting with a letter, such as add-activity.";
   }
   if (flows.some((x) => x.id === id)) return `A flow ${id} already exists; choose another ID.`;
-  if (f.title.trim() === "") return "Enter a title.";
   return null;
 }

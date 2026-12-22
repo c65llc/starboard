@@ -95,7 +95,7 @@ test("the screen picker (Mod+P) filters by text and by status:proposed, groups b
   await expect(screenPicker(page)).toContainText("trip.timeline");
 });
 
-test("edit label: changes the memory host's screens.yaml and nothing else, formatted as core.format would", async ({ page }) => {
+test("edit label: changes the memory host's screens.yaml and the pages generated from it, formatted as core.format would", async ({ page }) => {
   await openTimeline(page);
   const before = await hostFiles(page);
   await region(page, "add-activity").click();
@@ -107,7 +107,8 @@ test("edit label: changes the memory host's screens.yaml and nothing else, forma
   await expect(saveStatus(page)).toHaveText(/Saved/);
 
   const after = await hostFiles(page);
-  expect(changedPaths(before, after)).toEqual([REGISTRY]);
+  expect(changedPaths(before, after).filter((path) => !path.startsWith("docs/flows/generated/"))).toEqual([REGISTRY]);
+  expect(changedPaths(before, after)).toContain("docs/flows/generated/wireframes/trip.timeline.phone.svg");
   const count = (text: string | undefined, of: string) => (text ?? "").split(of).length - 1;
   expect(count(after[REGISTRY], "label: Add a plan")).toBe(1);
   expect(count(after[REGISTRY], "label: Add activity")).toBe(count(before[REGISTRY], "label: Add activity") - 1);
@@ -246,7 +247,7 @@ test("undo restores a removed region and selects it again", async ({ page }) => 
   await expect(page.getByRole("form", { name: "Region · add-activity" })).toBeVisible();
 });
 
-test("lint click selects the region a finding is about; Fix automatically regenerates", async ({ page }) => {
+test("lint click selects the region a finding is about, and an edit leaves nothing generated stale", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await openTimeline(page);
   const before = await hostFiles(page);
@@ -259,10 +260,10 @@ test("lint click selects the region a finding is about; Fix automatically regene
   const lint = page.getByRole("region", { name: "Problems" });
   const finding = lint.getByRole("button", { name: /label-too-long/ });
   await expect(finding).toBeVisible();
-  const stale = lint.getByRole("listitem").filter({ hasText: "generated-stale" });
-  await expect(stale.first()).toBeVisible();
-  const staleMessage = stale.first().locator(".finding__message");
-  await expect.poll(() => staleMessage.evaluate(message => message.scrollWidth <= message.clientWidth + 1)).toBe(true);
+  await expect(lint.getByRole("listitem").filter({ hasText: "generated-stale" })).toHaveCount(0);
+  await expect(lint.getByRole("button", { name: /automatically$/ })).toHaveCount(0);
+  const message = finding.locator(".finding__message");
+  await expect.poll(() => message.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 
   // Each finding links its rule's page, beside the button, opening a new tab.
   const docs = lint.getByRole("link", { name: "Docs for label-too-long" }).first();
@@ -280,10 +281,7 @@ test("lint click selects the region a finding is about; Fix automatically regene
   await expect(page.getByRole("form", { name: "Region · add-activity" })).toBeVisible();
   await expectNoAxeViolations(page);
 
-  const fix = lint.getByRole("button", { name: /^Fix \d+ automatically$/ });
-  await fix.click();
   await expect(page.getByRole("link", { name: /0 errors, 1 warning/ })).toBeVisible();
-  await expect(stale).toHaveCount(0);
   const changed = changedPaths(before, await hostFiles(page));
   expect(changed).toContain(REGISTRY);
   expect(changed).toContain("docs/flows/generated/wireframes/trip.timeline.phone.svg");

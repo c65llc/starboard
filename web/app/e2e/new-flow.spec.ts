@@ -26,7 +26,7 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   await open.click();
   const dialog = page.getByRole("dialog", { name: "New flow" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await expect(dialog.getByLabel("Title")).toBeFocused();
   await expectNoAxeViolations(page);
 
   await page.keyboard.press("Escape");
@@ -34,8 +34,10 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   await expect(open).toBeFocused();
 
   await open.click();
-  await dialog.getByLabel("ID").fill("Plan a day");
+  // The ID follows the title until one is typed.
   await dialog.getByLabel("Title").fill("Plan a day");
+  await expect(dialog.getByLabel("ID")).toHaveValue("plan-a-day");
+  await dialog.getByLabel("ID").fill("Plan a day");
   await dialog.getByRole("button", { name: "Add flow" }).click();
   await expect(dialog.getByRole("alert")).toContainText("lower-case letters");
   await expect(dialog).toBeVisible();

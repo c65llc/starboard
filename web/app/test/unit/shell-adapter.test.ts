@@ -40,14 +40,14 @@ describe("Starboard's shell host", () => {
     expect(shellHost.openFolderKbd).toBe("⌘O");
   });
 
-  it("switches between the four views, and Problems opens Screens", () => {
+  it("switches between the four views, and Problems opens over the one showing", () => {
     expect(shellHost.views.map((v) => [v.label, hrefFor(v.to)])).toEqual([
       ["Gallery", "#/gallery"],
       ["Screens", "#/screens"],
       ["Flows", "#/flows"],
       ["App map", "#/map"],
     ]);
-    expect(shellHost.problems).toEqual({ to: { name: "screens" }, isView: false });
+    expect(shellHost.problems).toEqual({ to: { ...route.value, problems: true }, isView: false });
   });
 
   it("jumps to a region in a displayed override when every form factor overrides the shared layout", () => {
@@ -111,7 +111,9 @@ describe("Starboard's shell host", () => {
       expect(shellHost.problems.to).toEqual({ name: "flowEdit", flow: "add-activity" });
 
       route.value = { name: "gallery" };
-      expect(shellHost.problems.to).toEqual({ name: "screens" });
+      expect(shellHost.problems.to).toEqual({ name: "gallery", problems: true });
+      route.value = { name: "gallery", problems: true };
+      expect(shellHost.problems.to).toEqual({ name: "gallery" });
       expect(shellHost.studio?.status?.()).toBeUndefined();
     } finally {
       flowPreviewIssue.value = null;

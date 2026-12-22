@@ -25,6 +25,7 @@ import { wireframeTheme } from "../state/theme.ts";
 import { app } from "../store.ts";
 import { shellHost } from "../shell-adapter.ts";
 import { treeRows } from "../screens/logic.ts";
+import { ZoomControl } from "../components/ZoomControl.tsx";
 import "./flows.css";
 import "./walk.css";
 
@@ -153,6 +154,7 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
             </select>
           </label>
         ) : null}
+        {offered.length > 0 ? <ZoomControl /> : null}
       </div>
       {offered.length === 0 && steps.length > 0 ? (
         <p class="view__note">None of this flow's steps names a screen with a form factor, so there are no wireframes to show.</p>

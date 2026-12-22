@@ -29,7 +29,7 @@ const boxScroll = (page: Page) =>
   });
 const CENTRE = "trip.timeline";
 
-/** Opens the example's full map (nothing centred) at its first view. */
+/** Opens the example's full map (nothing centred) at 100%, or a centred one at its first view. */
 async function openMap(page: Page, hash = "#/map"): Promise<void> {
   await page.goto("./");
   await openFiles(page, travelApp(), "travel-app");
@@ -38,7 +38,23 @@ async function openMap(page: Page, hash = "#/map"): Promise<void> {
   else await page.evaluate((h) => (location.hash = h), hash);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("App map");
   await expect(node(page, CENTRE)).toBeVisible({ timeout: 30_000 });
+  if (hash === "#/map") await actualSize(page);
 }
+
+/** Shows the map at 100%, which it opens below when it is larger than the box. */
+async function actualSize(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "100%" }).click();
+  await expect(level(page)).toHaveText("100%");
+  await settle(page);
+}
+
+test("the full map opens fitted, though never below 50%", async ({ page }) => {
+  await page.goto("./");
+  await openFiles(page, travelApp(), "travel-app");
+  await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
+  await expect(node(page, CENTRE)).toBeVisible({ timeout: 30_000 });
+  await expect(level(page)).toHaveText("50%");
+});
 
 /** Counts every message to a worker, the layout's among them: a layout is asked for with one. */
 async function countPosts(page: Page): Promise<() => Promise<number>> {
@@ -751,10 +767,10 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
-  await expect(level(page)).toHaveText("100%");
+  await expect(level(page)).toHaveText("50%");
   const count = page.locator(".map__count");
   const whole = await count.innerText();
-  // A pick at 1 step, then two zoom steps, in one task: the pick's layout, made in the worker, cannot have come yet.
+  // A pick at 1 step, then three zoom steps, in one task: the pick's layout, made in the worker, cannot have come yet.
   const at = await page.evaluate(() => {
     const box = document.querySelector(".map__scroll") as HTMLElement;
     const b = box.getBoundingClientRect();
@@ -763,14 +779,14 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
       return r.left > b.left && r.right < b.right && r.top > b.top && r.bottom < b.bottom;
     }) as HTMLElement;
     a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, button: 0 }));
-    for (let i = 0; i < 2; i++) (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "-", bubbles: true, cancelable: true }));
+    for (let i = 0; i < 3; i++) (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
     return { id: a.getAttribute("data-id") ?? "", count: (document.querySelector(".map__count") as HTMLElement).textContent };
   });
   expect(at.count).toBe(whole);
   await expect(count).toHaveText(new RegExp(`of ${SCREENS} screens: 1 step from ${at.id.replace(/\./g, "\\.")}$`), { timeout: 60_000 });
   await settle(page);
   // The viewer's zoom, not the new view's: centred on the pick all the same.
-  await expect(level(page)).toHaveText("67%");
+  await expect(level(page)).toHaveText("100%");
   await expectCentred(node(page, at.id));
   expect(await pageScroll(page)).toBe(0);
 
@@ -782,7 +798,7 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
   await node(page, next).evaluate((a) => (a as HTMLElement).focus({ preventScroll: true }));
   await page.keyboard.press(" ");
   await expect(count).toHaveText(new RegExp(`1 step from ${next.replace(/\./g, "\\.")}$`), { timeout: 60_000 });
-  await expect.poll(() => percent(page)).not.toBe(67);
+  await expect.poll(() => percent(page)).not.toBe(100);
   expect(await percent(page)).toBeGreaterThanOrEqual(50);
   await expectCentred(node(page, next));
   expect(await pageScroll(page)).toBe(0);

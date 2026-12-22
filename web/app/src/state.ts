@@ -21,7 +21,7 @@ import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
 import type { Host, Stamp } from "./host/host.ts";
-import { editWithoutNewWidgetErrors } from "./edits/validate.ts";
+import { editChanges, editWithoutNewWidgetErrors } from "./edits/validate.ts";
 
 /** The part of core the state calls. */
 export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model" | "linkWidget"> & {
@@ -362,14 +362,19 @@ export function createState(core: StateCore) {
   }
 
   /**
-   * applyEdit runs ops through core and saves the files they change, after
-   * any save in progress. onChange hears what changed once it is saved (or
+   * applyEdit runs ops through core and saves the files they change, with
+   * the generated pages they make stale (so a save never leaves lint errors
+   * the person did not cause), after any save in progress. onChange hears what changed once it is saved (or
    * kept for download), or when the save failed and left it in memory,
    * unsaved; not when nothing changed in memory (core refused, another
    * project opened, a file changed on disk and was reloaded).
    */
   function applyEdit(ops: EditOp[], onChange?: (c: FileChange) => void): Promise<EditOutcome> {
-    return change(async (f) => (await (core.editValidated ? core.editValidated(f, ops) : editWithoutNewWidgetErrors(core, f, ops))).files, onChange);
+    const withPages: EditOp[] = [...ops, { op: "generate" }];
+    return change(async (f) => {
+      const result = await (core.editValidated ? core.editValidated(f, withPages) : editWithoutNewWidgetErrors(core, f, withPages));
+      return editChanges(result);
+    }, onChange);
   }
 
   /** Link an owned widget's declared tokens through the serialized save/undo transaction. Core refusals retain their cause. */

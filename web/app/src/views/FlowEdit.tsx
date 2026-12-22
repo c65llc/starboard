@@ -15,7 +15,9 @@ import { InSidebar } from "../components/Slots.tsx";
 import { FlowModes } from "../components/FlowModes.tsx";
 import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
+import { StepBuilder } from "../components/StepBuilder.tsx";
 import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
+import { isUnwritten } from "../flows/step-builder.ts";
 import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
@@ -90,6 +92,7 @@ function Editor({ session }: { session: FlowSession }) {
           Save <span class="flow-edit__key">{keyLabel("CmdOrCtrl+S")}</span>
         </button>
       </div>
+      {flow.steps.length === 0 && isUnwritten(body) ? <StepBuilder flow={flow} model={model} add={(next) => session.rewrite(next)} /> : null}
       <div class="flow-edit__panes">
         <FlowSource session={session} flow={flow} model={model} diagramIssue={diagramIssue} />
         <section class="flow-preview" aria-label="Preview">

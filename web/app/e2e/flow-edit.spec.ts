@@ -246,7 +246,8 @@ test("save writes formatted file", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveText("Saved · formatted");
   const after = await hostFiles(page);
-  expect(changedPaths(before, after)).toEqual([FLOW]);
+  // The generated pages follow the flow in the same save.
+  expect(changedPaths(before, after).filter((path) => !path.startsWith("docs/flows/generated/"))).toEqual([FLOW]);
   const text = after[FLOW] ?? "";
   expect(text).toContain("title: Add an activity to a day");
   expect(text).toContain("6. Check @trip.timeline#days again.");

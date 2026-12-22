@@ -25,7 +25,7 @@ test("New screen retains picker focus during pointer press and also opens by key
   await page.mouse.up();
   const dialog = page.getByRole("dialog", { name: "New screen" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await expect(dialog.getByLabel("Title")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(screenPicker(page)).toBeFocused();
@@ -36,7 +36,7 @@ test("New screen retains picker focus during pointer press and also opens by key
   await expect(action).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await expect(dialog.getByLabel("Title")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(screenPicker(page)).toBeFocused();
@@ -54,7 +54,7 @@ test("an empty registry offers New screen… in the screen picker, and the dialo
   await page.getByRole("button", { name: "New screen…" }).click();
   const dialog = page.getByRole("dialog", { name: "New screen" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await expect(dialog.getByLabel("Title")).toBeFocused();
   await expectNoAxeViolations(page);
 
   // Escape closes it and gives focus back.
@@ -67,7 +67,7 @@ test("an empty registry offers New screen… in the screen picker, and the dialo
   await dialog.getByLabel("ID").fill("start");
   await dialog.getByLabel("Title").fill("Start");
   await dialog.getByRole("button", { name: "Add screen" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("start is not a screen ID: an ID must match");
+  await expect(dialog.getByRole("alert")).toContainText("start is not a screen ID. Use lower-case words");
   await expect(dialog).toBeVisible();
 
   await dialog.getByLabel("ID").fill("home.start");
@@ -94,7 +94,7 @@ test("New Screen… in the project menu opens the dialog from any view, over the
   await expect(page).toHaveURL(/#\/screens$/);
   const dialog = page.getByRole("dialog", { name: "New screen" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("ID")).toBeFocused();
+  await expect(dialog.getByLabel("Title")).toBeFocused();
   await dialog.getByLabel("ID").fill("account.profile");
   await dialog.getByLabel("Title").fill("Profile");
   await dialog.getByRole("button", { name: "Add screen" }).click();

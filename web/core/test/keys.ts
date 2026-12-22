@@ -26,6 +26,10 @@ export const MODEL: Fields<Model> = {
   base: false,
   styleRoles: true,
   kindInfo: true,
+  platforms: true,
+  formFactors: true,
+  triggers: true,
+  actions: true,
 };
 
 export const KIND_INFO: Fields<KindInfo> = { kind: true, group: true, groupLabel: true, summary: true, container: true, nav: true };

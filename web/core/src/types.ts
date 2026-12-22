@@ -78,6 +78,20 @@ export interface Model {
   styleRoles: string[];
   /** Every region kind, grouped, in the reference's order (registry.KindGroups). */
   kindInfo: KindInfo[];
+  /** The configured platforms, in config order; absent, like the three below, from models made before it existed. */
+  platforms?: string[];
+  /** The form factors the platforms are drawn at, each once, in config order. */
+  formFactors?: string[];
+  /** The triggers an interaction may have that take no argument, sorted (registry.Triggers). */
+  triggers?: string[];
+  /** What an interaction may do, sorted (registry.Actions). */
+  actions?: InteractionAction[];
+}
+
+/** core.Action: one action and the field it needs: a screen (to), a state, a region (target), or none (""). */
+export interface InteractionAction {
+  action: string;
+  needs: string;
 }
 
 /** core.KindInfo: one region kind for an editor's library. */
@@ -342,7 +356,7 @@ export interface Flow {
   screens: string[];
 }
 
-/** core.FlowStep: screen, region and state are the step's first reference's, or "". */
+/** core.FlowStep: screen and state are the step's first reference's, or "", and region is the first region the step names on that screen. */
 export interface FlowStep {
   number: number;
   text: string;
@@ -408,7 +422,8 @@ export type EditOpName =
   | "writeFlowBody"
   | "addFlow"
   | "addWidget"
-  | "removeWidget";
+  | "removeWidget"
+  | "generate";
 
 /** core.EditOp. Fields an op does not use may be left out. */
 export interface EditOp {
@@ -431,9 +446,10 @@ export interface EditOp {
   widget?: string;
 }
 
-/** core.EditResult: the files the edit changed, formatted, and the lint of the result. */
+/** core.EditResult: the files the edit changed, formatted, the generated files a generate op found obsolete, and the lint of the result. */
 export interface EditResult {
   files: Record<string, string>;
+  removed?: string[];
   diagnostics: Diagnostic[];
 }
 

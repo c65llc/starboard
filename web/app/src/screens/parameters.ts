@@ -39,9 +39,9 @@ export function parameterSource(rows: readonly ParameterRow[], to: string): { so
   const names = new Set<string>();
   const fields: string[] = [];
   for (const row of rows) {
-    if (!/^[a-z][a-z0-9-]*$/.test(row.name)) return { problem: "Parameter names must start with a lowercase letter and use lowercase letters, numbers or hyphens. Fix the name and preview again." };
-    if (names.has(row.name)) return { problem: `Parameter ${row.name} appears twice. Use a unique name and preview again.` };
-    if (!row.value.trim()) return { problem: `Enter a scalar value for ${row.name}; use two quotes for empty text. Then preview again.` };
+    if (!/^[a-z][a-z0-9-]*$/.test(row.name)) return { problem: "Parameter names must start with a lowercase letter and use lowercase letters, numbers or hyphens." };
+    if (names.has(row.name)) return { problem: `Parameter ${row.name} appears twice. Give each its own name.` };
+    if (!row.value.trim()) return { problem: `Enter a scalar value for ${row.name}; use "" for empty text.` };
     names.add(row.name);
     const value = row.original?.value === row.value ? row.original.source : row.value.trim();
     // Indent after every YAML line break without changing separators preserved in quoted scalars.

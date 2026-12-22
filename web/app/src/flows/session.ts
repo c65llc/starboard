@@ -104,6 +104,13 @@ export class FlowSession {
     this.schedule();
   }
 
+  /** rewrite puts body in the editor in place of what it holds, and saves it now. */
+  rewrite(body: string): void {
+    this.body.value = body;
+    this.view?.set(body, true);
+    void this.save();
+  }
+
   /** setMeta takes a field's new value and schedules a save. */
   setMeta(key: MetaKey, value: string): void {
     this.drafts.value = { ...this.drafts.value, [key]: value };
