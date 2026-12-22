@@ -10,7 +10,7 @@ export class InvalidWidgetEdit extends Error {
   readonly diagnostics: readonly Diagnostic[];
 
   constructor(diagnostics: readonly Diagnostic[]) {
-    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + " Fix the widget properties and try again.");
+    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + ". Fix the widget properties and try again.");
     this.diagnostics = diagnostics;
   }
 }
@@ -21,7 +21,7 @@ export class InvalidSourceEdit extends Error {
   readonly diagnostics: readonly Diagnostic[];
 
   constructor(diagnostics: readonly Diagnostic[]) {
-    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + " Fix the edited property and try again.");
+    super(diagnostics.map(d => `${d.rule} at ${d.path || d.file}: ${d.message}`).join("; ") + ". Fix the edited property and try again.");
     this.diagnostics = diagnostics;
   }
 }

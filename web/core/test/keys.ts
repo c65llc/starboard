@@ -21,6 +21,7 @@ export const MODEL: Fields<Model> = {
   flowKeys: true,
   kinds: true,
   presentations: true,
+  rulings: false,
   design: false,
   widgets: true,
   base: false,

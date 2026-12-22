@@ -14,7 +14,7 @@ import { PixelsField, Select, TextField } from "./Fields.tsx";
 import { ParameterFields } from "./ParameterFields.tsx";
 import { RegionProperties } from "./RegionProperties.tsx";
 import { ScreenProperties } from "./ScreenProperties.tsx";
-import { instanceHint, regionName, widgetPartHint } from "../screens/logic.ts";
+import { instanceHint, regionName, widgetPartHint, yamlSource } from "../screens/logic.ts";
 
 interface SharedProps {
   /** What the project has to choose from: areas, platforms, form factors, screens and interactions. */
@@ -145,7 +145,7 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
                 value={region.to}
                 list="inspector-screen-ids"
                 hint="A screen ID; leave empty for none."
-                commit={(v) => setSource ? setSource(region.path, "to", JSON.stringify(orNull(v))) : set(region.path, "to", orNull(v))}
+                commit={(v) => setSource ? setSource(region.path, "to", yamlSource(orNull(v))) : set(region.path, "to", orNull(v))}
               />
               <datalist id="inspector-screen-ids">
                 {screenIds.map((id) => (

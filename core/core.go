@@ -34,6 +34,7 @@ import (
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
 	"github.com/c65llc/starboard/internal/render"
+	"github.com/c65llc/starboard/internal/rulings"
 )
 
 // Files is a project: file contents keyed by project-relative slash path,
@@ -475,6 +476,9 @@ type ModelResult struct {
 	// Widgets are the registry's widgets: the project's own in file order,
 	// then the extended base's, read-only, in the base's order.
 	Widgets []Widget `json:"widgets"`
+	// Rulings are the live Gantry rulings that cite a screen, by noun; absent
+	// with none, as with no gantry.yaml beside starboard.yaml.
+	Rulings []Ruling `json:"rulings,omitempty"`
 	// Base is the base the project extends, absent when it extends none or
 	// the base did not load.
 	Base *BaseInfo `json:"base,omitempty"`
@@ -810,6 +814,33 @@ type FlowStep struct {
 	Line     int      `json:"line"`
 }
 
+// Ruling is a Gantry ruling that cites one of the project's screens.
+type Ruling struct {
+	ID     string           `json:"id"`
+	Noun   string           `json:"noun"`
+	Status string           `json:"status"`
+	Cites  []RulingCitation `json:"cites"`
+}
+
+// RulingCitation is a screen a ruling cites and the regions of it the
+// ruling names, never nil.
+type RulingCitation struct {
+	Screen  string   `json:"screen"`
+	Regions []string `json:"regions"`
+}
+
+func rulingsOf(fsys fs.FS) []Ruling {
+	var out []Ruling
+	for _, r := range rulings.Citing(fsys) {
+		cites := make([]RulingCitation, len(r.Cites))
+		for i, c := range r.Cites {
+			cites[i] = RulingCitation{Screen: c.Screen, Regions: nonNil(c.Regions)}
+		}
+		out = append(out, Ruling{ID: r.ID, Noun: r.Noun, Status: r.Status, Cites: cites})
+	}
+	return out
+}
+
 // Model returns f's screens and flows as far as they loaded: a registry
 // that does not parse gives no screens. It returns ErrNotLoaded only when
 // starboard.yaml does not parse. Malformed array entries keep placeholders so
@@ -832,6 +863,7 @@ func Model(f Files) (ModelResult, error) {
 		Kinds:         slices.Sorted(maps.Keys(registry.Kinds)),
 		Presentations: slices.Sorted(maps.Keys(registry.Presentations)),
 		Widgets:       []Widget{},
+		Rulings:       rulingsOf(fsys),
 		StyleRoles:    slices.Sorted(maps.Keys(registry.StyleRoles)),
 		KindInfo:      kindInfo(),
 		Platforms:     nonNil(slices.Clone(p.Config.PlatformOrder)),

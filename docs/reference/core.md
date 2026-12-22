@@ -133,6 +133,16 @@ Because a refusal leaves no change, an edit with a single `moveRegionTo`
 doubles as a dry run: the web app calls it before a drop to learn whether
 core would refuse, and shows the error's message as is.
 
+## Rulings
+
+`model` has `rulings` when a `gantry.yaml` beside `starboard.yaml` names a
+folder of rulings and one of them cites a screen. Each has the ruling's `id`,
+`noun` and `status`, and `cites`: the screens it names in `@screen:` references,
+each with the regions it names. Retired and superseded rulings are left out, as
+is a record that does not read. `scope` names `gantry.yaml` and walks that
+folder, so a host that reads by scope supplies both. Starboard never writes
+them, and its lint does not check them.
+
 ## Parameter source values
 
 `model` keeps `params` as navigation text for regions, navigation items and widget

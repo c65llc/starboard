@@ -47,6 +47,20 @@ export interface FixResult {
   remove: string[];
 }
 
+/** core.Ruling: a live Gantry ruling that cites one of the project's screens. */
+export interface Ruling {
+  id: string;
+  noun: string;
+  status: string;
+  cites: RulingCitation[];
+}
+
+/** core.RulingCitation: a screen a ruling cites, and the regions of it the ruling names. */
+export interface RulingCitation {
+  screen: string;
+  regions: string[];
+}
+
 /** core.ModelResult: the screens in registry order, the flows in file order, and the vocabularies the editor offers. */
 export interface Model {
   screens: Screen[];
@@ -68,6 +82,8 @@ export interface Model {
   kinds: string[];
   /** Every screen presentation, sorted. */
   presentations: string[];
+  /** The live Gantry rulings that cite a screen, by noun; absent when there are none. */
+  rulings?: Ruling[];
   /** The linked design system; absent when starboard.yaml has no design key. */
   design?: DesignInfo;
   /** The widgets screens.yaml defines, in file order, then the extended base's (base set), in its order. */

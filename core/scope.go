@@ -14,6 +14,7 @@ import (
 	"github.com/c65llc/starboard/internal/design"
 	"github.com/c65llc/starboard/internal/project"
 	"github.com/c65llc/starboard/internal/registry"
+	"github.com/c65llc/starboard/internal/rulings"
 )
 
 // ScopeResult is which files of a folder a project uses, so a host can read
@@ -32,6 +33,10 @@ import (
 // wildcard, or one the CLI would not glob (an absolute pattern, say). Both
 // are empty when starboard.yaml does not parse, as the CLI then reads
 // nothing else; an invalid content root is left out of Walk.
+//
+// A Gantry project beside this one is read for the rulings that cite its
+// screens (ModelResult.Rulings): gantry.yaml is always in Named, and once
+// it is read, the folder its rulings are in is in Walk.
 type ScopeResult struct {
 	Content string   `json:"content"`
 	Read    []string `json:"read"`
@@ -78,6 +83,20 @@ func Scope(f Files) (ScopeResult, error) {
 			slices.Sort(res.Named)
 		}
 	}
+	// The Gantry rulings that cite the screens: gantry.yaml beside
+	// starboard.yaml, then the folder it says they are in.
+	rulingsDir := ""
+	if cfg := f[rulings.ConfigFile]; cfg != "" {
+		if dir, ok := rulings.Dir([]byte(cfg)); ok {
+			rulingsDir = dir
+			res.Walk = addWalk(res.Walk, dir)
+			res.Named = slices.DeleteFunc(res.Named, func(name string) bool { return under(name, dir) })
+		}
+	}
+	if !slices.Contains(res.Walk, ".") {
+		res.Named = append(res.Named, rulings.ConfigFile)
+		slices.Sort(res.Named)
+	}
 	inScope := func(name string) bool {
 		_, ok := f[name]
 		return ok && name != config.FileName && !inContent(name, content)
@@ -99,6 +118,13 @@ func Scope(f Files) (ScopeResult, error) {
 			if (name == project.LockFile || under(name, project.VendorPath(e.Name))) && inScope(name) {
 				read[name] = true
 			}
+		}
+	}
+
+	for name := range f {
+		isRuling := rulingsDir != "" && path.Dir(name) == rulingsDir && path.Ext(name) == ".md"
+		if (isRuling || name == rulings.ConfigFile) && inScope(name) {
+			read[name] = true
 		}
 	}
 

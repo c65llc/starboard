@@ -256,20 +256,31 @@ export async function selectFiles(
     return found.includes(true);
   };
 
+  const walked = new Set<string>();
+  // walkInto lists each directory not walked yet, saying whether any was.
+  const walkInto = async (dirs: string[]): Promise<boolean> => {
+    const fresh = dirs.filter((dir) => !walked.has(dir));
+    fresh.forEach((dir) => walked.add(dir));
+    for (const paths of await Promise.all(fresh.map((dir) => tree.walk(dir)))) {
+      for (const path of paths) if (path !== CONFIG_FILE) listed.add(path);
+    }
+    return fresh.length > 0;
+  };
+
   const first = await scope(files);
-  for (const paths of await Promise.all(first.walk.map((dir) => tree.walk(dir)))) {
-    for (const path of paths) if (path !== CONFIG_FILE) listed.add(path);
-  }
+  await walkInto(first.walk);
   await probe(first.named);
   await readInto(files, tree, [...listed].filter((p) => inContent(p, first.content)));
 
   // Each pass can name more files (a design's contract is known only once its
-  // airframe.yaml is read), so ask again until nothing new is named or to
+  // airframe.yaml is read, and where the Gantry rulings are once its
+  // gantry.yaml is), so ask again until nothing new is named or to
   // read, up to MAX_SCOPE_PASSES.
   const done = new Set<string>();
   let second = await scope(view());
   for (let pass = 1; ; pass++) {
-    const fresh = await probe(second.named);
+    const [found, went] = [await probe(second.named), await walkInto(second.walk)];
+    const fresh = found || went;
     const toRead = second.read.filter((p) => !done.has(p));
     toRead.forEach((p) => done.add(p));
     await readInto(files, tree, toRead);

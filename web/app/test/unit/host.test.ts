@@ -66,6 +66,24 @@ describe("selectFiles over several scope passes", () => {
     expect(files["brand/out/tokens.json"]).toBe('{"version":1}');
   });
 
+  it("walks the folder scope names only once another file is read, and once", async () => {
+    const l = tree({
+      "starboard.yaml": "version: 1\n",
+      "gantry.yaml": "version: 1\n",
+      "docs/design/rulings/pay.md": "---\nid: pay\n---\n",
+    });
+    const scope: ScopeFn = (files) => Promise.resolve({
+      content: "docs/flows",
+      read: ["gantry.yaml", "docs/design/rulings/pay.md"].filter((p) => p in files),
+      present: [],
+      walk: files["gantry.yaml"] ? ["docs/design/rulings", "docs/flows"] : ["docs/flows"],
+      named: ["gantry.yaml"],
+    });
+    const { files } = await selectFiles(l, scope);
+    expect(files["docs/design/rulings/pay.md"]).toContain("id: pay");
+    expect(l.walks).toEqual(["docs/flows", "docs/design/rulings"]);
+  });
+
   it("stops after four passes when scope keeps naming new files", async () => {
     const texts: Record<string, string> = { "starboard.yaml": "version: 1\n" };
     for (let i = 0; i < 20; i++) texts[`f${i}`] = "x";
