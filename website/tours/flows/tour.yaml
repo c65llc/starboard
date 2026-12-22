@@ -24,7 +24,20 @@ shots:
   - id: new
     app: starboard
     route: "#/flows"
-    steps:
+    steps: &new
       - click: "role=link[name='Water a plant']"
-      - click: "text=+ New flow"
+      - click: "role=button[name='New flow']"
       - wait: 500
+      - fill: {selector: "role=dialog >> role=textbox[name='Title']", value: Check when a plant is due}
+      - wait: 200
+  - id: steps
+    app: starboard
+    route: "#/flows"
+    steps:
+      - *new
+      - click: "role=button[name='Add flow']"
+      - wait: 800
+      - select: {selector: "role=combobox[name='Screen'] >> nth=0", value: plants.list}
+      - select: {selector: "role=combobox[name='Uses'] >> nth=0", value: due-plant}
+      - click: "role=button[name='Add another step']"
+      - wait: 400

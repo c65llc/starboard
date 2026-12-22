@@ -12,9 +12,9 @@ shots:
     steps: &new-screen
       - click: "role=button[name=/^Screen: /]"
       - click: "role=button[name='New screen…']"
-      - fill: {selector: "input[placeholder='area.name']", value: plants.history}
-      - fill: {selector: "role=dialog >> role=textbox >> nth=1", value: Watering history}
-    alt: The New screen dialog with the ID plants.history and the title Watering history.
+      - fill: {selector: "role=dialog >> role=textbox[name='Title']", value: Watering history}
+      - fill: {selector: "role=dialog >> role=textbox[name=/^ID/]", value: plants.history}
+    alt: The New screen dialog with the title Watering history and the ID plants.history.
 
   - id: empty-screen
     app: starboard
@@ -84,7 +84,6 @@ shots:
       - wait: 800
       - click: "role=radio[name='All']"
       - click: "role=button[name='Hide sidebar']"
-      - click: "header >> role=button[name='Inspector']"
       - wait: 300
       - click: "role=button[name='Fit']"
       - wait: 400
@@ -103,16 +102,14 @@ shots:
       - wait: 300
     alt: The Source tab showing the YAML the app wrote for plants.history in screens.yaml, and the lint findings under it.
 
-  - id: fixed
+  - id: rename
     app: starboard
     route: "#/screens/plants.detail"
     steps:
       - *link
       - goto: "#/screens/plants.history"
-      - wait: 600
-      - click: "role=tab[name='Source']"
-      - click: "role=button[name=/^Fix \\d+ automatically/]"
       - wait: 800
-      - click: "role=tab[name='web-narrow']"
-      - wait: 600
-    alt: The finished Watering history screen with no problems left in the toolbar.
+      - click: "text='Rename or remove'"
+      - fill: {selector: "role=textbox[name='ID']", value: plants.waterings}
+      - wait: 300
+    alt: Rename or remove open in the Inspector for plants.history, with the new ID plants.waterings typed.

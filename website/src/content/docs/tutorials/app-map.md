@@ -9,11 +9,11 @@ art:
   alt: The app map focused on plants.detail, its links in and out listed beside the graph.
 ---
 
-The app map draws every screen as a box and every `to:` in `screens.yaml` as an arrow labelled with the region that navigates. It is the same graph as `docs/flows/generated/app-map.md`.
+The app map draws every screen as a box and every link between two screens as one line, with an arrowhead at each end a link leads to. The label is the region that navigates, or how many links the line stands for. It is the same graph as `docs/flows/generated/app-map.md`.
 
 ## Open the map
 
-Choose **App map**. Use **+**, **−** and **Fit** to zoom, drag the background to pan, and pick a **Platform** in the sidebar to see one platform's screens.
+Choose **App map**. It opens with every screen in view. Use **+**, **−**, **Fit** and **100%** to zoom, drag the background to pan, type in **Find a screen** to jump to one, and pick a **Platform** in the sidebar to see one platform's screens.
 
 <figure class="shot">
   <a href="/tutorials/app-map/map.webp"><img src="/tutorials/app-map/map.webp" width="1400" height="880" alt="The Greenhouse app map: plants.add, plants.detail and plants.list in the plants area, with their links." loading="lazy" decoding="async"></a>
@@ -22,7 +22,7 @@ Choose **App map**. Use **+**, **−** and **Fit** to zoom, drag the background 
 
 ## Focus on a screen
 
-Select a screen, or press Tab to move between them. **Focus** keeps the links one or two steps away and fades the rest; the panel lists the links in and out, the flows that pass through, and a link to open the screen in the editor.
+Select a screen, or press Tab to move between them. **Focus**, in the sidebar, keeps the screens one or two steps away and hides the rest; the panel lists the links in and out, the flows that pass through, and a link to open the screen in the editor.
 
 <figure class="shot">
   <a href="/tutorials/app-map/focus.webp"><img src="/tutorials/app-map/focus.webp" width="1400" height="880" alt="plants.detail selected: one link out, two links in, and the flows that pass through it." loading="lazy" decoding="async"></a>
