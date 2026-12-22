@@ -85,13 +85,21 @@ export function undrawn(steps: readonly { text: string }[], source: string, synt
   return out;
 }
 
+/** isFlowchart is whether source is a Mermaid flowchart, the one kind drawMissing's lines are written in, past its front matter, directives and comments. */
+export function isFlowchart(source: string): boolean {
+  const body = source.replace(/^\s*---\s*\n[\s\S]*?\n\s*---\s*(?:\n|$)/, "").replace(/%%\{[\s\S]*?\}%%/g, "");
+  const first = body.split("\n").find((line) => line.trim() !== "" && !line.trim().startsWith("%%"));
+  return /^\s*(?:flowchart|graph)(?![\w-])/.test(first ?? "");
+}
+
 /**
  * drawMissing adds missing to body's first diagram, each linked from the
- * screen before it, and leaves what the diagram has as it is written.
+ * screen before it, and leaves what the diagram has as it is written. A
+ * diagram that is no flowchart is left alone: a node is nothing to it.
  */
 export function drawMissing(body: string, missing: readonly Undrawn[], syntax: RefSyntax): string {
   const block = extractDiagramBlock(body);
-  if (!block) return body;
+  if (!block || !isFlowchart(block.source)) return body;
   const ids = new Map<string, string>();
   for (const m of block.source.matchAll(/([A-Za-z][\w-]*)\s*[[({>]+"?(@[^"\])}\s]+)/g)) {
     const screen = findRefs(m[2] ?? "", syntax)[0]?.screen;

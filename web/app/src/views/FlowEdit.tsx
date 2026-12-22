@@ -18,7 +18,7 @@ import { FlowSource } from "../components/FlowSource.tsx";
 import { RefChip } from "../components/RefChip.tsx";
 import { StepBuilder } from "../components/StepBuilder.tsx";
 import { extractDiagramBlock, splitFlow } from "../flows/body.ts";
-import { drawMissing, isUnwritten, undrawn } from "../flows/step-builder.ts";
+import { drawMissing, isFlowchart, isUnwritten, undrawn } from "../flows/step-builder.ts";
 import { flowPreviewIssue } from "../flows/preview-state.ts";
 import { refSyntax, uniqueRefs } from "../flows/refs.ts";
 import { FlowSession } from "../flows/session.ts";
@@ -76,7 +76,7 @@ function Editor({ session }: { session: FlowSession }) {
   const screens = new Map(model.screens.map((s) => [s.id, s]));
   const screenIds = new Set(screens.keys());
   const status = session.status.value;
-  const missing = diagram && diagramIssue === undefined ? undrawn(flow.steps, diagram.source, syntax) : [];
+  const missing = diagram && diagramIssue === undefined && isFlowchart(diagram.source) ? undrawn(flow.steps, diagram.source, syntax) : [];
   const isInvalid = session.plan().invalid.length > 0;
   const isRefused = status?.startsWith("Not saved") ?? false;
   const line = status === "Saving…" || isRefused ? status : isInvalid ? "Not saved: a required field is empty." : session.dirty.value ? "Saving…" : (status ?? "Changes save as you type.");

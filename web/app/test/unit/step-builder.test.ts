@@ -10,7 +10,7 @@ import type { Flow, Model } from "@c65llc/starboard-core";
 import { StepBuilder } from "../../src/components/StepBuilder.tsx";
 import { forgetDrafts } from "../../src/drafts.ts";
 import { syntax } from "./ref-pattern.ts";
-import { builtBody, drawMissing, isUnwritten, undrawn } from "../../src/flows/step-builder.ts";
+import { builtBody, drawMissing, isFlowchart, isUnwritten, undrawn } from "../../src/flows/step-builder.ts";
 
 describe("a flow's body made from steps", () => {
   it("draws the path and numbers the steps, naming where each leads", () => {
@@ -71,6 +71,13 @@ describe("steps the diagram does not show", () => {
   it("draws a screen no step leads to on its own, and leaves a body with no diagram", () => {
     expect(drawMissing(body, [{ screen: "plants.other", from: undefined }], syntax)).toContain('\n  s3["@plants.other"]\n```');
     expect(drawMissing("No diagram", [{ screen: "a.b", from: undefined }], syntax)).toBe("No diagram");
+  });
+
+  it("adds nodes to flowcharts only, whatever comes before the word", () => {
+    const body = "```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n";
+    expect(drawMissing(body, [{ screen: "a.b", from: undefined }], syntax)).toBe(body);
+    for (const source of ["flowchart LR", "graph TD;a-->b", "%% a note\n\nflowchart", "---\ntitle: Add\n---\nflowchart TD", '%%{init: {\n"theme": "base"}}%%\ngraph LR']) expect(isFlowchart(source), source).toBe(true);
+    for (const source of ["", "stateDiagram-v2", "gitGraph", "flowchart-elk TD", "%% flowchart\nsequenceDiagram", "---\ntitle: flowchart\n---\npie"]) expect(isFlowchart(source), source).toBe(false);
   });
 });
 
