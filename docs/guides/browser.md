@@ -100,7 +100,12 @@ problems count, which opens the lint panel under Screens.
   **Add the first steps**: choose the screen and region each step uses, say
   what the person does, and Starboard writes the numbered steps and the
   diagram.
-- **App map:** every link between screens. Select a screen to see its links
+- **Links:** **Navigates to** takes the ID of a screen. For an ID no screen
+  has, it says so under the field and offers the IDs you may have meant, or
+  to create the screen: that registers it and links to it in one change.
+- **App map:** every link between screens, one line for each pair of
+  screens, labelled with the region that navigates or with how many links it
+  stands for. Select a screen to see its links
   in and out. **Find a screen**, in the map's header, lists the screens whose
   ID or title contains what you type (ID matches first); choose one, with
   the arrow keys and Enter or with a click, to select it, move keyboard
@@ -124,7 +129,9 @@ problems count, which opens the lint panel under Screens.
   pointer, and dragging the map's background pans it, as the scroll wheel
   and scrollbars do. The arrow keys still move between screens. A new
   view opens at 100% with the centre in the middle, or fitted if the
-  map or the neighbourhood is larger than the box, but never below 50%. A new view
+  map or the neighbourhood is larger than the box, but never below 80%, so
+  its names can be read: a larger map opens on the screen most flows start
+  from. A new view
   is the map first shown, a pick that re-centres it, or Back, Forward or
   a pasted address to a focused view. A pick under Focus **All**, a change
   of level or filter, and **All screens** keep the zoom and bring the

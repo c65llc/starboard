@@ -37,6 +37,7 @@ import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, picke
 import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
+import { titleFrom } from "../screens/naming.ts";
 import { brokenRegistry, filterTreeRows, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
 import { applicableDraft, saveScreenDraft, screenDraft, stageScreenProperty } from "../screens/studio-draft.ts";
@@ -246,6 +247,18 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
           const op = { op: "set", screen: screen.id, path, key, valueSource } as const;
           return studio ? stageScreenProperty(op) : edit([op]);
         }}
+        {...(draft ? {} : { createScreen: (id: string, path: string) => {
+          const prefix = id.slice(0, Math.max(0, id.lastIndexOf(".")));
+          return edit([
+            { op: "addScreen", value: {
+              id,
+              title: titleFrom(id),
+              area: model.areas.includes(prefix) ? prefix : screen.area,
+              presentation: model.presentations.includes("push") ? "push" : (model.presentations[0] ?? ""),
+            } },
+            { op: "set", screen: screen.id, path, key: "to", value: id },
+          ]);
+        } })}
         set={(path, key, value) => {
           const op = { op: "set", screen: screen.id, path, key, value } as const;
           return studio ? stageScreenProperty(op) : edit([op]);

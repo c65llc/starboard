@@ -27,7 +27,7 @@ import { shellHost } from "../shell-adapter.ts";
 import { MapZoom } from "../components/MapZoom.tsx";
 import { historyFor } from "../map/centre.ts";
 import type { SelectBy } from "../map/centre.ts";
-import { buildMap, mapPlatforms } from "../map/graph.ts";
+import { buildMap, entryOf, mapPlatforms } from "../map/graph.ts";
 import type { MapFilters } from "../map/graph.ts";
 import { layoutFailure, layoutMap, nextTask } from "../map/layout.ts";
 import type { MapLayout } from "../map/layout.ts";
@@ -289,7 +289,8 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
   else if (!viewing.current) {
     const opensFitted = owed.current === "first" && !laid?.filters?.focus && selected === null;
     viewing.current = {
-      id: opensFitted ? null : laid?.filters?.focus?.id ?? selected,
+      // At the least opening zoom a large map does not fit, so it opens where the app does, not at a corner.
+      id: opensFitted && layout ? entryOf(model, layout.graph) : laid?.filters?.focus?.id ?? selected,
       fit: opensFitted || laid?.filters?.focus !== undefined,
       // The studio shows the whole map; the browser stops where its labels can still be read.
       fitFull: opensFitted && Boolean(shellHost.studio),
@@ -319,7 +320,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
     ? ""
     : drawnFocus
       ? `${layout.graph.nodes.length} of ${plural(drawnTotal, "screen")}: ${plural(drawnFocus.steps, "step")} from ${drawnFocus.id}`
-      : `${plural(layout.graph.nodes.length, "screen")} · ${plural(layout.graph.edges.length, "link")}`;
+      : `${plural(layout.graph.nodes.length, "screen")} · ${plural(layout.graph.links.length, "link")}`;
 
   // Whether keyboard focus is on the map's drawing. A focused screen that a
   // new layout leaves out is removed with focus on it, which moves focus to
@@ -444,7 +445,7 @@ function MapView({ model, route }: { model: Model; route: MapRoute }) {
         </div>
       ) : null}
       {!studio ? <p class="map__caption">
-        Arrows are every <code>to:</code> in screens.yaml, labelled with the region that navigates — the same graph as{" "}
+        Arrows are every <code>to:</code> in screens.yaml, one line for each pair of screens, labelled with the region that navigates or how many do — the same graph as{" "}
         <code>generated/app-map.md</code>. The map shows every place a person <em>can</em> go. A flow is one path someone <em>does</em> take,
         in order — open it from Flows › Walk through.
       </p> : null}

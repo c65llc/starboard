@@ -94,7 +94,7 @@ test("desktop App map fits the project and exposes the overview, zoom, and acces
   await expect.poll(async () => Number(await viewport.getAttribute("x"))).toBeGreaterThan(0);
 
   await tools.getByText("Legend", { exact: true }).click();
-  await expect(tools.getByText("Two-way (tabs)")).toBeVisible();
+  await expect(tools.getByText("Links both ways")).toBeVisible();
   await tools.getByText("Legend", { exact: true }).click();
   await tools.getByText("Table view", { exact: true }).click();
   await expect(tools.getByRole("table")).toBeVisible();
