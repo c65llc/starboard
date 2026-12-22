@@ -66,6 +66,26 @@
         }
       }
     },
+    "storybook": {
+      "description": "CSF story source paths and the optional Storybook manager URL.",
+      "type": "object",
+      "required": ["stories"],
+      "additionalProperties": false,
+      "properties": {
+        "stories": {
+          "description": "Project-relative doublestar globs identifying local stories.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/string" }
+        },
+        "url": {
+          "description": "Absolute HTTP or HTTPS Storybook manager base URL.",
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
+    },
     "penpot": {
       "description": "Penpot instance for provider-owned comps. Omitted selects hosted Penpot.",
       "type": "object",

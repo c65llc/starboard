@@ -800,6 +800,13 @@ func TestFormatInteractions(t *testing.T) {
 	assert.Equal(t, want, string(got))
 }
 
+func TestConfigFormatsStorybookFieldsInCanonicalOrder(t *testing.T) {
+	formatted, err := Config([]byte("storybook:\n  url: https://design.example.test/\n  stories: ['src/**/*.stories.ts']\nversion: 1\n"))
+	require.NoError(t, err)
+	assert.True(t, strings.Index(string(formatted), "version:") < strings.Index(string(formatted), "storybook:"))
+	assert.True(t, strings.Index(string(formatted), "stories:") < strings.Index(string(formatted), "url:"))
+}
+
 func TestConfigKeepsPenpotOriginInCanonicalKeyOrder(t *testing.T) {
 	data, err := Config([]byte("capture: {command: capture-it}\npenpot: {baseUrl: 'http://127.0.0.1:9287'}\nversion: 1\n"))
 	require.NoError(t, err)

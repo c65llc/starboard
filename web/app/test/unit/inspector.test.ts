@@ -588,3 +588,33 @@ describe("the inspector's screen properties", () => {
     expect(sets).toEqual([["layout[0].items[0]", "label", "Trips"], ["layout[0].items[0]", "to", "trip.map"]]);
   });
 });
+
+it("edits a widget's story and distinguishes an inherited instance story from its authored override", () => {
+  const region: Region = {
+    name: "card", kind: "section", label: "", to: "", requires: "", status: "", platformNote: "",
+    width: "", style: {}, widget: "card", inWidget: "", set: {}, children: [], item: null, empty: null, items: [],
+    path: "layout[0]", line: 1, story: "components-card--default", instanceProperties: {},
+  };
+  const sets: [string, string, unknown][] = [];
+  const common = { kinds: ["section"], presentations: ["push"], screenIds: [], set: (path: string, key: string, value: unknown) => void sets.push([path, key, value]) };
+  render(h(Inspector, { ...common, widget: { id: "card", title: "Card", purpose: "", tokens: "", base: "", layout: [], line: 1, story: "components-card--default" }, region: null }), document.body);
+  const widgetStory = document.querySelector<HTMLInputElement>('input[aria-label="Widget story"]');
+  expect(widgetStory?.value).toBe("components-card--default");
+  if (!widgetStory) throw new Error("Missing widget story input");
+  widgetStory.value = "components-card--wide";
+  widgetStory.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  expect(sets).toEqual([["", "story", "components-card--wide"]]);
+  render(null, document.body);
+  render(h(Inspector, { ...common, screen, region }), document.body);
+  const instanceStory = document.querySelector<HTMLInputElement>('input[aria-label="Region story"]');
+  expect(instanceStory?.value).toBe("");
+  expect(document.body.textContent).toContain("Inherited story: components-card--default");
+  if (!instanceStory) throw new Error("Missing region story input");
+  instanceStory.value = "components-card--compact";
+  instanceStory.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  expect(sets.at(-1)).toEqual(["layout[0]", "story", "components-card--compact"]);
+  render(null,document.body);
+  render(h(Inspector,{...common,screen,region:{...region, inWidget:"card", story:"components-text--caption"}}),document.body);
+  expect(document.body.textContent).toContain("Storybook story: components-text--caption");
+  expect(document.querySelector('input[aria-label="Region story"]')).toBeNull();
+});

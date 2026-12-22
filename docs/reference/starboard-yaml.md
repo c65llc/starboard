@@ -45,6 +45,7 @@ areas: [auth, home, trip, activity, sharing, settings]
 | `design` | no | An Airframe design system whose built tokens style the wireframes. See [design](#design). |
 | `penpot` | no | Instance origin for Penpot-managed comp sources. See [penpot](#penpot). |
 | `capture` | no | How `starboard capture` gets screenshots of the running app. See [capture](#capture). |
+| `storybook` | no | Local Storybook source globs and an optional preview URL. See [storybook](#storybook). |
 | `extends` | no | A pinned base whose widgets the screens can use. See [extends](#extends). |
 | `lint` | no | Quality rule severities and limits. See [lint](#lint). |
 
@@ -188,6 +189,23 @@ capture:
 | `command` | Required. A shell command, run in the project root, that writes one PNG per shot of the plan. |
 | `dir` | Where the plan and the captures go, relative to the project root. Default `.starboard/captures`. Add it to `.gitignore`: frames worth keeping are recorded as Gantry evidence. |
 | `appearance` | The appearance the captures are taken in, recorded on each Gantry frame. Default `light`. |
+
+## storybook
+
+A Storybook project can supply the stories that implement the authored widget
+and region references.
+
+```yaml
+storybook:
+  stories: ["src/**/*.stories.tsx", "widgets/**/*.stories.ts"]
+  url: https://design.example.com/storybook/
+```
+
+The `stories` list contains project-relative doublestar globs. At least one
+glob is required when this section is present. The optional `url` is an
+absolute HTTP or HTTPS Storybook manager base with no credentials, query or
+fragment. When configured, `starboard generate` links authored and inherited
+story IDs from the screen catalog and the optional widget story catalog.
 
 ## extends
 

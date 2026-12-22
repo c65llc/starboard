@@ -82,6 +82,7 @@ type Config struct {
 	Vocabularies  map[string]Vocabulary
 	Areas         []string
 	Design        *Design                  // nil when starboard.yaml has no design key
+	Storybook     *Storybook               // nil when starboard.yaml has no storybook key
 	PenpotBaseURL string                   // normalized instance origin, including the hosted default
 	Capture       *Capture                 // nil when starboard.yaml has no capture key
 	Extends       *Extends                 // nil when starboard.yaml has no extends key, or one with errors
@@ -149,7 +150,7 @@ func (p *parser) positive(n *yaml.Node, path string) (int, bool) {
 var topKeys = map[string]bool{
 	"version": true, "content": true, "platforms": true, "formFactors": true,
 	"vocabularies": true, "areas": true, "design": true, "lint": true,
-	"capture": true, "extends": true, "penpot": true,
+	"capture": true, "storybook": true, "extends": true, "penpot": true,
 }
 
 func (p *parser) root(n *yaml.Node, cfg *Config) {
@@ -184,6 +185,8 @@ func (p *parser) root(n *yaml.Node, cfg *Config) {
 			p.lint(e, cfg)
 		case "capture":
 			p.capture(e, cfg)
+		case "storybook":
+			p.storybook(e, cfg)
 		case "penpot":
 			p.penpot(e, cfg)
 		case "extends":
