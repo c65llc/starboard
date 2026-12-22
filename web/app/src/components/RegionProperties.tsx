@@ -8,7 +8,7 @@
 import type { Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { layoutValue, navItemsSource, regionPropertySource } from "../screens/logic.ts";
-import { interactionsWritten, namedRegions, regionIdentity, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
+import { interactionsWritten, namedRegions, regionIdentity, regionsIn, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
 import { Checks, Fold, Select, TextField } from "./Fields.tsx";
 import { Interactions } from "./Interactions.tsx";
 import { PropertyField } from "./PropertyField.tsx";
@@ -116,6 +116,7 @@ function Overrides({ region, set }: { region: Region; set(key: string, value: un
 export function RegionProperties({ region, screen, widget, model, screenIds, transitions, isContainer, set, setSource, preview }: Props) {
   const owned = region.widget ? region.instanceProperties ?? region : region;
   const layout = screen ? Object.values(screen.layouts).find((override) => holds(override, region)) ?? screen.layout : widget?.layout ?? [];
+  const identity = regionIdentity(layout, region);
   const states = screen?.states ?? [];
   const values = layoutValue([region])[0] as Record<string, unknown>;
   const code: [key: string, label: string, kind: PropertyKind][] = [
@@ -141,7 +142,13 @@ export function RegionProperties({ region, screen, widget, model, screenIds, tra
       <Fold label="Interactions">
         <Interactions
           region={region}
-          draftKey={`${screen ? `screen:${screen.id}` : `widget:${widget?.id ?? ""}`}:${regionIdentity(layout, region)}`}
+          draftKey={`${screen ? `screen:${screen.id}` : `widget:${widget?.id ?? ""}`}:${identity}`}
+          isCurrent={(now, base) => {
+            const owner = screen ? now.screens.find((s) => s.id === screen.id) : now.widgets.find((w) => w.id === widget?.id);
+            if (!owner) return false;
+            const layouts = [owner.layout, ...("layouts" in owner ? Object.values(owner.layouts) : [])];
+            return layouts.some((each) => regionsIn(each).some((r) => regionIdentity(each, r) === identity && JSON.stringify(interactionsWritten(r)) === base));
+          }}
           offers={{
             triggers: model?.triggers ?? [...new Set(interactionsWritten(region).map((row) => row.trigger))],
             // A widget belongs to no screen, so nothing in it can name a state.

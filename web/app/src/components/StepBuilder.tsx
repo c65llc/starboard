@@ -16,7 +16,7 @@ export function StepBuilder({ flow, model, add }: { flow: Flow; model: Model; ad
   const key = `flow-steps:${flow.id}`;
   const start: BuiltStep = { screen: model.screens.some((s) => s.id === flow.entry) ? flow.entry : model.screens[0]?.id ?? "", region: "", action: "" };
   const steps = draftOf<BuiltStep[]>(key) ?? [start];
-  const change = (next: BuiltStep[]) => keepDraft(key, next);
+  const change = (next: BuiltStep[]) => keepDraft(key, next, (now) => now.flows.some((f) => f.id === flow.id));
   const update = (at: number, fields: Partial<BuiltStep>) => change(steps.map((step, i) => (i === at ? { ...step, ...fields } : step)));
   /** The step after one whose region links somewhere most likely happens there. */
   const following = (): BuiltStep => {

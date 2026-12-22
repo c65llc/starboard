@@ -37,9 +37,13 @@ export function withKey(map: Written, key: string, value: string | string[]): Wr
   return Object.keys(next).length > 0 ? next : null;
 }
 
+/** What comp says when the design is still to come: of the whole screen only, never of one form factor. */
+const PENDING = "pending";
+
 /** compOn is the comp path screen writes for form factor formFactor, or null when it is a design tool's, which has more than a path. */
 export function compOn(screen: Screen, formFactor: string): string | null {
   const value = screen.properties?.["comp"];
+  if (value === PENDING) return "";
   if (isText(value)) return value;
   const own = isRecord(value) ? value[formFactor] : undefined;
   return own === undefined ? "" : isText(own) ? own : null;
@@ -49,7 +53,7 @@ export function compOn(screen: Screen, formFactor: string): string | null {
 export function compWith(screen: Screen, formFactor: string, path: string): unknown {
   const value = screen.properties?.["comp"];
   if (isText(value) && screen.formFactors.length <= 1) return path === "" ? null : path;
-  const map = isText(value) ? Object.fromEntries(screen.formFactors.map((name) => [name, value])) : isRecord(value) ? value : {};
+  const map = value === PENDING ? {} : isText(value) ? Object.fromEntries(screen.formFactors.map((name) => [name, value])) : isRecord(value) ? value : {};
   return withKey(map, formFactor, path);
 }
 
@@ -127,25 +131,22 @@ export function widthWritten(text: string): number | string | null | undefined {
   return /^[1-9]\d*\/[1-9]\d*$/.test(text) ? text : undefined;
 }
 
+/** regionsIn is every region of layout, each before those inside it. */
+export function regionsIn(layout: readonly Region[]): Region[] {
+  return layout.flatMap((region) => [region, ...regionsIn(region.children), ...(region.item ? regionsIn([region.item]) : [])]);
+}
+
 /**
  * regionIdentity says which of layout's regions region is, however the others
  * are moved: by its name when no other has it, else by its place in the
  * layout as it now stands, which any insertion, removal or move changes.
  */
 export function regionIdentity(layout: readonly Region[], region: Region): string {
-  const names: string[] = [];
-  const shape: string[] = [];
-  const walk = (each: Region) => {
-    names.push(each.name);
-    shape.push(`${each.path} ${each.kind} ${each.name} ${each.label}`);
-    each.children.forEach(walk);
-    if (each.item) walk(each.item);
-  };
-  layout.forEach(walk);
+  const all = regionsIn(layout);
   // The place of the layout itself: a layout for one form factor repeats the default one's names.
   const root = region.path.slice(0, region.path.indexOf("["));
-  if (region.name && names.filter((name) => name === region.name).length === 1) return `${root}#${region.name}`;
-  return `${region.path}@${shape.join("|")}`;
+  if (region.name && all.filter((each) => each.name === region.name).length === 1) return `${root}#${region.name}`;
+  return `${region.path}@${all.map((each) => `${each.path} ${each.kind} ${each.name} ${each.label}`).join("|")}`;
 }
 
 /** namedRegions is every region name in layout, each once, in order; a region inside a widget's instance is not the screen's to name. */

@@ -2,9 +2,15 @@
 // Copyright 2026 C65 LLC
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import type { Region } from "@c65llc/starboard-core";
+import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { parseProperty } from "../../src/components/PropertyField.tsx";
-import { regionIdentity } from "../../src/screens/properties.ts";
+import { h, render } from "preact";
+import { act } from "preact/test-utils";
+import { RegionProperties } from "../../src/components/RegionProperties.tsx";
+import { ScreenProperties } from "../../src/components/ScreenProperties.tsx";
+import { countDrafts, forgetDrafts, keepDraft } from "../../src/drafts.ts";
+import { app } from "../../src/store.ts";
+import { compOn, compWith, regionIdentity } from "../../src/screens/properties.ts";
 
 describe("outliner shared/platform property values", () => {
   it("keeps explicit maps and arrays typed and clears empty optional fields", () => {
@@ -57,5 +63,62 @@ describe("which region a kept draft is of", () => {
   });
   it("tells a form factor's layout from the default one", () => {
     expect(regionIdentity([region("pay", "layouts.tablet[0]")], region("pay", "layouts.tablet[0]"))).not.toBe(regionIdentity([region("pay", "layout[0]")], region("pay", "layout[0]")));
+  });
+});
+
+describe("a design still to come", () => {
+  const screen = { formFactors: ["phone", "tablet"], properties: { comp: "pending" } } as unknown as Screen;
+  it("is no path, and does not reach the other form factors when one gets its design", () => {
+    expect(compOn(screen, "phone")).toBe("");
+    expect(compWith(screen, "phone", "designs/phone.png")).toEqual({ phone: "designs/phone.png" });
+  });
+});
+
+describe("drafts whose owner is gone", () => {
+  it("are counted only while it is there, or the project does not load", () => {
+    const model = { screens: [{ id: "a" }] } as unknown as Model;
+    app.model.value = model;
+    keepDraft("one", 1, (now) => now.screens.some((s) => s.id === "a"));
+    expect(countDrafts()).toBe(1);
+    app.model.value = { ...model, screens: [] };
+    expect(countDrafts()).toBe(0);
+    app.model.value = null;
+    expect(countDrafts()).toBe(1);
+    forgetDrafts();
+  });
+});
+
+describe("the fields themselves", () => {
+  const field = <T extends HTMLElement>(label: string): T => {
+    const found = [...document.querySelectorAll("label")].find((each) => each.textContent?.startsWith(label));
+    return (found as HTMLLabelElement | undefined)?.control as unknown as T;
+  };
+
+  it("keep the status of a platform the screen is not on now", async () => {
+    const calls: [string, unknown][] = [];
+    const screen = { id: "a", area: "a", platforms: ["ios"], formFactors: ["phone"], status: { ios: "shipped" }, properties: { status: { ios: "shipped", web: "proposed" } } } as unknown as Screen;
+    await act(() => render(h(ScreenProperties, { screen, set: (key: string, value: unknown) => { calls.push([key, value]); } }), document.body));
+    const status = field<HTMLSelectElement>("Status on ios");
+    await act(() => { status.value = "proposed"; status.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(calls).toEqual([["status", { ios: "proposed", web: "proposed" }]]);
+    render(null, document.body);
+  });
+
+  it("count an unfinished interaction until its region, or what it was typed over, is gone", async () => {
+    const region = (name: string, on: unknown[] = []) => ({ name, kind: "button", label: "Pay", path: "layout[0]", children: [], on, items: [], set: {}, style: {}, to: "", requires: "", status: "", platformNote: "", width: "", widget: "", inWidget: "", item: null, empty: null, line: 1 }) as unknown as Region;
+    const now = (...layout: Region[]) => ({ screens: [{ id: "a", layout, layouts: {} }], widgets: [], flows: [], triggers: ["tap"], actions: [{ action: "navigate", needs: "to" }] }) as unknown as Model;
+    const screen = now(region("pay")).screens[0] as Screen;
+    app.model.value = now(region("pay"));
+    await act(() => render(h(RegionProperties, { region: region("pay"), screen, model: now(region("pay")), screenIds: ["a"], isContainer: false, set: () => undefined }), document.body));
+    const add = [...document.querySelectorAll("button")].find((button) => button.textContent === "Add interaction");
+    await act(() => add?.click());
+    expect(countDrafts()).toBe(1);
+    app.model.value = now(region("cancel"));
+    expect(countDrafts()).toBe(0);
+    app.model.value = now(region("pay", [{ trigger: "tap", action: "back", line: 4 }]));
+    expect(countDrafts()).toBe(0);
+    app.model.value = null;
+    forgetDrafts();
+    render(null, document.body);
   });
 });

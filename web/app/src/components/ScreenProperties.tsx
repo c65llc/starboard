@@ -24,7 +24,9 @@ const PER_PLATFORM = "per-platform";
 
 /** StatusFields is one status for every platform, or one for each. */
 function StatusFields({ screen, set }: { screen: Screen; set(value: unknown): void }) {
-  const isSplit = Object.keys(mapOf(screen, "status")).length > 0;
+  // It may name a platform the screen is not on now: that one's status stays for when it is.
+  const written = mapOf(screen, "status");
+  const isSplit = Object.keys(written).length > 0;
   const statuses = ["shipped", "proposed"];
   const each = Object.fromEntries(screen.platforms.map((platform) => [platform, screen.status[platform] ?? "shipped"]));
   return (
@@ -39,7 +41,7 @@ function StatusFields({ screen, set }: { screen: Screen; set(value: unknown): vo
         ]}
         commit={(v) => set(v === PER_PLATFORM ? each : v)}
       />
-      {isSplit ? screen.platforms.map((platform) => <Select key={platform} label={`Status on ${platform}`} value={each[platform] ?? "shipped"} options={statuses} commit={(v) => set({ ...each, [platform]: v })} />) : null}
+      {isSplit ? screen.platforms.map((platform) => <Select key={platform} label={`Status on ${platform}`} value={each[platform] ?? "shipped"} options={statuses} commit={(v) => set({ ...written, ...each, [platform]: v })} />) : null}
     </>
   );
 }
@@ -69,6 +71,7 @@ function DesignFields({ screen, set }: { screen: Screen; set(key: string, value:
           />
         );
       })}
+      {screen.properties?.["comp"] === "pending" ? <p class="inspector__hint">The design is marked as still to come.</p> : null}
       {hasComp ? (
         <>
           <Select

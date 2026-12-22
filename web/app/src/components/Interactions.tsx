@@ -6,7 +6,7 @@
 // the screen it leads to, says so, is kept while the reader looks elsewhere,
 // and saves with the others once it has it.
 
-import type { InteractionAction, Region } from "@c65llc/starboard-core";
+import type { InteractionAction, Model, Region } from "@c65llc/starboard-core";
 
 import { draftOf, keepDraft } from "../drafts.ts";
 import { interactionsWritten, missingFrom, splitTrigger, tokenName, tokenProblem, tokenReference, withAction } from "../screens/properties.ts";
@@ -37,6 +37,8 @@ interface Props {
   region: Region;
   /** Names the region among the project's, for its draft. */
   draftKey: string;
+  /** Whether model still has this region, with base as the interactions its file holds. */
+  isCurrent: (model: Model, base: string) => boolean;
   offers: InteractionOffers;
   commit(rows: InteractionRow[]): void;
 }
@@ -97,7 +99,7 @@ function Row({ row, at, offers, change, remove }: { row: InteractionRow; at: num
   );
 }
 
-export function Interactions({ region, draftKey, offers, commit }: Props) {
+export function Interactions({ region, draftKey, isCurrent, offers, commit }: Props) {
   const saved = interactionsWritten(region);
   const base = JSON.stringify(saved);
   const key = `interactions:${draftKey}`;
@@ -105,7 +107,7 @@ export function Interactions({ region, draftKey, offers, commit }: Props) {
   const rows = draft?.base === base ? draft.rows : saved;
   const change = (next: InteractionRow[]) => {
     if (next.some((row) => missingFrom(row, offers.actions))) {
-      keepDraft(key, { base, rows: next } satisfies Draft);
+      keepDraft(key, { base, rows: next } satisfies Draft, (model) => isCurrent(model, base));
       return;
     }
     keepDraft(key, undefined);
