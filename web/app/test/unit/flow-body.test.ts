@@ -83,12 +83,12 @@ const flow: Flow = { id: "a", file: FILE, title: "A", status: "shipped", entry: 
 
 describe("saveOps", () => {
   it("is nothing when neither the body nor a field changed", () => {
-    expect(saveOps(flow, text, splitFlow(text).body, {})).toEqual({ ops: [], invalid: [], emptyStep: 0 });
-    expect(saveOps(flow, text, splitFlow(text).body, { title: "A", actors: "" })).toEqual({ ops: [], invalid: [], emptyStep: 0 });
+    expect(saveOps(flow, null, {})).toEqual({ ops: [], invalid: [], emptyStep: 0 });
+    expect(saveOps(flow, null, { title: "A", actors: "" })).toEqual({ ops: [], invalid: [], emptyStep: 0 });
   });
 
   it("sets each changed field, lists as lists, and writes a changed body", () => {
-    expect(saveOps(flow, text, "new body\n", { title: "B", status: "proposed", actors: "organizer, member ,", id: "a2" })).toEqual({
+    expect(saveOps(flow, "new body\n", { title: "B", status: "proposed", actors: "organizer, member ,", id: "a2" })).toEqual({
       ops: [
         { op: "setFlowMeta", flow: "a", key: "title", value: "B" },
         { op: "setFlowMeta", flow: "a", key: "status", value: "proposed" },
@@ -103,7 +103,7 @@ describe("saveOps", () => {
 
   it("removes an emptied optional field, and holds back an emptied required one", () => {
     const withActors = { ...flow, actors: ["organizer"] };
-    expect(saveOps(withActors, text, splitFlow(text).body, { actors: " ", title: "", entry: "" })).toEqual({
+    expect(saveOps(withActors, null, { actors: " ", title: "", entry: "" })).toEqual({
       ops: [{ op: "setFlowMeta", flow: "a", key: "actors", value: null }],
       invalid: ["title", "entry"],
       emptyStep: 0,
