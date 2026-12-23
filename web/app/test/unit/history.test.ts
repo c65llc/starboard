@@ -25,6 +25,9 @@ const held = vi.hoisted(() => {
   };
 });
 
+/** The file an editor holds unsaved text of. */
+const drafted = vi.hoisted((): { path: string | null } => ({ path: null }));
+
 vi.mock("../../src/store.ts", async () => {
   const { createState } = await import("../../src/state.ts");
   const core: StateCore = {
@@ -54,7 +57,7 @@ vi.mock("../../src/store.ts", async () => {
       return {};
     },
   };
-  return { app: createState(core), registerPendingDraft: vi.fn() };
+  return { app: createState(core), registerPendingDraft: vi.fn(), hasDraftOf: (path: string) => drafted.path === path };
 });
 
 vi.mock("../../src/core.ts", () => ({
@@ -912,6 +915,22 @@ describe("the Project menu's commands", () => {
     expect(press(document.body)).toBe(true);
     await vi.waitFor(() => expect(app.files.value["a.md"]).toBe("one\n"));
     await vi.waitFor(() => expect(app.notice.value).toMatch(/^Undone/));
+  });
+
+  it("takes back or makes again no edit of a file an editor holds unsaved text of, and keeps the step", async () => {
+    await edit([setOp(A, "two\n")]);
+    drafted.path = A;
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("two\n");
+    expect(saveStatus.value).toBe("Not undone: what you typed in a.md is not saved yet. Save it or take it back in Flows, then undo.");
+    drafted.path = "b.md";
+    expect(await undo()).toBe("saved");
+    drafted.path = A;
+    expect(await redo()).toBeNull();
+    expect(saveStatus.value).toMatch(/^Not redone: .* then redo\.$/);
+    drafted.path = null;
+    expect(await redo()).toBe("saved");
+    expect(app.files.value[A]).toBe("two\n");
   });
 
   it("says when an undo could not make the pages again, on Screens and from another view", async () => {

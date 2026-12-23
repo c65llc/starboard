@@ -20,7 +20,7 @@ import { navigate, route } from "../router.ts";
 import type { Route } from "../router.ts";
 import { FilesChanged, unmadeNotice } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
-import { app } from "../store.ts";
+import { app, hasDraftOf } from "../store.ts";
 import { historyShown } from "../file-history.ts";
 import { blockedNotice, createUndoSteps, MAX_STEPS, menuTitle, saveAs, undoKey } from "../undo-steps.ts";
 import type { Texts } from "../undo-steps.ts";
@@ -361,12 +361,18 @@ export function sayStepped(): void {
 async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   const top = steps.next(dir);
   if (!top) return null;
+  unmadeStep = null;
+  // Its autosave would write the draft over what the step puts back.
+  const drafted = Object.keys(top.after).find(hasDraftOf);
+  if (drafted !== undefined) {
+    saveStatus.value = `Not ${dir === "undo" ? "undone" : "redone"}: what you typed in ${drafted} is not saved yet. Save it or take it back in Flows, then ${dir}.`;
+    return null;
+  }
   const reads = app.reads.value;
   const mine = project.value;
   let wrote: Texts = {};
   let changedPath: string | undefined;
   let unmade: string | null = null;
-  unmadeStep = null;
   const outcome = await run(
     saveAs(menuTitle(dir, top.label), () => app.applyStep(dir, top, (change) => { wrote = change.after; }, (cause) => { unmade = cause; })).catch((err: unknown) => {
       if (!(err instanceof FilesChanged)) throw err;
