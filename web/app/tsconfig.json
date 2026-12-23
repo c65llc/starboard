@@ -10,6 +10,10 @@
     "customConditions": ["source"],
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
+    "paths": {
+      "@sprigedit/editor": ["./src/flows/sprigedit/editor.d.ts"],
+      "@sprigedit/markdown-editor/mount": ["./src/flows/sprigedit/mount.d.ts"]
+    },
     "types": ["node", "vite/client", "vite-plugin-pwa/client"],
     "noEmit": true
   },

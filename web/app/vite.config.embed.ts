@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 
+import { sprigedit } from "./vite.shared.ts";
+
 const src = (path: string) => fileURLToPath(new URL(`src/${path}`, import.meta.url));
 
 const PWA_STUB = "\0starboard-embed-pwa-register";
@@ -48,7 +50,7 @@ export default defineConfig({
   // The panel shows no version; the PWA's header is not in the embed.
   define: { __APP_VERSION__: JSON.stringify("dev") },
   publicDir: false,
-  plugins: [embedModules()],
+  plugins: [embedModules(), sprigedit()],
   build: {
     target: "es2022",
     outDir: "dist-embed",
@@ -56,7 +58,8 @@ export default defineConfig({
     // No data: URLs for fonts, and no modulepreload polyfill, which would fetch.
     assetsInlineLimit: 0,
     modulePreload: false,
-    // One stylesheet, embed.css, for the views and their lazy chunks alike.
+    // One stylesheet, embed.css, for the views and their lazy chunks alike;
+    // the description editor's is its own file, linked in its shadow root.
     cssCodeSplit: false,
     // ELK's worker is large and loads only when a flow or the map is drawn.
     chunkSizeWarningLimit: 2048,
@@ -65,7 +68,7 @@ export default defineConfig({
       output: {
         entryFileNames: "embed.js",
         chunkFileNames: "assets/[name]-[hash].js",
-        assetFileNames: (info) => (info.names.some((n) => n.endsWith(".css")) ? "embed.css" : "assets/[name]-[hash][extname]"),
+        assetFileNames: (info) => (info.names.some((n) => n.endsWith(".css") && n !== "sprig.css") ? "embed.css" : "assets/[name]-[hash][extname]"),
       },
     },
   },

@@ -46,6 +46,10 @@ The app chooses by feature detection, never by user agent.
   a file changed on disk is reloaded, never overwritten.
 - `src/router.ts` — hash routes `#/`, `#/screens[/<id>]`, `#/flows`,
   `#/flows/<id>/edit|walk`, `#/map`. `src/App.tsx` maps each to a view.
+- `src/flows/` — the flow editor's logic: the path's edits and layout, the
+  steps, one flow's drafts and saves (`session.ts`), the Source view's
+  CodeMirror, and SprigEdit for the description (`sprig.ts`, from the
+  submodule `web/vendor/sprigedit`).
 - `src/generated/chrome.css` — the chrome's design tokens (light and dark,
   standard and touch density, the macOS overlay title bar), emitted by
   Airframe from `airframe.yaml` in this directory, which extends the shared

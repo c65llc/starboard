@@ -31,6 +31,13 @@ export function refSyntax(pattern: string): RefSyntax {
   return s;
 }
 
+/** wholeRef is the pattern with one group, everything after the @, which is what the description's editor marks. */
+export function wholeRef(syntax: RefSyntax): RegExp {
+  // Core's pattern has no other parentheses than its groups', and one @ right after a group.
+  const ungrouped = syntax.pattern.replace(/\((?!\?)/g, "(?:");
+  return new RegExp(ungrouped === "" ? "(?!)" : `${ungrouped.replace(")@", ")@(")})`, "g");
+}
+
 /** One reference; from and to are offsets into the text, around the @… itself. */
 export interface Ref {
   screen: string;
@@ -110,6 +117,26 @@ export function refChoices(screens: Iterable<Screen>, ctx: Exclude<RefContext, n
   if (ctx.kind === "screen") return [...screens].map((s) => ({ label: s.id, detail: s.title }));
   for (const s of screens) if (s.id === ctx.screen) return regionNames(s).map((label) => ({ label, detail: "" }));
   return [];
+}
+
+/** The most references offered at once: typing on narrows them. */
+const MAX_REFS = 12;
+
+/**
+ * refOptions is the whole references, without their @, that go on from what
+ * was typed after one: the screens whose ID or title has it in it, or, once
+ * there is a #, that screen's regions.
+ */
+export function refOptions(screens: Iterable<Screen>, typed: string): string[] {
+  const [screen = "", region] = typed.toLowerCase().split("#");
+  if (region === undefined) {
+    const has = (s: Screen) => s.id.includes(screen) || s.title.toLowerCase().includes(screen);
+    return [...screens].filter(has).slice(0, MAX_REFS).map((s) => s.id);
+  }
+  return refChoices(screens, { kind: "region", screen, from: 0, typed: region })
+    .filter((c) => c.label.includes(region))
+    .slice(0, MAX_REFS)
+    .map((c) => `${screen}#${c.label}`);
 }
 
 /** regionLabels is the regions of a screen across its layouts by name, each with the label it shows, or "", in order. */

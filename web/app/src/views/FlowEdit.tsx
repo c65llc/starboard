@@ -169,7 +169,7 @@ function Visual({ session, flow, model }: VisualProps) {
         <Divider height={height} resize={setHeight} />
         <div class="flow-visual__text">
           <Drift missing={missing} screens={screens} add={() => change(visitAll(path, missing, screens))} />
-          <FlowDescription value={description} change={(text) => session.change({ description: text }, "idle")} />
+          <FlowDescription session={session} value={description} screens={screens} syntax={syntax} />
           <FlowSteps
             flow={flow}
             steps={steps}

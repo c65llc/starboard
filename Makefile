@@ -184,7 +184,10 @@ wasm: ## Build web/core/dist/starboard.wasm and copy the matching wasm_exec.js
 # pnpm runs from inside web/: corepack picks the pnpm version from the
 # packageManager field of the package.json nearest the working directory,
 # and `pnpm -C web` from the root would run whatever pnpm is the default.
+# SprigEdit, the flow description's editor, is a git submodule and part of
+# the workspace, so a clone made without it fetches it first.
 web-install: ## Install web/ dependencies from the committed lockfile
+	@test -f web/vendor/sprigedit/package.json || git submodule update --init web/vendor/sprigedit
 	cd web && pnpm install --frozen-lockfile
 
 # The core tests compare the bundle against the CLI, so they need

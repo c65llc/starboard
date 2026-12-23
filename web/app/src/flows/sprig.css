@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+   Copyright 2026 C65 LLC */
+
+/* The description editor's stylesheet, linked in its shadow root
+   (sprig.ts): SprigEdit's own styles, and its properties in terms of the
+   app's, which reach into a shadow root. The order is the one SprigEdit
+   imports them in. A part it draws that Starboard does not offer (diagrams,
+   the outline) has its properties here too, as its styles read them. */
+
+@import "@sprigedit/markdown-editor-css/gutter-band.css";
+@import "@sprigedit/markdown-editor-css/editor.css";
+@import "@sprigedit/markdown-editor-css/markdown-editor.css";
+@import "@sprigedit/markdown-editor-css/even-lines.css";
+@import "@sprigedit/markdown-editor-css/rendered-content.css";
+@import "@sprigedit/markdown-editor-css/floating-toolbar.css";
+@import "@sprigedit/markdown-editor-css/link-popover.css";
+@import "@sprigedit/markdown-editor-css/footnote-peek.css";
+@import "@sprigedit/markdown-editor-css/image-popover.css";
+@import "@sprigedit/markdown-editor-css/image-insert.css";
+@import "@sprigedit/markdown-editor-css/block-insert.css";
+@import "@sprigedit/markdown-editor-css/math-render.css";
+@import "@sprigedit/markdown-editor-css/mermaid-diagram.css";
+
+:host {
+  display: block;
+  color: var(--label-primary);
+  --surface: var(--bg-window);
+  --surface-raised: var(--fill-quiet);
+  --surface-sunken: var(--bg-canvas);
+  --edge: var(--separator);
+  --edge-strong: var(--label-tertiary);
+  --ink: var(--label-primary);
+  --ink-muted: var(--label-secondary);
+  --ink-faint: var(--label-secondary);
+  --accent: var(--color-focus);
+  --accent-contrast: var(--bg-window);
+  --accent-ink: var(--label-primary);
+  --accent-soft: var(--fill-selected);
+  --accent-tint: var(--fill-hover);
+  --link: var(--label-primary);
+  --hashtag-ink: var(--label-primary);
+  --danger: var(--status-error-text);
+  --danger-soft: var(--color-error-bg);
+  --warn-ink: var(--status-warn-text);
+  --warn-wash: var(--color-warn-bg);
+  --data: var(--status-warn-text);
+  --data-soft: var(--color-warn-bg);
+  --moss: var(--status-ok-text);
+  --label-amber: var(--label-primary);
+  --label-blue: var(--label-primary);
+  --label-clay: var(--label-primary);
+  --label-moss: var(--label-primary);
+  --label-plum: var(--label-primary);
+  --label-slate: var(--label-primary);
+  --label-teal: var(--label-primary);
+  --nav-head-ink: var(--ink-muted);
+  --nav-child-ink: var(--ink-faint);
+  --nav-tick-ink: var(--edge-strong);
+  --nav-tick-1: 12px;
+  --nav-tick-2: 8px;
+  --nav-tick-3: 5px;
+  --nav-dot: 4px;
+  --inspector-value-hover-fill: var(--surface-raised);
+  --inspector-baseline: 1px dashed var(--edge);
+  --inspector-row-min: 44px;
+  --inspector-pencil: 12px;
+  --shell-rail-w: 260px;
+  --shadow-sm: var(--shadow-control);
+  --shadow-md: var(--shadow-popover);
+  --font-serif: var(--font-ui);
+  --fs-tiny: 0.75rem;
+  --fs-meta: 0.8rem;
+  --fs-list: 0.875rem;
+  --fs-body: var(--text-body);
+  --fs-title: 1.5rem;
+  --lh-body: 1.5;
+  --page-inset-x: 0;
+  --page-inset-top: 0;
+  --radius: 6px;
+  --dur-fast: 100ms;
+  --dur-mid: 200ms;
+  --ease: ease-out;
+  --touch-min: 44px;
+  --control-square: 32px;
+  --switcher-h: 32px;
+  --switcher-pad-x: 10px;
+  --find-band-h: 44px;
+  --scrollblock-head-h: 40px;
+  --scrollblock-fade: 20px;
+  --scrollblock-gutter: 8px;
+  --scrollblock-track: 4px;
+}
+
+.au-md-editor .cm-editor .cm-au-mention {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--label-primary);
+  background: var(--fill-selected);
+}

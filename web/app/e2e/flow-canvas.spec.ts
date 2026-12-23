@@ -68,13 +68,15 @@ test("the canvas shows each screen and move; axe finds nothing, the CSP refuses 
   await expect(card(page, "Add activity").getByRole("button")).toHaveText([/Add activity/, "Place", "Save", "Add a move"]);
   await expect(card(page, "Find a place")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/mermaid/i);
+  // Before axe, which itself puts a style in a page that has a stylesheet in a shadow root.
+  await expect(page.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
+  expect(csp).toEqual([]);
   await expectNoAxeViolations(page);
   await card(page, "Add activity").getByRole("button", { name: "Place, goes to Find a place" }).click();
   await expect(inspector(page).getByLabel("Goes to")).toHaveValue(/activity\.place-search/);
   await expectNoAxeViolations(page);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await expectNoAxeViolations(page);
-  expect(csp).toEqual([]);
 });
 
 test("a dot dragged to a card makes a move, and dragged again leads it elsewhere", async ({ page }) => {

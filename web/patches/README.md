@@ -22,3 +22,19 @@ the app with `Object.prototype` frozen and fails if a dependency assigns to it.
 properties with `Object.defineProperty` upstream, or when the app stops using
 `freezePrototype`. Check on every signals-core bump: pnpm fails the install
 if the pinned version changes, so the patch cannot silently go stale.
+
+## @codemirror/view@6.43.15
+
+File: `../vendor/sprigedit/patches/@codemirror__view@6.43.15.patch`, in the
+SprigEdit submodule, not here.
+
+**Reason.** SprigEdit needs it to show long wrapped paragraphs without the
+layout oscillating; the README beside the patch says how. pnpm patches a
+package once for the whole workspace, so Starboard's own text editors use the
+patched version too.
+
+**Regression test.** SprigEdit's own tests cover the fix;
+`app/e2e/flow-description.spec.ts` and `app/e2e/flow-edit.spec.ts` cover both
+editors on the patched package.
+
+**Removal criterion.** Drop it when SprigEdit does.

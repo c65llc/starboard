@@ -16,7 +16,7 @@ import { defineConfig } from "vite";
 import type { Plugin, Rollup } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { appVersion, coreAssets } from "./vite.shared.ts";
+import { appVersion, coreAssets, sprigedit } from "./vite.shared.ts";
 
 const base = "/app/";
 
@@ -94,6 +94,7 @@ export default defineConfig({
   build: { target: "es2022", sourcemap: true, assetsInlineLimit: 0, manifest: true },
   plugins: [
     cspMeta(),
+    sprigedit(),
     coreAssets(base),
     chunkModules(),
     VitePWA({

@@ -4,7 +4,7 @@
 import type { Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { findRefs, leadingRef, refContext, regionNames, uniqueRefs } from "../../src/flows/refs.ts";
+import { findRefs, leadingRef, refContext, refOptions, refSyntax, regionNames, uniqueRefs, wholeRef } from "../../src/flows/refs.ts";
 import { REF_PATTERN, syntax } from "./ref-pattern.ts";
 
 describe("the pattern", () => {
@@ -12,6 +12,34 @@ describe("the pattern", () => {
     expect(syntax.pattern).toBe(REF_PATTERN);
     expect(syntax.all.source).toBe(new RegExp(REF_PATTERN).source);
     expect(syntax.all.flags).toBe("g");
+  });
+});
+
+describe("wholeRef", () => {
+  it("finds the references findRefs does, each as one group without its @", () => {
+    const text = "Tap @trip.timeline#add-activity, then @cart.main~empty; not me@example.com";
+    expect([...text.matchAll(wholeRef(syntax))].map((m) => m[1])).toEqual(["trip.timeline#add-activity", "cart.main~empty"]);
+    expect([...text.matchAll(wholeRef(syntax))].map((m) => `@${m[1]}`)).toEqual(findRefs(text, syntax).map((r) => r.text));
+    expect([..."@a.b".matchAll(wholeRef(refSyntax("")))]).toEqual([]);
+  });
+});
+
+describe("refOptions", () => {
+  const region = (name: string) => ({ name, label: "", children: [] }) as unknown as Region;
+  const screen = (id: string, title: string, names: string[]) => ({ id, title, layout: names.map(region), layouts: {} }) as unknown as Screen;
+  const screens = [screen("trip.timeline", "Timeline", ["days", "add-activity"]), screen("activity.add", "Add activity", ["place"])];
+
+  it("offers the screens whose ID or title has what was typed in it", () => {
+    expect(refOptions(screens, "")).toEqual(["trip.timeline", "activity.add"]);
+    expect(refOptions(screens, "timel")).toEqual(["trip.timeline"]);
+    expect(refOptions(screens, "Add act")).toEqual(["activity.add"]);
+    expect(refOptions(screens, "nowhere")).toEqual([]);
+  });
+
+  it("offers a screen's regions after its #, as whole references", () => {
+    expect(refOptions(screens, "trip.timeline#")).toEqual(["trip.timeline#days", "trip.timeline#add-activity"]);
+    expect(refOptions(screens, "trip.timeline#act")).toEqual(["trip.timeline#add-activity"]);
+    expect(refOptions(screens, "no.screen#a")).toEqual([]);
   });
 });
 

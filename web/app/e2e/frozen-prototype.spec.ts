@@ -35,6 +35,8 @@ test("the app runs with Object.prototype frozen, as the desktop app's window has
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 15_000 });
     if (hash.endsWith("/edit")) {
       await expect(page.getByRole("group", { name: "Add activity", exact: true })).toBeVisible({ timeout: 30_000 });
+      // SprigEdit, not the text field that stands in when it cannot load.
+      await expect(page.locator(".flow-description__editor").getByRole("textbox", { name: "Description" })).toBeVisible();
     }
   }
   // The map lays out in ELK's worker, then draws its screens.

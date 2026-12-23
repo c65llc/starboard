@@ -279,6 +279,9 @@ Runbook: `.standards/standards/skills/standards-audit.md`
 core as WebAssembly behind a typed worker client) and `web/app` (the Preact
 PWA; layout and conventions in `web/app/README.md`).
 
+- SprigEdit (`web/vendor/sprigedit`) is a git submodule of the workspace:
+  `make web-install` or `git submodule update --init` fetches it. Change it in its own
+  repository, never here (`docs/adr/2026-12-23-sprigedit.md`).
 - **Node 24** (`web/.nvmrc`); **pnpm 12** through corepack, from the
   `packageManager` field of `web/package.json`.
 - **Always run pnpm from inside the directory:** `cd web && pnpm …` or

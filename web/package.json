@@ -8,9 +8,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "lint": "eslint . && pnpm -r typecheck",
-    "build": "pnpm -r build",
-    "test": "node --test --experimental-test-coverage --test-coverage-include=../scripts/browser-queue.mjs --test-coverage-lines=95 ../scripts/browser-gate.test.mjs && node ../scripts/browser-gate.mjs -- pnpm -r test"
+    "lint": "eslint . && pnpm -r --filter '!@sprigedit/*' typecheck",
+    "build": "pnpm -r --filter '!@sprigedit/*' build",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=../scripts/browser-queue.mjs --test-coverage-lines=95 ../scripts/browser-gate.test.mjs && node ../scripts/browser-gate.mjs -- pnpm -r --filter '!@sprigedit/*' test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
