@@ -455,7 +455,8 @@ export function createState(core: StateCore) {
   async function withPages(f: Files, written: Texts, sources: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
     const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
     try {
-      return { ...written, ...editChanges(await core.edit(next, [{ op: "generate" }])) };
+      // Not a generate edit, which makes no page of a project with load errors, and does not say so.
+      return { ...written, ...changedOnly(next, await core.generate(next)) };
     } catch (err) {
       onUnmade?.(err instanceof Error && err.message ? err.message : String(err));
       return { ...sources };

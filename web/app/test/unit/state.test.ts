@@ -61,7 +61,7 @@ function fakeCore(log: string[] = []): StateCore {
     },
     generate() {
       log.push("generate");
-      return Promise.resolve({ "docs/flows/generated/app-map.md": "# Map\n", "docs/flows/flows/a.md": "# A\n" });
+      return Promise.resolve({ "docs/flows/generated/app-map.md": "# Map\n" });
     },
   };
 }
@@ -1112,7 +1112,7 @@ describe("undo's steps and restores", () => {
   });
 
   it("restores older texts core can't make the pages from, and says why", async () => {
-    const core: StateCore = { ...fakeCore(), edit: () => Promise.reject(new Error("the flow does not parse.")) };
+    const core: StateCore = { ...fakeCore(), generate: () => Promise.reject(new Error("the flow does not parse.")) };
     const state = createState(core);
     await state.open(createMemoryHost(project, { name: "p" }));
     expect(await state.applyRestore({ [FLOW]: "bad" }, state.files.value)).toBe("saved");

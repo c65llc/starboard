@@ -28,13 +28,11 @@ const held = vi.hoisted(() => {
 vi.mock("../../src/store.ts", async () => {
   const { createState } = await import("../../src/state.ts");
   const core: StateCore = {
-    async edit(files: Files, ops: EditOp[]) {
+    async edit(_files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
       for (const op of ops) {
-        if (op.op === "generate") {
-          if ((changed["a.md"] ?? files["a.md"]) === "bad\n") throw new Error("a.md does not parse.");
-          continue;
-        }
+        // As core's does, it says nothing of pages it can't make.
+        if (op.op === "generate") continue;
         if (op.key === "boom") throw new Error("core refused");
         if (op.key === "held") {
           await held.wait();
@@ -49,9 +47,12 @@ vi.mock("../../src/store.ts", async () => {
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
     linkWidget: async () => ({files: {}, diagnostics: []}),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
-    // format upper-cases a.md; generate refuses, as core does a project with load errors.
+    // format upper-cases a.md; generate refuses a bad one, as core does a project with load errors.
     format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),
-    generate: () => Promise.reject(new Error("the project has load errors.")),
+    generate: async (files: Files) => {
+      if (files["a.md"] === "bad\n") throw new Error("a.md does not parse.");
+      return {};
+    },
   };
   return { app: createState(core), registerPendingDraft: vi.fn() };
 });
@@ -954,9 +955,9 @@ describe("the Project menu's commands", () => {
   });
 
   it("puts core's refusal in the notice, which every view shows", async () => {
-    app.notice.value = null;
+    await app.open(createMemoryHost({ ...project(), [A]: "bad\n" }, { name: "p" }));
     expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
-    expect(app.notice.value).toBe("Not generated: the project has load errors.");
+    expect(app.notice.value).toBe("Not generated: a.md does not parse.");
     expect(canUndo.value).toBe(false);
   });
 });
