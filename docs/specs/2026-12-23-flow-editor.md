@@ -25,6 +25,10 @@ meant nothing, and the same path was written again in the steps.
    person does, and what happens otherwise. Rows reorder by dragging or
    from the keyboard.
 5. **A WYSIWYG description**, using SprigEdit, that completes `@` references.
+6. **Visual or Source.** One switch shows the whole file as text, for what
+   the editors do not cover.
+7. **Pictures for reviewers.** `starboard generate` draws each flow to an SVG
+   and lists them in `generated/flows.md`, since GitHub shows a path as text.
 
 Core owns the grammar. The app sends `setFlowPath`, `setFlowSteps` and
 `setFlowDescription`, so the command line, agents and the app write the same

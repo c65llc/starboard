@@ -41,6 +41,6 @@ Choose **Every link as a table** for one row per link: from, region, to, kind an
 ## From the command line
 
 ```sh
-starboard generate   # writes docs/flows/generated/app-map.md (a mermaid graph)
+starboard generate   # writes docs/flows/generated/app-map.md (GitHub draws it)
 starboard lint       # unreachable screens, links to missing screens, edge parity
 ```

@@ -1,4 +1,4 @@
-project: {repo: c65llc/ui-jig, commit: 89e52aa48872ca3066ad01b404379dcbd005c8d9, path: examples/greenhouse}
+project: {repo: c65llc/ui-jig, commit: 365729f882c995b482d212e32896d31b5df1aecc, path: examples/greenhouse}
 viewport: {width: 1400, height: 880}
 shots:
   - {id: list, app: starboard, route: "#/flows"}
@@ -30,14 +30,38 @@ shots:
       - wait: 500
       - fill: {selector: "role=dialog >> role=textbox[name='Title']", value: Check when a plant is due}
       - wait: 200
+  - id: move
+    app: starboard
+    route: "#/flows"
+    steps: &move
+      - *new
+      - click: "role=button[name='Add flow']"
+      - wait: 800
+      - click: "role=button[name='Add a move from My plants']"
+      - wait: 300
+  - id: canvas
+    app: starboard
+    route: "#/flows"
+    steps: &canvas
+      - *move
+      - click: "role=dialog >> role=button[name=/^Monstera . Water today to Plant/]"
+      - wait: 900
+      - click: "role=button[name=/goes to Plant/]"
+      - wait: 400
   - id: steps
     app: starboard
     route: "#/flows"
     steps:
-      - *new
-      - click: "role=button[name='Add flow']"
-      - wait: 800
-      - select: {selector: "role=combobox[name='Screen'] >> nth=0", value: plants.list}
-      - select: {selector: "role=combobox[name='Uses'] >> nth=0", value: due-plant}
-      - click: "role=button[name='Add another step']"
-      - wait: 400
+      - *canvas
+      - click: "role=button[name='Write the steps from the flow']"
+      - wait: 900
+      - fill: {selector: "role=textbox[name=/^Step 2, what/]", value: Read when it is next due in @plants.detail#due.}
+      - wait: 900
+  - id: source
+    app: starboard
+    route: "#/flows"
+    steps:
+      - click: "role=link[name='Water a plant']"
+      - wait: 600
+      - click: "role=button[name='Source']"
+      - wait: 600
