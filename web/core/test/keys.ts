@@ -109,6 +109,9 @@ export const FLOW: Fields<Flow> = {
   platforms: true,
   steps: true,
   screens: true,
+  hasSections: true,
+  description: true,
+  path: true,
 };
 
 export const LINT: Fields<LintResult> = { diagnostics: true, errors: true, warnings: true, passed: true };
