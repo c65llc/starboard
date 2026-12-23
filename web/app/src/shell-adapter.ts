@@ -20,7 +20,9 @@ import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
-import { projectCommand } from "./screens/history.ts";
+import { isGenerated } from "./host/host.ts";
+import { projectCommand, recorded, redoLabel, undoLabel } from "./screens/history.ts";
+import { words } from "./screens/editor.ts";
 import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
@@ -176,6 +178,23 @@ const studio: ShellStudio = {
   },
 };
 
+/** isAuthored reports whether path is a file people write: not a page made from the others, nor a vendored copy. */
+const isAuthored = (path: string): boolean => !isGenerated(path) && !path.startsWith(".starboard/");
+
+/** recordShowing is the flow showing and its file, or the screen or widget and the one they are all in. */
+function recordShowing(): { name: string; files: string[] } | null {
+  const model = app.model.value;
+  const r = route.value;
+  if (!model) return null;
+  if (r.name === "flowEdit" || r.name === "flowWalk") {
+    const flow = model.flows.find((f) => f.id === r.flow);
+    return flow ? { name: flow.title || flow.id, files: [flow.file] } : null;
+  }
+  if (r.name !== "screens" && r.name !== "widgets" && r.name !== "play") return null;
+  const file = Object.keys(app.files.value).find((path) => /(^|\/)screens\.yaml$/.test(path));
+  return file ? { name: "Screens and Widgets", files: [file] } : null;
+}
+
 export const shellHost: ShellHost = {
   get studio() { return studioBridge.value ? studio : undefined; },
   name: "Starboard",
@@ -217,6 +236,20 @@ export const shellHost: ShellHost = {
   recentCounts: (s) => `${s.screens} screens · ${s.flows} flows`,
   linkedTo: () => recordOf(route.value),
   notice: () => null,
+
+  history: {
+    files: () => Object.fromEntries(Object.entries(app.files.value).filter(([path]) => isAuthored(path))),
+    reads: () => app.reads.value,
+    record: recordShowing,
+    undoLabel: () => undoLabel.value,
+    redoLabel: () => redoLabel.value,
+    problems: (texts) => app.newErrors(texts),
+    restore: async (label, texts) => {
+      if (screenDraft.peek()) return "Not restored: save or discard the draft in Screens first, then restore.";
+      const outcome = await recorded(label, (onChange) => app.applyRestore(texts, onChange));
+      return outcome === "saved" || outcome === "pending" ? null : (app.notice.peek() ?? words(outcome));
+    },
+  },
 
   pendingChanges: () => {
     const draftCount = (screenDraft.value?.ops.length ?? 0) + countDrafts();

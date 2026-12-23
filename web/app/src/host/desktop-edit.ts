@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// Undo and redo in the desktop app (#32). The native menu's Edit → Undo and
+// Shared shell: byte-identical in Starboard, Gantry and Airframe, listed in
+// web/app/shared-shell.sha256 and checked by test/unit/shared-shell.test.ts.
+// Change it in all three with the same diff.
+//
+// Undo and redo in the desktop app. The native menu's Edit → Undo and
 // Redo are the app's own items (menu.rs), not the OS's predefined ones,
 // which on macOS send the window a native `undo:` the page never sees, so
-// Cmd+Z outside a text field could not reach the canvas. They send the
+// Cmd+Z outside a text field could not reach the app. They send the
 // page menu-undo and menu-redo instead, and the page decides.
 //
 // A key press may reach the page as a keydown, the menu as its accelerator,
@@ -14,8 +18,8 @@
 // sees the key; WebView2 may do either). So nothing here depends on which,
 // and every route ends in the page's own undo:
 //
-// - A keydown the page sees is the page's, as in the browser: the screen
-//   view's undoKeys or CodeMirror handle it, and a text field they leave
+// - A keydown the page sees is the page's, as in the browser: the view's
+//   own undo keys or CodeMirror handle it, and a text field they leave
 //   alone gets its own undo here (execCommand), the native one prevented,
 //   so the web view's own and the menu's cannot add a second. Each such
 //   press is prevented, which on macOS keeps it from the menu too.
@@ -34,7 +38,10 @@
 //
 // Loaded only by the desktop entry (src/desktop.tsx).
 
-import type { Events } from "./tauri.ts";
+/** The desktop app's events, as Tauri's listen gives them. */
+export interface Events {
+  listen(event: string, handler: (e: { payload: unknown }) => void): Promise<unknown>;
+}
 
 /** The events menu.rs sends for Edit → Undo and Redo. */
 export const MENU_UNDO = "menu-undo";
@@ -72,7 +79,7 @@ export function deepestFocus(doc: Document): Element {
   return el;
 }
 
-/** editShortcut says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y redo (history.ts undoKey's keys, whatever has focus). */
+/** editShortcut says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y redo (undo-steps.ts undoKey's keys, whatever has focus). */
 export function editShortcut(e: KeyboardEvent): EditStep | null {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
   const key = e.key.toLowerCase();

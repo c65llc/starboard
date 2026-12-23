@@ -11,6 +11,8 @@
 import type { ComponentChildren, TargetedKeyboardEvent } from "preact";
 import type { DesignInfo } from "@c65llc/starboard-core";
 
+import { redoLabel, undoLabel } from "../screens/history.ts";
+import { menuTitle } from "../undo-steps.ts";
 import { Icon } from "./icons.tsx";
 import { ThemeSwitcher } from "./ThemeSwitcher.tsx";
 
@@ -83,10 +85,10 @@ export function Toolbar({ tabs, current, panel, onTab, override, status, history
       </div>
       {history ? (
         <div class="screen-toolbar__history">
-          <button type="button" class="tb-btn" aria-label="Undo" title="Undo" disabled={!history.canUndo} onClick={history.undo}>
+          <button type="button" class="tb-btn" aria-label="Undo" title={menuTitle("undo", undoLabel.value)} disabled={!history.canUndo} onClick={history.undo}>
             <Icon name="undo" />
           </button>
-          <button type="button" class="tb-btn" aria-label="Redo" title="Redo" disabled={!history.canRedo} onClick={history.redo}>
+          <button type="button" class="tb-btn" aria-label="Redo" title={menuTitle("redo", redoLabel.value)} disabled={!history.canRedo} onClick={history.redo}>
             <Icon name="redo" />
           </button>
         </div>

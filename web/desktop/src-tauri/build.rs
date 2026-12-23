@@ -9,7 +9,6 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "open_dialog",
             "studio_branch",
-            "git_index",
             "git_access_state",
             "git_access_set",
             "studio_path",
@@ -45,6 +44,14 @@ fn main() {
             "cli_offer",
             "cli_install",
             "menu_commands",
+            "menu_undo",
+            "history_sync",
+            "history_list",
+            "history_texts",
+            "history_clear",
+            "git_look",
+            "git_versions",
+            "git_version_text",
         ]),
     ))
     .expect("failed to run tauri-build");

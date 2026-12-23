@@ -2,7 +2,11 @@
 // Copyright 2026 C65 LLC
 // @vitest-environment jsdom
 
-// #32: the desktop app's undo and redo, from the keys and from the native
+// Shared shell: byte-identical in Starboard, Gantry and Airframe, listed in
+// web/app/shared-shell.sha256 and checked by test/unit/shared-shell.test.ts.
+// Change it in all three with the same diff.
+//
+// The desktop app's undo and redo, from the keys and from the native
 // menu's Edit → Undo and Redo (menu-undo, menu-redo), whichever of the two
 // the OS delivers, or both: each press undoes once, a text field's own undo
 // stays the field's, and everything else is the screen view's.
@@ -10,8 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { deepestFocus, DesktopEdits, editShortcut, isTextField, MENU_REDO, MENU_UNDO, onMenuEdit, SAME_PRESS_MS } from "../../src/host/desktop-edit.ts";
-import type { EditStep } from "../../src/host/desktop-edit.ts";
-import type { Events } from "../../src/host/tauri.ts";
+import type { EditStep, Events } from "../../src/host/desktop-edit.ts";
 
 /** A page with the screen view (whose keydown handler undoes, as Screens.tsx undoKeys), a text field, and a CodeMirror-like editor that keeps its own undo. */
 function page() {

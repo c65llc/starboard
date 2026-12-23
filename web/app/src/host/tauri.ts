@@ -30,8 +30,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Model } from "@c65llc/starboard-core";
 
-import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError, selectFiles } from "./host.ts";
+import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, isGenerated, NoProjectError, selectFiles } from "./host.ts";
 import type { CliSetup, Files, Host, NativeOpener, NativeRecent, ScopeFn, Stamp } from "./host.ts";
+import { createHistoryPort, noteSaved } from "./history-port.ts";
+import type { GitHeld } from "./history-port.ts";
 import { isProjectCommandOutput } from "./project-commands.ts";
 import type { ProjectCommands } from "./project-commands.ts";
 
@@ -82,7 +84,6 @@ type Check<T> = (v: unknown) => v is T;
 
 const isNull = (v: unknown): v is null => v === null;
 const isString = (v: unknown): v is string => typeof v === "string";
-const isBytes = (v: unknown): v is ArrayBuffer => v instanceof ArrayBuffer;
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 const isOpened = (v: unknown): v is Opened =>
@@ -233,10 +234,11 @@ export class TauriHost implements Host {
     return named.some(([, was], i) => there[i] !== was);
   }
 
-  /** gitIndex asks Rust for .git/index: no bytes when the folder is no repository's top, or Git access is off. */
-  async gitIndex(): Promise<Uint8Array | null> {
-    const bytes = new Uint8Array(await this.call("git_index", {}, isBytes));
-    return bytes.length > 0 ? bytes : null;
+  /** gitSaved asks Rust what git has of the file at path, in a repository at the project's folder or one above it: "unknown" with Git access off. */
+  async gitSaved(path: string): Promise<GitHeld> {
+    checkPath(path);
+    const look = await createHistoryPort((cmd, args) => this.bridge.invoke(cmd, args), this.rootId).look([path]);
+    return look?.files[path] ?? "unknown";
   }
 
   async read(path: string): Promise<string | null> {
@@ -274,12 +276,14 @@ export class TauriHost implements Host {
    * writes each file atomically. A write that fails part way leaves the
    * files already written, and rejects; the app keeps the change to save again.
    */
-  async write(changes: Record<string, string | null>): Promise<void> {
-    checkChanges(changes, this.content);
+  async write(changes: Record<string, string | null>, label = "Edit"): Promise<void> {
+    // Of a file the app wrote, Rust checks that it created it too, and that it holds the app's text.
+    checkChanges(changes, this.content, (path) => this.own.has(path));
     if (Object.keys(changes).length === 0) return;
     // Counted before the write, so one that lands part way is the app's too.
     for (const path of Object.keys(changes)) this.own.add(path);
-    await this.call("write", { changes }, isNull);
+    await this.call("write", { changes, about: { label, kept: Object.keys(changes).filter((path) => !isGenerated(path)) } }, isNull);
+    noteSaved();
   }
 }
 

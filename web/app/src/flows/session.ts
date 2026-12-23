@@ -4,7 +4,8 @@
 // One flow open in the editor: the body being edited, the front matter
 // fields' drafts, the live findings, and saving. A save sends writeFlowBody
 // and setFlowMeta through app.applyEdit, on ⌘/Ctrl-S or after 1.5 s idle;
-// the app's queue runs saves one at a time, so none is held back here.
+// the app's queue runs saves one at a time, so none is held back here. Each
+// save is a step of the project's undo; the editor's own undo comes first.
 //
 // The editor follows the file: after a save it shows core's formatted text
 // unless the user typed on meanwhile. After a fresh read of the folder
@@ -19,6 +20,7 @@ import type { Diagnostic, EditOp } from "@c65llc/starboard-core";
 
 import { getCore } from "../core.ts";
 import { words } from "../screens/editor.ts";
+import { recorded } from "../screens/history.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
 import { bodyMarks, saveOps, splitFlow } from "./body.ts";
@@ -146,9 +148,11 @@ export class FlowSession {
     const meta = this.drafts.value;
     this.sent = body;
     this.status.value = "Saving…";
+    const route = { name: "flowEdit", flow: this.flow } as const;
+    const here = { beforeRoute: route, afterRoute: route };
     let outcome: EditOutcome;
     try {
-      outcome = await app.applyEdit(ops);
+      outcome = await recorded("Edit Flow", (onChange) => app.applyEdit(ops, onChange), here);
       this.status.value = words(outcome);
     } catch (err) {
       this.status.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;

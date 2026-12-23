@@ -251,13 +251,16 @@ fn config_by_another_name(rel: &str) -> Refusal {
 /// allows; or a starboard.yaml text's content line does not read as
 /// exactly content, or a write lands on starboard.yaml under any other
 /// name (ContentChangeError); or a deletion is not of a generated page or
-/// a flow (deletable), or once resolved is not of the same kind. Then each
+/// a flow (deletable), nor of a file the app created and nothing changed
+/// since (is_own: undoing the edit that made it), or once resolved is not
+/// of the same kind. Then each
 /// file is written atomically, in path order; a deletion removes the name itself, never what a link there points to,
 /// and one already gone is no error.
 pub fn write(
     root: &Path,
     content: &str,
     changes: &BTreeMap<String, Option<String>>,
+    is_own: &dyn Fn(&str) -> bool,
 ) -> Result<(), Refusal> {
     check_content(content)?;
     let mut plan: Vec<(&str, PathBuf, Option<&str>)> = Vec::new();
@@ -291,9 +294,10 @@ pub fn write(
                 plan.push((rel, path, Some(text)));
             }
             None => {
-                let Some(kind) = deletable(rel, content) else {
+                let kind = deletable(rel, content);
+                if kind.is_none() && !(may_write(rel, content) && is_own(rel)) {
                     return Err(Refusal::deletion_refused(rel));
-                };
+                }
                 if !core_type(rel) {
                     return Err(file_type(rel));
                 }
@@ -302,7 +306,9 @@ pub fn write(
                 let landed = rel_of(root, &path);
                 // The same kind: no link from generated/ into flows/ lets
                 // the clearing of obsolete pages delete what a person wrote.
-                if landed.as_deref().and_then(|r| deletable(r, content)) != Some(kind) {
+                if landed.as_deref().and_then(|r| deletable(r, content)) != kind
+                    || !landed.as_deref().is_some_and(|r| may_write(r, content))
+                {
                     return Err(Refusal::deletion_refused(rel));
                 }
                 if !landed.as_deref().is_some_and(core_type) {
@@ -375,6 +381,16 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// write, by an app that created none of the files.
+    fn write(
+        root: &Path,
+        content: &str,
+        changes: &BTreeMap<String, Option<String>>,
+    ) -> Result<(), Refusal> {
+        super::write(root, content, changes, &|_| false)
+    }
+
     use crate::confine::canonical_root;
     use crate::testdir::TestDir;
     use std::fs;

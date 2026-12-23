@@ -17,6 +17,7 @@ import {
   selectFiles,
   SKIPPED_DIRS,
 } from "./host.ts";
+import { OwnFiles } from "../undo-steps.ts";
 import type { Files, Host, ScopeFn, Stamp } from "./host.ts";
 
 // The parts of the File System Access API this host uses. TypeScript's DOM
@@ -356,6 +357,7 @@ export class FsAccessHost implements Host {
   private content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   private readonly root: DirHandle;
+  private readonly own = new OwnFiles();
   private readonly scope: ScopeFn;
 
   private constructor(root: DirHandle, scope: ScopeFn, recentId: string) {
@@ -477,8 +479,16 @@ export class FsAccessHost implements Host {
   }
 
   async write(changes: Record<string, string | null>): Promise<void> {
-    checkChanges(changes, this.content);
+    // The texts there now, for what this host created, or is about to.
+    const was: Record<string, string | null> = {};
     for (const [path, text] of Object.entries(changes)) {
+      checkPath(path);
+      if (this.own.has(path)) was[path] = await this.read(path);
+      else if (text !== null) was[path] = (await this.stat(path)) === null ? null : "";
+    }
+    checkChanges(changes, this.content, (path) => this.own.made(path, was[path] ?? null));
+    for (const [path, text] of Object.entries(changes)) {
+      this.own.wrote(was, { [path]: text });
       const parts = path.split("/");
       const base = parts.pop() as string;
       if (text === null) {

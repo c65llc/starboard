@@ -123,7 +123,7 @@ export class ReadonlyHost implements Host {
   }
 
   async write(changes: Record<string, string | null>): Promise<void> {
-    checkChanges(changes, this.content);
+    checkChanges(changes, this.content, (path) => !this.held(path));
     if (DELETED_LIST in changes) throw new ReservedPathError(DELETED_LIST);
     if (Object.keys(changes).length > 0) this.lastDownload = {};
     for (const [path, text] of Object.entries(changes)) {

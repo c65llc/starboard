@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// Undo and redo for the screen view's edits. Every edit goes through edit()
-// here, which runs it through core (app.applyEdit) and records the files it
-// changed, as core wrote them, with the selection before and after and the
-// screen and form factor it was made on. Undo and redo write back only those
-// recorded texts (app.applyChanges), and only when the files still hold what
-// the step expects once its turn in the save queue comes: if anything else
-// changed them since (the Source tab, the lint panel's Fix, an agent, a
-// reload), the history is cleared and nothing is written, because a stale
-// text would overwrite newer work. An undo or redo goes back to the screen
-// and form factor of its edit, so what it changes is in view.
+// Undo and redo for everything Starboard saves. Every edit goes through
+// edit(), projectCommand() or recorded() here, which record the files it
+// changed (undo-steps.ts), as core wrote them, with the selection before and
+// after and the screen and form factor it was made on. Undo and redo write
+// back only those recorded texts (app.applyStep), and only when the files
+// the step touches still hold what it left once its turn in the save queue
+// comes: if anything else changed one since (an agent, an editor, a pull),
+// nothing is written, that step is forgotten, and the ones under it stay.
+// The generated pages are made again rather than checked. An undo or redo
+// goes back to the screen and form factor of its edit, so what it changes
+// is in view.
 
 import { computed, effect, signal } from "@preact/signals";
 import type { EditOp } from "@c65llc/starboard-core";
@@ -20,12 +21,16 @@ import type { Route } from "../router.ts";
 import { FilesChanged } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
-import { saveScreenDraft, screenDraft } from "./studio-draft.ts";
+import { historyShown } from "../file-history.ts";
+import { blockedNotice, createUndoSteps, MAX_STEPS, menuTitle, saveAs, undoKey } from "../undo-steps.ts";
+import type { Texts } from "../undo-steps.ts";
+import { opsLabel, opsMergeKey } from "./step-label.ts";
+import { saveScreenDraft, screenDraft, undoScreenDraft } from "./studio-draft.ts";
 import { sameTarget, targetSelection } from "./target.ts";
 import { chosen, formFactorOf, run, saveStatus, sayOn, sayOnTarget, tab, words } from "./editor.ts";
 
-interface Step {
-  change: FileChange;
+/** Where a step was made: what was selected and showing, for undo to go back to. */
+interface Place {
   selectBefore: Selection;
   selectAfter: Selection;
   /** The originating route when an empty selection cannot identify a document. */
@@ -36,34 +41,34 @@ interface Step {
   view: { screen?: string; widget?: string; formFactor?: string };
 }
 
-/** The most steps kept; the oldest is dropped past it. */
-export const MAX_STEPS = 100;
+export { MAX_STEPS, undoKey };
 
-const undos = signal<readonly Step[]>([]);
-const redos = signal<readonly Step[]>([]);
+const steps = createUndoSteps<Place>({
+  mergePlaces: (first, last) => ({ ...last, selectBefore: first.selectBefore, ...(first.beforeRoute ? { beforeRoute: first.beforeRoute } : {}) }),
+});
 
-export const canUndo = computed(() => undos.value.length > 0);
-export const canRedo = computed(() => redos.value.length > 0);
+/** An unsaved draft's last change is what Undo takes first; the saved steps under it wait until it is gone. */
+export const canUndo = computed(() => screenDraft.value !== null || steps.canUndo.value);
+export const canRedo = computed(() => screenDraft.value === null && steps.canRedo.value);
+export const undoLabel = computed(() => (screenDraft.value ? opsLabel(screenDraft.value.ops.slice(-1)) : steps.undoLabel.value));
+export const redoLabel = computed(() => (screenDraft.value ? null : steps.redoLabel.value));
 
 /** Whether the last edit deleted a flow, so an Undo now brings the flow back. */
-export const lastDeletedFlow = computed(() => undos.value.at(-1)?.afterRoute?.name === "flows");
+export const lastDeletedFlow = computed(() => steps.undos.value.at(-1)?.place.afterRoute?.name === "flows");
 
 /** How many undos and redos have been applied: a view clears what it said about the edit before. */
 export const stepped = signal(0);
 
-function clear(): void {
-  undos.value = [];
-  redos.value = [];
-}
-
-// A fresh read of the project (an open or a reload) leaves every recorded
-// text describing files that are gone.
-let seenReads = app.reads.value;
+// Another project's steps are not this one's. A reload of the same project
+// keeps them: each is checked against the files when its turn comes. The
+// VS Code panel's extension takes only the inverse of a write made since the
+// page last read the project, so there a reload forgets them too.
+const project = computed(() => `${app.projectSession.value}${app.host.value?.kind === "vscode" ? `/${app.reads.value}` : ""}`);
+let seenProject = project.value;
 effect(() => {
-  const reads = app.reads.value;
-  if (reads === seenReads) return;
-  seenReads = reads;
-  clear();
+  if (project.value === seenProject) return;
+  seenProject = project.value;
+  steps.clear();
 });
 
 // Edits, undos and redos must not overlap: two undos from one key held down
@@ -87,7 +92,7 @@ function dropped(dir: "undo" | "redo", reason: string | undefined): string {
 let stepping: Promise<unknown> | null = null;
 
 /** viewOf is the screen and form factor showing for selection sel. */
-function viewOf(sel: Selection, ops: EditOp[]): Step["view"] {
+function viewOf(sel: Selection, ops: EditOp[]): Place["view"] {
   const r = route.value;
   const explicit = ops.find(op => op.widget || op.screen);
   const widget = explicit?.widget || (explicit?.screen ? undefined : r.name === "widgets" ? r.widget : sel.widget);
@@ -101,7 +106,7 @@ function viewOf(sel: Selection, ops: EditOp[]): Step["view"] {
 }
 
 /** selectionFor drops stale selections from another document after route navigation. */
-function selectionFor(view: Step["view"], selection: Selection): Selection {
+function selectionFor(view: Place["view"], selection: Selection): Selection {
   const target = view.widget !== undefined ? { widget: view.widget } : view.screen !== undefined ? { screen: view.screen } : undefined;
   return target && !sameTarget(selection, target) ? targetSelection(target) : selection;
 }
@@ -148,10 +153,11 @@ export async function edit(
   return (await record((onChange) => app.applyEdit(ops, onChange), sel, ops)).outcome;
 }
 
-/** What record did: the change's outcome, the step it recorded (none when nothing changed), and why it failed. */
+/** What record did: the change's outcome, and why it failed. */
 interface Recorded {
   outcome: EditOutcome;
-  step?: Step | undefined;
+  /** How many files it changed. */
+  changed: number;
   reason?: string | undefined;
 }
 
@@ -164,39 +170,72 @@ async function record(
   start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
   sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
   ops: EditOp[] = [],
+  label: string = opsLabel(ops),
 ): Promise<Recorded> {
   // The change was asked of this project. Waiting out an undo or redo is a wait
   // in which another may be opened, and a change then must not land in it.
   const reads = app.reads.value;
+  const mine = project.value;
   while (stepping) await stepping.catch(() => undefined);
-  if (reads !== app.reads.value) return { outcome: "discarded" };
+  if (reads !== app.reads.value) return { outcome: "discarded", changed: 0 };
   const flag: { failed: boolean; reason?: string } = { failed: false };
   const work = (async (): Promise<Recorded> => {
     const requestedSelection = sel?.before ?? app.selection.value;
     const view = viewOf(requestedSelection, ops);
     const changesDocument = ops.some(op => ["addWidget", "removeWidget", "renameScreen", "removeScreen", "removeFlow"].includes(op.op));
     const selectBefore = changesDocument ? requestedSelection : selectionFor(view, requestedSelection);
-    let recorded: Step | undefined;
+    let made: { change: FileChange; place: Place } | undefined;
+    let changed = 0;
     const outcome = await run(
-      start((change) => {
-        const differs = Object.keys(change.after).some((p) => change.after[p] !== change.before[p]);
-        if (differs) recorded = { change, selectBefore, selectAfter: changesDocument ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view, ...(sel?.beforeRoute ? { beforeRoute: sel.beforeRoute } : {}), ...(sel?.afterRoute ? { afterRoute: sel.afterRoute } : {}) };
-      }),
+      saveAs(label, () => start((change) => {
+        changed = Object.keys(change.after).filter((p) => change.after[p] !== change.before[p]).length;
+        if (changed > 0) made = { change, place: { selectBefore, selectAfter: changesDocument ? sel?.after ?? app.selection.value : selectionFor(view, sel?.after ?? app.selection.value), view, ...(sel?.beforeRoute ? { beforeRoute: sel.beforeRoute } : {}), ...(sel?.afterRoute ? { afterRoute: sel.afterRoute } : {}) } };
+      })),
       () => reads === app.reads.value,
     );
-    if (recorded && reads === app.reads.value) {
-      undos.value = [...undos.value, recorded].slice(-MAX_STEPS);
-      redos.value = [];
+    if (made && mine === project.value) {
+      // VS Code takes back whole writes only, so a step there is always one.
+      steps.record({ label, ...made.change, place: made.place, merge: app.host.peek()?.kind === "vscode" ? undefined : opsMergeKey(ops) });
     }
-    flag.failed = !recorded && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
+    flag.failed = !made && outcome !== "saved" && outcome !== "pending" && reads === app.reads.value;
     if (flag.failed && saveStatus.value !== null) flag.reason = saveStatus.value;
     // Another project opened meanwhile: whatever the change did is no news about the one now open.
-    return reads === app.reads.value ? { outcome, step: recorded, reason: flag.reason } : { outcome: "discarded" };
+    return reads === app.reads.value ? { outcome, changed, reason: flag.reason } : { outcome: "discarded", changed: 0 };
   })();
   running.set(work, flag);
   const done = () => running.delete(work);
   work.then(done, done);
   return work;
+}
+
+/** The Project menu's commands, as the Edit menu names their steps, by what they say they did. */
+const COMMANDS: Readonly<Record<string, string>> = { fixed: "Fix Problems", formatted: "Format Files", generated: "Generate Pages", linked: "Link Tokens" };
+
+/**
+ * recorded runs a change made elsewhere (the flow editor, the Source tab, an
+ * agent's proposal) as an undoable step called label, leaving what it says
+ * of the outcome to the caller; a refusal rejects, as start's did.
+ */
+export async function recorded(
+  label: string,
+  start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
+  sel?: { before?: Selection; after?: Selection; beforeRoute?: Route; afterRoute?: Route },
+): Promise<EditOutcome> {
+  const said = saveStatus.peek();
+  let refusal: { cause: unknown } | undefined;
+  const { outcome } = await record(
+    (onChange) =>
+      start(onChange).catch((cause: unknown) => {
+        refusal = { cause };
+        throw cause;
+      }),
+    sel,
+    [],
+    label,
+  );
+  saveStatus.value = said;
+  if (refusal) throw refusal.cause;
+  return outcome;
 }
 
 /**
@@ -210,23 +249,26 @@ async function record(
 export async function projectCommand(
   start: (onChange: (c: FileChange) => void) => Promise<EditOutcome>,
   done: string,
-  options?: { commitScreenDraft: true },
+  options: { commitScreenDraft?: true; label?: string } = {},
 ): Promise<EditOutcome> {
-  if (!options?.commitScreenDraft && deferForScreenDraft()) return "discarded";
+  if (!options.commitScreenDraft && deferForScreenDraft()) return "discarded";
   const reads = app.reads.value;
   // Only a refusal (core's, or no project) is this command's own news; a
   // save that failed, this one's or an earlier one's it retried, already put
   // up its recovery notice (state.ts), with Save again.
   let refused = false;
-  const { outcome, step, reason } = await record((onChange) =>
-    start(onChange).catch((err: unknown) => {
-      refused = true;
-      throw err;
-    }),
+  const { outcome, changed: count, reason } = await record(
+    (onChange) =>
+      start(onChange).catch((err: unknown) => {
+        refused = true;
+        throw err;
+      }),
+    undefined,
+    [],
+    options.label ?? COMMANDS[done] ?? "Change",
   );
   if (reads !== app.reads.value) return "discarded";
   if (outcome === "saved" || outcome === "pending") {
-    const count = step ? Object.keys(step.change.after).filter((p) => step.change.after[p] !== step.change.before[p]).length : 0;
     app.notice.value = count === 0 ? `Nothing to change: already ${done}.` : `${done.charAt(0).toUpperCase()}${done.slice(1)} ${count} ${count === 1 ? "file" : "files"}.`;
   } else if (outcome === "failed" && refused && reason) {
     app.notice.value = `Not ${done}: ${reason.replace(/^Not saved:\s*/, "")}`;
@@ -260,7 +302,7 @@ export function undoKeysElsewhere(e: KeyboardEvent): void {
  * (another screen, form factor or tab), it says where to: "Undone on
  * trip.timeline · web-wide", so a screen-reader user hears where they now are.
  */
-function goBack(top: Step, sel: Selection, said: string, also?: string, origin?: Route): void {
+function goBack(top: Place, sel: Selection, said: string, also?: string, origin?: Route): void {
   const screen = sel.screen ?? top.view.screen;
   const tail = also ? `. ${also}` : "";
   app.selection.value = sel;
@@ -309,48 +351,43 @@ function goBack(top: Step, sel: Selection, said: string, also?: string, origin?:
 }
 
 async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
-  const from = dir === "undo" ? undos : redos;
-  const other = dir === "undo" ? redos : undos;
-  const top = from.value.at(-1);
+  const top = steps.next(dir);
   if (!top) return null;
-  const { before, after } = top.change;
   const reads = app.reads.value;
-  let stale = false;
+  const mine = project.value;
+  let wrote: Texts = {};
+  let changedPath: string | undefined;
   const outcome = await run(
-    app.applyChanges(dir === "undo" ? before : after, undefined, dir === "undo" ? after : before).catch((err: unknown) => {
+    saveAs(menuTitle(dir, top.label), () => app.applyStep(dir, top, (change) => { wrote = change.after; })).catch((err: unknown) => {
       if (!(err instanceof FilesChanged)) throw err;
-      stale = true;
+      changedPath = err.path ?? "a file";
       return "discarded" as const;
     }),
     () => reads === app.reads.value,
   );
-  if (stale) {
+  if (changedPath !== undefined) {
     // Checked in the save queue, after whatever was queued before it.
-    if (reads !== app.reads.value) return null; // another project is open: nothing to clear or say
-    clear();
-    saveStatus.value = `Can't ${dir}: the files changed since that edit.`;
+    if (mine !== project.value) return null; // another project is open: nothing to forget or say
+    steps.drop(top);
+    saveStatus.value = blockedNotice(dir, top.label, changedPath, historyShown());
     return null;
   }
-  if (reads !== app.reads.value) return outcome; // reloaded meanwhile: the history is already cleared
+  if (mine !== project.value) return outcome; // another project is open
   // A failed save after the texts were applied (the write or a stat threw)
   // leaves them in memory, unsaved, for Save again or download: the step has
   // happened as far as what the app holds goes, so it moves too, or a later
   // save would persist texts the stacks do not describe. A failure that
   // applied nothing (no project open) must not move it.
-  const target = dir === "undo" ? before : after;
-  const kept =
-    outcome === "failed" &&
-    Object.entries(target).every(([p, text]) => (Object.hasOwn(app.files.value, p) ? app.files.value[p] : null) === text);
+  const kept = outcome === "failed" && Object.keys(wrote).length > 0;
   if (outcome === "saved" || outcome === "pending" || kept) {
-    from.value = from.value.filter((s) => s !== top);
-    other.value = [...other.value, top];
+    steps.took(dir, top);
     stepped.value++;
     // The save-failure notice stays in the status line; "Undone" would hide it.
     // On a view-only host it says the change was kept for download too: one must not hide the other.
-    const sel = dir === "undo" ? top.selectBefore : top.selectAfter;
-    const origin = dir === "undo" ? top.beforeRoute : top.afterRoute;
-    if (kept) goBack(top, sel, saveStatus.value ?? words(outcome), undefined, origin);
-    else goBack(top, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined, origin);
+    const sel = dir === "undo" ? top.place.selectBefore : top.place.selectAfter;
+    const origin = dir === "undo" ? top.place.beforeRoute : top.place.afterRoute;
+    if (kept) goBack(top.place, sel, saveStatus.value ?? words(outcome), undefined, origin);
+    else goBack(top.place, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined, origin);
   }
   return outcome;
 }
@@ -358,13 +395,17 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
 function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   if (stepping) return Promise.resolve(null);
   const ahead = [...running];
-  if (ahead.length === 0 && (dir === "undo" ? undos : redos).value.length === 0) return Promise.resolve(null);
+  if (ahead.length === 0 && !(dir === "undo" ? canUndo : canRedo).value) return Promise.resolve(null);
   const reads = app.reads.value;
   const go = (async () => {
     if (ahead.length > 0) await Promise.allSettled(ahead.map(([work]) => work));
     const failed = ahead.filter(([, flag]) => flag.failed).at(-1)?.[1];
     if (failed) {
       if (reads === app.reads.value) saveStatus.value = dropped(dir, failed.reason);
+      return null;
+    }
+    if (dir === "undo" && screenDraft.peek()) {
+      saveStatus.value = (await undoScreenDraft()) ? "Undone in the draft" : "Your pending changes are still being saved. Try again in a moment.";
       return null;
     }
     return deferForScreenDraft() ? null : apply(dir);
@@ -400,22 +441,4 @@ export function redo(): Promise<EditOutcome | null> {
 export function listenProjectUndo(doc: Document): () => void {
   doc.addEventListener("keydown", undoKeysElsewhere);
   return () => doc.removeEventListener("keydown", undoKeysElsewhere);
-}
-
-/**
- * undoKey says what a key press asks for: Mod+Z undo, Mod+Shift+Z or Ctrl+Y
- * redo. Text fields, selects and contenteditable keep their own undo, and a
- * key held down or a press something handled already asks for nothing; a
- * dialog (the New screen form) is not the view's to undo in.
- */
-export function undoKey(e: KeyboardEvent): "undo" | "redo" | null {
-  if (e.repeat || e.defaultPrevented) return null;
-  const t = e.composedPath()[0] ?? e.target;
-  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable], dialog")) return null;
-  const mod = e.metaKey || e.ctrlKey;
-  if (!mod || e.altKey) return null;
-  const key = e.key.toLowerCase();
-  if (key === "z") return e.shiftKey ? "redo" : "undo";
-  if (key === "y" && e.ctrlKey && !e.shiftKey) return "redo";
-  return null;
 }

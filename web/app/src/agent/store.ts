@@ -6,6 +6,7 @@
 import { effect, signal } from "@preact/signals";
 
 import { getCore } from "../core.ts";
+import { recorded } from "../screens/history.ts";
 import { app } from "../store.ts";
 import { browserKeys } from "./keys.ts";
 import { createLocalChoice } from "./local.ts";
@@ -62,7 +63,7 @@ export const agent = createSession({
   core: getCore(),
   files: () => app.files.value,
   audit: (line) => agentKeys.value.audit(line),
-  apply: (changes, expected) => app.applyChanges(changes, undefined, expected),
+  apply: (changes, expected) => recorded("Agent Change", (onChange) => app.applyChanges(changes, onChange, expected)),
   transport: (req) => agentKeys.value.transport(req),
   provider: () => agentSettings.settings.value,
   projectName: () => app.host.value?.name ?? "project",
