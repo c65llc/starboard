@@ -84,6 +84,36 @@ func TestSetFlowStepsKeepsUnchangedLines(t *testing.T) {
 	assert.True(t, strings.HasSuffix(got, "\"Too long\"\n```\n"), "no steps, no section after the path")
 }
 
+func TestSetFlowStepsKeepsTheCodeUnderEachStep(t *testing.T) {
+	step := func(n, text, code string) string {
+		return n + ". " + text + "\n   ```sh\n   " + code + "\n   ```\n"
+	}
+	f := sectionedProject(t)
+	head, _, _ := strings.Cut(f[addFlowFile], "1. On")
+	f[addFlowFile] = head + step("1", "Run it.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second")
+	texts := func(all ...string) []any {
+		var out []any
+		for _, text := range all {
+			out = append(out, map[string]any{"text": text, "branches": []any{}})
+		}
+		return out
+	}
+	for name, tc := range map[string]struct {
+		steps []any
+		want  string
+	}{
+		"one added":            {texts("Run it.", "Wait a bit.", "Run it.", "Done."), step("1", "Run it.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second") + "4. Done.\n"},
+		"the first removed":    {texts("Wait a bit.", "Run it."), "1. Wait  a bit.\n" + step("2", "Run it.", "second")},
+		"the last removed":     {texts("Run it.", "Wait a bit."), step("1", "Run it.", "first") + "2. Wait  a bit.\n"},
+		"the middle one moved": {texts("Wait a bit.", "Run it.", "Run it."), "1. Wait  a bit.\n" + step("2", "Run it.", "first") + step("3", "Run it.", "second")},
+		"one changed":          {texts("Run it now.", "Wait a bit.", "Run it."), step("1", "Run it now.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second")},
+	} {
+		got := editFlow(t, f, "setFlowSteps", tc.steps)
+		_, got, _ = strings.Cut(got, "```\n\n---\n\n")
+		assert.Equal(t, tc.want, got, name)
+	}
+}
+
 func TestSetFlowDescription(t *testing.T) {
 	got := editFlow(t, sectionedProject(t), "setFlowDescription", "\r\n# New\r\n\r\n***\r\n")
 	assert.True(t, strings.HasPrefix(got, "\n# New\n\n***\n\n---\n\n```starboard-flow\n"), got)

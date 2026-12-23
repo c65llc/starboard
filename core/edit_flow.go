@@ -101,24 +101,32 @@ func decodeValue(value, v any) error {
 
 // writeSteps is steps as a numbered list. A step old already holds keeps the
 // lines it is written on, whatever its number was, so that changing one step
-// does not rewrap the others.
+// does not rewrap the others; a changed step keeps the code under it, which
+// an editor's rows do not show.
 func writeSteps(steps []stepValue, old []string) ([]string, error) {
-	kept := map[string][]string{}
-	for _, st := range flows.ReadSteps(old) {
-		kept[stepKey(st.Text, st.Branches)] = st.Lines
-	}
-	var out []string
-	for i, st := range steps {
-		number := fmt.Sprintf("%d. ", i+1)
-		st.Text = strings.Join(strings.Fields(st.Text), " ")
-		if st.Text == "" {
+	was := flows.ReadSteps(old)
+	for i := range steps {
+		steps[i].Text = strings.Join(strings.Fields(steps[i].Text), " ")
+		if steps[i].Text == "" {
 			return nil, fmt.Errorf("step %d says nothing; write what the person does, or remove it", i+1)
 		}
-		if lines, ok := kept[stepKey(st.Text, st.Branches)]; ok {
-			out = append(out, flows.Renumber(lines, i+1)...)
-			continue
+	}
+	from := matchSteps(steps, was)
+	var out []string
+	for i, st := range steps {
+		var before flows.StepLines
+		if from[i] >= 0 {
+			before = was[from[i]]
+			if isSameStep(st, before) {
+				out = append(out, flows.Renumber(before.Lines, i+1)...)
+				continue
+			}
 		}
+		number := fmt.Sprintf("%d. ", i+1)
 		out = append(out, number+st.Text)
+		if len(before.Code) > 0 {
+			out = append(out, flows.Renumber(append([]string{before.Lines[0]}, before.Code...), i+1)[1:]...)
+		}
 		for _, b := range st.Branches {
 			if b = strings.Join(strings.Fields(b), " "); b != "" {
 				out = append(out, strings.Repeat(" ", len(number))+"- "+b)
@@ -128,6 +136,49 @@ func writeSteps(steps []stepValue, old []string) ([]string, error) {
 	return out, nil
 }
 
-func stepKey(text string, branches []string) string {
-	return strings.Join(append([]string{text}, branches...), "\n")
+// matchSteps is the index in was that each step comes from, or -1 for a new
+// one: the steps alike at both ends, then those alike in between, in order.
+// When as many steps are left over on both sides, they were changed in place.
+func matchSteps(steps []stepValue, was []flows.StepLines) []int {
+	from := make([]int, len(steps))
+	for i := range from {
+		from[i] = -1
+	}
+	isUsed := make([]bool, len(was))
+	match := func(i, at int) { from[i], isUsed[at] = at, true }
+	start := 0
+	for start < min(len(steps), len(was)) && isSameStep(steps[start], was[start]) {
+		match(start, start)
+		start++
+	}
+	for i, at := len(steps)-1, len(was)-1; min(i, at) >= start && isSameStep(steps[i], was[at]); i, at = i-1, at-1 {
+		match(i, at)
+	}
+	var changed, left []int
+	for i, st := range steps {
+		if from[i] >= 0 {
+			continue
+		}
+		at := slices.IndexFunc(was, func(w flows.StepLines) bool { return !isUsed[w.Number-1] && isSameStep(st, w) })
+		if at < 0 {
+			changed = append(changed, i)
+			continue
+		}
+		match(i, at)
+	}
+	for at := range was {
+		if !isUsed[at] {
+			left = append(left, at)
+		}
+	}
+	if len(changed) == len(left) {
+		for n, i := range changed {
+			from[i] = left[n]
+		}
+	}
+	return from
+}
+
+func isSameStep(st stepValue, was flows.StepLines) bool {
+	return st.Text == strings.Join(strings.Fields(was.Text), " ") && slices.Equal(st.Branches, was.Branches)
 }

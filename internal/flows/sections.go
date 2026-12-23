@@ -197,10 +197,11 @@ func trimBlank(lines []string, at int) ([]string, int) {
 	return lines[from : lastText(lines)+1], at + from
 }
 
-// StepLines is a step with the lines it is written on.
+// StepLines is a step with the lines it is written on. Code is those of the
+// fenced blocks under it, which its text leaves out.
 type StepLines struct {
 	Step
-	Lines []string
+	Lines, Code []string
 }
 
 // ReadSteps reads the lines of a steps section.
@@ -215,7 +216,11 @@ func ReadSteps(lines []string) []StepLines {
 			end = f.Steps[i+1].Line
 		}
 		own, _ := trimBlank(lines[st.Line:end], 0)
-		out = append(out, StepLines{Step: st, Lines: own})
+		var code []string
+		for _, f := range scanFences(own) {
+			code = append(code, own[f.open:min(f.close+1, len(own))]...)
+		}
+		out = append(out, StepLines{Step: st, Lines: own, Code: code})
 	}
 	return out
 }
