@@ -431,6 +431,7 @@ export type EditOpName =
   | "addScreen"
   | "removeScreen"
   | "renameScreen"
+  | "renameRegion"
   | "insertRegion"
   | "removeRegion"
   | "moveRegion"
@@ -438,6 +439,7 @@ export type EditOpName =
   | "setFlowMeta"
   | "writeFlowBody"
   | "addFlow"
+  | "removeFlow"
   | "addWidget"
   | "removeWidget"
   | "generate";
@@ -457,7 +459,7 @@ export interface EditOp {
   index?: number;
   /**
    * moveRegionTo: the list to move into, as insertRegion's path: "", "layouts.<formFactor>" or a container region's path.
-   * renameScreen: the screen's new ID.
+   * renameScreen: the screen's new ID. renameRegion: the new name of the region at path.
    */
   to?: string;
   /** A flow file's stem, as Flow.id. */
@@ -466,7 +468,7 @@ export interface EditOp {
   widget?: string;
 }
 
-/** core.EditResult: the files the edit changed, formatted, the generated files a generate op found obsolete, and the lint of the result. */
+/** core.EditResult: the files the edit changed, formatted, the ones it removes (a removed flow, and the generated files a generate op found obsolete), and the lint of the result. */
 export interface EditResult {
   files: Record<string, string>;
   removed?: string[];

@@ -31,6 +31,10 @@
   gap: var(--space-3);
 }
 
+.dialog__form > p {
+  margin: 0;
+}
+
 .dialog__title {
   margin: 0;
   font-size: var(--text-lg);
@@ -264,7 +268,14 @@
 
 /* --- source --------------------------------------------------------------- */
 
+.screens__panel:has(> .source) {
+  display: flex;
+  flex-direction: column;
+}
+
 .source {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -277,7 +288,7 @@
 }
 
 .source__editor {
-  height: 60vh;
+  flex: 1 1 60vh;
   min-height: 320px;
 }
 
@@ -392,6 +403,10 @@
 .library__chev {
   transform: rotate(-90deg);
   transition: transform 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library__chev { transition: none; }
 }
 
 .library__chev--open {
@@ -740,6 +755,22 @@
 
 .studio-inspector__properties--inline { padding: 0; }
 
+.studio-inspector__properties--inline > .button,
+.screens__aside > .button {
+  margin: var(--space-2) var(--space-3);
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* The region chosen is not in the state drawn: said over the canvas, where the reader looks for it. */
+.screens__hidden {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--label-secondary);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
 .studio-commit {
   position: sticky;
   inset-block-end: 0;
@@ -824,4 +855,13 @@
 /* In the split view the state picker spans every column. */
 .studio-split > .screens__state {
   grid-column: 1 / -1;
+}
+
+/* Every form factor whole, side by side, in the height the toolbar leaves. */
+.window--studio .screens__panel:has(> .studio-split) {
+  container-type: size;
+}
+
+.studio-split .wireframe__image {
+  max-height: max(160px, 100cqh - 6rem);
 }

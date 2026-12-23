@@ -14,7 +14,7 @@ export interface MemoryOptions {
   name: string;
   /** false makes write collect nothing and change nothing, as a view-only host's would (default true). */
   canWrite?: boolean;
-  /** The content root, under whose generated/ files may be deleted (default docs/flows). */
+  /** The content root, under whose generated/ and flows/ files may be deleted (default docs/flows). */
   content?: string;
   /** When given, each readAll takes the content root from it (core.scope), as the folder hosts do. */
   scope?: ScopeFn;

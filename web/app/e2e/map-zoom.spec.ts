@@ -48,12 +48,19 @@ async function actualSize(page: Page): Promise<void> {
   await settle(page);
 }
 
-test("the full map opens fitted, though never below 80%", async ({ page }) => {
+test("the full map opens fitted, though never below 35%", async ({ page }) => {
   await page.goto("./");
   await openFiles(page, travelApp(), "travel-app");
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   await expect(node(page, CENTRE)).toBeVisible({ timeout: 30_000 });
-  await expect(level(page)).toHaveText("80%");
+  await expect.poll(() => percent(page)).toBeLessThan(100);
+  expect(await percent(page)).toBeGreaterThanOrEqual(35);
+  // All of it is in the box: the areas wrap into rows to the box's shape.
+  const isWhole = await page.evaluate(() => {
+    const box = document.querySelector(".map__scroll") as HTMLElement;
+    return box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1;
+  });
+  expect(isWhole).toBe(true);
 });
 
 /** Counts every message to a worker, the layout's among them: a layout is asked for with one. */
@@ -197,12 +204,10 @@ test("the zoom buttons and keys step the percentage", async ({ page }) => {
   await page.keyboard.press("-");
   await page.keyboard.press("0");
   await expect(level(page)).toHaveText("100%");
-  // The example's map is far wider than the box, so Fit shrinks it, to 25% at the least.
+  // The example's map is larger than the box, so Fit shrinks it.
   await page.keyboard.press("f");
   await expect.poll(() => percent(page)).toBeLessThan(100);
   const fitted = await level(page).innerText();
-  // The example is over four times as wide as the box: Fit goes far down.
-  expect(await percent(page)).toBeLessThanOrEqual(33);
   await page.getByRole("button", { name: "100%" }).click();
   await expect(level(page)).toHaveText("100%");
   await page.getByRole("button", { name: "Fit" }).click();
@@ -221,7 +226,7 @@ test("the zoom buttons and keys step the percentage", async ({ page }) => {
   await expect(level(page)).toHaveText("100%");
   // Arrow keys move between screens; they never pan or zoom.
   await node(page, CENTRE).focus();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   await expect.poll(() => focused(page)).not.toBe(CENTRE);
   await expect(level(page)).toHaveText("100%");
 
@@ -254,7 +259,7 @@ test("the zoom controls sit after Focus and right before the map in the Tab orde
   const zoom = ["Zoom out", "Zoom in", "Fit", "100%"];
   const at = names.indexOf("Zoom out");
   expect(names.slice(at, at + 4)).toEqual(zoom);
-  expect(names.findIndex((n) => n.startsWith("Re-centre on"))).toBeLessThan(at);
+  expect(names.findIndex((n) => n.startsWith("Focus moves"))).toBeLessThan(at);
   // The filters are in the sidebar, before the toolbar: the map comes next.
   expect(names.slice(at + 4)).toEqual(["map"]);
   await expectNoAxeViolations(page);
@@ -336,6 +341,8 @@ test("dragging the background pans; dragging a screen does not", async ({ page }
   const csp = cspViolations(page);
   await openMap(page);
   await expect(page.locator(".map__scroll")).toHaveCSS("cursor", "grab");
+  // From the left end, so there is room to pan 300 px.
+  await page.locator(".map__scroll").evaluate((box) => { box.scrollLeft = 0; });
   // 340 px in, so the 300 px drag to the left below ends inside the box.
   const start = await background(page, 340);
   const before = await boxScroll(page);
@@ -374,6 +381,8 @@ test("dragging the background pans; dragging a screen does not", async ({ page }
 
 test("at 50% an arrow key scrolls the next screen into view", async ({ page }) => {
   const csp = cspViolations(page);
+  // A box shorter than the map is at 50%.
+  await page.setViewportSize({ width: 900, height: 400 });
   await openMap(page);
   const first = map(page).locator("a.map-node").first();
   await first.focus();
@@ -388,15 +397,15 @@ test("at 50% an arrow key scrolls the next screen into view", async ({ page }) =
   let scrolled = false;
   let prev = await focused(page);
   for (let i = 0; i < 12; i++) {
-    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
     const now = await focused(page);
-    if (now === prev) break; // the right-most screen
+    if (now === prev) break; // the lowest screen
     prev = now;
     await expect.poll(() => inView(node(page, now ?? ""))).toBe(true);
-    if ((await boxScroll(page)).left > 0) scrolled = true;
+    if ((await boxScroll(page)).top > 0) scrolled = true;
     expect(await pageScroll(page)).toBe(0);
   }
-  // The example is wider than the box at 50%, so some screen had to be scrolled to.
+  // The example is taller than the box at 50%, so some screen had to be scrolled to.
   expect(scrolled).toBe(true);
   await page.keyboard.press("Home");
   await expect.poll(async () => inView(node(page, (await focused(page)) ?? ""))).toBe(true);
@@ -406,18 +415,17 @@ test("at 50% an arrow key scrolls the next screen into view", async ({ page }) =
   expect(csp).toEqual([]);
 });
 
-test("a pick opens at 100% or fits, never below 80%", async ({ page }) => {
+test("a pick opens at 100% or fits, never below 35%", async ({ page }) => {
   const csp = cspViolations(page);
-  // The first show of a focused view is a new view too: its neighbourhood is wider than the box, so it fits, at 50% at the least.
+  // The first show of a focused view is a new view too: its neighbourhood is wider than the box, so it fits.
   await openMap(page, `#/map/${CENTRE}?steps=1`);
-  await expect.poll(() => percent(page)).toBeGreaterThanOrEqual(80);
+  await expect.poll(() => percent(page)).toBeGreaterThanOrEqual(35);
   expect(await percent(page)).toBeLessThan(100);
   await expectCentred(node(page, CENTRE));
-  // Zoomed right out, a pick of a neighbour opens its view again, at 50% at the least, centred on it.
+  // Zoomed right out, a pick of a neighbour opens its view again, far larger, centred on it.
   await node(page, CENTRE).focus();
   await page.keyboard.press("f");
-  await page.keyboard.press("-");
-  await page.keyboard.press("-");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("-");
   await expect(level(page)).toHaveText("25%");
   await settle(page);
   await node(page, "trip.map").click();
@@ -459,7 +467,7 @@ test("a pick opens at 100% or fits, never below 80%", async ({ page }) => {
 test("Every selection keeps the zoom on an arrow re-centre", async ({ page }) => {
   const csp = cspViolations(page);
   await openMap(page);
-  await page.getByRole("combobox", { name: "Re-centre on" }).selectOption({ label: "Every selection" });
+  await page.getByRole("combobox", { name: "Focus moves" }).selectOption({ label: "With every arrow key too" });
   await node(page, CENTRE).click();
   await expect(page).toHaveURL(/#\/map\/trip\.timeline\?steps=1$/);
   await expect(page.locator(".map__count")).toHaveText(/: 1 step from trip\.timeline$/);
@@ -479,6 +487,8 @@ test("Every selection keeps the zoom on an arrow re-centre", async ({ page }) =>
 
 test("a Find choice at 50% is centred in the box", async ({ page }) => {
   const csp = cspViolations(page);
+  // A box shorter than the map is at 50%.
+  await page.setViewportSize({ width: 900, height: 400 });
   await openMap(page);
   const all = page.getByRole("radio", { name: "All" });
   await all.focus();
@@ -487,10 +497,10 @@ test("a Find choice at 50% is centred in the box", async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Zoom out" }).click();
   await expect(level(page)).toHaveText("50%");
   // No waiting for the step to end: a choice made while it eases is centred all the same.
-  // The right-most screen: far from where the box is scrolled now.
+  // The lowest screen: far from where the box is scrolled now.
   const far = await page.evaluate(() => {
     let best: [string, number] = ["", -1];
-    for (const a of document.querySelectorAll<HTMLElement>("a.map-node")) if (a.offsetLeft > best[1]) best = [a.getAttribute("data-id") ?? "", a.offsetLeft];
+    for (const a of document.querySelectorAll<HTMLElement>("a.map-node")) if (a.offsetTop > best[1]) best = [a.getAttribute("data-id") ?? "", a.offsetTop];
     return best[0];
   });
   const find = page.getByRole("combobox", { name: "Find a screen" });
@@ -500,7 +510,7 @@ test("a Find choice at 50% is centred in the box", async ({ page }) => {
   await expectCentred(node(page, far));
   // A middle screen, not held by an end of the range: centred exactly.
   const mid = await page.evaluate(() => {
-    const as = [...document.querySelectorAll<HTMLElement>("a.map-node")].sort((a, b) => a.offsetLeft - b.offsetLeft);
+    const as = [...document.querySelectorAll<HTMLElement>("a.map-node")].sort((a, b) => a.offsetTop - b.offsetTop);
     return as[Math.floor(as.length / 2)]?.getAttribute("data-id") ?? "";
   });
   await find.fill(mid);
@@ -510,7 +520,7 @@ test("a Find choice at 50% is centred in the box", async ({ page }) => {
     const box = a.closest(".map__scroll") as HTMLElement;
     const r = a.getBoundingClientRect();
     const b = box.getBoundingClientRect();
-    return Math.abs(r.left + r.width / 2 - (b.left + box.clientLeft + box.clientWidth / 2));
+    return Math.abs(r.top + r.height / 2 - (b.top + box.clientTop + box.clientHeight / 2));
   });
   expect(gap).toBeLessThanOrEqual(2);
   await expect(level(page)).toHaveText("50%");
@@ -791,7 +801,7 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
   await expect(page.getByRole("link", { name: /errors?, \d+ warnings?/ })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "App map" }).click();
   await expect(map(page).locator("a.map-node")).toHaveCount(SCREENS, { timeout: 60_000 });
-  await expect(level(page)).toHaveText("80%");
+  await expect(level(page)).toHaveText("35%");
   await page.getByRole("radio", { name: "1 step" }).check();
   const count = page.locator(".map__count");
   const whole = await count.innerText();
@@ -811,7 +821,7 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
   await expect(count).toHaveText(new RegExp(`of ${SCREENS} screens: 1 step from ${at.id.replace(/\./g, "\\.")}$`), { timeout: 60_000 });
   await settle(page);
   // The viewer's zoom, not the new view's: centred on the pick all the same.
-  await expect(level(page)).toHaveText("150%");
+  await expect(level(page)).toHaveText("80%");
   await expectCentred(node(page, at.id));
   expect(await pageScroll(page)).toBe(0);
 
@@ -823,7 +833,7 @@ test("a zoom chosen while a pick's layout is made survives the new view", async 
   await node(page, next).evaluate((a) => (a as HTMLElement).focus({ preventScroll: true }));
   await page.keyboard.press(" ");
   await expect(count).toHaveText(new RegExp(`1 step from ${next.replace(/\./g, "\\.")}$`), { timeout: 60_000 });
-  await expect.poll(() => percent(page)).not.toBe(150);
+  await expect.poll(() => percent(page)).not.toBe(80);
   expect(await percent(page)).toBeGreaterThanOrEqual(50);
   await expectCentred(node(page, next));
   expect(await pageScroll(page)).toBe(0);

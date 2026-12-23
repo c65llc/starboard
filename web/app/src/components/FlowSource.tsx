@@ -9,11 +9,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Completion } from "@codemirror/autocomplete";
 import type { Flow, Model } from "@c65llc/starboard-core";
 
-import { metaValue } from "../flows/body.ts";
+import { metaValue, splitFlow } from "../flows/body.ts";
 import type { FlowView } from "../flows/codemirror.ts";
 import { refSyntax, regionNames } from "../flows/refs.ts";
 import type { RefContext } from "../flows/refs.ts";
 import type { FlowSession } from "../flows/session.ts";
+import { app } from "../store.ts";
 import { diagramRecovery } from "./FlowDiagram.tsx";
 
 interface Props {
@@ -54,7 +55,7 @@ function Fields({ session, flow, model }: Props) {
     const label = LABELS[key] ?? key;
     const id = `flow-field-${key}`;
     const bad = invalid.includes(key);
-    const hint = bad ? `${label} is required: fill it in to save the flow.` : key === "id" ? `Kept equal to the file name, ${flow.id}. To remove the flow, delete its file: Starboard never deletes files you wrote.` : HINTS[key];
+    const hint = bad ? `${label} is required: fill it in to save the flow.` : key === "id" ? "The file's name, so it is not changed here." : HINTS[key];
     const describe = hint ? `${id}-hint` : undefined;
     const common = {
       id,
@@ -63,7 +64,19 @@ function Fields({ session, flow, model }: Props) {
     };
     const set = (v: string) => session.setMeta(key, v);
     let control;
-    if (key === "status") {
+    if (key === "id") {
+      // Lint refuses an ID that is not the file's name, so the only change offered is back to it.
+      control = (
+        <>
+          <input {...common} type="text" value={value(key)} readOnly />
+          {value(key) !== flow.id ? (
+            <button type="button" class="button button--small" onClick={() => set(flow.id)}>
+              Use {flow.id}
+            </button>
+          ) : null}
+        </>
+      );
+    } else if (key === "status") {
       const v = value(key);
       control = (
         <select {...common} value={v} onChange={(e) => set(e.currentTarget.value)}>
@@ -109,7 +122,10 @@ function Fields({ session, flow, model }: Props) {
 }
 
 function Findings({ session, diagramIssue }: Pick<Props, "session" | "diagramIssue">) {
-  const { marks, outside } = session.findings.value;
+  const { marks } = session.findings.value;
+  // The body is linted as it is typed; the front matter's fields are saved first, so its findings are the project's.
+  const { bodyLine } = splitFlow(app.files.value[session.path] ?? "");
+  const outside = (app.lint.value?.diagnostics ?? []).filter((d) => d.file === session.path && (d.line === undefined || d.line < bodyLine));
   const total = marks.length + outside.length + Number(Boolean(diagramIssue));
   return (
     <section class="findings" aria-labelledby="flow-findings-title">

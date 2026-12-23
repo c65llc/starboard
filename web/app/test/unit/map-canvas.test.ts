@@ -33,7 +33,7 @@ function layoutOf(ids: number[], shift = 0): MapLayout {
     height: 4000,
     nodes: nodes.map((node, k) => ({ node, x: shift + (k % 20) * 180, y: Math.floor(k / 20) * 80, width: 150, height: 56 })),
     edges: edges.map((edge) => ({ edge, points: [[0, 0], [10, 10]] })),
-    lanes: [{ key: "a", area: "a", named: true, x: 0, width: 4000 }],
+    lanes: [{ key: "a", area: "a", named: true, x: 0, y: 0, width: 4000 }],
   };
 }
 

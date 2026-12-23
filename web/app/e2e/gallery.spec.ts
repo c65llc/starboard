@@ -35,7 +35,7 @@ test("lands on the gallery: the Flows row, then the areas in config order, each 
   // Every card of the example: title, ID, then the status as StatusPills reads it.
   await expect(cards(page)).toHaveCount(21);
   const signIn = card(page, "auth.sign-in");
-  await expect(signIn).toHaveAccessibleName("Sign in auth.sign-in shipped Opens on top");
+  await expect(signIn).toHaveAccessibleName("Sign in auth.sign-in shipped · Opens on top");
   await expect(signIn).toHaveAttribute("href", "#/screens/auth.sign-in");
   const img = signIn.locator("img");
   await expect(img).toBeVisible({ timeout: 30_000 });
@@ -157,7 +157,7 @@ test("a screen with errors shows them on its card while every other card draws",
   await page.goto("./");
   await openFilesGallery(page, files, "broken");
   const broken = card(page, "trip.map");
-  await expect(broken).toHaveAccessibleName(/^Trip map trip\.map shipped Tab error$/);
+  await expect(broken).toHaveAccessibleName(/^Trip map trip\.map shipped · Tab error$/);
   await expect(broken).toHaveAttribute("data-errors", "true");
   await expect(broken.locator(".gallery-card__error")).toHaveText("error");
   // Each other card scrolled into view draws its wireframe.

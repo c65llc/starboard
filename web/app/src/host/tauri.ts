@@ -82,6 +82,7 @@ type Check<T> = (v: unknown) => v is T;
 
 const isNull = (v: unknown): v is null => v === null;
 const isString = (v: unknown): v is string => typeof v === "string";
+const isBytes = (v: unknown): v is ArrayBuffer => v instanceof ArrayBuffer;
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 const isOpened = (v: unknown): v is Opened =>
@@ -230,6 +231,12 @@ export class TauriHost implements Host {
     const named = [...this.named].filter(([path]) => !this.own.has(path));
     const there = await Promise.all(named.map(([path]) => this.isThere(path)));
     return named.some(([, was], i) => there[i] !== was);
+  }
+
+  /** gitIndex asks Rust for .git/index: no bytes when the folder is no repository's top, or Git access is off. */
+  async gitIndex(): Promise<Uint8Array | null> {
+    const bytes = new Uint8Array(await this.call("git_index", {}, isBytes));
+    return bytes.length > 0 ? bytes : null;
   }
 
   async read(path: string): Promise<string | null> {

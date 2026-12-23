@@ -127,6 +127,22 @@
   color: var(--label-secondary);
 }
 
+.region-tree__empty {
+  padding: var(--space-2) var(--space-3);
+}
+
+.region-tree__row[data-unseen] .region-tree__name {
+  color: var(--label-secondary);
+  font-style: italic;
+}
+
+.field__confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
 .inspector {
   display: flex;
   flex-direction: column;

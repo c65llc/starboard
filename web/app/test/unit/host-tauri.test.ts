@@ -70,6 +70,7 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
   ];
   let dialog: Opened | null = { rootId: 0, name: "travel-app" };
   let arg: Opened | null = null;
+  let gitIndex: unknown = new ArrayBuffer(0);
   // Roots whose content files Rust refuses to read (too large, say).
   const unreadable = new Set<number>();
   // Each file's modified time: 7 as opened, then a later one at each write,
@@ -109,6 +110,8 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
             const all = Object.keys(files).sort();
             return Promise.resolve(dir === "." ? all : all.filter((p) => p.startsWith(`${dir}/`)));
           }
+          case "git_index":
+            return Promise.resolve(gitIndex);
           case "follow":
           case "watch_also":
             return Promise.resolve(null);
@@ -175,6 +178,9 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
     },
     setDialog(o: Opened | null) {
       dialog = o;
+    },
+    setGitIndex(value: unknown) {
+      gitIndex = value;
     },
     setArg(o: Opened | null) {
       arg = o;
@@ -283,6 +289,16 @@ describe("the tauri host", () => {
     ]);
     expect(fake.files["docs/flows/screens.yaml"]).toBe("screens: {a: {}}\n");
     expect("docs/flows/generated/screens.md" in fake.files).toBe(false);
+  });
+
+  it("gives git's index as bytes, and none when Rust has none to give", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    expect(await host.gitIndex()).toBeNull();
+    fake.setGitIndex(new Uint8Array([68, 73]).buffer);
+    expect(await host.gitIndex()).toEqual(new Uint8Array([68, 73]));
+    fake.setGitIndex("DI");
+    await expect(host.gitIndex()).rejects.toBeInstanceOf(DesktopError);
   });
 
   it("write refuses what checkChanges refuses, before any invoke", async () => {

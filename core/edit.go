@@ -66,6 +66,10 @@ var (
 //     a layout override's top level, else the children of the region at To,
 //     which must be a container. The region stays within one layout, and
 //     cannot move into itself.
+//   - renameRegion: gives the region at Path the name To. The same region in
+//     the screen's other layouts, the screen's interactions that target it,
+//     and the @screen#region references in the flows follow it. A name the
+//     screen already uses is refused.
 //   - setFlowMeta: sets Key in the front matter of the flow Flow, a flow
 //     file's stem as Model gives it; a null Value removes it.
 //   - writeFlowBody: Value is the flow's new body, everything after the
@@ -78,6 +82,8 @@ var (
 //     (flows.IDPattern), with front matter id: Flow plus Value's keys (a
 //     mapping holding at least a title; only flow front matter keys) and an
 //     empty Steps section.
+//   - removeFlow: removes the flow Flow: its file is named in
+//     EditResult.Removed, for the host to delete.
 //   - generate: writes the generated pages the edited sources make stale
 //     and names the ones they no longer make in EditResult.Removed; a
 //     page already obsolete before the edit is Fix's to remove. It runs
@@ -109,8 +115,9 @@ type EditOp struct {
 }
 
 // EditResult is an edit's outcome: the files it changed, in canonical
-// form, the generated files a generate op found obsolete, sorted, and the
-// lint findings of the edited project with those removed, not strict.
+// form; the files it removes, sorted (a removed flow, and the generated
+// files a generate op found obsolete); and the lint findings of the edited
+// project with those removed, not strict.
 type EditResult struct {
 	Files       map[string]string `json:"files"`
 	Removed     []string          `json:"removed,omitempty"`
@@ -163,22 +170,26 @@ func Edit(f Files, ops []EditOp) (EditResult, error) {
 	}
 	next := maps.Clone(f)
 	maps.Copy(next, changed)
-	var removed []string
+	for _, name := range e.removed {
+		delete(next, name)
+	}
+	removed := e.removed
 	if e.generate {
-		var pages map[string]string
-		pages, removed = stalePages(next)
-		if len(removed) > 0 {
+		pages, obsolete := stalePages(next)
+		if len(obsolete) > 0 {
 			// One obsolete before the edit is not the edit's to remove: a host
 			// may refuse to delete it, and that would lose the edit.
 			_, before := stalePages(f)
-			removed = slices.DeleteFunc(removed, func(name string) bool { return slices.Contains(before, name) })
+			obsolete = slices.DeleteFunc(obsolete, func(name string) bool { return slices.Contains(before, name) })
 		}
 		maps.Copy(changed, pages)
 		maps.Copy(next, pages)
-		for _, name := range removed {
+		for _, name := range obsolete {
 			delete(next, name)
 		}
+		removed = append(removed, obsolete...)
 	}
+	slices.Sort(removed)
 	res, _ := Lint(next, false) // Lint fails only as load does, and load passed
 	return EditResult{Files: changed, Removed: removed, Diagnostics: res.Diagnostics}, nil
 }
@@ -215,7 +226,8 @@ type editor struct {
 	flows   map[string]string
 	docs    map[string]*flowDoc // by stem, once decoded
 
-	generate bool // a generate op asked for the generated pages too
+	removed  []string // the files of removed flows
+	generate bool     // a generate op asked for the generated pages too
 }
 
 // baseWidgets is the ID of every widget p takes from its base, as it is,
@@ -245,7 +257,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeRegion", "removeScreen", "removeWidget", "renameScreen", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeFlow", "removeRegion", "removeScreen", "removeWidget", "renameRegion", "renameScreen", "set", "setFlowMeta", "writeFlowBody"}
 
 // sourceValue is parsed only through the safe source-edit boundary.
 type sourceValue struct{ node *yaml.Node }
@@ -299,8 +311,18 @@ func (e *editor) apply(op EditOp, f Files) error {
 		return e.addScreen(op.Value)
 	case "renameScreen":
 		return e.renameScreen(op.Screen, op.To, f)
+	case "renameRegion":
+		return e.renameRegion(op.Screen, op.Path, op.To, f)
 	case "addFlow":
 		return e.addFlow(op.Flow, op.Value, f)
+	case "removeFlow":
+		if _, err := e.flow(op.Flow, f); err != nil {
+			return err
+		}
+		e.removed = append(e.removed, e.flows[op.Flow])
+		delete(e.flows, op.Flow)
+		delete(e.docs, op.Flow)
+		return nil
 	case "addWidget":
 		return e.addWidget(op.Value)
 	case "removeWidget":

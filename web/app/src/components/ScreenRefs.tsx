@@ -11,6 +11,7 @@ import type { Flow, Ruling, Screen } from "@c65llc/starboard-core";
 import { demoIn } from "../demo.ts";
 import { hrefFor } from "../router.ts";
 import { flowsUsing, navigatesTo } from "../screens/logic.ts";
+import { regionsIn } from "../screens/properties.ts";
 import { hasSuiteRecord, jumpToSuiteRecord } from "../shell-adapter.ts";
 import { app } from "../store.ts";
 
@@ -49,6 +50,7 @@ export function ScreenRefs({ screen, flows, rulings = [] }: { screen: Screen; fl
   const files = Object.entries(screen.files).flatMap(([platform, paths]) => paths.map((p) => ({ platform, path: p })));
   const used = flowsUsing(flows, screen.id);
   const to = navigatesTo(screen);
+  const here = new Set([screen.layout, ...Object.values(screen.layouts)].flatMap((layout) => regionsIn(layout).map((region) => region.name)));
   const ruled = rulings.flatMap((ruling) => {
     const cited = ruling.cites.find((cite) => cite.screen === screen.id);
     return cited ? [{ ruling, regions: cited.regions }] : [];
@@ -81,7 +83,7 @@ export function ScreenRefs({ screen, flows, rulings = [] }: { screen: Screen; fl
       )}
       <h2 class="refs__title">Navigates to</h2>
       {to.length === 0 ? (
-        <p class="refs__none">Nowhere: no region of the default layout has a to.</p>
+        <p class="refs__none">Nowhere yet. Choose a region and set Navigates to.</p>
       ) : (
         <ul class="refs__list">
           {to.map((id) => (
@@ -101,6 +103,9 @@ export function ScreenRefs({ screen, flows, rulings = [] }: { screen: Screen; fl
               <li key={ruling.id}>
                 <RulingName ruling={ruling} /> · {ruling.status}
                 {regions.length > 0 ? <span class="refs__none"> · {regions.join(", ")}</span> : null}
+                {regions.filter((name) => !here.has(name)).map((name) => (
+                  <p key={name} class="field__problem">This screen has no region {name} now. Change the ruling in Gantry.</p>
+                ))}
               </li>
             ))}
           </ul>

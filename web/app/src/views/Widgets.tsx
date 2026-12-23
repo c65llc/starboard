@@ -11,6 +11,8 @@ import { focusLibrarySearch, Library } from "../components/Library.tsx";
 import { RemoveWidget } from "../components/RemoveWidget.tsx";
 import { RegionTree } from "../components/RegionTree.tsx";
 import { InInspector, InSidebar } from "../components/Slots.tsx";
+import { ZoomControl } from "../components/ZoomControl.tsx";
+import { wireframeZoom } from "../zoom.ts";
 import { tabId, Toolbar } from "../components/Toolbar.tsx";
 import { dryEdit, getCore } from "../core.ts";
 import type { Route } from "../router.ts";
@@ -97,11 +99,12 @@ export function Widgets({ route }: { route: Route }) {
       <Toolbar tabs={[{ id: "widget-layout", label: "Definition" }]} current="widget-layout" panel="widget-panel" onTab={() => undefined}
         picker={<button type="button" class="button button--small" onClick={returnToScreens}>Back to screens</button>}
         history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
-        design={model?.design} status={saveStatus.value} onSay={text => { saveStatus.value = text; }} />
+        design={model?.design} status={saveStatus.value} onSay={text => { saveStatus.value = text; }}
+        viewportControls={widget && !inherited ? <ZoomControl /> : undefined} />
       {inherited ? <p class="screens__note">Widget {wanted} comes from base {widget?.base} and is read-only here. Change it in the base, or edit a screen instance’s supported overrides.</p> : null}
       <div class="screens__panel" id="widget-panel" role="tabpanel" aria-labelledby={tabId("widget-layout")}>
         <div class="screens__canvas">
-          {widget ? inherited ? <InheritedPreview files={files} widget={widget} /> : <Canvas files={files} document={widget} target={target} formFactor="" root="layout" layout={widget.layout} selected={selected} onSelect={path => { app.selection.value = targetSelection(target, path); }} />
+          {widget ? inherited ? <InheritedPreview files={files} widget={widget} /> : <Canvas files={files} document={widget} target={target} formFactor="" zoom={wireframeZoom.value} root="layout" layout={widget.layout} selected={selected} onSelect={path => { app.selection.value = targetSelection(target, path); }} />
             : <p class="screens__note">{model ? `There is no widget ${wanted}. Choose another definition in the library, or return to screens.` : "Reading the project…"}</p>}
         </div>
       </div>

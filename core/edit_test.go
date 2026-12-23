@@ -173,7 +173,7 @@ func TestEditErrors(t *testing.T) {
 		msg  string
 	}{
 		{"unknown op", EditOp{Op: "rename"}, ErrUnknownOp,
-			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, addWidget, generate, insertRegion, moveRegion, moveRegionTo, removeRegion, removeScreen, removeWidget, renameScreen, set, setFlowMeta, writeFlowBody"},
+			"op 0 (rename): unknown edit op: rename; use one of addFlow, addScreen, addWidget, generate, insertRegion, moveRegion, moveRegionTo, removeFlow, removeRegion, removeScreen, removeWidget, renameRegion, renameScreen, set, setFlowMeta, writeFlowBody"},
 		{"unknown screen", EditOp{Op: "removeScreen", Screen: "nope"}, ErrUnknownScreen,
 			"op 0 (removeScreen): unknown screen: nope; use one of activity.editor, odd.layouts, odd.scalar, odd.screen, trip.timeline"},
 		{"unknown flow", EditOp{Op: "setFlowMeta", Flow: "nope", Key: "title", Value: "x"}, ErrUnknownFlow,
@@ -826,6 +826,30 @@ func TestEditGenerateLeavesPagesObsoleteBeforeIt(t *testing.T) {
 	res, err := Edit(f, []EditOp{{Op: "set", Screen: "trip.timeline", Key: "formFactors", Value: []any{"phone"}}, {Op: "generate"}})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"docs/flows/generated/wireframes/trip.timeline.web-wide.svg"}, res.Removed)
+}
+
+func TestEditRemoveFlow(t *testing.T) {
+	f := trip(t)
+	want, err := Generate(f)
+	require.NoError(t, err)
+	maps.Copy(f, want)
+	model, err := Model(f)
+	require.NoError(t, err)
+	require.NotEmpty(t, model.Flows)
+	flow := model.Flows[0]
+
+	res, err := Edit(f, []EditOp{{Op: "setFlowMeta", Flow: flow.ID, Key: "title", Value: "Gone"}, {Op: "removeFlow", Flow: flow.ID}, {Op: "generate"}})
+	require.NoError(t, err)
+	assert.Contains(t, res.Removed, flow.File)
+	assert.IsNonDecreasing(t, res.Removed)
+	assert.NotContains(t, res.Files, flow.File, "a removed flow is not written, whatever an earlier op did to it")
+	assert.NotContains(t, rulesOf(res), "generated-stale")
+	assert.Contains(t, f, flow.File, "the files passed in never change")
+
+	_, err = Edit(f, []EditOp{{Op: "removeFlow", Flow: "nope"}})
+	require.ErrorIs(t, err, ErrUnknownFlow)
+	_, err = Edit(f, []EditOp{{Op: "removeFlow", Flow: flow.ID}, {Op: "removeFlow", Flow: flow.ID}})
+	require.ErrorIs(t, err, ErrUnknownFlow)
 }
 
 func TestEditGenerateSkipsAProjectWithLoadErrors(t *testing.T) {

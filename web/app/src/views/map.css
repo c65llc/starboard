@@ -123,6 +123,12 @@
   padding-block-start: var(--space-2);
 }
 
+.sidebar-filters .map-focus .map__filter {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
 .sidebar-filters .map-focus__legend {
   float: none;
 }
@@ -327,7 +333,6 @@
 
 .map-lane {
   position: absolute;
-  top: var(--space-2);
   overflow: hidden;
   text-align: center;
   text-overflow: ellipsis;
@@ -435,6 +440,31 @@
   white-space: nowrap;
   font-size: 11px;
   color: var(--color-muted);
+}
+
+/* From afar a screen is its name alone, larger, on a line for each part of its ID; what is too small to read is left out. */
+.map__canvas[data-far] .map-node {
+  padding: 0 var(--space-1);
+  text-align: center;
+}
+
+.map__canvas[data-far] .map-node__id {
+  white-space: normal;
+  font-size: min(var(--map-name-far), var(--map-name-fit));
+  line-height: 1;
+}
+
+.map__canvas[data-far] :is(.map-node__meta, .map-edge__label, .map-edge__label-bg) {
+  display: none;
+}
+
+.map__canvas[data-far] .map-lane {
+  font-size: min(var(--map-name-far), 20px);
+  line-height: 1.2;
+}
+
+.map__canvas[data-far] .map-edge__line {
+  vector-effect: non-scaling-stroke;
 }
 
 /* --- the selected screen -------------------------------------------------- */

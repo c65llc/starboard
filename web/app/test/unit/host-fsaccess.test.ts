@@ -338,16 +338,25 @@ describe("the fsaccess host", () => {
     expect(Object.keys(await host.readAll()).some((p) => p.endsWith(".starboard-tmp"))).toBe(false);
   });
 
-  it("deletes generated pages only, and refuses the whole write otherwise", async () => {
+  it("deletes generated pages and flows only, and refuses the whole write otherwise", async () => {
     const { dir, host } = await opened();
     await host.write({ "docs/flows/generated/screens.md": null });
     expect(dir.read("docs/flows/generated/screens.md")).toBeUndefined();
 
-    await expect(host.write({ "docs/flows/screens.yaml": "x\n", "docs/flows/flows/a.md": null })).rejects.toBeInstanceOf(
+    await expect(host.write({ "docs/flows/screens.yaml": "x\n", "starboard.yaml": null })).rejects.toBeInstanceOf(
       DeletionRefusedError,
     );
     expect(dir.read("docs/flows/screens.yaml")).toBe("screens: {}\n");
-    expect(dir.read("docs/flows/flows/a.md")).toBe("# A\n");
+    expect(dir.read("starboard.yaml")).toBeDefined();
+    await host.write({ "docs/flows/flows/a.md": null });
+    expect(dir.read("docs/flows/flows/a.md")).toBeUndefined();
+  });
+
+  it("reads git's index, or none in a folder that is no repository's top", async () => {
+    const { dir, host } = await opened();
+    expect(await host.gitIndex()).toBeNull();
+    dir.put(".git/index", "DIRC");
+    expect(new TextDecoder().decode((await host.gitIndex()) ?? undefined)).toBe("DIRC");
   });
 
   it("refuses paths outside the project", async () => {

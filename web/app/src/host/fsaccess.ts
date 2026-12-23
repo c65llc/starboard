@@ -35,7 +35,7 @@ export interface Writable {
 export interface FileHandle {
   readonly kind: "file";
   readonly name: string;
-  getFile(): Promise<{ lastModified: number; size: number; text(): Promise<string> }>;
+  getFile(): Promise<{ lastModified: number; size: number; text(): Promise<string>; arrayBuffer(): Promise<ArrayBuffer> }>;
   createWritable(): Promise<Writable>;
   /** Renames the file within its directory; missing in some browsers. */
   move?: ((name: string) => Promise<void>) | undefined;
@@ -463,6 +463,17 @@ export class FsAccessHost implements Host {
 
   listedOnly(): ReadonlySet<string> {
     return this.listed;
+  }
+
+  /** gitIndex reads .git/index; a .git that is a file (a linked worktree) leads out of the folder, so it gives null. */
+  async gitIndex(): Promise<Uint8Array | null> {
+    try {
+      const git = await this.root.getDirectoryHandle(".git");
+      return new Uint8Array(await (await (await git.getFileHandle("index")).getFile()).arrayBuffer());
+    } catch (err) {
+      if (isNotFound(err)) return null;
+      throw err;
+    }
   }
 
   async write(changes: Record<string, string | null>): Promise<void> {

@@ -8,7 +8,8 @@
 import type { Model, NavItem, Region, Screen, Widget } from "@c65llc/starboard-core";
 
 import { layoutValue, navItemsSource, regionPropertySource } from "../screens/logic.ts";
-import { interactionsWritten, namedRegions, regionIdentity, regionsIn, tokenName, tokenProblem, tokenReference, widthWritten } from "../screens/properties.ts";
+import { interactionsWritten, namedRegions, regionIdentity, regionsIn, tokenName, tokenReference, transitionProblem, widthWritten } from "../screens/properties.ts";
+import { closeIds } from "../screens/naming.ts";
 import { Checks, Fold, Select, TextField } from "./Fields.tsx";
 import { Interactions } from "./Interactions.tsx";
 import { useOptimistic } from "./optimistic.ts";
@@ -168,12 +169,14 @@ export function RegionProperties({ region, screen, widget, model, screenIds, tra
             screens: screen && model ? model.screens : screenIds.map((id) => ({ id, states: [] })),
             states,
             regions: namedRegions(layout),
+            transitions: transitions ?? [],
             transitionList: TRANSITIONS,
           }}
           commit={(rows) => set("on", rows.length > 0 ? rows : null)}
         />
         {!region.widget && region.to ? (
-          <TextField label="Transition" hint={`How ${region.to} arrives from Navigates to.`} value={tokenName(region.transition)} list={TRANSITIONS} placeholder="From its presentation" check={tokenProblem} commit={(v) => set("transition", tokenReference(v))} />
+          <TextField label="Transition" hint={`How ${region.to} arrives from Navigates to.`} value={tokenName(region.transition)} list={TRANSITIONS} placeholder="From its presentation" check={(v) => transitionProblem(v, transitions ?? [])}
+            remedies={(v) => closeIds(v, transitions ?? []).map((name) => ({ label: `Use ${name}`, run: () => void set("transition", tokenReference(name)) }))} commit={(v) => set("transition", tokenReference(v))} />
         ) : null}
       </Fold>
       {screen ? (

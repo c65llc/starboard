@@ -10,13 +10,17 @@
 
 import type { Model, Region, Screen, Widget } from "@c65llc/starboard-core";
 
+import { useEffect, useRef } from "preact/hooks";
+
 import { PixelsField, Select, TextField } from "./Fields.tsx";
 import { ParameterFields } from "./ParameterFields.tsx";
 import { RegionProperties } from "./RegionProperties.tsx";
 import { ScreenIdentity } from "./ScreenIdentity.tsx";
 import { ScreenProperties } from "./ScreenProperties.tsx";
 import { closeIds, idFrom, titleFrom } from "../screens/naming.ts";
-import { instanceHint, newScreenProblem, regionName, widgetPartHint, yamlSource } from "../screens/logic.ts";
+import { wantedField } from "../screens/editor.ts";
+import { instanceHint, newScreenProblem, regionName, uniqueName, widgetPartHint, yamlSource } from "../screens/logic.ts";
+import { namedRegions, regionsIn } from "../screens/properties.ts";
 
 interface SharedProps {
   /** What the project has to choose from: areas, platforms, form factors, screens and interactions. */
@@ -42,6 +46,8 @@ interface SharedProps {
   liveDraft?: boolean;
   /** createScreen registers a screen called id and links the region at path to it, in one change; absent where it cannot. */
   createScreen?(id: string, path: string): unknown;
+  /** renameRegion names the region at path to wherever the project names it; absent where only its own layout does. */
+  renameRegion?(path: string, to: string): unknown;
 }
 
 type Props = SharedProps & ({ screen: Screen; screenTitleDraft?: string | undefined; widget?: never } | { widget: Widget; screen?: never; screenTitleDraft?: never });
@@ -60,9 +66,24 @@ const CONTAINERS = new Set([
 /** The containers that align and justify their children (registry.Aligned). */
 const ALIGNED = new Set(["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]);
 
-export function Inspector({ model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft, createScreen }: Props) {
+export function Inspector({ model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft, createScreen, renameRegion }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
+  const home = useRef<HTMLDivElement>(null);
+  const wanted = wantedField.value;
+  // A finding chosen in Problems is about one of these fields: go to it, opening the fold it is in.
+  useEffect(() => {
+    if (!wanted) return;
+    const form = home.current?.querySelector(region ? "form" : "form:last-of-type");
+    const label = [...(form?.querySelectorAll<HTMLElement>("label.field") ?? [])].find((each) => each.querySelector("span")?.textContent === wanted.label);
+    if (!label) return;
+    wantedField.value = null;
+    const fold = label.closest("details");
+    if (fold) fold.open = true;
+    const control = label.querySelector<HTMLElement>("input, textarea, select");
+    control?.scrollIntoView?.({ block: "center" });
+    control?.focus();
+  }, [wanted, region?.path, scope]);
   const noSubmit = (e: Event) => e.preventDefault();
   const instance = region?.widget ? region.instanceProperties : undefined;
   const authoredRequires = instance ? instance.requires ?? "" : region?.requires ?? "";
@@ -74,6 +95,14 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
     !instance.platformNote && region.platformNote ? `note ${region.platformNote}` : "",
   ].filter(Boolean).join(" · ") : "";
   const linkTo = (path: string, id: string) => (setSource ? setSource(path, "to", yamlSource(orNull(id))) : set(path, "to", orNull(id)));
+  const layouts = screen ? [screen.layout, ...Object.values(screen.layouts)] : [widget.layout];
+  const ownLayout = layouts.find((layout) => region !== null && regionsIn(layout).some((each) => each.path === region.path)) ?? [];
+  const isTaken = (name: string) => name !== region?.name && namedRegions(ownLayout).includes(name);
+  const rename = (name: string) => {
+    if (!region) return;
+    if (renameRegion && name !== "") return void renameRegion(region.path, name);
+    set(region.path, "region", orNull(name));
+  };
   const own = (screen ? <form class="inspector__form" aria-label="Screen" onSubmit={noSubmit} key={`screen:${screen.id}`}>
         <h2 class="inspector__title">Screen · {screen.id}</h2>
         <TextField label="Title" live={liveDraft} value={screenTitleDraft ?? screen.title} required commit={(v) => set("", "title", v)} />
@@ -95,7 +124,7 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
         <datalist id="inspector-token-widgets">{tokenWidgets?.map(id => <option key={id} value={id} />)}</datalist>
       </form>);
   return (
-    <div class="inspector">
+    <div class="inspector" ref={home}>
       {/* The region selected comes first: it is what the last click was for, and its fields must be in view after it. */}
       {region?.inWidget ? (
         <div class="inspector__form" aria-label={`Region · ${regionName(region)}`} key={`part:${scope}:${region.path}`}>
@@ -113,9 +142,10 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
         >
           <h2 class="inspector__title">Region · {regionName(region)}</h2>
           <TextField label="Name" value={region.name} required={!region.path.endsWith(".item")} tidy={idFrom}
-            check={(v) => (v !== "" && idFrom(v) === "" ? "A name needs a letter, such as save-button." : undefined)}
-            commit={(v) => set(region.path, "region", orNull(v))} />
-          <TextField label="Region story" value={authoredStory} commit={(v) => set(region.path, "story", orNull(v))} />
+            check={(v) => (v !== "" && idFrom(v) === "" ? "A name needs a letter, such as save-button." : isTaken(idFrom(v)) ? `This layout already has a region called ${idFrom(v)}.` : undefined)}
+            remedies={(v) => (isTaken(idFrom(v)) ? [uniqueName([ownLayout], idFrom(v))].map((name) => ({ label: `Use ${name}`, run: () => void rename(name) })) : [])}
+            commit={rename} />
+          <TextField label="Region story" value={authoredStory} hint="The Storybook story that shows this region built, by its ID." commit={(v) => set(region.path, "story", orNull(v))} />
           {region.widget && !authoredStory && region.story ? <p class="inspector__hint">Inherited story: {region.story}</p> : null}
           {region.widget ? (
             <div><Select label="Widget" value={region.widget} options={widgetIds ?? []} commit={value => set(region.path, "widget", value)} /><p class="inspector__hint">{instanceHint(region.widget, bases?.get(region.widget))}</p>{definitionButton(region.widget)}</div>
@@ -188,6 +218,7 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
           ) : null}
           <TextField
             label="Requires capability"
+            hint="What the device or account must offer for this to show, such as camera."
             value={authoredRequires}
             commit={(v) => set(region.path, "requires", orNull(v))}
           />
@@ -206,7 +237,7 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
                   checked={selectedStatus === st}
                   onChange={() => set(region.path, "status", st)}
                 />{" "}
-                {st === "shipped" ? "shipped" : "proposed — drawn dashed; an agent pass builds it"}
+                {st === "shipped" ? "shipped" : "proposed: not built yet, so it is drawn dashed"}
               </label>
             ))}
           </fieldset>

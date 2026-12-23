@@ -15,9 +15,10 @@ import { dataUrl } from "../components/Wireframe.tsx";
 import { getCore } from "../core.ts";
 import { actionsOf, afterDelay, apply, easingOf, FrameMotion, keyOf, matchesKey, motionInUse, movementOf, transitionFor } from "../play/engine.ts";
 import type { Frame, LoadedMotion, Movement, PlayAction } from "../play/engine.ts";
-import { hrefFor } from "../router.ts";
+import { hrefFor, replaceRoute } from "../router.ts";
 import { triggerWords } from "../screens/words.ts";
 import { wireframeZoom, zoomStyle } from "../zoom.ts";
+import { InSidebar } from "../components/Slots.tsx";
 import { ZoomControl } from "../components/ZoomControl.tsx";
 import type { Route } from "../router.ts";
 import { formFactorOf } from "../screens/editor.ts";
@@ -74,7 +75,7 @@ function usePlayMotion(reduce: boolean): { motion: Motion | null; cut: boolean }
   return motionInUse(loaded, reduce);
 }
 
-function Stage({ model, start }: { model: Model; start: Screen }) {
+function Stage({ model, start, onScreen }: { model: Model; start: Screen; onScreen(id: string): void }) {
   const files = app.files.value;
   const screens = useMemo(() => new Map(model.screens.map((s) => [s.id, s])), [model.screens]);
   const [stack, setStack] = useState<Frame[]>([{ screen: start.id, state: "" }]);
@@ -83,6 +84,8 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
   const { motion, cut } = usePlayMotion(reduce);
   const top = stack[stack.length - 1] ?? { screen: start.id, state: "" };
   const screen = screens.get(top.screen);
+  // The address and the window's header follow the prototype, so a reload or a copied link opens the screen in front of the reader.
+  useEffect(() => onScreen(top.screen), [top.screen]);
   const [factor, setFactor] = useState(() => formFactorOf(start));
   const formFactor = screen && screen.formFactors.includes(factor) ? factor : (screen?.formFactors[0] ?? "");
   const key = `${top.screen}\u0000${top.state}\u0000${formFactor}`;
@@ -249,13 +252,13 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
         <section class="play__actions" aria-labelledby="play-actions">
           <h2 id="play-actions">On this screen</h2>
           {actions.length === 0 ? (
-            <p class="view__note">Nothing here leads anywhere: add a to or an on entry to a region.</p>
+            <p class="view__note">Nothing here leads anywhere. In Edit screen, choose a region and set where it navigates, or add an interaction.</p>
           ) : (
             <ul>
               {actions.map((a, i) => (
                 <li key={`${a.source}\u0000${i}`}>
                   <button type="button" class="play__action" onClick={() => act(a)}>
-                    <span class="play__label">{a.label}</span> <span class="play__trigger">{triggerWords(a.trigger)}</span> {describe(a)}
+                    <span class="play__label">{a.label}</span> <span class="play__trigger">{triggerWords(a.trigger, durations)}</span> {describe(a)}
                   </button>
                 </li>
               ))}
@@ -270,9 +273,31 @@ function Stage({ model, start }: { model: Model; start: Screen }) {
 export function Play({ route }: { route: Route }) {
   const model = app.model.value;
   const id = route.name === "play" ? route.screen : "";
-  const start = model?.screens.find((s) => s.id === id);
+  // Where this run started, and where it has got to: only an address that is neither starts another.
+  const run = useRef({ start: id, at: id, n: 0 });
+  if (id !== run.current.at) run.current = { start: id, at: id, n: run.current.n + 1 };
+  const start = model?.screens.find((s) => s.id === run.current.start);
+  const follow = (screen: string) => {
+    if (route.name !== "play" || screen === run.current.at) return;
+    run.current.at = screen;
+    replaceRoute({ ...route, screen });
+  };
   return (
     <main id="main" class="play">
+      <InSidebar>
+        <nav class="play__screens" aria-label="Play from">
+          <h2 class="src-head">Play from</h2>
+          <ul>
+            {(model?.screens ?? []).map((s) => (
+              <li key={s.id}>
+                <a class="src-row" href={hrefFor({ name: "play", screen: s.id })} aria-current={s.id === id ? "page" : undefined}>
+                  {s.title || s.id}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </InSidebar>
       {!model ? (
         <p class="view__note">Reading the project…</p>
       ) : !start ? (
@@ -281,7 +306,7 @@ export function Play({ route }: { route: Route }) {
           <p class="view__note">There is no screen {id} in this project to play from.</p>
         </>
       ) : (
-        <Stage key={start.id} model={model} start={start} />
+        <Stage key={run.current.n} model={model} start={start} onScreen={follow} />
       )}
     </main>
   );

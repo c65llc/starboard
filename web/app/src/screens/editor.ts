@@ -156,6 +156,9 @@ export function selectRegion(screen: string, path?: string): void {
   app.selection.value = path === undefined ? { screen } : { screen, region: path };
 }
 
+/** The inspector's field to go to, by its label, for the finding just chosen; the inspector clears it once there. */
+export const wantedField = signal<{ label: string } | null>(null);
+
 /**
  * goTo shows what a lint finding is about: its screen, on the form factor
  * whose layout holds its region, with the region selected (or only the
@@ -163,6 +166,7 @@ export function selectRegion(screen: string, path?: string): void {
  */
 export function goTo(target: Target): void {
   if (target.kind === "none") return;
+  wantedField.value = "field" in target && target.field !== undefined ? { label: target.field } : null;
   if (target.kind === "flow") {
     navigate({ name: "flowEdit", flow: target.flow });
     return;

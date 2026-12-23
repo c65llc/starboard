@@ -16,13 +16,16 @@ import type { TreeRow } from "../screens/logic.ts";
 interface Props {
   label: string;
   rows: TreeRow[];
+  /** The rows not drawn in state, by path. */
+  unseen?: ReadonlyMap<string, unknown> | undefined;
+  state?: string | undefined;
   selected: string | undefined;
   onSelect(path: string): void;
   /** Moves row; resolves false when the move was not saved, and focus goes back to it. */
   onMove(row: TreeRow, by: -1 | 1): Promise<boolean>;
 }
 
-export function RegionTree({ label, rows, selected, onSelect, onMove }: Props) {
+export function RegionTree({ label, rows, unseen, state, selected, onSelect, onMove }: Props) {
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const wantFocus = useRef(false);
   const tree = useRef<HTMLUListElement>(null);
@@ -94,6 +97,7 @@ export function RegionTree({ label, rows, selected, onSelect, onMove }: Props) {
             role="treeitem"
             class={`region-tree__row region-tree__row--depth-${Math.min(row.depth, 6)}`}
             data-path={path}
+            data-unseen={unseen?.has(path) ? "" : undefined}
             aria-level={row.depth + 1}
             aria-setsize={row.count}
             aria-posinset={row.index + 1}
@@ -111,6 +115,7 @@ export function RegionTree({ label, rows, selected, onSelect, onMove }: Props) {
               {regionName(row.region)}
             </span>{" "}
             <span class="region-tree__kind">{row.region.kind}</span>
+            {unseen?.has(path) ? <span class="visually-hidden"> not shown in {state}</span> : null}
           </li>
         );
       })}

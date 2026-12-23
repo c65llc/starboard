@@ -119,6 +119,12 @@ export function tokenProblem(text: string): string | undefined {
   return text === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(tokenName(text)) ? undefined : "Enter a token's name, such as sheet-enter.";
 }
 
+/** transitionProblem says why text cannot be a transition, given the names the design system has (none while they are not known). */
+export function transitionProblem(text: string, known: readonly string[]): string | undefined {
+  const name = tokenName(text);
+  return tokenProblem(text) ?? (name === "" || known.length === 0 || known.includes(name) ? undefined : `The design system has no transition called ${name}.`);
+}
+
 /** stateProblem says why text is not a state's name, or undefined when it is one. */
 export function stateProblem(text: string): string | undefined {
   return /^[a-z][a-z0-9-]*$/.test(text) ? undefined : "Use lowercase letters, digits and hyphens, starting with a letter, such as read-only.";

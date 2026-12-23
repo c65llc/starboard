@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
 
 import { Inspector } from "../../src/components/Inspector.tsx";
+import { goTo, wantedField } from "../../src/screens/editor.ts";
 import { forgetDrafts } from "../../src/drafts.ts";
 
 const screen: Screen = {
@@ -617,4 +618,68 @@ it("edits a widget's story and distinguishes an inherited instance story from it
   render(h(Inspector,{...common,screen,region:{...region, inWidget:"card", story:"components-text--caption"}}),document.body);
   expect(document.body.textContent).toContain("Storybook story: components-text--caption");
   expect(document.querySelector('input[aria-label="Region story"]')).toBeNull();
+});
+
+describe("the inspector's region name and transition", () => {
+  const region = (name: string, path: string, more: Partial<Region> = {}): Region =>
+    ({ name, kind: "text", label: "", to: "", requires: "", status: "", path, line: 1, children: [], items: [], item: null, set: {}, style: {}, params: {}, ...more }) as unknown as Region;
+  const layout = [region("water", "layout[0]"), region("history", "layout[1]", { to: "trip.detail" })];
+  const draw = async (more: Record<string, unknown> = {}) => {
+    const calls: unknown[][] = [];
+    await act(() => {
+      render(
+        h(Inspector, {
+          screen: { ...screen, layout },
+          region: layout[1] ?? null,
+          kinds: ["text"],
+          presentations: ["push"],
+          screenIds: ["trip.detail"],
+          transitions: ["step", "sheet-enter"],
+          set: (...args: unknown[]) => void calls.push(["set", ...args]),
+          renameRegion: (...args: unknown[]) => void calls.push(["rename", ...args]),
+          ...more,
+        }),
+        document.body,
+      );
+    });
+    return calls;
+  };
+  const field = (label: string) => {
+    const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+    if (!input) throw new Error(`no ${label} field`);
+    return input;
+  };
+  const type = (label: string, value: string) =>
+    act(() => {
+      const input = field(label);
+      input.value = value;
+      input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    });
+  const press = (name: string) => act(() => [...document.querySelectorAll("button")].find((b) => b.textContent === name)?.click());
+
+  it("renames through the project, and refuses a name the layout already has, offering a free one", async () => {
+    const calls = await draw();
+    await type("Name", "Water");
+    expect(calls).toEqual([]);
+    expect(document.body.textContent).toContain("This layout already has a region called water.");
+    await press("Use water-2");
+    expect(calls).toEqual([["rename", "layout[1]", "water-2"]]);
+  });
+
+  it("refuses a transition the design system does not have, offering the ones meant", async () => {
+    const calls = await draw();
+    await type("Transition", "stp");
+    expect(document.body.textContent).toContain("The design system has no transition called stp.");
+    await press("Use step");
+    expect(calls).toEqual([["set", "layout[1]", "transition", "@token:step"]]);
+  });
+
+  it("goes to the field a chosen finding is about, in its fold", async () => {
+    await draw();
+    await act(() => goTo({ kind: "screen", screen: "trip.timeline", region: "layout[1]", field: "Transition" }));
+    expect(document.activeElement).toBe(field("Transition"));
+    expect(field("Transition").closest("details")?.open).toBe(true);
+    expect(wantedField.value).toBeNull();
+  });
 });

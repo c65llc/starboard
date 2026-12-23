@@ -304,7 +304,7 @@ test("the choice is kept for the project's design, and for no other", async ({ p
   await axis(page, "density").selectOption("relaxed");
   await expect(announced(page, "Wireframe theme: dark, relaxed")).toBeVisible();
 
-  await page.reload();
+  await page.goto("./");
   await openFiles(page, designedProject(), "designed");
   await expect(axis(page, "appearance")).toHaveValue("dark");
   await expect(axis(page, "density")).toHaveValue("relaxed");

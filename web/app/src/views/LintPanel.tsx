@@ -5,7 +5,7 @@
 // button that opens the editor on it; one about a flow opens the flow;
 // the rest (a stale generated page, say) are plain rows. Beside each, a
 // link opens its rule's page on the website (the finding's docs URL) in a
-// new tab: a link cannot sit inside the row's button. "Fix
+// new tab, or in the desktop app is written out: a link cannot sit inside the row's button. "Fix
 // automatically" runs core.fix, which formats the sources and regenerates
 // the generated pages, as one change. Long lists show their first rows
 // until asked for the rest, so a large project's findings stay quick.
@@ -43,11 +43,16 @@ function Finding({ d, screens, flows, widgets, registry }: { d: Diagnostic; scre
           {body}
         </button>
       )}
-      {d.docs?.startsWith("https://") ? (
+      {!d.docs?.startsWith("https://") ? null : app.host.value?.kind === "tauri" ? (
+        // The desktop window opens no web page: the address, to copy.
+        <span class="finding__docs finding__docs--text">
+          Docs: <code>{d.docs}</code>
+        </span>
+      ) : (
         <a class="finding__docs" href={d.docs} target="_blank" rel="noopener noreferrer">
           Docs<span class="visually-hidden"> for {d.rule}</span>
         </a>
-      ) : null}
+      )}
     </li>
   );
 }

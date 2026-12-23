@@ -33,6 +33,9 @@ import { newRegionName, useMove } from "./useMove.ts";
 import type { Note } from "./useMove.ts";
 import { dataUrl } from "./Wireframe.tsx";
 
+/** A widget drawn to fit is not blown up far past its own size, only enough to work on, in pixels. */
+const FITTED_WIDGET_LEAST = 280;
+
 interface Props {
   files: Files;
   document: LayoutDocument;
@@ -48,7 +51,6 @@ interface Props {
   selected?: string | undefined;
   onSelect(path?: string): void;
   zoom?: number | undefined;
-  layoutLocked?: boolean | undefined;
   onLabel?: ((path: string, label: string | null) => void) | undefined;
 }
 
@@ -83,7 +85,7 @@ function useChrome(): string {
   return chrome;
 }
 
-export function Canvas({ files, document, target, formFactor, state = "", root, layout, selected, onSelect, onLabel, zoom, layoutLocked }: Props) {
+export function Canvas({ files, document, target, formFactor, state = "", root, layout, selected, onSelect, onLabel, zoom }: Props) {
   const key = `${targetKey(target)}\u0000${formFactor}\u0000${state}`;
   const title = document.title || document.id;
   const alt = target.widget === undefined ? `Wireframe of ${document.id} on ${formFactor}${state ? ` in ${state}` : ""}` : `Wireframe of widget ${document.id}`;
@@ -138,9 +140,9 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
     });
   }, [drawn, other, byPath]);
 
-  const movable = useMemo(() => new Set(layoutLocked ? [] : treeRows(layout)
+  const movable = useMemo(() => new Set(treeRows(layout)
     .filter((row) => row.movable && (target.widget === undefined || row.region.path !== "layout[0]"))
-    .map((row) => row.region.path)), [layout, layoutLocked, target.widget]);
+    .map((row) => row.region.path)), [layout, target.widget]);
   // What the handlers below see, which outlive a render.
   const context = { files, document, target, root, layout, stale, byPath, movable, editing, selected, drawing: drawn && "boxes" in drawn ? drawn : null };
   const ctx = useRef(context);
@@ -400,7 +402,7 @@ export function Canvas({ files, document, target, formFactor, state = "", root, 
   return (
     <figure class={move ? "canvas canvas--moving" : "canvas"} data-root={root} data-fixed-zoom={zoom === undefined ? undefined : ""}
       style={drawn && "width" in drawn
-        ? zoomStyle(drawn.width, drawn.height, zoom)
+        ? { ...zoomStyle(drawn.width, drawn.height, zoom), ...(target.widget !== undefined && zoom === undefined ? { maxWidth: Math.max(FITTED_WIDGET_LEAST, drawn.width * 1.25) } : {}) }
         : undefined}>
       {drawn && "src" in drawn ? (
         <div

@@ -6,8 +6,8 @@
 //! write is checked whole before any of it happens, and refused whole: each
 //! path confined to the root, written only where core writes (starboard.yaml,
 //! or under the content root as Rust read it, in no hidden folder), and
-//! deleted only under `<content>/generated/`, each rule checked on the path
-//! as the page wrote it and again on where it resolves, so no link inside
+//! deleted only when it is a generated page or a flow, each rule checked on
+//! the path as the page wrote it and again on where it resolves, so no link inside
 //! the root dodges one. Each file is then written atomically: to a
 //! temporary file beside it, synced, then renamed over it. A write that
 //! fails part way stops there: the files already renamed stay, the failure
@@ -164,12 +164,21 @@ fn may_write(rel: &str, content: &str) -> bool {
     (rel == CONFIG_FILE || in_content(rel, content)) && !rel.split('/').any(|s| s.starts_with('.'))
 }
 
-/// generated_dir is the folder of generated pages under content, with a trailing slash.
-fn generated_dir(content: &str) -> String {
-    if content == "." {
-        "generated/".to_string()
+/// deletable is the folder of the files Starboard deletes that rel is in,
+/// `generated` for a generated page and `flows` for a flow's Markdown, as
+/// web/app's mayDelete has them, or None for any other file.
+fn deletable(rel: &str, content: &str) -> Option<&'static str> {
+    let rest = if content == "." {
+        rel
     } else {
-        format!("{content}/generated/")
+        rel.strip_prefix(content)?.strip_prefix('/')?
+    };
+    if rest.starts_with("generated/") {
+        Some("generated")
+    } else if rest.starts_with("flows/") && rest.ends_with(".md") {
+        Some("flows")
+    } else {
+        None
     }
 }
 
@@ -241,9 +250,9 @@ fn config_by_another_name(rel: &str) -> Refusal {
 /// or as landed (FileTypeError); or a text is not for a file may_write
 /// allows; or a starboard.yaml text's content line does not read as
 /// exactly content, or a write lands on starboard.yaml under any other
-/// name (ContentChangeError); or a deletion is not under
-/// `<content>/generated/`, as written or once resolved. Then each file is written atomically, in path order; a
-/// deletion removes the name itself, never what a link there points to,
+/// name (ContentChangeError); or a deletion is not of a generated page or
+/// a flow (deletable), or once resolved is not of the same kind. Then each
+/// file is written atomically, in path order; a deletion removes the name itself, never what a link there points to,
 /// and one already gone is no error.
 pub fn write(
     root: &Path,
@@ -251,7 +260,6 @@ pub fn write(
     changes: &BTreeMap<String, Option<String>>,
 ) -> Result<(), Refusal> {
     check_content(content)?;
-    let generated = generated_dir(content);
     let mut plan: Vec<(&str, PathBuf, Option<&str>)> = Vec::new();
     for (rel, value) in changes {
         check_rel(rel)?;
@@ -283,16 +291,18 @@ pub fn write(
                 plan.push((rel, path, Some(text)));
             }
             None => {
-                if !rel.starts_with(&generated) {
+                let Some(kind) = deletable(rel, content) else {
                     return Err(Refusal::deletion_refused(rel));
-                }
+                };
                 if !core_type(rel) {
                     return Err(file_type(rel));
                 }
                 let (dir, name) = confine_parent(root, rel)?;
                 let path = dir.join(name);
                 let landed = rel_of(root, &path);
-                if !landed.as_deref().is_some_and(|r| r.starts_with(&generated)) {
+                // The same kind: no link from generated/ into flows/ lets
+                // the clearing of obsolete pages delete what a person wrote.
+                if landed.as_deref().and_then(|r| deletable(r, content)) != Some(kind) {
                     return Err(Refusal::deletion_refused(rel));
                 }
                 if !landed.as_deref().is_some_and(core_type) {

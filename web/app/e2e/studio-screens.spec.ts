@@ -30,8 +30,8 @@ test("desktop property edits preview without writing, then save the source and w
   await expect(save).toBeEnabled();
   expect((await hostFiles(page))[REGISTRY]).toBe(before[REGISTRY]);
   const add = navigator.getByRole("button", { name: "Add region" });
-  await expect(add).toBeDisabled();
-  await expect(navigator.getByText("Save or discard the draft to change the layout.")).toBeVisible();
+  // The layout can change while a draft waits: that saves the draft first.
+  await expect(add).toBeEnabled();
   await page.keyboard.press("Meta+Shift+s");
   await expect(page.getByRole("region", { name: "Source diff" })).toContainText("Work email");
   await label.fill("Work email address");

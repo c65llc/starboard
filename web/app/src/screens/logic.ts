@@ -181,6 +181,25 @@ export function regionName(r: Region): string {
   return r.name || "item";
 }
 
+/** Why a row's region is not in a state: what to call it, and the states it, or the region that keeps it out, does show in. */
+export interface HiddenRow {
+  name: string;
+  states: readonly string[];
+}
+
+/** hiddenRows are rows not drawn in state, by path: those set to show in other states, and all inside them. */
+export function hiddenRows(rows: readonly TreeRow[], state: string): Map<string, HiddenRow> {
+  const out = new Map<string, HiddenRow>();
+  if (state === "") return out;
+  for (const { region, parent } of rows) {
+    const above = rows[parent];
+    const outer = above ? out.get(above.region.path) : undefined;
+    const isOut = region.in !== undefined && region.in.length > 0 && !region.in.includes(state);
+    if (outer || isOut) out.set(region.path, { name: regionName(region), states: outer?.states ?? region.in ?? [] });
+  }
+  return out;
+}
+
 /** uniqueName is base, or base-2, base-3…, whichever no region of layouts uses. */
 export function uniqueName(layouts: Region[][], base: string): string {
   const used = new Set(layouts.flatMap((l) => treeRows(l).map((r) => r.region.name)));
@@ -387,11 +406,25 @@ export function navigatesTo(s: Screen): string[] {
 
 /** Where a finding points: a screen and maybe a region path below it, a flow, the registry's source, or nowhere in particular. */
 export type Target =
-  | { kind: "screen"; screen: string; region?: string; formFactor?: string }
-  | { kind: "widget"; widget: string; region?: string }
+  | { kind: "screen"; screen: string; region?: string; formFactor?: string; field?: string }
+  | { kind: "widget"; widget: string; region?: string; field?: string }
   | { kind: "flow"; flow: string }
   | { kind: "source"; line?: number }
   | { kind: "none" };
+
+/** The inspector's field for each property a finding's path may end in. */
+const FIELDS: Readonly<Record<string, string>> = {
+  title: "Title", purpose: "Purpose", presentation: "Presentation", region: "Name", kind: "Kind", label: "Label", widget: "Widget",
+  to: "Navigates to", story: "Region story", requires: "Requires capability", transition: "Transition", width: "Width", tokens: "Token widget",
+};
+/** The field a rule is about where its path stops at the screen or region. */
+const RULE_FIELDS: Readonly<Record<string, string>> = { "duplicate-region": "Name", "transition-token-missing": "Transition", "missing-purpose": "Purpose" };
+
+/** fieldOf is the label of the inspector's field d is about, or undefined when it is about no one field. */
+export function fieldOf(d: Pick<Diagnostic, "path" | "rule">): string | undefined {
+  const last = d.path.slice(d.path.lastIndexOf(".") + 1);
+  return RULE_FIELDS[d.rule] ?? (Object.hasOwn(FIELDS, last) ? FIELDS[last] : undefined);
+}
 
 /**
  * targetOf is what clicking d selects. A finding on screens.yaml whose path
@@ -403,19 +436,21 @@ export type Target =
 export function targetOf(d: Diagnostic, screens: Screen[], flows: Flow[], registry?: string, widgets: Widget[] = []): Target {
   const flow = flows.find((f) => f.file === d.file);
   if (flow) return { kind: "flow", flow: flow.id };
+  const field = fieldOf(d);
+  const at = field === undefined ? {} : { field };
   const found = screenTarget(d, screens);
-  if (found) return found;
+  if (found) return { ...found, ...at };
   const widget = widgets.find(value => d.path === `widgets.${value.id}` || d.path.startsWith(`widgets.${value.id}.`));
   if (widget) {
     const below = d.path.slice(`widgets.${widget.id}.`.length);
     const region = treeRows(widget.layout).filter(row => below === row.region.path || below.startsWith(`${row.region.path}.`)).sort((a, b) => b.region.path.length - a.region.path.length)[0]?.region.path;
-    return region === undefined ? { kind: "widget", widget: widget.id } : { kind: "widget", widget: widget.id, region };
+    return region === undefined ? { kind: "widget", widget: widget.id, ...at } : { kind: "widget", widget: widget.id, region, ...at };
   }
   if (registry !== undefined && d.file === registry) return d.line ? { kind: "source", line: d.line } : { kind: "source" };
   return { kind: "none" };
 }
 
-function screenTarget(d: Diagnostic, screens: Screen[]): Target | undefined {
+function screenTarget(d: Diagnostic, screens: Screen[]): (Target & { kind: "screen" }) | undefined {
   if (!d.path.startsWith("screens.")) return undefined;
   const rest = d.path.slice("screens.".length);
   // IDs hold dots, so take the longest ID the path starts with.
@@ -437,7 +472,7 @@ function screenTarget(d: Diagnostic, screens: Screen[]): Target | undefined {
     }
   }
   if (!best) return { kind: "screen", screen: screen.id };
-  const target: Target = { kind: "screen", screen: screen.id, region: best.path };
+  const target: Target & { kind: "screen" } = { kind: "screen", screen: screen.id, region: best.path };
   if (best.formFactor) target.formFactor = best.formFactor;
   return target;
 }

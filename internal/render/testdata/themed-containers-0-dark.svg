@@ -101,7 +101,7 @@
 <text class="label" x="684" y="760.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 0</text>
 <text class="name" x="1156.5" y="732" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">slide-0</text>
 <rect class="region" x="1170.5" y="720" width="113.5" height="72" rx="4" fill="#121212" stroke="#3a3a3a" stroke-width="1"/>
-<text class="label" x="1178.5" y="760.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card…</text>
+<text class="label" x="1178.5" y="760.5" font-size="14" font-family="Inter, &#39;Helvetica Neue&#39;, sans-serif" fill="#eeeeee">Card 1</text>
 <text class="name" x="1278" y="732" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#eeeeeeb3">slide-1</text>
 </g>
 <circle class="dot" cx="975" cy="798" r="3" fill="#3a3a3a" stroke="#3a3a3a" stroke-width="1"/>

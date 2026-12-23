@@ -19,6 +19,8 @@ import {
   regionName,
   insertAt,
   placeTarget,
+  fieldOf,
+  hiddenRows,
   siblingPath,
   targetOf,
   treeRows,
@@ -179,6 +181,26 @@ describe("the region tree", () => {
     expect(insertAt(wide, at(wide, 0), "layouts.w", 2)).toEqual({ into: "layouts.w", index: 1, path: "layouts.w[1]" });
   });
 
+  it("hides in a state the regions of other states, with all inside them", () => {
+    const rows = treeRows([
+      region("timer", "layout[0]", { in: ["hold", "rest"], children: [region("ring", "layout[0].children[0]")] }),
+      region("title", "layout[1]"),
+    ]);
+    expect([...hiddenRows(rows, "focus")]).toEqual([
+      ["layout[0]", { name: "timer", states: ["hold", "rest"] }],
+      ["layout[0].children[0]", { name: "ring", states: ["hold", "rest"] }],
+    ]);
+    expect(hiddenRows(rows, "hold").size).toBe(0);
+    expect(hiddenRows(rows, "").size).toBe(0);
+  });
+
+  it("names the field a finding is about by its rule, else by the end of its path", () => {
+    expect(fieldOf({ rule: "duplicate-region", path: "screens.a.b.layout[1]" })).toBe("Name");
+    expect(fieldOf({ rule: "x", path: "screens.a.b.purpose" })).toBe("Purpose");
+    expect(fieldOf({ rule: "x", path: "screens.a.b" })).toBeUndefined();
+    expect(fieldOf({ rule: "x", path: "screens.a.constructor" })).toBeUndefined();
+  });
+
   it("finds a region by path, and names new regions uniquely", () => {
     expect(findRegion(timelineLayout, "layout[1].item")?.label).toBe("Activity");
     expect(findRegion(timelineLayout, "layout[9]")).toBeNull();
@@ -307,8 +329,8 @@ describe("lint findings", () => {
 
   it("selects widget metadata and its deepest region without a synthetic screen", () => {
     const widgets: Widget[] = [{ id: "toolbar", title: "Toolbar", purpose: "", tokens: "", base: "", line: 1, layout: [region("bar", "layout[0]", { kind: "bar", children: [region("title", "layout[0].children[0]")] })] }];
-    expect(targetOf(d("widgets.toolbar.layout[0].children[0].label"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar", region: "layout[0].children[0]" });
-    expect(targetOf(d("widgets.toolbar.tokens"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar" });
+    expect(targetOf(d("widgets.toolbar.layout[0].children[0].label"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar", region: "layout[0].children[0]", field: "Label" });
+    expect(targetOf(d("widgets.toolbar.tokens"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "widget", widget: "toolbar", field: "Token widget" });
     expect(targetOf(d("widgets.gone.layout[0]"), screens, flows, "docs/flows/screens.yaml", widgets)).toEqual({ kind: "source" });
   });
 
@@ -317,6 +339,7 @@ describe("lint findings", () => {
       kind: "screen",
       screen: "trip.timeline",
       region: "layout[2]",
+      field: "Label",
     });
     expect(targetOf(d("screens.trip.timeline.layout[0].children[1]"), screens, flows)).toEqual({
       kind: "screen",
@@ -329,8 +352,9 @@ describe("lint findings", () => {
       screen: "trip.timeline",
       region: "layouts.web-wide[0].children[0]",
       formFactor: "web-wide",
+      field: "Width",
     });
-    expect(targetOf(d("screens.trip.timeline.purpose"), screens, flows)).toEqual({ kind: "screen", screen: "trip.timeline" });
+    expect(targetOf(d("screens.trip.timeline.purpose"), screens, flows)).toEqual({ kind: "screen", screen: "trip.timeline", field: "Purpose" });
     expect(targetOf(d("screens.trip"), screens, flows)).toEqual({ kind: "screen", screen: "trip" });
   });
 

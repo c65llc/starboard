@@ -1423,18 +1423,23 @@ type inks struct {
 // inks are the text colours of a box with the region fill.
 func (st Style) inks() inks { return inks{label: st.LabelFill, name: st.NameFill} }
 
-// labels draws a box's label at baseline, in ink, truncated to the room the
-// region name and capability leave; those sit right-aligned along its top.
+// labels draws a box's label at baseline, in ink, truncated to the box, or
+// to the room the region name and capability leave when it is level with
+// them; those sit right-aligned along its top.
 func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name, requires string) {
-	name = r.nameShown(a, label, name, requires)
+	isLevel := baseline-r.st.LabelSize < a.y+r.st.NameSize+3
+	name = r.nameShown(a, label, name, requires, isLevel)
 	right := a.right() - 6
 	capRight := right // the capability's right edge, left of the name
 	if name != "" {
 		capRight -= textWidth(name, r.st.NameSize) + 6
 	}
-	room := a.w - 14 - (right - capRight)
-	if requires != "" {
-		room -= textWidth(requires, r.st.NameSize) + 18
+	room := a.w - 14
+	if isLevel {
+		room -= right - capRight
+		if requires != "" {
+			room -= textWidth(requires, r.st.NameSize) + 18
+		}
 	}
 	if t := truncate(label, room, r.st.LabelSize); t != "" {
 		attrs := []string{"class", "label", "x", num(a.x + 8), "y", num(baseline)}
@@ -1463,16 +1468,19 @@ func (r *renderer) labels(ink inks, a rect, label string, baseline float64, name
 }
 
 // nameShown is name, or "" when a's box is too narrow for it: a name wider
-// than the box would run over its neighbours, and a name that leaves no room
-// for any of the label would hide what the region is. A name is drawn whole
+// than the box would run over its neighbours, and a name level with the label
+// that leaves it no room would hide what the region is. A name is drawn whole
 // or not at all, never truncated, so what shows can be searched for.
-func (r *renderer) nameShown(a rect, label, name, requires string) string {
+func (r *renderer) nameShown(a rect, label, name, requires string, isLevel bool) string {
 	if name == "" {
 		return ""
 	}
 	nameW := textWidth(name, r.st.NameSize) + 6
 	if nameW > a.w-12 {
 		return ""
+	}
+	if !isLevel {
+		return name
 	}
 	room := a.w - 14
 	if requires != "" {

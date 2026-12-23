@@ -388,7 +388,7 @@ export function Gallery() {
         </div>
       </InSidebar>
       <p class="visually-hidden" role="status">
-        {themeSaid || (query ? `${plural(total, "screen")} match` : "")}
+        {themeSaid || (query ? `${plural(total, "screen")} ${total === 1 ? "matches" : "match"}` : "")}
       </p>
       {!model ? (
         <p class="view__note">Reading the project…</p>

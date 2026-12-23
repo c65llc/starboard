@@ -3,7 +3,8 @@
 
 // Where the app map draws each screen and link: ELK's layered algorithm,
 // left to right, with orthogonal edges and one partition per area in
-// config order, so areas read as columns. ELK is given an acyclic graph
+// config order, so areas read as columns. A map that would be too wide to
+// read whole is drawn as rows of screens instead (grid.ts). ELK is given an acyclic graph
 // (backEdges), whatever cycles the registry has. The graph is sorted by ID
 // (graph.ts) and ELK's seed is fixed, so the same model always gives the
 // same coordinates. ELK is given to layoutMap; the app's runs in a worker
@@ -14,6 +15,8 @@ import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api.js";
 
 import { buildMap } from "./graph.ts";
 import type { MapEdge, MapFilters, MapGraph, MapNode } from "./graph.ts";
+import { gridLayout } from "./grid.ts";
+import type { Grid } from "./grid.ts";
 
 /** The part of ELK layoutMap uses. */
 export interface Elk {
@@ -38,8 +41,10 @@ export interface PlacedEdge {
 
 /**
  * An area's column: from its leftmost node to the right edge of its
- * rightmost. key is the screens' area as written, "" for none, so a lane
- * for screens with no area never merges with a real area; area is the
+ * rightmost; on a map in rows, the first of its
+ * screens in a row. key is the
+ * screens' area as written, "" for none, so a lane for screens with no area
+ * never merges with a real area, with the row on a map in rows; area is the
  * name shown, and named is false for the lane of screens with no area,
  * which is drawn apart, so an area really named "(no area)" is told from it.
  */
@@ -48,6 +53,7 @@ export interface Lane {
   area: string;
   named: boolean;
   x: number;
+  y: number;
   width: number;
 }
 
@@ -101,6 +107,19 @@ const OPTIONS = {
   // A label sits at the edge's source end, beside the region that navigates.
   "elk.edgeLabels.placement": "TAIL",
 };
+
+/** The panel a laptop's window gives the map: what a drawing is judged against, as layout knows no window. */
+const PANEL = { width: 860, height: 640 };
+/** A drawing that fits PANEL at this zoom or more keeps its area columns. */
+const ROOMY = 0.6;
+/** How much larger rows have to let the map be drawn before they are worth it. */
+const WORTH_WRAPPING = 1.2;
+/** The most screens drawn in rows: past it no arrangement can be read whole. */
+const MAX_WRAPPED = 100;
+const MAX_COLUMNS = 10;
+
+/** panelZoom is the zoom at which a drawing of this size fits PANEL. */
+const panelZoom = (size: { width?: number | undefined; height?: number | undefined }) => Math.min(PANEL.width / Math.max(1, size.width ?? 0), PANEL.height / Math.max(1, size.height ?? 0));
 
 /**
  * Crossing minimisation's effort: ELK's default for an ordinary app, less
@@ -236,11 +255,13 @@ export async function layoutMap(model: Model, filters: MapFilters = { platform: 
   }
 
   const nodes = graph.nodes.flatMap((n) => placed.get(n.id) ?? []);
+  const rows = panelZoom(out) < ROOMY && nodes.length <= MAX_WRAPPED ? inRows(graph, nodes) : null;
+  if (rows && panelZoom(rows) >= panelZoom(out) * WORTH_WRAPPING) return rows;
   const lanes: Lane[] = [];
   for (const n of nodes) {
     const key = n.node.area;
     const lane = lanes.find((l) => l.key === key);
-    if (!lane) lanes.push({ key, area: key || "(no area)", named: key !== "", x: n.x, width: n.width });
+    if (!lane) lanes.push({ key, area: key || "(no area)", named: key !== "", x: n.x, y: PAD / 2, width: n.width });
     else {
       const right = Math.max(lane.x + lane.width, n.x + n.width);
       lane.x = Math.min(lane.x, n.x);
@@ -255,4 +276,18 @@ export async function layoutMap(model: Model, filters: MapFilters = { platform: 
     edges: placedEdges,
     lanes,
   };
+}
+
+/** inRows is the map drawn in the number of columns that lets it be seen largest, its screens in the order the layered map has them. */
+function inRows(graph: MapGraph, layered: PlacedNode[]): MapLayout | null {
+  const cells = [...layered].sort((a, b) => a.node.areaIndex - b.node.areaIndex || a.x - b.x || a.y - b.y).map(({ node, width, height }) => ({ node, width, height }));
+  let best: Grid | null = null;
+  for (let columns = 2; columns <= Math.min(MAX_COLUMNS, cells.length); columns++) {
+    const grid = gridLayout(cells, graph.edges, columns, labelWidth);
+    if (!best || panelZoom(grid) > panelZoom(best)) best = grid;
+  }
+  if (!best) return null;
+  // In the graph's order, as the layered map gives them: Home and End go by it.
+  const placed = new Map(best.nodes.map((n) => [n.node.id, n]));
+  return { ...best, graph, width: Math.ceil(best.width), height: Math.ceil(best.height), nodes: graph.nodes.flatMap((n) => placed.get(n.id) ?? []) };
 }

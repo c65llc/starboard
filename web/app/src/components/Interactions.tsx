@@ -9,8 +9,9 @@
 import type { InteractionAction, Model, Region } from "@c65llc/starboard-core";
 
 import { draftOf, keepDraft } from "../drafts.ts";
-import { interactionsWritten, missingFrom, splitTrigger, tokenName, tokenProblem, tokenReference, withAction } from "../screens/properties.ts";
+import { interactionsWritten, missingFrom, splitTrigger, tokenName, tokenReference, transitionProblem, withAction } from "../screens/properties.ts";
 import type { InteractionRow } from "../screens/properties.ts";
+import { closeIds } from "../screens/naming.ts";
 import { actionWords, triggerWords } from "../screens/words.ts";
 import { without } from "../without.ts";
 import { Select, TextField } from "./Fields.tsx";
@@ -24,6 +25,8 @@ export interface InteractionOffers {
   /** The states of the screen being edited; none in a widget, which belongs to no screen. */
   states: readonly string[];
   regions: readonly string[];
+  /** The design system's transition tokens, by name; none while they are not known. */
+  transitions: readonly string[];
   /** The id of the datalist of transition tokens. */
   transitionList: string;
 }
@@ -99,7 +102,8 @@ function Row({ row, at, missing, offers, change, remove }: { row: InteractionRow
         value={tokenName(row.transition)}
         list={offers.transitionList}
         placeholder="None"
-        check={tokenProblem}
+        check={(v) => transitionProblem(v, offers.transitions)}
+        remedies={(v) => closeIds(v, offers.transitions).map((name) => ({ label: `Use ${name}`, run: () => change({ ...row, transition: tokenReference(name) ?? "" }) }))}
         commit={(v) => {
           const transition = tokenReference(v);
           change(transition ? { ...row, transition } : without(row, "transition"));

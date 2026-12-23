@@ -38,8 +38,10 @@ import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
 import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
 import { titleFrom } from "../screens/naming.ts";
-import { brokenRegistry, filterTreeRows, findRegion, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
+import { brokenRegistry, filterTreeRows, findRegion, hiddenRows, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
+import { namedRegions } from "../screens/properties.ts";
+import { rulingsLeft } from "../screens/screen-uses.ts";
 import { applicableDraft, saveScreenDraft, screenDraft, stageScreenProperty } from "../screens/studio-draft.ts";
 import { app } from "../store.ts";
 import { shellHost } from "../shell-adapter.ts";
@@ -85,6 +87,25 @@ function PlayLink({ screen }: { screen: Screen }) {
   );
 }
 
+/** shownState is the state s is drawn in: the one chosen, else the first, which it opens in; "" when it has none. */
+const shownState = (s: Screen): string => stateOf(s) || (s.states[0] ?? "");
+
+/** HiddenHere says why the region selected is not on the canvas, when the state chosen does not have it, with the way to one that does. */
+function HiddenHere({ screen, region, state }: { screen: Screen; region: { name: string; states: readonly string[] } | undefined; state: string }) {
+  if (!region) return null;
+  const other = region.states[0];
+  return (
+    <p class="screens__hidden" role="status">
+      {region.name} is not shown in {state}.{" "}
+      {other !== undefined ? (
+        <button type="button" class="button button--small" onClick={() => { chosenState.value = { screen: screen.id, state: other }; }}>
+          Show {other}
+        </button>
+      ) : null}
+    </p>
+  );
+}
+
 function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFactor: string; model: Model; outline?: boolean }) {
   const studio = outline !== undefined;
   const [inspector, setInspector] = useState<"Properties" | "Code & Links" | "History">("Properties");
@@ -120,7 +141,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
 
   const move = async (row: TreeRow, by: -1 | 1): Promise<boolean> => {
     const to = moveTarget(row, by);
-    if (!to || draft) return false;
+    if (!to) return false;
     return keepSelectionUnlessSaved(to.path, [
       { op: "moveRegion", screen: screen.id, path: row.region.path, index: to.index },
     ]);
@@ -149,6 +170,20 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
     selectRegion(screen.id);
     void edit([{ op: "removeRegion", screen: screen.id, path: region.path }], { before });
   };
+  /** renameRegion names the region at path to, in every layout and flow that names it, and says what followed and what did not. */
+  const renameRegion = async (path: string, to: string) => {
+    const from = findRegion(layout, path)?.name ?? "";
+    const flowsBefore = model.flows.map((flow) => [flow.file, app.files.peek()[flow.file]] as const);
+    // Another layout may have a region called to, which this one then stands for: only this layout's changes.
+    const isShared = [screen.layout, ...Object.values(screen.layouts)].some((each) => namedRegions(each).includes(to));
+    const outcome = await edit([isShared ? { op: "set", screen: screen.id, path, key: "region", value: to } : { op: "renameRegion", screen: screen.id, path, to }]);
+    if ((outcome !== "saved" && outcome !== "pending") || from === "") return;
+    const flows = flowsBefore.filter(([file, text]) => app.files.peek()[file] !== text).length;
+    const cited = model.rulings?.filter((ruling) => ruling.cites.some((cite) => cite.screen === screen.id && cite.regions?.includes(from))).length ?? 0;
+    saveStatus.value = [`Renamed ${from} to ${to}.`, flows > 0 ? `${flows === 1 ? "1 flow" : `${flows} flows`} updated.` : "", isShared ? "" : rulingsLeft(cited, `#${from}`)].filter(Boolean).join(" ");
+  };
+  const state = shownState(screen);
+  const unseen = useMemo(() => hiddenRows(rows, state), [rows, state]);
   const label = `Layout · ${formFactor}${override ? "" : " (default layout)"}`;
   const visible = filterTreeRows(rows, studio ? filter : "");
   const tree = (
@@ -160,7 +195,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       <div class="screens__aside-head">
         <h2 class="screens__aside-title">{label}</h2>
         <div class="screens__tree-actions" role="toolbar" aria-label="Layout">
-          <button type="button" class="tb-btn tb-btn--small" aria-label="Add region" title="Add region" disabled={draft !== null} onClick={add}>
+          <button type="button" class="tb-btn tb-btn--small" aria-label="Add region" title="Add region" onClick={add}>
             <Icon name="plus" />
           </button>
           <button
@@ -168,7 +203,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label={`Remove${region ? ` ${regionName(region)}` : ""}`}
             title="Remove region"
-            disabled={draft !== null || !selectedRow?.movable}
+            disabled={!selectedRow?.movable}
             onClick={remove}
           >
             <Icon name="minus" />
@@ -178,7 +213,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label="Move up"
             title="Move up"
-            disabled={draft !== null || !selectedRow || !moveTarget(selectedRow, -1)}
+            disabled={!selectedRow || !moveTarget(selectedRow, -1)}
             onClick={() => selectedRow && void move(selectedRow, -1)}
           >
             <Icon name="up" />
@@ -188,17 +223,16 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             class="tb-btn tb-btn--small"
             aria-label="Move down"
             title="Move down"
-            disabled={draft !== null || !selectedRow || !moveTarget(selectedRow, 1)}
+            disabled={!selectedRow || !moveTarget(selectedRow, 1)}
             onClick={() => selectedRow && void move(selectedRow, 1)}
           >
             <Icon name="down" />
           </button>
         </div>
       </div>
-      {draft ? <p class="screens__note">Save or discard the draft to change the layout.</p> : null}
       {filter.trim() && !visible.length
         ? <p class="region-tree__empty">No nodes match this filter.</p>
-        : <RegionTree label={label} rows={visible} selected={selectedPath} onSelect={path => selectRegion(screen.id, path)} onMove={move} />}
+        : <RegionTree label={label} rows={visible} unseen={unseen} state={state} selected={selectedPath} onSelect={path => selectRegion(screen.id, path)} onMove={move} />}
     </div>
   );
   return (
@@ -222,10 +256,12 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       <fieldset class={studio ? "studio-inspector__properties" : "studio-inspector__properties studio-inspector__properties--inline"}
         hidden={studio && inspector !== "Properties"} disabled={draft?.phase === "saving"} aria-label="Properties">
       {studio ? <p class="studio-layout-scope">{override ? "Override for " + formFactor : "Shared Layout · default"}</p> : null}
-      {override ? <button type="button" class="button button--small" disabled={draft !== null} onClick={() => {
+      {override ? <button type="button" class="button button--small" onClick={() => {
         const before = app.selection.value;
         selectRegion(screen.id);
-        void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: null }], { before, after: { screen: screen.id } });
+        void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, value: null }], { before, after: { screen: screen.id } }).then((outcome) => {
+          if (outcome === "saved" || outcome === "pending") saveStatus.value = `The layout made for ${formFactor} was removed, and it shows the shared one. Undo brings it back.`;
+        });
       }}>Use shared layout for {formFactor}</button> : null}
 
       <Inspector
@@ -247,7 +283,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
           const op = { op: "set", screen: screen.id, path, key, valueSource } as const;
           return studio ? stageScreenProperty(op) : edit([op]);
         }}
-        {...(draft ? {} : { createScreen: (id: string, path: string) => {
+        createScreen={(id: string, path: string) => {
           const prefix = id.slice(0, Math.max(0, id.lastIndexOf(".")));
           return edit([
             { op: "addScreen", value: {
@@ -259,7 +295,8 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
             } },
             { op: "set", screen: screen.id, path, key: "to", value: id },
           ]);
-        } })}
+        }}
+        renameRegion={renameRegion}
         set={(path, key, value) => {
           const op = { op: "set", screen: screen.id, path, key, value } as const;
           return studio ? stageScreenProperty(op) : edit([op]);
@@ -301,6 +338,7 @@ export function Screens({ route }: { route: Route }) {
   const sel = app.selection.value;
   const hasOwn = screen ? formFactor in screen.layouts : false;
   const shownLayout = screen ? (hasOwn ? (screen.layouts[formFactor] ?? []) : screen.layout) : [];
+  const selectedHere = screen && sel.screen === screen.id && sel.region ? hiddenRows(treeRows(shownLayout), shownState(screen)).get(sel.region) : undefined;
   const hasSource = app.host.value?.kind !== "vscode";
   const showSource = hasSource && (tab.value === "source" || !screen);
   const [navigatorView, setNavigatorView] = useState<"Outline" | "Insert">("Outline");
@@ -334,7 +372,6 @@ export function Screens({ route }: { route: Route }) {
     screen && !showSource && !activeSplit && formFactor && formFactor !== screen.formFactors[0] && !(formFactor in screen.layouts)
       ? {
           formFactor,
-          disabled: layoutLocked,
           run: () =>
             void edit([{ op: "set", screen: screen.id, path: "", key: `layouts.${formFactor}`, valueSource: layoutSourceValue(screen.layout) }]),
         }
@@ -466,6 +503,7 @@ export function Screens({ route }: { route: Route }) {
                   <ZoomControl />
                 </div>
               )}
+              <HiddenHere screen={screen} region={selectedHere} state={shownState(screen)} />
               {formFactor ? (
                 <Canvas
                   files={files}
@@ -476,7 +514,6 @@ export function Screens({ route }: { route: Route }) {
                   root={hasOwn ? `layouts.${formFactor}` : ""}
                   layout={shownLayout}
                   zoom={zoom}
-                  layoutLocked={layoutLocked}
                   selected={sel.screen === screen.id ? sel.region : undefined}
                   onSelect={(path) => selectRegion(screen.id, path)}
                   onLabel={studio ? (path, label) => void stageScreenProperty({ op: "set", screen: screen.id, path, key: "label", value: label }) : undefined}

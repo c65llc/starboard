@@ -94,7 +94,7 @@ impl Refusal {
         Self::new(
             "DeletionRefusedError",
             format!(
-                "Starboard deletes only generated pages, under the content root's generated/ folder; \
+                "Starboard deletes only generated pages and flows, under the content root's generated/ and flows/ folders; \
                  {rel} was not deleted. Delete it yourself if you meant to."
             ),
         )
@@ -863,6 +863,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_dialog,
             studio::studio_branch,
+            studio::git_index,
             git_access::git_access_state,
             git_access::git_access_set,
             studio::studio_path,
@@ -1168,14 +1169,19 @@ mod tests {
 
     /// Review Focus 2, through the write command: the page's own check skipped.
     #[test]
-    fn a_deletion_outside_generated_is_refused_whatever_the_page_asks() {
+    fn only_a_generated_page_or_a_flow_is_deleted_whatever_the_page_asks() {
         let d = TestDir::new();
         let p = project(&d, "alpha");
         d.write("alpha/docs/flows/screens.yaml", "keep");
         d.write("alpha/docs/flows/generated/x.md", "gen");
+        d.write("alpha/docs/flows/flows/plan.md", "flow");
         let desk = Desktop::new(None, None);
         let id = desk.open(&p).unwrap().root_id;
-        for bad in ["starboard.yaml", "docs/flows/screens.yaml"] {
+        for bad in [
+            "starboard.yaml",
+            "docs/flows/screens.yaml",
+            "docs/flows/flows/notes.yaml",
+        ] {
             assert_eq!(
                 desk.write(id, &one(bad, None)).unwrap_err().name,
                 "DeletionRefusedError",
@@ -1186,6 +1192,9 @@ mod tests {
         desk.write(id, &one("docs/flows/generated/x.md", None))
             .unwrap();
         assert!(!p.join("docs/flows/generated/x.md").exists());
+        desk.write(id, &one("docs/flows/flows/plan.md", None))
+            .unwrap();
+        assert!(!p.join("docs/flows/flows/plan.md").exists());
     }
 
     #[test]
