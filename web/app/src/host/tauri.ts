@@ -129,6 +129,8 @@ export class TauriHost implements Host {
   private named = new Map<string, boolean>();
   /** Every path the app has written or deleted since the last readAll: its own changes to the listing. */
   private own = new Set<string>();
+  /** Every path the app has written since the project was opened: Rust says which of them it made, and may delete. */
+  private readonly written = new Set<string>();
   private readonly bridge: Bridge;
   private readonly scope: ScopeFn;
 
@@ -278,10 +280,13 @@ export class TauriHost implements Host {
    */
   async write(changes: Record<string, string | null>, label = "Edit"): Promise<void> {
     // Of a file the app wrote, Rust checks that it created it too, and that it holds the app's text.
-    checkChanges(changes, this.content, (path) => this.own.has(path));
+    checkChanges(changes, this.content, (path) => this.written.has(path));
     if (Object.keys(changes).length === 0) return;
     // Counted before the write, so one that lands part way is the app's too.
-    for (const path of Object.keys(changes)) this.own.add(path);
+    for (const path of Object.keys(changes)) {
+      this.own.add(path);
+      this.written.add(path);
+    }
     await this.call("write", { changes, about: { label, kept: Object.keys(changes).filter((path) => !isGenerated(path, this.content)) } }, isNull);
     noteSaved();
   }

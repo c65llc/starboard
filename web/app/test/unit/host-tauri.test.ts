@@ -299,6 +299,17 @@ describe("the tauri host", () => {
     expect(fake.calls.at(-1)).toMatchObject({ cmd: "write", args: { about: { kept: ["generated/screens.yaml"] } } });
   });
 
+  it("still asks Rust to delete a file it made once the project was read again", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    const made = "docs/flows/permissions.yaml";
+    await host.readAll();
+    await host.write({ [made]: "x\n" });
+    await host.readAll();
+    await host.write({ [made]: null });
+    expect(made in fake.files).toBe(false);
+  });
+
   it("asks Rust what git has of a file, which it can't tell with Git access off", async () => {
     const fake = fakeDesktop();
     const host = hostOn(fake);
