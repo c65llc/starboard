@@ -6,6 +6,10 @@
 
 ![Find the version, then close the project](flows/about-and-close.svg)
 
+## [Create a shared widget definition](../flows/create-widget.md)
+
+![Create a shared widget definition](flows/create-widget.svg)
+
 ## [Edit a shared widget definition](../flows/edit-widget-definition.md)
 
 ![Edit a shared widget definition](flows/edit-widget-definition.svg)

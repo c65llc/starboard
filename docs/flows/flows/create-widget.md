@@ -8,6 +8,11 @@ entry: app.screens
 ---
 
 ```starboard-flow
+@app.screens
+  #library -> @app.widgets
+
+@app.widgets
+  -> @app.screens
 ```
 
 ---
