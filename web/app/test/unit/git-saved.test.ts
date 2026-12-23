@@ -100,6 +100,18 @@ describe("gitSaved", () => {
     expect(await gitSaved(host(() => Promise.resolve(index())), FLOW, TEXT)).toBe("unknown");
   });
 
+  it("asks a host that can ask git itself, unless the file on disk is not the text the app holds", async () => {
+    const asked = vi.fn(async () => "saved" as const);
+    const desktop = (read?: () => Promise<string | null>) => Object.assign(host(), { gitSaved: asked, read });
+    expect(await gitSaved(desktop(async () => TEXT), FLOW, TEXT)).toBe("saved");
+    expect(await gitSaved(desktop(), FLOW, TEXT)).toBe("saved");
+    asked.mockClear();
+    // As after a save that failed: git has what is on disk, not what was typed.
+    expect(await gitSaved(desktop(async () => TEXT), FLOW, "typed\n")).toBe("changed");
+    expect(await gitSaved(desktop(async () => null), FLOW, TEXT)).toBe("changed");
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it("reads the index the host gives", async () => {
     git("add", "-A");
     expect(await gitSaved(host(() => Promise.resolve(index())), FLOW, TEXT)).toBe("saved");
