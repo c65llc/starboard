@@ -116,6 +116,7 @@ func TestFlowSectionErrors(t *testing.T) {
 		"unknown key":    {sectionedBody, "setFlowPath", map[string]any{"nodes": 1}, `flow add-activity: json: unknown field "nodes"`},
 		"not JSON":       {sectionedBody, "setFlowPath", func() {}, "flow add-activity: json: unsupported type: func()"},
 		"bad place":      {sectionedBody, "setFlowPath", map[string]any{"places": []any{map[string]any{"screen": "Trip"}}}, `flow add-activity: start a block with a @screen or a "quoted moment", not @Trip`},
+		"unread line":    {strings.Replace(sectionedBody, "  #", "  =", 1), "setFlowPath", map[string]any{"places": []any{}}, "write a move as #region -> @screen"},
 		"empty step":     {sectionedBody, "setFlowSteps", []any{map[string]any{"text": " "}}, "flow add-activity: step 1 says nothing; write what the person does, or remove it"},
 	} {
 		f := editProject(t)

@@ -37,6 +37,10 @@ func (d *flowDoc) section(op EditOp) error {
 	if len(ds) > 0 {
 		return fmt.Errorf("%w: flow %s: %s", ErrBadEdit, op.Flow, ds[0].Message)
 	}
+	// A path is replaced whole, so a line that cannot be read would be lost.
+	if _, ds = flows.ParsePath(s.PathLines, s.PathFirst+1); len(ds) > 0 && op.Op == "setFlowPath" {
+		return fmt.Errorf("%w: flow %s: %s", ErrBadEdit, op.Flow, ds[0].Message)
+	}
 	path := strings.Join(s.PathLines, "\n")
 	var err error
 	switch op.Op {
