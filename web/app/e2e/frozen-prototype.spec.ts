@@ -7,7 +7,7 @@
 // toString) to its own prototype then throws in strict code (the override
 // mistake), and the app renders nothing: @preact/signals-core did, until
 // web/patches/ fixed it. This runs the app under the same freeze, through
-// every view (the editors, Mermaid and ELK included), so the next
+// every view (the editors and ELK included), so the next
 // dependency that does it fails here rather than as a blank window.
 
 import { expect, test } from "./test.ts";
@@ -34,7 +34,7 @@ test("the app runs with Object.prototype frozen, as the desktop app's window has
     }, hash);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 15_000 });
     if (hash.endsWith("/edit")) {
-      await expect(page.getByRole("figure", { name: "Diagram" }).getByRole("link", { name: "Open screen activity.add" })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("group", { name: "Add activity", exact: true })).toBeVisible({ timeout: 30_000 });
     }
   }
   // The map lays out in ELK's worker, then draws its screens.

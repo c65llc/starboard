@@ -294,6 +294,9 @@ describe("references", () => {
       platforms: [],
       steps,
       screens,
+      hasSections: true,
+      description: "",
+      path: { places: [], comments: [] },
     });
     const flows: Flow[] = [
       flow("a", "trip.timeline", ["trip.timeline"]),
@@ -316,7 +319,7 @@ describe("lint findings", () => {
     }),
   ];
   const flows: Flow[] = [
-    { id: "add", file: "docs/flows/flows/add.md", title: "Add", status: "shipped", entry: "", frontMatterId: "add", actors: [], platforms: [], steps: [], screens: [] },
+    { id: "add", file: "docs/flows/flows/add.md", title: "Add", status: "shipped", entry: "", frontMatterId: "add", actors: [], platforms: [], steps: [], screens: [], hasSections: true, description: "", path: { places: [], comments: [] } },
   ];
   const d = (path: string, file = "docs/flows/screens.yaml", fix = false): Diagnostic => ({
     rule: "r",

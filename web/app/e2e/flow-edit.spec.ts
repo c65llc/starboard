@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// The flow editor (#/flows/<id>/edit), on the example project with a
-// diagram added to add-activity: the flow list, @ autocomplete, live lint
-// markers, the Mermaid diagram and its links, the reference chips'
-// wireframe previews, and saving (⌘/Ctrl-S and autosave) through core.
+// The flow editor (#/flows/<id>/edit) on the example project: the flow
+// list, and the Source view: @ autocomplete, live lint markers, the front
+// matter's fields, and saving (⌘/Ctrl-S and autosave) through core. The
+// Visual view is flow-canvas.spec.ts.
 
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test.ts";
 import { FLOW, travelApp } from "./fixtures/travel-app.ts";
-import { changedPaths, coreFormat, cspViolations, expectNoAxeViolations, hostFiles, openFiles, putFile, REGISTRY } from "./helpers.ts";
+import { changedPaths, coreFormat, cspViolations, expectNoAxeViolations, hostFiles, openFiles } from "./helpers.ts";
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Markdown of add-activity.md" });
 const status = (page: Page) => page.getByRole("status").filter({ hasText: /Saved|Not saved|Saving|kept/ });
@@ -27,24 +27,10 @@ async function openFlow(page: Page, files = travelApp()): Promise<void> {
   await page.getByRole("link", { name: "Add an activity" }).click();
   await expect(page).toHaveURL(/#\/flows\/add-activity\/edit$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add an activity");
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   // CodeMirror loads on first use; under a full parallel run that can pass 5 s.
   await expect(editor(page)).toBeVisible({ timeout: 15_000 });
 }
-
-/**
- * settledChip is the @activity.add#title chip once the diagram above it is
- * drawn. The diagram draws after a delay and pushes the chips down, so a
- * pointer placed on a chip before then is left off it, and the browser
- * reports the pointer leaving.
- */
-async function settledChip(page: Page) {
-  await expect(page.getByRole("figure", { name: "Diagram" }).getByRole("link", { name: "Open screen activity.add" })).toBeVisible({ timeout: 30_000 });
-  return page.getByRole("list", { name: "References" }).getByRole("link", { name: "@activity.add#title" });
-}
-
-/** nextFrame resolves once the page has painted twice: any render an event queued has run. */
-const nextFrame = (page: Page) =>
-  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
 /**
  * accept takes the selected completion with Enter, once the list has been
@@ -65,7 +51,7 @@ async function typeAtEnd(page: Page, text: string): Promise<void> {
   await page.keyboard.type(text);
 }
 
-test("the flow list and the editor: diagram, chips and modes; axe finds nothing, the CSP refuses nothing", async ({ page }) => {
+test("the flow list and the Source view; axe finds nothing, the CSP refuses nothing", async ({ page }) => {
   const csp = cspViolations(page);
   await page.goto("./");
   await openFiles(page, travelApp(), "travel-app");
@@ -89,16 +75,10 @@ test("the flow list and the editor: diagram, chips and modes; axe finds nothing,
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add an activity");
   const modes = page.getByRole("navigation", { name: "Mode" });
   await expect(modes.getByRole("link", { name: "Edit" })).toHaveAttribute("aria-current", "page");
-  await expect(editor(page)).toContainText("## Steps");
+  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await expect(editor(page)).toContainText("```starboard-flow", { timeout: 15_000 });
   await expect(editor(page)).not.toContainText("title: Add an activity"); // the front matter is in the fields
   await expect(page.getByRole("group", { name: "Front matter" }).getByLabel("Title", { exact: true })).toHaveValue("Add an activity");
-
-  const diagram = page.getByRole("figure", { name: "Diagram" });
-  await expect(diagram.getByRole("link", { name: "Open screen activity.add" })).toBeVisible({ timeout: 30_000 });
-  await expect(diagram.locator("style, script, foreignObject")).toHaveCount(0);
-
-  const chips = page.getByRole("list", { name: "References" });
-  await expect(chips.getByRole("link", { name: "@trip.timeline#add-activity" })).toBeVisible();
 
   await expectNoAxeViolations(page);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -110,24 +90,6 @@ test("the flow list and the editor: diagram, chips and modes; axe finds nothing,
   await modes.getByRole("link", { name: "Edit" }).click();
   await expect(page).toHaveURL(/#\/flows\/add-activity\/edit$/);
   expect(csp).toEqual([]);
-});
-
-test("every script a flowchart loads is precached, so diagrams draw offline; other diagram types are not", async ({ page }) => {
-  await openFlow(page);
-  await expect(page.getByRole("figure", { name: "Diagram" }).getByRole("link").first()).toBeVisible();
-  const loaded = await page.evaluate(() =>
-    performance
-      .getEntriesByType("resource")
-      .map((e) => new URL(e.name).pathname)
-      .filter((p) => /\/assets\/[^/]+\.js$/.test(p))
-      .map((p) => p.slice(p.indexOf("assets/"))),
-  );
-  expect(loaded.some((p) => p.startsWith("assets/flowDiagram-"))).toBe(true);
-  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
-  expect(loaded.filter((p) => !sw.includes(`"${p}"`))).toEqual([]);
-  // Mermaid's own elk layout is not precached; the app map's ELK worker is, so the map works offline.
-  expect(sw).not.toMatch(/assets\/(elk-(?!worker\.min-)|cytoscape|katex|sequenceDiagram)[^"]*\.js/);
-  expect(sw).toMatch(/"assets\/elk-worker\.min-[^"]*\.js"/);
 });
 
 test("autocomplete inserts ref", async ({ page }) => {
@@ -162,7 +124,7 @@ test("unresolved ref underlined", async ({ page }) => {
 
 test("a long flow scrolls inside the editor, which stays within its box", async ({ page }) => {
   const files = travelApp();
-  files[FLOW] = `${files[FLOW]}\n${Array.from({ length: 200 }, (_, i) => `Line ${i + 1} of a long flow.`).join("\n")}\n`;
+  files[FLOW] = `${files[FLOW]}${Array.from({ length: 200 }, (_, i) => `${i + 6}. Line ${i + 1} of a long flow.`).join("\n")}\n`;
   await openFlow(page, files);
   const sizes = await page.locator(".flow-source__editor").evaluate((host) => {
     const editorBox = host.shadowRoot?.querySelector(".cm-editor");
@@ -176,65 +138,6 @@ test("a long flow scrolls inside the editor, which stays within its box", async 
   await editor(page).click();
   await page.keyboard.press("ControlOrMeta+End");
   await expect(editor(page).getByText("Line 200 of a long flow.")).toBeInViewport();
-});
-
-test("diagram node navigates", async ({ page }) => {
-  await openFlow(page);
-  const diagram = page.getByRole("figure", { name: "Diagram" });
-  // By keyboard: the node is a link, and Enter follows it.
-  await diagram.getByRole("link", { name: "Open screen activity.add" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#\/screens\/activity\.add$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add activity");
-  await page.goBack();
-  // And by pointer.
-  await diagram.getByRole("link", { name: "Open screen activity.place-search" }).click();
-  await expect(page).toHaveURL(/#\/screens\/activity\.place-search$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find a place");
-});
-
-test("a reference chip previews its wireframe on hover and focus, and Escape dismisses it", async ({ page }) => {
-  await openFlow(page);
-  const chip = await settledChip(page);
-  await chip.hover();
-  const preview = page.getByRole("tooltip");
-  await expect(preview.getByRole("img", { name: /Wireframe of activity\.add/ })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(preview).toBeHidden();
-  await chip.focus();
-  await expect(chip).toHaveAccessibleDescription(/Wireframe of activity\.add/);
-  await expect(page.getByRole("tooltip")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("tooltip")).toBeHidden();
-  await expect(chip).toBeFocused();
-  // A new hover shows it again, though focus never left.
-  await page.getByRole("heading", { level: 1 }).hover();
-  await chip.hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
-});
-
-test("a dismissed preview stays dismissed when hover or focus ends while the other holds", async ({ page }) => {
-  await openFlow(page);
-  const chip = await settledChip(page);
-  const tooltip = page.getByRole("tooltip");
-  // Focused and hovered; Escape; the pointer leaves, focus stays.
-  await chip.focus();
-  await chip.hover();
-  await expect(tooltip).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(tooltip).toBeHidden();
-  await page.getByRole("heading", { level: 1 }).hover();
-  await nextFrame(page);
-  await expect(chip).toBeFocused();
-  await expect(tooltip).toBeHidden();
-  // Hovered and focused; Escape; focus leaves, the pointer stays.
-  await chip.hover();
-  await expect(tooltip).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(tooltip).toBeHidden();
-  await chip.blur();
-  await nextFrame(page);
-  await expect(tooltip).toBeHidden();
 });
 
 test("save writes formatted file", async ({ page }) => {
@@ -320,43 +223,4 @@ test("every front matter key has a field; lists save as lists; an emptied requir
   await page.keyboard.press("ControlOrMeta+s");
   await expect(status(page)).toHaveText("Saved · formatted");
   expect((await hostFiles(page))[FLOW]).toContain("title: Add an activity, again");
-});
-
-test("a diagram that stops parsing keeps the last drawing under the error", async ({ page }) => {
-  await openFlow(page);
-  const diagram = page.getByRole("figure", { name: "Diagram" });
-  await expect(diagram.getByRole("link", { name: "Open screen activity.add" })).toBeVisible({ timeout: 30_000 });
-  const text = (await hostFiles(page))[FLOW] ?? "";
-  await putFile(page, FLOW, text.replace("  search --> add\n", "  search --> add\n  ((( -->\n"));
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(diagram).toContainText("The diagram could not be drawn", { timeout: 30_000 });
-  await expect(diagram).toContainText("The last drawing that worked is shown.");
-  await expect(diagram.getByRole("link", { name: "Open screen activity.add" })).toBeVisible();
-});
-
-test("the diagram is drawn again when the screens it links to change", async ({ page }) => {
-  await openFlow(page);
-  const diagram = page.getByRole("figure", { name: "Diagram" });
-  await expect(diagram.getByRole("link", { name: "Open screen activity.place-search" })).toBeVisible({ timeout: 30_000 });
-  const registry = (await hostFiles(page))[REGISTRY] ?? "";
-  await putFile(page, REGISTRY, registry.replace("  activity.place-search:\n", "  activity.place-find:\n"));
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(diagram.getByRole("link", { name: "Open screen activity.place-search" })).toHaveCount(0, { timeout: 30_000 });
-  await expect(diagram.getByRole("link", { name: "Open screen activity.add" })).toBeVisible();
-});
-
-test("a malformed diagram shows linked source diagnostics and the saved steps", async ({ page }) => {
-  const files = travelApp();
-  const source = files[FLOW] ?? "";
-  files[FLOW] = source.replace('timeline["@trip.timeline"]', 'timeline[');
-  await openFlow(page, files);
-
-  const fallback = page.getByRole("list", { name: "Flow steps fallback" });
-  await expect(fallback).toBeVisible({ timeout: 25_000 });
-  await expect(fallback.getByRole("link", { name: /trip.timeline/ }).first()).toHaveAttribute("href", /screens\/trip.timeline/);
-  const findings = page.getByRole("region", { name: "Findings in this file" });
-  await expect(findings).toContainText("Diagram preview unavailable");
-  await findings.getByRole("button", { name: /Line \d+/ }).click();
-  await expect(editor(page)).toBeFocused();
-  await expectNoAxeViolations(page);
 });

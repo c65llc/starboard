@@ -181,6 +181,7 @@ test("New Project stays disabled while the mounted flow editor holds a draft", a
   await page.goto("./");
   await openFiles(page, travelApp(), "draft project");
   await page.evaluate(() => { location.hash = "#/flows/add-activity/edit"; });
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Markdown of add-activity.md" });
   await expect(editor).toBeVisible();
   await page.clock.install();

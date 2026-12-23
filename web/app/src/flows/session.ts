@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// One flow open in the editor: the body being edited, the front matter
-// fields' drafts, the live findings, and saving. A save sends writeFlowBody
-// and setFlowMeta through app.applyEdit, on ⌘/Ctrl-S or after 1.5 s idle;
-// the app's queue runs saves one at a time, so none is held back here. Each
-// save is a step of the project's undo; the editor's own undo comes first.
+// One flow open in the editor: the drafts of its sections and of its front
+// matter fields, the body as text for the Source view, the live findings,
+// and saving. A save sends one op for each thing that changed (body.ts
+// saveOps) through app.applyEdit: at once for what is done in one go (a
+// card dropped, a step moved) and on ⌘/Ctrl-S, or after 1.5 s idle for what
+// is typed. The app's queue runs saves one at a time, so none is held back
+// here. Each save is a step of the project's undo; a text field's own undo
+// comes first.
+//
+// The sections and the body are two ways to edit the same text, so only one
+// is ever a draft: the editor saves before it changes from one to the other.
 //
 // The editor follows the file: after a save it shows core's formatted text
 // unless the user typed on meanwhile. After a fresh read of the folder
@@ -24,7 +30,7 @@ import { recorded } from "../screens/history.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
 import { bodyMarks, saveOps, splitFlow } from "./body.ts";
-import type { BodyMark, MetaDrafts, MetaKey } from "./body.ts";
+import type { BodyMark, MetaDrafts, MetaKey, SavePlan, SectionDrafts } from "./body.ts";
 import type { FlowView } from "./codemirror.ts";
 import { refSyntax } from "./refs.ts";
 
@@ -44,12 +50,14 @@ export class FlowSession {
   readonly body = signal("");
   /** The front matter fields as typed, where they differ from the file. */
   readonly drafts = signal<MetaDrafts>({});
+  /** The sections as edited, where they differ from the file. */
+  readonly sections = signal<SectionDrafts>({});
   /** The base the editor's text is a draft of: the file's body when last followed. */
   private readonly base = signal("");
   readonly findings = signal<Findings>({ marks: [], outside: [] });
   /** The last save's outcome in words, or "Saving…". */
   readonly status = signal<string | null>(null);
-  readonly dirty = computed(() => this.body.value !== this.base.value || Object.keys(this.drafts.value).length > 0);
+  readonly dirty = computed(() => this.body.value !== this.base.value || Object.keys(this.drafts.value).length > 0 || Object.keys(this.sections.value).length > 0);
 
   private view: FlowView | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,10 +69,10 @@ export class FlowSession {
     this.path = path;
   }
 
-  /** attach gives the session its editor, once CodeMirror has loaded. */
-  attach(view: FlowView): void {
+  /** attach gives the session its text editor, once CodeMirror has loaded, or takes it away. */
+  attach(view: FlowView | null): void {
     this.view = view;
-    view.set(this.body.value, true);
+    view?.set(this.body.value, true);
   }
 
   /** sync follows the file as app.files holds it (text) after the reads-th read of the folder. */
@@ -83,6 +91,7 @@ export class FlowSession {
       clearTimeout(this.timer);
       this.timer = undefined;
       this.drafts.value = {};
+      this.sections.value = {};
       this.show(next, true, true);
       return;
     }
@@ -106,18 +115,21 @@ export class FlowSession {
     this.schedule();
   }
 
-  /** rewrite puts body in the editor in place of what it holds, with the fields in meta, and saves them now. */
-  rewrite(body: string, meta: MetaDrafts = {}): void {
-    this.body.value = body;
-    this.drafts.value = { ...this.drafts.value, ...meta };
-    this.view?.set(body, true);
-    void this.save();
+  /**
+   * change takes a section's new draft: saved at once when it is a change
+   * done in one go, or after the idle time when it is still being typed.
+   */
+  change(section: SectionDrafts, when: "now" | "idle" = "now"): void {
+    this.sections.value = { ...this.sections.value, ...section };
+    if (when === "now") void this.save();
+    else this.schedule();
   }
 
-  /** setMeta takes a field's new value and schedules a save. */
-  setMeta(key: MetaKey, value: string): void {
+  /** setMeta takes a field's new value: saved after the idle time, as it may still be being typed, or at once. */
+  setMeta(key: MetaKey, value: string, when: "now" | "idle" = "idle"): void {
     this.drafts.value = { ...this.drafts.value, [key]: value };
-    this.schedule();
+    if (when === "now") void this.save();
+    else this.schedule();
   }
 
   private schedule(): void {
@@ -125,34 +137,46 @@ export class FlowSession {
     this.timer = setTimeout(() => void this.save(), AUTOSAVE_MS);
   }
 
-  /** plan is what saving now would send, and the required fields left empty. */
-  plan(): { ops: EditOp[]; invalid: MetaKey[] } {
+  /** plan is what saving now would send, and what is held back. */
+  plan(): SavePlan {
     const flow = app.model.value?.flows.find((f) => f.id === this.flow);
-    if (!flow) return { ops: [], invalid: [] };
-    return saveOps(flow, app.files.value[this.path] ?? "", this.body.value, this.drafts.value);
+    if (!flow) return { ops: [], invalid: [], emptyStep: 0 };
+    return saveOps(flow, app.files.value[this.path] ?? "", this.body.value, this.drafts.value, this.sections.value);
   }
 
-  /** save sends the body and the fields that changed, through the app's queue. */
-  async save(): Promise<EditOutcome | null> {
+  /** isTextDirty is whether the body or a section still differs from the file, as when its save was refused. */
+  isTextDirty(): boolean {
+    return this.body.peek() !== this.base.peek() || Object.keys(this.sections.peek()).length > 0;
+  }
+
+  /** save sends what changed, through the app's queue. */
+  save(): Promise<EditOutcome | null> {
+    const { ops } = this.plan();
+    return this.send(ops, ops.every((op) => op.op === "setFlowSteps") ? "Edit Steps" : "Edit Flow");
+  }
+
+  /** convert rewrites a flow in the older format in sections. */
+  convert(): Promise<EditOutcome | null> {
+    return this.send([...this.plan().ops, { op: "migrateFlow", flow: this.flow }], "Convert Flow");
+  }
+
+  private async send(ops: EditOp[], label: string): Promise<EditOutcome | null> {
     clearTimeout(this.timer);
     this.timer = undefined;
-    const { ops, invalid } = this.plan();
+    const meta = this.drafts.value;
+    const sections = this.sections.value;
     if (ops.length === 0) {
-      // Fields typed back to what the file holds are no longer drafts; an
-      // emptied required one stays a draft, shown as invalid, until filled.
-      const held = Object.fromEntries(Object.entries(this.drafts.value).filter(([k]) => invalid.includes(k)));
-      if (Object.keys(held).length !== Object.keys(this.drafts.value).length) this.drafts.value = held;
+      this.settle(meta, sections);
       return null;
     }
     const body = this.body.value;
-    const meta = this.drafts.value;
     this.sent = body;
     this.status.value = "Saving…";
     const route = { name: "flowEdit", flow: this.flow } as const;
     const here = { beforeRoute: route, afterRoute: route };
     let outcome: EditOutcome;
     try {
-      outcome = await recorded("Edit Flow", (onChange) => app.applyEdit(ops, onChange), here);
+      outcome = await recorded(label, (onChange) => app.applyEdit(ops, onChange), here);
       this.status.value = words(outcome);
     } catch (err) {
       this.status.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
@@ -160,12 +184,28 @@ export class FlowSession {
     } finally {
       if (this.sent === body) this.sent = null;
     }
-    if (outcome === "saved" || outcome === "pending") {
-      // The fields saved as typed now come from the file.
-      const left = Object.entries(this.drafts.value).filter(([key, v]) => invalid.includes(key) || meta[key] !== v);
-      this.drafts.value = Object.fromEntries(left) as MetaDrafts;
-    }
+    if (outcome === "saved" || outcome === "pending") this.settle(meta, sections);
     return outcome;
+  }
+
+  /**
+   * settle drops the drafts that were saved, or that are what the file holds
+   * already: they come from the file now. One changed since stays, and so
+   * does one that was held back: an emptied required field, or the steps
+   * while one of them has no words.
+   */
+  private settle(meta: MetaDrafts, sections: SectionDrafts): void {
+    const { invalid, emptyStep } = this.plan();
+    batch(() => {
+      const fields = Object.entries(this.drafts.value).filter(([key, v]) => invalid.includes(key) || meta[key] !== v);
+      if (fields.length !== Object.keys(this.drafts.value).length) this.drafts.value = Object.fromEntries(fields) as MetaDrafts;
+      const now = this.sections.value;
+      const left: SectionDrafts = {};
+      if (now.description !== undefined && now.description !== sections.description) left.description = now.description;
+      if (now.path && now.path !== sections.path) left.path = now.path;
+      if (now.steps && (now.steps !== sections.steps || emptyStep > 0)) left.steps = now.steps;
+      if (Object.keys(left).length !== Object.keys(now).length) this.sections.value = left;
+    });
   }
 
   /** lint lints the project with body in place of the file's, and keeps this file's findings. */

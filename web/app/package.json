@@ -30,11 +30,9 @@
     "@lezer/highlight": "1.2.5",
     "@preact/signals": "2.11.4",
     "@tauri-apps/api": "2.12.5",
-    "dompurify": "3.5.0",
     "elkjs": "0.12.1",
     "fflate": "0.8.3",
     "idb-keyval": "6.3.0",
-    "mermaid": "12.3.0",
     "preact": "11.2.0"
   },
   "devDependencies": {

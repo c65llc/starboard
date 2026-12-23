@@ -4,7 +4,7 @@
 import type { Region, Screen } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
-import { findRefs, leadingRef, parseRefLabel, refContext, regionNames, uniqueRefs } from "../../src/flows/refs.ts";
+import { findRefs, leadingRef, refContext, regionNames, uniqueRefs } from "../../src/flows/refs.ts";
 import { REF_PATTERN, syntax } from "./ref-pattern.ts";
 
 describe("the pattern", () => {
@@ -71,19 +71,6 @@ describe("leadingRef", () => {
     expect(leadingRef("@x.y#nope: x.y has no region nope", syntax)).toBe("@x.y#nope");
     expect(leadingRef("@x.y is not a registered screen", syntax)).toBe("@x.y");
     expect(leadingRef("step has no reference @x.y", syntax)).toBeNull();
-  });
-});
-
-describe("parseRefLabel", () => {
-  it("reads a diagram label that is exactly one reference", () => {
-    expect(parseRefLabel(" @trip.timeline ", syntax)).toEqual({ screen: "trip.timeline", region: "" });
-    expect(parseRefLabel("@activity.add#title", syntax)).toEqual({ screen: "activity.add", region: "title" });
-  });
-
-  it("is null for anything else", () => {
-    expect(parseRefLabel("Save", syntax)).toBeNull();
-    expect(parseRefLabel("back to @trip.timeline", syntax)).toBeNull();
-    expect(parseRefLabel("@trip", syntax)).toBeNull();
   });
 });
 

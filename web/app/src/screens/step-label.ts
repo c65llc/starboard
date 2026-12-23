@@ -12,6 +12,7 @@ const NAMES: Readonly<Record<string, string>> = {
   addWidget: "New Widget",
   generate: "Generate Pages",
   insertRegion: "Insert Region",
+  migrateFlow: "Convert Flow",
   moveRegion: "Move Region",
   moveRegionTo: "Move Region",
   removeFlow: "Delete Flow",
@@ -20,7 +21,10 @@ const NAMES: Readonly<Record<string, string>> = {
   removeWidget: "Delete Widget",
   renameRegion: "Rename Region",
   renameScreen: "Rename Screen",
+  setFlowDescription: "Edit Flow",
   setFlowMeta: "Edit Flow",
+  setFlowPath: "Edit Flow",
+  setFlowSteps: "Edit Steps",
   writeFlowBody: "Edit Flow",
 };
 

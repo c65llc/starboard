@@ -11,7 +11,6 @@ import type { Region } from "@c65llc/starboard-core";
 import { recordOf } from "./arrival.ts";
 import { getCore } from "./core.ts";
 import { countDrafts } from "./drafts.ts";
-import { flowPreviewIssue } from "./flows/preview-state.ts";
 
 import { ReadonlyHost } from "./host/readonly.ts";
 import { navigate, route, withoutProblems } from "./router.ts";
@@ -145,11 +144,6 @@ export function starboardStudioEntries(): StudioEntry[] {
   return entries;
 }
 
-const visibleFlowPreviewIssue = () => {
-  const current = route.value;
-  return current.name === "flowEdit" && current.flow === flowPreviewIssue.value ? current.flow : null;
-};
-
 const studio: ShellStudio = {
   app: "starboard",
   projectPath: () => studioBridge.value?.projectPath() ?? null,
@@ -158,15 +152,6 @@ const studio: ShellStudio = {
   wideStage: r => r.name === "flowWalk" || r.name === "map" || r.name === "play",
   status: () => {
     const lint = app.lint.value;
-    if (visibleFlowPreviewIssue()) {
-      const issues = (lint?.errors ?? 0) + (lint?.warnings ?? 0);
-      const count = issues === 1 ? "1 project issue" : issues + " project issues";
-      return {
-        text: issues ? "1 preview error · " + count : "1 preview error",
-        label: issues ? "Flow diagram preview unavailable, " + count : "Flow diagram preview unavailable",
-        tone: "error",
-      };
-    }
     if (!lint || lint.errors || lint.warnings) return undefined;
     const count = screenDraft.value?.ops.length ?? 0;
     if (count > 0) {
@@ -222,8 +207,6 @@ export const shellHost: ShellHost = {
   ],
   subtitle: subtitleFor,
   get problems(): ShellHost["problems"] {
-    const flow = studioBridge.value ? visibleFlowPreviewIssue() : null;
-    if (flow) return { to: { name: "flowEdit", flow }, isView: false };
     // Over the view that shows, which stays; pressed again, it closes.
     return { to: route.value.problems ? withoutProblems(route.value) : { ...route.value, problems: true }, isView: false };
   },

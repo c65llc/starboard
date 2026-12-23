@@ -17,8 +17,7 @@ device: no server, no telemetry, fonts self-hosted.
   to remove. Until the next edit, the header then offers **Downloaded —
   download again**, in case the browser blocked or lost the download.
 - **Offline**: the service worker precaches the app, the core and the
-  example after the first load (Mermaid's diagram types other than the
-  flowchart are cached on first use).
+  example after the first load.
 - **Explore the example project** opens `examples/travel-app`, bundled at
   build time, in memory.
 - **Live demos**: `/app/?demo=<name>` opens one of uijig.com's example

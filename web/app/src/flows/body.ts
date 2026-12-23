@@ -2,15 +2,18 @@
 // Copyright 2026 C65 LLC
 
 // A flow file as the editor holds it: the front matter, edited in fields
-// and saved with setFlowMeta, and the body, edited in CodeMirror and saved
-// with writeFlowBody. These split the file as core does (core/edit.go
-// splitFlow), put lint's file lines onto the body's lines, find the
-// diagram, and say which edits a save sends.
+// and saved with setFlowMeta; the description, the path and the steps, each
+// edited in its own way and saved with an op of its own; and the whole body
+// as text, for the Source view, saved with writeFlowBody. These split the
+// file as core does (core/edit.go splitFlow), put lint's file lines onto the
+// body's lines, and say which edits a save sends.
 
-import type { Diagnostic, EditOp, Flow, Severity } from "@c65llc/starboard-core";
+import type { Diagnostic, EditOp, Flow, FlowPath, Severity } from "@c65llc/starboard-core";
 
 import { findRefs, leadingRef } from "./refs.ts";
 import type { RefSyntax } from "./refs.ts";
+import { isEmptyStep, stepTexts } from "./steps.ts";
+import type { StepText } from "./steps.ts";
 
 export interface FlowParts {
   /** The front matter with its --- lines and the newline after the closing one, or "" when there is none. */
@@ -86,39 +89,6 @@ export function bodyMarks(
   return { marks, outside };
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})[ \t]*(\S*)/;
-
-/** A diagram and the line of its opening fence, relative to the body. */
-export interface DiagramBlock {
-  source: string;
-  openingLine: number;
-}
-
-/** extractDiagram is the text of the body's first ```mermaid block, or null when it has none. */
-export function extractDiagram(body: string): string | null {
-  return extractDiagramBlock(body)?.source ?? null;
-}
-
-/** Locate the Mermaid source and keep its source position for diagnostics. */
-export function extractDiagramBlock(body: string): DiagramBlock | null {
-  const lines = body.split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const open = FENCE.exec(lines[i] ?? "");
-    if (!open || open[2] !== "mermaid") continue;
-    const fence = open[1] ?? "```";
-    const inside: string[] = [];
-    for (let j = i + 1; j < lines.length; j++) {
-      const line = lines[j] ?? "";
-      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
-      if (close && close[0] === fence[0] && close.length >= fence.length) break;
-      inside.push(line);
-    }
-    while (inside.length > 0 && inside[inside.length - 1] === "") inside.pop();
-    return { source: inside.join("\n"), openingLine: i + 1 };
-  }
-  return null;
-}
-
 /** A front matter key: one of model.flowKeys. */
 export type MetaKey = string;
 /** The front matter fields as typed, where they differ from the file; a list is typed as "a, b". */
@@ -158,13 +128,33 @@ function metaWire(key: MetaKey, text: string): unknown {
   return text.trim() === "" ? null : text.trim();
 }
 
+/** The sections as edited, where they differ from the file; one that is absent is as the file has it. */
+export interface SectionDrafts {
+  description?: string;
+  path?: FlowPath;
+  steps?: StepText[];
+}
+
+/** What a save would send, and what keeps part of it back. */
+export interface SavePlan {
+  ops: EditOp[];
+  /** The required fields left empty. */
+  invalid: MetaKey[];
+  /** The number of the first step with no words, which holds the steps back; 0 when there is none. */
+  emptyStep: number;
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * saveOps is what a save sends: a setFlowMeta for each field whose draft
  * differs from the flow's (an empty one removes the key, except a required
- * one, which is held back and listed in invalid until it is filled), then
- * a writeFlowBody when body differs from the file's.
+ * one, which is held back and listed in invalid until it is filled); then
+ * a writeFlowBody when body differs from the file's, or else an op for each
+ * section whose draft does. The two are never sent together: the body is
+ * all three sections.
  */
-export function saveOps(flow: Flow, fileText: string, body: string, drafts: MetaDrafts): { ops: EditOp[]; invalid: MetaKey[] } {
+export function saveOps(flow: Flow, fileText: string, body: string, drafts: MetaDrafts, sections: SectionDrafts = {}): SavePlan {
   const ops: EditOp[] = [];
   const invalid: MetaKey[] = [];
   for (const [key, draft] of Object.entries(drafts)) {
@@ -176,8 +166,16 @@ export function saveOps(flow: Flow, fileText: string, body: string, drafts: Meta
     }
     ops.push({ op: "setFlowMeta", flow: flow.id, key, value });
   }
-  if (body !== splitFlow(fileText).body) ops.push({ op: "writeFlowBody", flow: flow.id, value: body });
-  return { ops, invalid };
+  if (body !== splitFlow(fileText).body) {
+    ops.push({ op: "writeFlowBody", flow: flow.id, value: body });
+    return { ops, invalid, emptyStep: 0 };
+  }
+  const { description, path, steps } = sections;
+  if (description !== undefined && description.trim() !== flow.description.trim()) ops.push({ op: "setFlowDescription", flow: flow.id, value: description });
+  if (path && !same(path, flow.path)) ops.push({ op: "setFlowPath", flow: flow.id, value: path });
+  const emptyStep = (steps?.findIndex(isEmptyStep) ?? -1) + 1;
+  if (steps && emptyStep === 0 && !same(steps, stepTexts(flow.steps))) ops.push({ op: "setFlowSteps", flow: flow.id, value: steps });
+  return { ops, invalid, emptyStep };
 }
 
 /** diff is the one change that turns a into b: the span between their common start and end. */

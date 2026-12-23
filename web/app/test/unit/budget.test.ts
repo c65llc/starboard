@@ -15,8 +15,7 @@
 //   (a new lazy entry, or a new library loaded lazily, fails until it is
 //   added here), and the
 //   app-owned code in every chunk outside the shell, which is everything
-//   but the libraries Mermaid, CodeMirror, ELK, dagre and DOMPurify and
-//   their dependencies, is at most another 250 kB gzip. Modules are told
+//   but the libraries CodeMirror and ELK and their dependencies, is at most another 250 kB gzip. Modules are told
 //   apart by id (dist/.vite/chunk-modules.json, written by vite.config.ts),
 //   never by output file name.
 // - starboard.wasm: at most 8 MB raw and 2 MB brotli.
@@ -40,24 +39,18 @@ const SHELL_GZIP_LIMIT = 250_000;
 const LAZY_APP_GZIP_LIMIT = 250_000;
 
 /** The libraries that load lazily and are not the app's: their dependencies count with them. */
-const LAZY_LIBRARIES = /^(mermaid|elkjs|dompurify|@codemirror\/.*|@lezer\/.*)$/;
+const LAZY_LIBRARIES = /^(elkjs|@codemirror\/.*|@lezer\/.*)$/;
 
 /** Every dynamic import the app makes, by source path (a library by package name). */
 const EXPECTED_LAZY_ENTRIES = [
   "src/e2e-hook.ts",
   "src/example.ts",
   "src/flows/codemirror.ts",
-  "src/flows/mermaid.ts",
   "src/map/engine.ts",
   "src/screens/codemirror.ts",
   "src/views/AppMap.tsx",
   "workbox-window",
 ];
-/**
- * The libraries the app's chunks import dynamically: Mermaid, loaded by
- * src/flows/mermaid.ts's chunk, and what Mermaid itself loads from there.
- */
-const EXPECTED_LAZY_LIBRARIES = ["@mermaid-js/parser", "katex", "mermaid"];
 const WASM_RAW_LIMIT = 8 * 1024 * 1024; // as web/core's own budget test reads 8 MB
 const WASM_BROTLI_LIMIT = 2_000_000;
 
@@ -164,10 +157,10 @@ describe("module ids", () => {
 describe("shellFiles", () => {
   it("follows static imports from the entries and never a dynamic import", () => {
     const manifest: Manifest = {
-      "index.html": { file: "assets/index.js", isEntry: true, imports: ["_a"], dynamicImports: ["mermaid"] },
+      "index.html": { file: "assets/index.js", isEntry: true, imports: ["_a"], dynamicImports: ["map"] },
       _a: { file: "assets/a.js", imports: ["_b"] },
       _b: { file: "assets/b.js", imports: ["_a"] },
-      mermaid: { file: "assets/mermaid.js", isDynamicEntry: true, imports: ["_c"] },
+      map: { file: "assets/map.js", isDynamicEntry: true, imports: ["_c"] },
       _c: { file: "assets/c.js" },
       "index.css": { file: "assets/index.css" },
     };
@@ -190,7 +183,7 @@ if (!built && process.env["CI"]) {
   describe("size budget", () => {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
-    it("the app shell without Mermaid is at most 250 kB of JS, gzipped", () => {
+    it("the app shell is at most 250 kB of JS, gzipped", () => {
       const graph = shellFiles(manifest);
       expect(graph.length).toBeGreaterThan(0);
       const coreWorker = readdirSync(`${dist}assets`).filter((f) => /^worker-[\w-]+\.js$/.test(f));
@@ -211,8 +204,8 @@ if (!built && process.env["CI"]) {
     const appPackage = JSON.parse(readFileSync(`${appRoot}package.json`, "utf8")) as { dependencies: Record<string, string> };
     const libraries = dependencyClosure(Object.keys(appPackage.dependencies).filter((d) => LAZY_LIBRARIES.test(d)));
 
-    it("the lazy libraries include Mermaid's, CodeMirror's and ELK's dependencies, and not the shell's", () => {
-      for (const name of ["mermaid", "dagre-d3-es", "dompurify", "katex", "cytoscape", "elkjs", "@codemirror/view", "@lezer/lr"]) {
+    it("the lazy libraries include CodeMirror's and ELK's dependencies, and not the shell's", () => {
+      for (const name of ["elkjs", "@codemirror/view", "@lezer/lr"]) {
         expect(libraries, name).toContain(name);
       }
       for (const name of ["preact", "@preact/signals", "fflate", "idb-keyval", "workbox-window"]) {
@@ -220,8 +213,8 @@ if (!built && process.env["CI"]) {
       }
     });
 
-    it("the app's dynamic imports are the expected ones; a new one, of a library too, must be added to these lists", () => {
-      expect(lazyEntries(manifest)).toEqual([...EXPECTED_LAZY_ENTRIES, ...EXPECTED_LAZY_LIBRARIES].sort());
+    it("the app's dynamic imports are the expected ones; a new one, of a library too, must be added to this list", () => {
+      expect(lazyEntries(manifest)).toEqual(EXPECTED_LAZY_ENTRIES);
     });
 
     it("the app-owned code outside the shell is at most 250 kB gzip", () => {

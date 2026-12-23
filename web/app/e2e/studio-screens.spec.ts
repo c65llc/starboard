@@ -100,22 +100,22 @@ test("desktop App map fits the project and exposes the overview, zoom, and acces
   await expect(tools.getByRole("table")).toBeVisible();
 });
 
-test("desktop Problems reports the flow preview error alongside its source finding", async ({ page }) => {
+test("desktop Problems reports a flow line that can't be read, and Source goes to it", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
   const files = travelApp();
-  files[FLOW] = (files[FLOW] ?? "").replace('timeline["@trip.timeline"]', 'timeline[');
+  files[FLOW] = (files[FLOW] ?? "").replace("  #place -> @activity.place-search\n", "  #place goes to @activity.place-search\n");
   await openFiles(page, files, "travel-app");
   await page.evaluate(() => {
     const hook = (globalThis as unknown as { __starboardE2E: E2EHook }).__starboardE2E;
     hook.desktopWorkspace();
     location.hash = "#/flows/add-activity/edit";
   });
-  await expect(page.getByRole("link", { name: /Flow diagram preview unavailable/ })).toContainText("1 preview error");
+  await page.getByRole("button", { name: "Open Source" }).click({ timeout: 30_000 });
   const titlebarSurface = await page.locator(".studio-titlebar").evaluate(el => getComputedStyle(el).backgroundColor);
   await expect(page.locator(".window-toolbar")).toHaveCSS("background-color", titlebarSurface);
   const findings = page.getByRole("region", { name: "Findings in this file" });
-  await findings.getByRole("button", { name: /Line \d+/ }).click();
+  await findings.getByRole("button", { name: /Line \d+/ }).first().click();
   await expect(page.locator(".cm-content")).toBeFocused();
 });
 

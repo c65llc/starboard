@@ -58,7 +58,7 @@ export default defineConfig({
     modulePreload: false,
     // One stylesheet, embed.css, for the views and their lazy chunks alike.
     cssCodeSplit: false,
-    // ELK and Mermaid's diagram chunks are large and load only when drawn.
+    // ELK's worker is large and loads only when a flow or the map is drawn.
     chunkSizeWarningLimit: 2048,
     rollupOptions: {
       input: src("embed.tsx"),

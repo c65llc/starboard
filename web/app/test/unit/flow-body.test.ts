@@ -5,7 +5,7 @@ import type { Diagnostic, Flow } from "@c65llc/starboard-core";
 import { describe, expect, it } from "vitest";
 
 import { syntax } from "./ref-pattern.ts";
-import { bodyMarks, diff, extractDiagram, newFlowProblem, saveOps, splitFlow } from "../../src/flows/body.ts";
+import { bodyMarks, diff, newFlowProblem, saveOps, splitFlow } from "../../src/flows/body.ts";
 
 const FILE = "docs/flows/flows/a.md";
 const text = "---\nid: a\ntitle: A\nstatus: shipped\nentry: x.y\n---\n\n## Steps\n\n1. Tap @x.y#nope.\n2. Go.\n";
@@ -79,26 +79,12 @@ describe("bodyMarks", () => {
   });
 });
 
-describe("extractDiagram", () => {
-  it("is the first mermaid fence's text", () => {
-    const body = "Intro\n\n```mermaid\nflowchart TD\n  A --> B\n```\n\n~~~mermaid\nother\n~~~\n";
-    expect(extractDiagram(body)).toBe("flowchart TD\n  A --> B");
-  });
-
-  it("needs a closing fence of the same kind, at least as long", () => {
-    expect(extractDiagram("````mermaid\nA\n```\nB\n````\n")).toBe("A\n```\nB");
-    expect(extractDiagram("```mermaid\nA\n")).toBe("A");
-    expect(extractDiagram("```js\nx\n```\n")).toBeNull();
-    expect(extractDiagram("no diagram")).toBeNull();
-  });
-});
-
-const flow: Flow = { id: "a", file: FILE, title: "A", status: "shipped", entry: "x.y", frontMatterId: "a", actors: [], platforms: [], steps: [], screens: ["x.y"] };
+const flow: Flow = { id: "a", file: FILE, title: "A", status: "shipped", entry: "x.y", frontMatterId: "a", actors: [], platforms: [], steps: [], screens: ["x.y"], hasSections: true, description: "", path: { places: [], comments: [] } };
 
 describe("saveOps", () => {
   it("is nothing when neither the body nor a field changed", () => {
-    expect(saveOps(flow, text, splitFlow(text).body, {})).toEqual({ ops: [], invalid: [] });
-    expect(saveOps(flow, text, splitFlow(text).body, { title: "A", actors: "" })).toEqual({ ops: [], invalid: [] });
+    expect(saveOps(flow, text, splitFlow(text).body, {})).toEqual({ ops: [], invalid: [], emptyStep: 0 });
+    expect(saveOps(flow, text, splitFlow(text).body, { title: "A", actors: "" })).toEqual({ ops: [], invalid: [], emptyStep: 0 });
   });
 
   it("sets each changed field, lists as lists, and writes a changed body", () => {
@@ -111,6 +97,7 @@ describe("saveOps", () => {
         { op: "writeFlowBody", flow: "a", value: "new body\n" },
       ],
       invalid: [],
+      emptyStep: 0,
     });
   });
 
@@ -119,6 +106,7 @@ describe("saveOps", () => {
     expect(saveOps(withActors, text, splitFlow(text).body, { actors: " ", title: "", entry: "" })).toEqual({
       ops: [{ op: "setFlowMeta", flow: "a", key: "actors", value: null }],
       invalid: ["title", "entry"],
+      emptyStep: 0,
     });
   });
 });

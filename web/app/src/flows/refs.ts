@@ -99,26 +99,33 @@ export function refContext(before: string, start: number, syntax: RefSyntax): Re
   return grows ? { kind: "screen", from: start + at + 1, typed } : null;
 }
 
-/** parseRefLabel reads a diagram node's label that is one reference and nothing else. */
-export function parseRefLabel(label: string, syntax: RefSyntax): { screen: string; region: string } | null {
-  const text = label.trim();
-  const refs = findRefs(text, syntax);
-  const ref = refs[0];
-  if (refs.length !== 1 || !ref || ref.from !== 0 || ref.to !== text.length) return null;
-  return { screen: ref.screen, region: ref.region };
+/** One thing the autocomplete offers: an ID or a region's name, and what else to say of it. */
+export interface RefChoice {
+  label: string;
+  detail: string;
 }
 
-/** regionNames lists the names of a screen's regions across its layouts, each once, in order. */
-export function regionNames(screen: Screen): string[] {
-  const names = new Set<string>();
+/** refChoices is what the autocomplete offers in ctx: every screen, or one screen's regions. */
+export function refChoices(screens: Iterable<Screen>, ctx: Exclude<RefContext, null>): RefChoice[] {
+  if (ctx.kind === "screen") return [...screens].map((s) => ({ label: s.id, detail: s.title }));
+  for (const s of screens) if (s.id === ctx.screen) return regionNames(s).map((label) => ({ label, detail: "" }));
+  return [];
+}
+
+/** regionLabels is the regions of a screen across its layouts by name, each with the label it shows, or "", in order. */
+export function regionLabels(screen: Screen): Map<string, string> {
+  const labels = new Map<string, string>();
   const walk = (regions: Region[]) => {
     for (const r of regions) {
-      if (r.name) names.add(r.name);
+      if (r.name && !labels.get(r.name)) labels.set(r.name, r.label);
       walk(r.children);
       if (r.item) walk([r.item]);
     }
   };
   walk(screen.layout);
   for (const layout of Object.values(screen.layouts)) walk(layout);
-  return [...names];
+  return labels;
 }
+
+/** regionNames lists the names of a screen's regions across its layouts, each once, in order. */
+export const regionNames = (screen: Screen): string[] => [...regionLabels(screen).keys()];
