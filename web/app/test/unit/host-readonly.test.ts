@@ -121,6 +121,15 @@ describe("pending changes", () => {
     expect(host.pending).toEqual({});
   });
 
+  it("deletes a file the app made once it was downloaded, and the next download says so", async () => {
+    const host = await fromDirectoryInput(picked("travel-app", project), { scope });
+    await host.write({ "docs/flows/made.yaml": "x\n" });
+    host.clearPending();
+    await host.write({ "docs/flows/made.yaml": null });
+    expect(host.downloadSummary()).toEqual({ changed: [], deleted: ["docs/flows/made.yaml"] });
+    expect(await host.readAll()).not.toHaveProperty(["docs/flows/made.yaml"]);
+  });
+
   it("downloadPending gives one changed file as itself", async () => {
     const host = await fromDirectoryInput(picked("travel-app", project), { scope });
     await host.write({ "docs/flows/screens.yaml": "screens: {a: 1}\n" });
