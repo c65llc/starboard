@@ -812,6 +812,7 @@ type Flow struct {
 // FlowStep is one numbered step. Screen, Region and State are its first
 // reference's, or "" when it has none or names none: State is the screen
 // state the reference names after ~. Branches are its sub-bullets.
+// Code is the fenced blocks under it, fences included, or "".
 type FlowStep struct {
 	Number   int      `json:"number"`
 	Text     string   `json:"text"`
@@ -819,6 +820,7 @@ type FlowStep struct {
 	Region   string   `json:"region"`
 	State    string   `json:"state"`
 	Branches []string `json:"branches"`
+	Code     string   `json:"code"`
 	Line     int      `json:"line"`
 }
 
@@ -1113,7 +1115,7 @@ func flowOf(stem, file string, p *project.Project) Flow {
 		Path: fl.Path,
 	}
 	for _, st := range fl.Steps {
-		step := FlowStep{Number: st.Number, Text: st.Text, Branches: nonNil(st.Branches), Line: st.Line}
+		step := FlowStep{Number: st.Number, Text: st.Text, Branches: nonNil(st.Branches), Code: st.Code, Line: st.Line}
 		if st.Ref != nil {
 			step.Screen, step.Region, step.State = st.Ref.Screen, st.Ref.Region, st.Ref.State
 		}

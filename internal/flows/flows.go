@@ -45,11 +45,14 @@ type Ref struct {
 // 1-based position, whatever number the Markdown gives it. Text is the item's
 // own text, wrapped lines joined with a space. Ref is the first reference in
 // Text, or nil, with the first region Text names on that screen. Branches are the item's nested bullets as raw text.
+// Code is the fenced blocks under the item, which Text leaves out: their
+// lines, fences included, without the first fence's indentation.
 type Step struct {
 	Number   int
 	Text     string
 	Ref      *Ref
 	Branches []string
+	Code     string
 	Line     int
 }
 
@@ -295,6 +298,8 @@ type bodyScanner struct {
 	fence   string // the open fence's run of ` or ~, or ""
 	diagram bool   // the open fence is ```mermaid
 
+	codeIndent int // the width of the space before the open fence
+
 	steps     int   // stepsBefore … stepsDone
 	cur       *Step // the step being built
 	inBranch  bool  // the last line added went to a branch
@@ -312,7 +317,10 @@ func (b *bodyScanner) scan(lines []string, first int) {
 
 func (b *bodyScanner) line(text string, n int) {
 	if b.fence != "" {
-		if IsFenceClose(text, b.fence) {
+		if b.steps == stepsIn {
+			b.code(text)
+		}
+		if IsFenceClose(b.unindent(text), b.fence) {
 			b.fence, b.diagram = "", false
 			return
 		}
@@ -321,12 +329,16 @@ func (b *bodyScanner) line(text string, n int) {
 		}
 		return
 	}
-	if fence, info, ok := OpenFence(text); ok {
+	if fence, info, ok := OpenFence(b.unindent(text)); ok {
 		b.fence = fence
 		b.diagram = strings.EqualFold(info, "mermaid")
 		b.f.HasDiagram = b.f.HasDiagram || b.diagram
 		if b.steps == stepsIn && !indented(text) {
 			b.endList()
+		}
+		if b.steps == stepsIn {
+			b.codeIndent = len(text) - len(strings.TrimLeft(text, " \t"))
+			b.code(text)
 		}
 		return
 	}
@@ -457,6 +469,24 @@ func (b *bodyScanner) setRef(refs []Ref) {
 			}
 		}
 	}
+}
+
+// unindent is text as a fence is looked for in it. One under a step is
+// indented as far as the step's own text, which CommonMark allows a list item.
+func (b *bodyScanner) unindent(text string) string {
+	if b.steps == stepsIn {
+		return strings.TrimLeft(text, " \t")
+	}
+	return text
+}
+
+// code adds a line of a fenced block to the step.
+func (b *bodyScanner) code(text string) {
+	indent := len(text) - len(strings.TrimLeft(text, " \t"))
+	if b.cur.Code != "" {
+		b.cur.Code += "\n"
+	}
+	b.cur.Code += text[min(indent, b.codeIndent):]
 }
 
 func (b *bodyScanner) endStep() {

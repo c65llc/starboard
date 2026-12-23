@@ -47,15 +47,15 @@ describe("where a step happens", () => {
     expect(withWhere(" ", at("app.home", "join"), syntax)).toBe("Choose @app.home#join.");
   });
 
-  it("knows a step with no words", () => expect([" ", "a"].map((text) => isEmptyStep({ text, branches: [] }))).toEqual([true, false]));
+  it("knows a step with no words", () => expect([" ", "a"].map((text) => isEmptyStep({ text, branches: [], code: "" }))).toEqual([true, false]));
 });
 
 describe("steps and the path", () => {
   it("writes the main line as steps, and the other ways as what happens otherwise", () => {
     expect(stepsFromPath(join, "app.home")).toEqual([
-      { text: "Choose @app.home#join, which opens @app.join.", branches: [] },
-      { text: "Choose @app.join#done, which opens @app.trip.", branches: ['If the code is wrong, it goes to "No such code".'] },
-      { text: "Look at @app.trip.", branches: [] },
+      { text: "Choose @app.home#join, which opens @app.join.", branches: [], code: "" },
+      { text: "Choose @app.join#done, which opens @app.trip.", branches: ['If the code is wrong, it goes to "No such code".'], code: "" },
+      { text: "Look at @app.trip.", branches: [], code: "" },
     ]);
   });
 
@@ -65,7 +65,7 @@ describe("steps and the path", () => {
   });
 
   it("suggests the next step where the last one leads", () => {
-    const next = (text: string) => nextStep([{ text, branches: [] }], join, "app.home", screens, syntax).text;
+    const next = (text: string) => nextStep([{ text, branches: [], code: "" }], join, "app.home", screens, syntax).text;
     expect(next("Tap @app.home#join.")).toBe("Look at @app.join.");
     expect(next("See @app.home, then @app.trip.")).toBe("Look at @app.trip.");
     expect(next("On @app.home, tap @app.home#join.")).toBe("Look at @app.join.");

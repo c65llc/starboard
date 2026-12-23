@@ -86,32 +86,48 @@ func TestSetFlowStepsKeepsUnchangedLines(t *testing.T) {
 
 func TestSetFlowStepsKeepsTheCodeUnderEachStep(t *testing.T) {
 	step := func(n, text, code string) string {
-		return n + ". " + text + "\n   ```sh\n   " + code + "\n   ```\n"
+		return n + ". " + text + "\n   ```sh\n     " + code + "\n\n   ```\n"
 	}
 	f := sectionedProject(t)
 	head, _, _ := strings.Cut(f[addFlowFile], "1. On")
 	f[addFlowFile] = head + step("1", "Run it.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second")
-	texts := func(all ...string) []any {
-		var out []any
-		for _, text := range all {
-			out = append(out, map[string]any{"text": text, "branches": []any{}})
-		}
-		return out
+	m, err := Model(f)
+	require.NoError(t, err)
+	was := m.Flows[0].Steps
+	assert.Equal(t, "```sh\n  first\n\n```", was[0].Code)
+	value := func(text string, code any) any {
+		return map[string]any{"text": text, "branches": []any{}, "code": code}
 	}
+	first, wait, second := value("Run it.", was[0].Code), value("Wait a bit.", ""), value("Run it.", was[2].Code)
+	const waited = ". Wait  a bit.\n"
 	for name, tc := range map[string]struct {
 		steps []any
 		want  string
 	}{
-		"one added":            {texts("Run it.", "Wait a bit.", "Run it.", "Done."), step("1", "Run it.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second") + "4. Done.\n"},
-		"the first removed":    {texts("Wait a bit.", "Run it."), "1. Wait  a bit.\n" + step("2", "Run it.", "second")},
-		"the last removed":     {texts("Run it.", "Wait a bit."), step("1", "Run it.", "first") + "2. Wait  a bit.\n"},
-		"the middle one moved": {texts("Wait a bit.", "Run it.", "Run it."), "1. Wait  a bit.\n" + step("2", "Run it.", "first") + step("3", "Run it.", "second")},
-		"one changed":          {texts("Run it now.", "Wait a bit.", "Run it."), step("1", "Run it now.", "first") + "2. Wait  a bit.\n" + step("3", "Run it.", "second")},
+		"moved":             {[]any{second, first, wait}, step("1", "Run it.", "second") + step("2", "Run it.", "first") + "3" + waited},
+		"removed":           {[]any{wait, second}, "1" + waited + step("2", "Run it.", "second")},
+		"changed and added": {[]any{value("Run it now.", was[0].Code), wait, value("New.", ""), second}, step("1", "Run it now.", "first") + "2" + waited + "3. New.\n" + step("4", "Run it.", "second")},
+		"code not given":    {[]any{map[string]any{"text": "Run it.", "branches": []any{}}}, step("1", "Run it.", "first")},
 	} {
 		got := editFlow(t, f, "setFlowSteps", tc.steps)
 		_, got, _ = strings.Cut(got, "```\n\n---\n\n")
 		assert.Equal(t, tc.want, got, name)
 	}
+
+	// A list that grows past nine indents the code of its later steps by one more.
+	many := []any{}
+	for range 9 {
+		many = append(many, value("New.", ""))
+	}
+	f[addFlowFile] = sectionedHead + editFlow(t, f, "setFlowSteps", append(many, first))
+	m, err = Model(f)
+	require.NoError(t, err)
+	require.Len(t, m.Flows[0].Steps, 10)
+	assert.Equal(t, was[0].Code, m.Flows[0].Steps[9].Code)
+	assert.Equal(t, "Run it.", m.Flows[0].Steps[9].Text)
+
+	_, err = Edit(f, []EditOp{{Op: "setFlowSteps", Flow: "add-activity", Value: []any{value("Run it.", "```sh\nfirst"), wait}}})
+	assert.EqualError(t, err, "op 0 (setFlowSteps): invalid edit: flow add-activity: a code block under a step is never closed; close it in the source first")
 }
 
 func TestSetFlowDescription(t *testing.T) {

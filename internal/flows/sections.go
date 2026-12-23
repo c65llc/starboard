@@ -119,12 +119,12 @@ func strayStep(lines []string) int {
 	fence := ""
 	for i, l := range lines {
 		if fence != "" {
-			if IsFenceClose(l, fence) {
+			if IsFenceClose(strings.TrimLeft(l, " \t"), fence) {
 				fence = ""
 			}
 			continue
 		}
-		if run, _, ok := OpenFence(l); ok && isIn && indented(l) {
+		if run, _, ok := OpenFence(strings.TrimLeft(l, " \t")); ok && isIn && indented(l) {
 			fence, afterGap = run, false
 			continue
 		}
@@ -197,11 +197,10 @@ func trimBlank(lines []string, at int) ([]string, int) {
 	return lines[from : lastText(lines)+1], at + from
 }
 
-// StepLines is a step with the lines it is written on. Code is those of the
-// fenced blocks under it, which its text leaves out.
+// StepLines is a step with the lines it is written on.
 type StepLines struct {
 	Step
-	Lines, Code []string
+	Lines []string
 }
 
 // ReadSteps reads the lines of a steps section.
@@ -216,11 +215,7 @@ func ReadSteps(lines []string) []StepLines {
 			end = f.Steps[i+1].Line
 		}
 		own, _ := trimBlank(lines[st.Line:end], 0)
-		var code []string
-		for _, f := range scanFences(own) {
-			code = append(code, own[f.open:min(f.close+1, len(own))]...)
-		}
-		out = append(out, StepLines{Step: st, Lines: own, Code: code})
+		out = append(out, StepLines{Step: st, Lines: own})
 	}
 	return out
 }

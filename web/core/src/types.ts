@@ -423,6 +423,8 @@ export interface FlowStep {
   /** The screen state the reference names after ~, or "". */
   state: string;
   branches: string[];
+  /** The fenced blocks under the step, fences included, or "". */
+  code: string;
   line: number;
 }
 

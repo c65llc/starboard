@@ -18,9 +18,11 @@ import type { Ref, RefSyntax } from "./refs.ts";
 export interface StepText {
   text: string;
   branches: string[];
+  /** The code blocks under it, which its row does not show and a change to it keeps. */
+  code: string;
 }
 
-export const stepTexts = (steps: readonly FlowStep[]): StepText[] => steps.map(({ text, branches }) => ({ text, branches: [...branches] }));
+export const stepTexts = (steps: readonly FlowStep[]): StepText[] => steps.map(({ text, branches, code }) => ({ text, branches: [...branches], code }));
 
 /** Where a step happens: a screen, in one of its states or "", and the region used, or "" for the whole screen. */
 export type Where = Pick<Ref, "screen" | "region" | "state">;
@@ -103,10 +105,10 @@ export function stepsFromPath(path: FlowPath, entry: string): StepText[] {
       .filter((m) => m !== next && (m.when !== "" || m.to.moment !== ""))
       .map((m) => `${m.when ? `If ${m.when}, it` : "Otherwise it"} goes to ${named(m.to)}.`);
     if (!next) {
-      if (place.screen) steps.push({ text: `Look at ${named(place)}.`, branches });
+      if (place.screen) steps.push({ text: `Look at ${named(place)}.`, branches, code: "" });
       break;
     }
-    steps.push({ text: sentence(place, next.region, next.to), branches });
+    steps.push({ text: sentence(place, next.region, next.to), branches, code: "" });
     place = placeAt(path, stopKey(next.to));
   }
   return steps;
@@ -121,12 +123,12 @@ export function nextStep(steps: readonly StepText[], path: FlowPath, entry: stri
   const last = steps[steps.length - 1]?.text ?? "";
   const refs = findRefs(last, syntax);
   const first = whereOf(last, syntax);
-  if (!first) return { text: screens.has(entry) ? `Look at @${entry}.` : "", branches: [] };
+  if (!first) return { text: screens.has(entry) ? `Look at @${entry}.` : "", branches: [], code: "" };
   const moves = path.places.filter((p) => p.screen === first.screen).flatMap((p) => p.moves);
   const led = moves.find((m) => m.region === first.region && m.region !== "" && m.to.screen)?.to.screen ?? screens.get(first.screen)?.edges.find((e) => e.region === first.region && first.region !== "")?.to;
   const named = refs[refs.length - 1]?.screen;
   const screen = led ?? named ?? first.screen;
-  return { text: `Look at @${screen}.`, branches: [] };
+  return { text: `Look at @${screen}.`, branches: [], code: "" };
 }
 
 /** A screen the text names that the path does not visit, and the one named before it. */

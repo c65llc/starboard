@@ -24,7 +24,7 @@ const flow = (screens: string[]): Flow =>
   ({
     id: "f",
     file: "docs/flows/flows/f.md",
-    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", state: "", branches: [], line: 10 + i })),
+    steps: screens.map((s, i) => ({ number: i + 1, text: "", screen: s, region: "", state: "", branches: [], code: "", line: 10 + i })),
   }) as unknown as Flow;
 
 describe("walkFormFactors", () => {
