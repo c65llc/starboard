@@ -1101,6 +1101,28 @@ describe("undo's steps and restores", () => {
     expect(state.notice.value).toBeNull();
   });
 
+  it("deletes the generated pages a restore makes obsolete, not one obsolete before", async () => {
+    const [OLD, WIRE] = ["docs/flows/generated/old.md", "docs/flows/generated/wireframes/b.svg"];
+    const isMade = (files: Files, p: string) => p === MAP || (p === WIRE && files[FLOW] === "# B\n");
+    const core: StateCore = {
+      ...fakeCore(),
+      fix: (files) => (files[FLOW] === "bad" ? Promise.reject(new Error("load errors")) : Promise.resolve({ write: {}, remove: [OLD, WIRE].filter((p) => p in files && !isMade(files, p)) })),
+    };
+    const open = async (flow: string) => {
+      const state = createState(core);
+      await state.open(createMemoryHost({ ...project, [FLOW]: flow, [OLD]: "old", [WIRE]: "<svg/>" }, { name: "p" }));
+      return state;
+    };
+    const state = await open("# B\n");
+    expect(await state.applyRestore({ [FLOW]: "# A\n" }, state.files.value)).toBe("saved");
+    expect(state.files.value).toMatchObject({ [FLOW]: "# A\n", [OLD]: "old" });
+    expect(state.files.value).not.toHaveProperty([WIRE]);
+    // What was obsolete in files with load errors can't be told.
+    const broken = await open("bad");
+    expect(await broken.applyRestore({ [FLOW]: "# A\n" }, broken.files.value)).toBe("saved");
+    expect(Object.keys(broken.files.value)).toEqual(expect.not.arrayContaining([OLD, WIRE]));
+  });
+
   it("restores nothing over a file an edit queued ahead of it changed", async () => {
     const { state } = await edited();
     const shown = state.files.value;

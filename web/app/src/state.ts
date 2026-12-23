@@ -451,16 +451,26 @@ export function createState(core: StateCore) {
     }, onChange);
   }
 
-  /** withPages is written, with the pages core makes from f once it holds that; when core can't, it is sources, the part of written that is no page, and onUnmade hears why. */
+  /** withPages is written, with the pages core makes from f once it holds that, and without those that makes obsolete; when core can't, it is sources, the part of written that is no page, and onUnmade hears why. */
   async function withPages(f: Files, written: Texts, sources: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
     const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
     try {
       // Not a generate edit, which makes no page of a project with load errors, and does not say so.
-      return { ...written, ...changedOnly(next, await core.generate(next)) };
+      const pages = changedOnly(next, await core.generate(next));
+      return { ...written, ...pages, ...(await madeObsolete(f, next)) };
     } catch (err) {
       onUnmade?.(err instanceof Error && err.message ? err.message : String(err));
       return { ...sources };
     }
+  }
+
+  /** madeObsolete deletes the generated pages core no longer makes from next, but did from f: one obsolete before is not this change's to delete. */
+  async function madeObsolete(f: Files, next: Files): Promise<Record<string, null>> {
+    const { remove } = await core.fix(next);
+    if (remove.length === 0) return {};
+    // Of files with load errors core can't say what was obsolete; it only ever names pages of its own.
+    const before = await core.fix(f).then((r) => r.remove, (): string[] => []);
+    return Object.fromEntries(remove.filter((p) => !before.includes(p)).map((p) => [p, null]));
   }
 
   /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. It rejects, writing nothing, when a file no longer holds its text of shown (checkShown). */
