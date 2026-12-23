@@ -204,12 +204,12 @@ the formatter, as every edit is.
   regions, so an item goes before, after or inside a region, never at a
   point you choose.
 - **Undo and redo.** **Ctrl+Z** (**Cmd+Z** on macOS) undoes the last
-  change, going back to the screen and form factor it was made on, and
+  change, on any screen of the app, back to 100 changes. A change to a
+  layout goes back to the screen and form factor it was made on, and
   puts the selection back where it was; **Ctrl+Shift+Z**
   (**Cmd+Shift+Z**, or **Ctrl+Y**) redoes it. The **Undo** and **Redo**
   buttons above the canvas do the same. In a text field (a label being
-  edited, the inspector's fields) undo stays the field's own: the canvas's
-  undo is for what you did to the layout.
+  edited, the inspector's fields) the field's own undo comes first.
 
 ## Wireframe theme
 
