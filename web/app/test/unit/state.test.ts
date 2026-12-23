@@ -1071,6 +1071,18 @@ describe("undo's steps and restores", () => {
     expect(state.files.value[FLOW]).toBe("# B\n");
   });
 
+  it("makes the pages again when the step made some, since a file it does not touch may have changed", async () => {
+    const { state, step, log } = await edited();
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(log).not.toContain("generate");
+    const pages = { [MAP]: "# Map of B\n" };
+    expect(await state.applyChanges({ ...step.after, ...pages })).toBe("saved");
+    log.length = 0;
+    const both = { before: { ...step.before, [MAP]: null }, after: { ...step.after, ...pages } };
+    expect(await state.applyStep("undo", both)).toBe("saved");
+    expect(log).toContain("generate");
+  });
+
   it("writes nothing over a file that changed since", async () => {
     const { host, state, step } = await edited();
     host.put(FLOW, "theirs");

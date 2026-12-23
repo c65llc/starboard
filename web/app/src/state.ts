@@ -420,17 +420,20 @@ export function createState(core: StateCore) {
    * again (redo), after any save in progress. It writes only if each file
    * the step touches still holds what the step left there, and otherwise
    * rejects with FilesChanged, naming the file, and writes nothing. Pages
-   * core generates are not held to that: when one differs (a program made
-   * them again), they are generated from the files as the step leaves them,
-   * or left alone when core cannot, and lint then says they are stale.
+   * core generates are not held to that, and are generated from the files as
+   * the step leaves them: a file it does not touch may have changed since,
+   * and its pages with it. When core cannot, lint says they are stale.
    */
   function applyStep(dir: Direction, step: { before: Texts; after: Texts }, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     return change(async (f) => {
       const path = blockedBy(dir, step, f, isGenerated);
       if (path !== null) throw new FilesChanged(`${path} changed since that change was made, so nothing was written.`, path);
       const { from, to } = sides(dir, step);
-      if (Object.keys(to).every((p) => textIn(f, p) === from[p])) return { ...to };
-      return withPages(f, Object.fromEntries(Object.entries(to).filter(([p]) => !isGenerated(p))));
+      const written = Object.entries(to).filter(([p]) => !isGenerated(p));
+      const isAsLeft = Object.keys(to).every((p) => textIn(f, p) === from[p]);
+      // A step of pages alone is taken back as it was, since making them again would undo nothing; one that touched none leaves them be.
+      if (isAsLeft && (written.length === 0 || written.length === Object.keys(to).length)) return { ...to };
+      return withPages(f, isAsLeft ? to : Object.fromEntries(written));
     }, onChange);
   }
 
