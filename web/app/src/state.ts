@@ -466,7 +466,7 @@ export function createState(core: StateCore) {
   async function applyRestore(texts: Files, shown: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     let unmade: string | null = null;
     const outcome = await change(async (f) => {
-      checkShown(f, shown);
+      checkShown(f, shown, texts);
       return withPages(f, texts, texts, (cause) => { unmade = cause; });
     }, onChange);
     if (unmade !== null && (outcome === "saved" || outcome === "pending")) notice.value = `Restored. ${unmadeNotice(unmade)}`;

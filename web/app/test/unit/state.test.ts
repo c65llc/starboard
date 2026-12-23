@@ -1095,7 +1095,7 @@ describe("undo's steps and restores", () => {
 
   it("restores older texts and makes the generated pages again", async () => {
     const { state, log } = await edited();
-    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, {})).toBe("saved");
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, state.files.value)).toBe("saved");
     expect(state.files.value[FLOW]).toBe("# Older\n");
     expect(log).toContain("generate");
     expect(state.notice.value).toBeNull();
@@ -1115,7 +1115,7 @@ describe("undo's steps and restores", () => {
     const core: StateCore = { ...fakeCore(), edit: () => Promise.reject(new Error("the flow does not parse.")) };
     const state = createState(core);
     await state.open(createMemoryHost(project, { name: "p" }));
-    expect(await state.applyRestore({ [FLOW]: "bad" }, {})).toBe("saved");
+    expect(await state.applyRestore({ [FLOW]: "bad" }, state.files.value)).toBe("saved");
     expect(state.files.value[FLOW]).toBe("bad");
     expect(state.notice.value).toBe("Restored. The generated pages were left as they were: the flow does not parse. Fix that, then choose Generate Pages.");
   });
