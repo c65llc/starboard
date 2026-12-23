@@ -112,10 +112,22 @@ func (s Sections) Join(path string) []string {
 }
 
 // strayStep is the index of the first line that is not part of a numbered
-// list, or -1.
+// list, or -1. A fenced block indented under a step is part of it, whatever
+// its lines look like.
 func strayStep(lines []string) int {
 	isIn, afterGap := false, false
+	fence := ""
 	for i, l := range lines {
+		if fence != "" {
+			if IsFenceClose(l, fence) {
+				fence = ""
+			}
+			continue
+		}
+		if run, _, ok := OpenFence(l); ok && isIn && indented(l) {
+			fence, afterGap = run, false
+			continue
+		}
 		switch {
 		case strings.TrimSpace(l) == "":
 			afterGap = true

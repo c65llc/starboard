@@ -183,18 +183,27 @@ func TestMigrateWithoutDiagramOrSteps(t *testing.T) {
 	assert.Equal(t, "\n---\n\n```starboard-flow\n@a.b\n```\n", migrate(t, "```mermaid\ngraph\na[\"@a.b\"]\n"), "an unclosed diagram runs to the end")
 }
 
+func TestMigrateKeepsFencedBlocksWhole(t *testing.T) {
+	const block = "\n---\n\n```starboard-flow\n```\n"
+	const steps = "1. Run this:\n\n   ```sh\n   # sample\n\n1. not a step\n   ```\n\n2. Go on.\n"
+	assert.Equal(t, block+"\n---\n\n"+steps, migrate(t, "\n## Steps\n\n"+steps), "a step's code is part of the step")
+	assert.Equal(t, "\n```text\n1. Not a step.\n# Nor a heading\n```\n"+block+"\n---\n\n1. Go.\n",
+		migrate(t, "\n## Steps\n\n```text\n1. Not a step.\n# Nor a heading\n```\n\n1. Go.\n"), "code before the list stays in the description")
+}
+
 func TestMigrateRefuses(t *testing.T) {
 	chart := func(lines string) string { return fm + "```mermaid\nflowchart TD\n" + lines + "\n```\n" }
 	for src, want := range map[string]string{
-		"text":                                 "it has no front matter between --- lines",
-		chart("a --> b") + "```mermaid\n```\n": "it has more than one diagram; merge them into one first",
-		fm + "```mermaid\nsequenceDiagram\n```\n":  "its diagram is not a plain flowchart: sequenceDiagram",
-		chart("subgraph x"):                        "line 2 of its diagram is not a screen, a moment or an arrow between them: subgraph x",
-		chart("a --> [b]"):                         "line 2 of its diagram is not a screen, a moment or an arrow between them: a --> [b]",
-		chart("a[x)"):                              "line 2 of its diagram is not a screen, a moment or an arrow between them: a[x)",
-		chart("%%{init: {}}%%"):                    "line 2 of its diagram is not a screen, a moment or an arrow between them: %%{init: {}}%%",
-		chart(`a["Open @a.b"]`):                    "its diagram has a box that is more than one screen's reference: Open @a.b",
-		chart(`a["@a.b"] -->|"@c.d#x"| b["@c.d"]`): "its diagram has an arrow from @a.b labelled @c.d#x, which is not a region of that screen",
+		"text": "it has no front matter between --- lines",
+		fm + "## Steps\n\n```text\n1. Not a step.\n": "its code block ```text is never closed, and would hide the flow; close it first",
+		chart("a --> b") + "```mermaid\n```\n":       "it has more than one diagram; merge them into one first",
+		fm + "```mermaid\nsequenceDiagram\n```\n":    "its diagram is not a plain flowchart: sequenceDiagram",
+		chart("subgraph x"):                          "line 2 of its diagram is not a screen, a moment or an arrow between them: subgraph x",
+		chart("a --> [b]"):                           "line 2 of its diagram is not a screen, a moment or an arrow between them: a --> [b]",
+		chart("a[x)"):                                "line 2 of its diagram is not a screen, a moment or an arrow between them: a[x)",
+		chart("%%{init: {}}%%"):                      "line 2 of its diagram is not a screen, a moment or an arrow between them: %%{init: {}}%%",
+		chart(`a["Open @a.b"]`):                      "its diagram has a box that is more than one screen's reference: Open @a.b",
+		chart(`a["@a.b"] -->|"@c.d#x"| b["@c.d"]`):   "its diagram has an arrow from @a.b labelled @c.d#x, which is not a region of that screen",
 	} {
 		_, _, err := MigrateFile([]byte(src))
 		assert.EqualError(t, err, want, src)

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -42,6 +43,9 @@ func Migrate(lines []string) ([]string, error) {
 		lines = rest
 	}
 	description, steps := cutSteps(lines)
+	if blocks := scanFences(description); len(blocks) > 0 && blocks[len(blocks)-1].close == len(description) {
+		return nil, fmt.Errorf("its code block %s is never closed, and would hide the flow; close it first", strings.TrimSpace(description[blocks[len(blocks)-1].open]))
+	}
 	s := Sections{Description: foldBlank(description), Steps: steps}
 	return s.Join(path.String()), nil
 }
@@ -68,7 +72,12 @@ func cutSteps(lines []string) (rest, steps []string) {
 		return lines, nil
 	}
 	from := heading + 1
+	blocks := scanFences(lines)
 	for from < len(lines) && !orderedRE.MatchString(lines[from]) {
+		if i := slices.IndexFunc(blocks, func(b fenced) bool { return b.open == from }); i >= 0 { // not a list, whatever it holds
+			from = min(blocks[i].close+1, len(lines))
+			continue
+		}
 		if headingRE.MatchString(lines[from]) { // the heading had no list
 			from = len(lines)
 			break
