@@ -272,6 +272,17 @@ export class TauriHost implements Host {
   }
 
   /**
+   * gone is the files changes deletes that this host never wrote and that
+   * are not there: one whose creation failed before its write, which undo
+   * takes back. There is nothing to refuse, and Rust checks again.
+   */
+  private async gone(changes: Record<string, string | null>): Promise<ReadonlySet<string>> {
+    const paths = Object.keys(changes).filter((path) => changes[path] === null && !isGenerated(path, this.content) && !this.written.has(path));
+    const stamps = await Promise.all(paths.map((path) => this.stat(path)));
+    return new Set(paths.filter((_, i) => stamps[i] === null));
+  }
+
+  /**
    * write checks changes as every host does (checkChanges: clean paths,
    * deletions only under <content>/generated/), then sends them to Rust,
    * which checks them again against starboard.yaml as it read it and
@@ -280,7 +291,8 @@ export class TauriHost implements Host {
    */
   async write(changes: Record<string, string | null>, label = "Edit"): Promise<void> {
     // Of a file the app wrote, Rust checks that it created it too, and that it holds the app's text.
-    checkChanges(changes, this.content, (path) => this.written.has(path));
+    const gone = await this.gone(changes);
+    checkChanges(changes, this.content, (path) => this.written.has(path) || gone.has(path));
     if (Object.keys(changes).length === 0) return;
     // Counted before the write, so one that lands part way is the app's too.
     for (const path of Object.keys(changes)) {

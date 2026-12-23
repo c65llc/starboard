@@ -310,6 +310,15 @@ describe("the tauri host", () => {
     expect(made in fake.files).toBe(false);
   });
 
+  it("takes back a new file whose creation never got as far as its write", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    await host.readAll();
+    // Nothing of this host's, nor on disk: there is nothing to refuse to delete.
+    await host.write({ "docs/flows/permissions.yaml": null });
+    expect(fake.calls.at(-1)).toMatchObject({ cmd: "write", args: { changes: { "docs/flows/permissions.yaml": null } } });
+  });
+
   it("asks Rust what git has of a file, which it can't tell with Git access off", async () => {
     const fake = fakeDesktop();
     const host = hostOn(fake);
@@ -322,7 +331,7 @@ describe("the tauri host", () => {
     await expect(host.gitSaved("../a.md")).rejects.toBeInstanceOf(InvalidPathError);
   });
 
-  it("write refuses what checkChanges refuses, before any invoke", async () => {
+  it("write refuses what checkChanges refuses, and asks Rust to write nothing", async () => {
     const fake = fakeDesktop();
     const host = hostOn(fake);
     await host.readAll();
@@ -331,7 +340,7 @@ describe("the tauri host", () => {
     await expect(host.write({ "docs/flows/screens.yaml": null })).rejects.toBeInstanceOf(DeletionRefusedError);
     await expect(host.write({ "../x": "pwned" })).rejects.toBeInstanceOf(InvalidPathError);
     await expect(host.write({ "C:\\x": "pwned" })).rejects.toBeInstanceOf(InvalidPathError);
-    expect(fake.calls).toEqual([]);
+    expect(fake.calls.filter((c) => c.cmd === "write")).toEqual([]);
     expect(fake.files["starboard.yaml"]).toBe("version: 1\n");
   });
 
