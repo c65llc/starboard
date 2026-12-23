@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { CARD_WIDTH, cardHeight, columnOrder, dotTop, layoutFlow, linePath, ROW_HEIGHT } from "../../src/flows/layout.ts";
+import { CARD_WIDTH, cardHeight, columnOrder, dotTop, layoutFlow, linePath, ROW_HEIGHT, startOf } from "../../src/flows/layout.ts";
 import type { FlowLayout } from "../../src/flows/layout.ts";
 import { path, present } from "./flow-fixture.ts";
 
@@ -40,6 +40,15 @@ describe("layoutFlow", () => {
     const turned = await layoutFlow(path(["@home", "-> @join"], ["@join", "-> @home"], ["@late", "-> @join"]), "home", new ELK());
     const left = Math.min(...[...turned.cards.values()].map((c) => c.x));
     expect(present(turned.cards.get("@home")).x).toBe(left);
+  });
+
+  it("starts at the first place on the entry screen, not where the flow comes back to it", async () => {
+    const back = path(["@home~fresh", "-> @join"], ["@join", "-> @home~done"], ["@home~done"]);
+    expect(startOf(back, "home")).toBe("@home~fresh");
+    expect(startOf(back, "gone")).toBeUndefined();
+    expect(startOf(back, "")).toBeUndefined();
+    const turned = await layoutFlow(back, "home", new ELK());
+    expect(present(turned.cards.get("@home~done")).x).toBeGreaterThan(present(turned.cards.get("@join")).x);
   });
 
   it("stacks a column in the order the path lists it", async () => {

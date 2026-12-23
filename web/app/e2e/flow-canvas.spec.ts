@@ -68,7 +68,6 @@ test("the canvas shows each screen and move; axe finds nothing, the CSP refuses 
   await expect(card(page, "Add activity").getByRole("button")).toHaveText([/Add activity/, "Place", "Save", "Add a move"]);
   await expect(card(page, "Find a place")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/mermaid/i);
-  // Before axe, which itself puts a style in a page that has a stylesheet in a shadow root.
   await expect(page.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
   expect(csp).toEqual([]);
   await expectNoAxeViolations(page);

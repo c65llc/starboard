@@ -67,13 +67,20 @@ const OPTIONS = {
   "elk.layered.feedbackEdges": "true",
 };
 
+/** startOf is the key of the place path starts at: the first on the entry screen, which a flow may come back to in another state. */
+export function startOf(path: FlowPath, entry: string): string | undefined {
+  const start = entry === "" ? undefined : path.places.find((p) => p.screen === entry);
+  return start && stopKey(start);
+}
+
 /** layoutFlow places path's cards, starting from the screen the flow starts on. */
 export async function layoutFlow(path: FlowPath, entry: string, elk: Elk): Promise<FlowLayout> {
   const { places } = path;
   // IDs by position: a stop's own words may hold anything.
   const at = new Map(places.map((p, i) => [stopKey(p), i]));
   const edges = places.flatMap((p, i) => p.moves.map((m, move) => ({ id: `${i}.${move}`, from: i, move, to: at.get(stopKey(m.to)) ?? i })));
-  const isStart = (p: FlowPlace) => entry !== "" && p.screen === entry;
+  const start = startOf(path, entry);
+  const isStart = (p: FlowPlace) => stopKey(p) === start;
   const children: ElkNode[] = places
     .map((p, i) => {
       const into = edges.filter((e) => e.to === i);

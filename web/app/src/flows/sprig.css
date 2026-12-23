@@ -99,3 +99,8 @@
   color: var(--label-primary);
   background: var(--fill-selected);
 }
+
+/* CodeMirror's own grey is too faint to read. */
+.au-md-editor .cm-editor .cm-placeholder {
+  color: var(--label-secondary);
+}

@@ -6,6 +6,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -85,8 +86,8 @@ func TestMigrateFlowsRefusals(t *testing.T) {
 
 // TestMigrateFlowsCannotWrite: a flow that cannot be written fails the run.
 func TestMigrateFlowsCannotWrite(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root writes anywhere")
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a folder that refuses writes")
 	}
 	dir := flowProject(t, map[string]string{"docs/flows/flows/old.md": oldFlow})
 	folder := filepath.Join(dir, "docs/flows/flows")

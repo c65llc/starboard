@@ -51,7 +51,6 @@ test("typing Markdown shows it as it reads and saves it as Markdown", async ({ p
   await page.keyboard.type("- It has opening hours");
   await expect.poll(() => written(page)).toBe("Someone adds a **museum** to a day.\n\n- It has opening hours");
   await expect(editor(page)).toContainText("Someone adds a museum to a day.");
-  // Before axe, which itself puts a style in a page that has a stylesheet in a shadow root.
   expect(csp).toEqual([]);
   await expectNoAxeViolations(page);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });

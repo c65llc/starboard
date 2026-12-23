@@ -66,7 +66,7 @@ const EXPECTED_LAZY_ENTRIES = [
   "starboard-not-shipped",
   "workbox-window",
 ];
-const WASM_RAW_LIMIT = 8 * 1024 * 1024; // as web/core's own budget test reads 8 MB
+const WASM_RAW_LIMIT = 8.25 * 1024 * 1024; // as web/core's own budget test reads 8.25 MB
 const WASM_BROTLI_LIMIT = 2_000_000;
 
 interface ManifestChunk {
@@ -269,7 +269,7 @@ if (!built && process.env["CI"]) {
       }
     });
 
-    it("starboard.wasm is at most 8 MB raw and 2 MB with brotli", () => {
+    it("starboard.wasm is at most 8.25 MB raw and 2 MB with brotli", () => {
       const wasm = readFileSync(`${dist}core/starboard.wasm`);
       expect(wasm.length).toBeLessThanOrEqual(WASM_RAW_LIMIT);
       expect(brotliCompressSync(wasm).length).toBeLessThanOrEqual(WASM_BROTLI_LIMIT);

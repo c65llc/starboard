@@ -22,7 +22,7 @@ import type { RefObject, TargetedPointerEvent } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { FlowPath, FlowPlace, FlowStop, Screen } from "@c65llc/starboard-core";
 
-import { CARD_WIDTH, columnOrder, dotTop, layoutFlow, linePath } from "../flows/layout.ts";
+import { CARD_WIDTH, columnOrder, dotTop, layoutFlow, linePath, startOf } from "../flows/layout.ts";
 import type { FlowLayout, PlacedLine } from "../flows/layout.ts";
 import { addMove, addPlace, canInsert, insertPlace, isUnknown, linkOffers, linkRegion, newMoment, orderPlaces, placeAt, regionTitle, removeMove, removePlace, screenStop, setMove, shiftMove, stopKey, titleOf } from "../flows/path.ts";
 import type { FlowSelection } from "../flows/path.ts";
@@ -70,7 +70,7 @@ const sameLine = (a: PlacedLine, b: PlacedLine) => a.key === b.key && a.move ===
 
 interface CardProps {
   place: FlowPlace;
-  entry: string;
+  isStart: boolean;
   screens: ReadonlyMap<string, Screen>;
   thumb(screen: string): string | undefined;
   selection: FlowSelection | null;
@@ -86,10 +86,9 @@ interface CardProps {
   };
 }
 
-function Card({ place, entry, screens, thumb, selection, isTarget, isMoving, position, on }: CardProps) {
+function Card({ place, isStart, screens, thumb, selection, isTarget, isMoving, position, on }: CardProps) {
   const key = stopKey(place);
   const title = titleOf(place, screens);
-  const isStart = entry !== "" && place.screen === entry;
   const unknown = isUnknown(place, screens);
   const isSelected = selection?.key === key;
   const src = place.screen ? thumb(place.screen) : undefined;
@@ -143,6 +142,7 @@ function Card({ place, entry, screens, thumb, selection, isTarget, isMoving, pos
 }
 
 export function FlowCanvas({ path, entry, screens, selection, select, change, thumb, port }: Props) {
+  const start = startOf(path, entry);
   const box = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<FlowLayout | null>(null);
@@ -505,7 +505,7 @@ export function FlowCanvas({ path, entry, screens, selection, select, change, th
                   <Card
                     key={key}
                     place={place}
-                    entry={entry}
+                    isStart={key === start}
                     screens={screens}
                     thumb={thumb}
                     selection={selection}
