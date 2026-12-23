@@ -1083,6 +1083,25 @@ describe("undo's steps and restores", () => {
     expect(log).toContain("generate");
   });
 
+  it("puts back exactly what a step left, pages too, on a host that writes only what core worked out", async () => {
+    const written: Record<string, string | null>[] = [];
+    const memory = createMemoryHost(project, { name: "p" });
+    const host: Host = {
+      kind: "vscode", name: "p", canWrite: true, writesOnlyCoreChanges: true,
+      readAll: () => memory.readAll(), stat: (p) => memory.stat(p),
+      write: (changes) => { written.push(changes); return memory.write(changes); },
+    };
+    const refuse = () => Promise.reject(new Error("not available in the editor's panel"));
+    const state = createState({ ...fakeCore(), generate: refuse, fix: refuse });
+    await state.open(host);
+    const step = { before: { [FLOW]: "# A\n", [MAP]: null }, after: { [FLOW]: "# B\n", [MAP]: "# Map of B\n" } };
+    expect(await state.applyChanges(step.after)).toBe("saved");
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(await state.applyStep("redo", step)).toBe("saved");
+    expect(written).toEqual([step.after, step.before, step.after]);
+    expect(state.notice.value).toBeNull();
+  });
+
   it("writes nothing over a file that changed since", async () => {
     const { host, state, step } = await edited();
     host.put(FLOW, "theirs");

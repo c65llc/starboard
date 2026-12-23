@@ -38,6 +38,8 @@ export interface Host {
   readonly content?: string;
   /** Whether write changes the files themselves; false collects them for download. */
   canWrite: boolean;
+  /** Whether write takes only what core worked out for this host, and the exact way back from it: the editor's panel. An undo there makes no pages again. */
+  readonly writesOnlyCoreChanges?: boolean;
   /**
    * The project's files: starboard.yaml, the content root, the vocabulary
    * files, and (by name, as "") the files under roots and each screen's

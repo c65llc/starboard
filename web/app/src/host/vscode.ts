@@ -133,6 +133,7 @@ export class VscodeHost implements Host {
   readonly kind = "vscode";
   readonly name: string;
   readonly canWrite = true;
+  readonly writesOnlyCoreChanges = true;
   private readonly channel: Channel;
   content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();

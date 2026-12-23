@@ -453,6 +453,8 @@ export function createState(core: StateCore) {
 
   /** withPages is written, with the pages core makes from f once it holds that, and without those that makes obsolete; when core can't, it is sources, the part of written that is no page, and onUnmade hears why. */
   async function withPages(f: Files, written: Texts, sources: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
+    // Such a host takes back exactly what was written, pages and all, and its core answers of its own read, not of next.
+    if (host.peek()?.writesOnlyCoreChanges) return { ...written };
     const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
     try {
       // Not a generate edit, which makes no page of a project with load errors, and does not say so.
