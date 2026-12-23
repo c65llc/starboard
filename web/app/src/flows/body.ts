@@ -144,21 +144,28 @@ export interface SavePlan {
   emptyStep: number;
 }
 
+/** What an earlier save has sent and not yet finished with: a draft put back as the file has it is still a change to that. */
+export interface Sending {
+  meta: MetaDrafts;
+  sections: SectionDrafts;
+}
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * saveOps is what a save sends: a setFlowMeta for each field whose draft
  * differs from the flow's (an empty one removes the key, except a required
  * one, which is held back and listed in invalid until it is filled); then
- * a writeFlowBody when body differs from the file's, or else an op for each
- * section whose draft does. The two are never sent together: the body is
- * all three sections.
+ * a writeFlowBody of body, when the text was edited (not null), or else an
+ * op for each section whose draft differs. The two are never sent together:
+ * the body is all three sections. The flow is as the last finished save left
+ * it, so what a save under way (sending) has a draft of is always sent.
  */
-export function saveOps(flow: Flow, fileText: string, body: string, drafts: MetaDrafts, sections: SectionDrafts = {}): SavePlan {
+export function saveOps(flow: Flow, body: string | null, drafts: MetaDrafts, sections: SectionDrafts = {}, sending: readonly Sending[] = []): SavePlan {
   const ops: EditOp[] = [];
   const invalid: MetaKey[] = [];
   for (const [key, draft] of Object.entries(drafts)) {
-    if (draft === undefined || draft === metaValue(flow, key)) continue;
+    if (draft === undefined || (draft === metaValue(flow, key) && !sending.some((s) => s.meta[key] !== undefined))) continue;
     const value = metaWire(key, draft);
     if (value === null && REQUIRED_KEYS.includes(key)) {
       invalid.push(key);
@@ -166,15 +173,16 @@ export function saveOps(flow: Flow, fileText: string, body: string, drafts: Meta
     }
     ops.push({ op: "setFlowMeta", flow: flow.id, key, value });
   }
-  if (body !== splitFlow(fileText).body) {
+  if (body !== null) {
     ops.push({ op: "writeFlowBody", flow: flow.id, value: body });
     return { ops, invalid, emptyStep: 0 };
   }
   const { description, path, steps } = sections;
-  if (description !== undefined && description.trim() !== flow.description.trim()) ops.push({ op: "setFlowDescription", flow: flow.id, value: description });
-  if (path && !same(path, flow.path)) ops.push({ op: "setFlowPath", flow: flow.id, value: path });
+  const isSending = (key: keyof SectionDrafts) => sending.some((s) => s.sections[key] !== undefined);
+  if (description !== undefined && (isSending("description") || description.trim() !== flow.description.trim())) ops.push({ op: "setFlowDescription", flow: flow.id, value: description });
+  if (path && (isSending("path") || !same(path, flow.path))) ops.push({ op: "setFlowPath", flow: flow.id, value: path });
   const emptyStep = (steps?.findIndex(isEmptyStep) ?? -1) + 1;
-  if (steps && emptyStep === 0 && !same(steps, stepTexts(flow.steps))) ops.push({ op: "setFlowSteps", flow: flow.id, value: steps });
+  if (steps && emptyStep === 0 && (isSending("steps") || !same(steps, stepTexts(flow.steps)))) ops.push({ op: "setFlowSteps", flow: flow.id, value: steps });
   return { ops, invalid, emptyStep };
 }
 

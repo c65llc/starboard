@@ -7,7 +7,10 @@
 // saveOps) through app.applyEdit: at once for what is done in one go (a
 // card dropped, a step moved) and on ⌘/Ctrl-S, or after 1.5 s idle for what
 // is typed. The app's queue runs saves one at a time, so none is held back
-// here. Each save is a step of the project's undo; a text field's own undo
+// here. One asked for while another is under way counts what that one sent
+// as changed, and follows the file before it looks: the page does so only
+// once it has drawn, and the text from before that save would look like an
+// edit. Each save is a step of the project's undo; a text field's own undo
 // comes first.
 //
 // The sections and the body are two ways to edit the same text, so only one
@@ -30,7 +33,7 @@ import { recorded } from "../screens/history.ts";
 import type { EditOutcome } from "../state.ts";
 import { app } from "../store.ts";
 import { bodyMarks, saveOps, splitFlow } from "./body.ts";
-import type { BodyMark, MetaDrafts, MetaKey, SavePlan, SectionDrafts } from "./body.ts";
+import type { BodyMark, MetaDrafts, MetaKey, SavePlan, SectionDrafts, Sending } from "./body.ts";
 import type { FlowView } from "./codemirror.ts";
 import { refSyntax } from "./refs.ts";
 
@@ -61,7 +64,10 @@ export class FlowSession {
 
   private view: FlowView | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** The text the file will hold once the saves under way are done; null when there are none. */
   private sent: string | null = null;
+  /** The saves under way, in the order they land; isText when it sent the body as text. */
+  private readonly sending = new Set<Sending & { isText: boolean }>();
   private seenReads = -1;
 
   constructor(flow: string, path: string) {
@@ -96,8 +102,19 @@ export class FlowSession {
       return;
     }
     if (next === this.base.value) return;
-    const current = this.body.value;
-    this.show(next, current === this.sent || current === this.base.value);
+    const isAsSent = this.body.value === (this.sent ?? this.base.value) && !this.isTextBehind();
+    if (isAsSent && this.sent !== null) this.sent = next;
+    this.show(next, isAsSent);
+  }
+
+  /** isTextBehind is whether text sent after the save now landing is still to land: the editor shows that until then. */
+  private isTextBehind(): boolean {
+    return [...this.sending].slice(1).some((s) => s.isText);
+  }
+
+  /** follow is sync with the file as the app holds it now. */
+  private follow(): void {
+    this.sync(app.files.peek()[this.path], app.reads.peek());
   }
 
   /** show makes next the base, and the editor's text too when replace (at once when force). */
@@ -141,7 +158,8 @@ export class FlowSession {
   plan(): SavePlan {
     const flow = app.model.value?.flows.find((f) => f.id === this.flow);
     if (!flow) return { ops: [], invalid: [], emptyStep: 0 };
-    return saveOps(flow, app.files.value[this.path] ?? "", this.body.value, this.drafts.value, this.sections.value);
+    const body = this.body.value;
+    return saveOps(flow, body === (this.sent ?? this.base.value) ? null : body, this.drafts.value, this.sections.value, [...this.sending]);
   }
 
   /** isTextDirty is whether the body or a section still differs from the file, as when its save was refused. */
@@ -151,12 +169,14 @@ export class FlowSession {
 
   /** save sends what changed, through the app's queue. */
   save(): Promise<EditOutcome | null> {
+    this.follow();
     const { ops } = this.plan();
     return this.send(ops, ops.every((op) => op.op === "setFlowSteps") ? "Edit Steps" : "Edit Flow");
   }
 
   /** convert rewrites a flow in the older format in sections. */
   convert(): Promise<EditOutcome | null> {
+    this.follow();
     return this.send([...this.plan().ops, { op: "migrateFlow", flow: this.flow }], "Convert Flow");
   }
 
@@ -164,13 +184,16 @@ export class FlowSession {
     clearTimeout(this.timer);
     this.timer = undefined;
     const meta = this.drafts.value;
-    const sections = this.sections.value;
+    // The text is all three sections, so what was edited in them waits for it.
+    const isText = ops.some((op) => op.op === "writeFlowBody");
+    const sections = isText ? {} : this.sections.value;
     if (ops.length === 0) {
       this.settle(meta, sections);
       return null;
     }
-    const body = this.body.value;
-    this.sent = body;
+    this.sent = this.body.value;
+    const sending = { meta, sections, isText };
+    this.sending.add(sending);
     this.status.value = "Saving…";
     const route = { name: "flowEdit", flow: this.flow } as const;
     const here = { beforeRoute: route, afterRoute: route };
@@ -178,13 +201,22 @@ export class FlowSession {
     try {
       outcome = await recorded(label, (onChange) => app.applyEdit(ops, onChange), here);
       this.status.value = words(outcome);
+      this.follow();
+      // The file may have held the same text already, and so not changed.
+      if (isText && this.body.value === this.sent && !this.isTextBehind() && outcome !== "discarded") this.show((this.sent = this.base.value), true);
     } catch (err) {
+      // Refused, the text is a draft again, whatever is saved behind it.
+      if (isText && !this.isTextBehind()) this.sent = this.base.value;
       this.status.value = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
       return "failed";
     } finally {
-      if (this.sent === body) this.sent = null;
+      this.sending.delete(sending);
+      if (this.sending.size === 0) this.sent = null;
     }
-    if (outcome === "saved" || outcome === "pending") this.settle(meta, sections);
+    if (outcome === "saved" || outcome === "pending") {
+      this.settle(meta, sections);
+      if (isText && Object.keys(this.sections.value).length > 0) this.schedule();
+    }
     return outcome;
   }
 
