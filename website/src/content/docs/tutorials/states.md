@@ -77,11 +77,11 @@ A state change plays only its own `transition`, never a presentation's default, 
 
 ## Refer to a state in a flow
 
-Flows can name a screen in one state as `@screen~state`. Choose **Flows** and open **Meet Lull**: its diagram walks `@welcome.intro~breathe` to `~focus` to `~wind-down`, then to `@today.home~fresh`. Lint checks that each state is declared on its screen, with the [state-unknown](/rules/state-unknown/) rule.
+Flows can name a screen in one state as `@screen~state`. Choose **Flows** and open **Meet Lull**: its path goes `@welcome.intro~breathe` to `~focus` to `~wind-down`, then to `@today.home~fresh`. Lint checks that each state is declared on its screen, with the [state-unknown](/rules/state-unknown/) rule.
 
 <figure class="shot">
-  <a href="/tutorials/states/flow.webp"><img src="/tutorials/states/flow.webp" width="1400" height="880" alt="The Meet Lull flow, its diagram stepping through the welcome screen's breathe, focus and wind-down states." loading="lazy" decoding="async"></a>
-  <figcaption>Type @ in the editor to insert a screen or region; add ~ and a state name after a screen.</figcaption>
+  <a href="/tutorials/states/flow.webp"><img src="/tutorials/states/flow.webp" width="1400" height="880" alt="The Meet Lull flow on the canvas, its cards stepping through the welcome screen's breathe, focus and wind-down states." loading="lazy" decoding="async"></a>
+  <figcaption>Select a card to change its screen or its state in the Inspector; in the file, add ~ and a state name after a screen.</figcaption>
 </figure>
 
 ## From the command line

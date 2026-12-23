@@ -312,7 +312,9 @@ function goBack(top: Place, sel: Selection, said: string, also?: string, origin?
     return;
   }
   if (origin?.name === "flows" || origin?.name === "flowEdit") {
-    saveStatus.value = `${said}${origin.name === "flowEdit" ? `. The flow ${origin.flow} is back.` : ""}${tail}`;
+    // Undone in the flow's own editor, there is no going back to it to speak of.
+    const isHere = origin.name === "flowEdit" && route.value.name === "flowEdit" && route.value.flow === origin.flow;
+    saveStatus.value = `${said}${origin.name === "flowEdit" && !isHere ? `. The flow ${origin.flow} is back.` : ""}${tail}`;
     navigate(origin);
     return;
   }

@@ -3,8 +3,8 @@
 
 // Package generate builds the pages Starboard writes under
 // <content>/generated/: app-map.md (a Mermaid map of every navigation
-// edge), screens.md (the screen catalog) and one wireframe SVG per screen
-// per form factor. All is a pure function of the loaded project, so the
+// edge), screens.md (the screen catalog), flows.md with a picture of each flow
+// and one wireframe SVG per screen per form factor. All is a pure function of the loaded project, so the
 // bytes are the same on every run and every OS; Diff compares them with
 // what is on disk.
 package generate
@@ -60,6 +60,7 @@ func All(p *project.Project) map[string][]byte {
 	g := newGraph(p)
 	out[path.Join(dir, "app-map.md")] = []byte(g.appMap())
 	out[path.Join(dir, "screens.md")] = []byte(g.screens(dir))
+	flowPages(p, dir, out)
 	for _, s := range g.ordered {
 		for _, ff := range FormFactors(p, s) {
 			out[path.Join(dir, "wireframes", wireframe(s.ID, ff))] = render.Wireframe(s, ff, p.Config.FormFactors[ff], render.NeutralStyle())
@@ -164,9 +165,9 @@ type Change struct {
 
 // Owned reports whether name, a project-relative slash path, is one of the
 // files generate can write: <content>/generated/app-map.md,
-// <content>/generated/screens.md, <content>/generated/widgets.md, or
-// <content>/generated/wireframes/<name>.svg
-// directly in wireframes/. Nothing else under generated/ is starboard's, so
+// <content>/generated/screens.md, <content>/generated/flows.md,
+// <content>/generated/widgets.md, or an SVG directly in
+// <content>/generated/wireframes/ or <content>/generated/flows/. Nothing else under generated/ is starboard's, so
 // nothing else is ever reported or removed: with content ".", generated/ may
 // well hold another tool's files.
 func Owned(p *project.Project, name string) bool {
@@ -181,17 +182,23 @@ func Owned(p *project.Project, name string) bool {
 	if rest == "app-map.md" || rest == "screens.md" {
 		return true
 	}
+	// The optional pages came later. Only claim one when the project
+	// generates it or the existing file identifies a prior generated page.
 	if rest == "widgets.md" {
-		// The optional catalog is new. Only claim it when the project
-		// generates it or the existing file identifies a prior generated catalog.
-		if widgetStories(p) != "" {
-			return true
-		}
-		data, err := fs.ReadFile(p.FS, name)
-		return err == nil && bytes.HasPrefix(data, []byte(header+"\n# Widgets\n"))
+		return widgetStories(p) != "" || isGenerated(p, name, "\n# Widgets\n")
 	}
-	svg, ok := strings.CutPrefix(rest, "wireframes/")
-	return ok && !strings.Contains(svg, "/") && strings.HasSuffix(svg, ".svg")
+	if rest == "flows.md" {
+		return hasPath(p) || isGenerated(p, name, flowsHeading)
+	}
+	folder, svg := path.Split(rest)
+	return (folder == "wireframes/" || folder == "flows/") && strings.HasSuffix(svg, ".svg")
+}
+
+// isGenerated reports whether the file name is a page of starboard's that
+// starts with heading.
+func isGenerated(p *project.Project, name, heading string) bool {
+	data, err := fs.ReadFile(p.FS, name)
+	return err == nil && bytes.HasPrefix(data, []byte(header+heading))
 }
 
 // Diff compares want, as All gives it, with the files generate owns (see
@@ -228,11 +235,11 @@ func Diff(p *project.Project, want map[string][]byte) ([]Change, error) {
 	return out, nil
 }
 
-// ownedFiles lists the regular files in dir and dir/wireframes that Owned
-// accepts. A missing directory holds none.
+// ownedFiles lists the regular files in dir, dir/wireframes and dir/flows
+// that Owned accepts. A missing directory holds none.
 func ownedFiles(p *project.Project, dir string) ([]string, error) {
 	var out []string
-	for _, d := range []string{dir, path.Join(dir, "wireframes")} {
+	for _, d := range []string{dir, path.Join(dir, "wireframes"), path.Join(dir, "flows")} {
 		entries, err := fs.ReadDir(p.FS, d)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

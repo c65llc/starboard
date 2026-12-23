@@ -46,6 +46,12 @@ test("steps render: the five steps of add-activity, the first one's wireframe an
   await expect(wireframe(page)).toHaveAttribute("src", /^data:image\/svg\+xml,/);
   await expect(current(page).locator("svg")).toHaveCount(0); // drawn as an image, never inlined
 
+  // The steps and the wireframe line up under the title, clear of the window's edges.
+  const left = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())?.x ?? 0;
+  const title = await left(page.getByRole("heading", { level: 1 }));
+  expect(await left(strip(page))).toBeGreaterThanOrEqual(title);
+  expect(await left(wireframe(page))).toBeGreaterThanOrEqual(title);
+
   const details = current(page).getByRole("definition");
   await expect(current(page).getByRole("link", { name: "@trip.timeline", exact: true })).toHaveAttribute("href", "#/screens/trip.timeline");
   await expect(details.filter({ hasText: "#add-activity" })).toHaveCount(1);

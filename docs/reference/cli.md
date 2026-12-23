@@ -25,7 +25,7 @@ Commands:
   fmt [--check]                                                                                                    Rewrite the project's files in canonical form, listing each one.
   lint [--json] [--fix] [--strict]                                                                                 Check the project and report its errors and warnings.
   rules [--json]                                                                                                   List every lint rule: its ID, kind, default severity and summary.
-  generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
+  generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog, the flows' pictures and the wireframes.
   render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                  Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
   comps pull [--screen ID]... [--json]                                                                             Pull original Figma PNGs and record their file versions without overwriting newer edits.
@@ -35,6 +35,7 @@ Commands:
   extends status                                                                                                   Print the pin, the cache and the state of the vendored copy.
   extends vendor                                                                                                   Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
   extends update [--to R] [--dry-run]                                                                              Move the pin to another commit and report what changes in the base's widgets.
+  migrate flows [--check]                                                                                          Rewrite flows with a Mermaid diagram and a Steps heading as sections, listing each file.
   schema <config|scene|screens>                                                                                    Print a JSON Schema: project config, design scene or screens.
   mcp [--read-only]                                                                                                Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                                                        Install the skills for each agent the project uses, or each --agent.
@@ -197,8 +198,9 @@ starboard rules --json
 starboard [--dir D] generate [--check]
 ```
 
-Writes `<content>/generated/`: `app-map.md`, `screens.md` and one wireframe
-per screen per form factor under `wireframes/`. With a configured Storybook preview URL, it also generates `widgets.md` when widgets have linked stories. It writes only files whose
+Writes `<content>/generated/`: `app-map.md`, `screens.md`, one wireframe
+per screen per form factor under `wireframes/`, and `flows.md` with a picture
+of each flow, kept under `flows/`. With a configured Storybook preview URL, it also generates `widgets.md` when widgets have linked stories. It writes only files whose
 content changes, prints `wrote <path>` for each, and removes, printing
 `removed <path>`, an owned generated file it no longer needs, such as a deleted screen's
 wireframe or a previously generated widget story catalog. It never touches other files under `generated/`. A project with
@@ -544,6 +546,23 @@ is, and, when the project has a vendored copy, vendors the new pin.
 A ref that does not resolve, or `STARBOARD_EXTENDS_DIR` set, is exit 2. A
 base that does not load at the new commit is exit 1, with its findings on
 stderr, and the pin is unchanged.
+
+## `starboard migrate flows`
+
+```text
+starboard [--dir D] migrate flows [--check]
+```
+
+Rewrites every flow in the older format, with a Mermaid diagram and a
+`Steps` heading, as [sections](../flow-files/#sections), and prints each
+file it wrote. Text around the steps that is not a step moves to the end of
+the description. A flow it cannot convert whole is left as it is and
+reported on stderr, and the command exits 1; the others are still
+converted. Run it once after upgrading, then read the diff.
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | List the flows that would be rewritten, change nothing, and exit 1 if there are any. |
 
 ## `starboard schema`
 

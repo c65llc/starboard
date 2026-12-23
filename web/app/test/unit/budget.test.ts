@@ -15,10 +15,12 @@
 //   (a new lazy entry, or a new library loaded lazily, fails until it is
 //   added here), and the
 //   app-owned code in every chunk outside the shell, which is everything
-//   but the libraries Mermaid, CodeMirror, ELK, dagre and DOMPurify and
-//   their dependencies, is at most another 250 kB gzip. Modules are told
+//   but the libraries (CodeMirror, ELK, SprigEdit and their dependencies),
+//   is at most another 250 kB gzip. Modules are told
 //   apart by id (dist/.vite/chunk-modules.json, written by vite.config.ts),
 //   never by output file name.
+// - The description's editor, SprigEdit: its chunk and its wasm at most
+//   200 kB gzip each, loaded when a flow is first edited.
 // - starboard.wasm: at most 8 MB raw and 2 MB brotli.
 
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
@@ -40,25 +42,31 @@ const SHELL_GZIP_LIMIT = 250_000;
 const LAZY_APP_GZIP_LIMIT = 250_000;
 
 /** The libraries that load lazily and are not the app's: their dependencies count with them. */
-const LAZY_LIBRARIES = /^(mermaid|elkjs|dompurify|@codemirror\/.*|@lezer\/.*)$/;
+const LAZY_LIBRARIES = /^(elkjs|@codemirror\/.*|@lezer\/.*|@sprigedit\/.*|dompurify|markdown-it)$/;
+const SPRIGEDIT_GZIP_LIMIT = 200_000;
 
 /** Every dynamic import the app makes, by source path (a library by package name). */
 const EXPECTED_LAZY_ENTRIES = [
+  // The languages SprigEdit colours in a code block, each loaded when one is there.
+  "@codemirror/lang-html",
+  "@codemirror/lang-javascript",
+  "@codemirror/lang-python",
+  "@codemirror/lang-rust",
+  "@codemirror/lang-xml",
+  "@codemirror/lang-yaml",
+  "@codemirror/legacy-modes",
   "src/e2e-hook.ts",
   "src/example.ts",
   "src/flows/codemirror.ts",
-  "src/flows/mermaid.ts",
+  "src/flows/sprig.ts",
   "src/map/engine.ts",
   "src/screens/codemirror.ts",
   "src/views/AppMap.tsx",
+  // What stands in for SprigEdit's diagram and formula renderers (vite.shared.ts).
+  "starboard-not-shipped",
   "workbox-window",
 ];
-/**
- * The libraries the app's chunks import dynamically: Mermaid, loaded by
- * src/flows/mermaid.ts's chunk, and what Mermaid itself loads from there.
- */
-const EXPECTED_LAZY_LIBRARIES = ["@mermaid-js/parser", "katex", "mermaid"];
-const WASM_RAW_LIMIT = 8 * 1024 * 1024; // as web/core's own budget test reads 8 MB
+const WASM_RAW_LIMIT = 8.25 * 1024 * 1024; // as web/core's own budget test reads 8.25 MB
 const WASM_BROTLI_LIMIT = 2_000_000;
 
 interface ManifestChunk {
@@ -87,6 +95,8 @@ function shellFiles(manifest: Manifest): string[] {
 
 /** packageOf is the npm package a module id is from, or null for the app's own code. */
 function packageOf(id: string): string | null {
+  const vendored = /(?:^|\/)vendor\/sprigedit\/packages\/([^/]+)\//.exec(id);
+  if (vendored) return `@sprigedit/${vendored[1]}`;
   const at = id.lastIndexOf("node_modules/");
   if (at < 0) return null;
   const [first = "", second = ""] = id.slice(at + "node_modules/".length).split("/");
@@ -96,7 +106,7 @@ function packageOf(id: string): string | null {
 /**
  * dependencyClosure is roots and every package they depend on, read from
  * package.json files: pnpm keeps a package's dependencies beside it in the
- * node_modules folder that holds it.
+ * node_modules folder that holds it, and a workspace package's in its own.
  */
 function dependencyClosure(roots: string[]): Set<string> {
   const names = new Set<string>();
@@ -116,7 +126,8 @@ function dependencyClosure(roots: string[]): Set<string> {
       peerDependencies?: Record<string, string>;
     };
     names.add(pkg.name);
-    const modules = real.slice(0, real.lastIndexOf("node_modules/") + "node_modules/".length);
+    const at = real.lastIndexOf("node_modules/");
+    const modules = at < 0 ? join(real, "node_modules") : real.slice(0, at + "node_modules/".length);
     for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) visit(join(modules, dep));
   };
   for (const root of roots) visit(join(appRoot, "node_modules", root));
@@ -143,6 +154,7 @@ describe("module ids", () => {
     expect(packageOf("../node_modules/.pnpm/@codemirror+view@6/node_modules/@codemirror/view/dist/i.js")).toBe(
       "@codemirror/view",
     );
+    expect(packageOf("../vendor/sprigedit/packages/markdown-editor/src/mount.ts")).toBe("@sprigedit/markdown-editor");
     expect(packageOf("src/store.ts")).toBeNull();
     expect(packageOf("../../examples/travel-app/starboard.yaml")).toBeNull();
   });
@@ -164,10 +176,10 @@ describe("module ids", () => {
 describe("shellFiles", () => {
   it("follows static imports from the entries and never a dynamic import", () => {
     const manifest: Manifest = {
-      "index.html": { file: "assets/index.js", isEntry: true, imports: ["_a"], dynamicImports: ["mermaid"] },
+      "index.html": { file: "assets/index.js", isEntry: true, imports: ["_a"], dynamicImports: ["map"] },
       _a: { file: "assets/a.js", imports: ["_b"] },
       _b: { file: "assets/b.js", imports: ["_a"] },
-      mermaid: { file: "assets/mermaid.js", isDynamicEntry: true, imports: ["_c"] },
+      map: { file: "assets/map.js", isDynamicEntry: true, imports: ["_c"] },
       _c: { file: "assets/c.js" },
       "index.css": { file: "assets/index.css" },
     };
@@ -190,7 +202,7 @@ if (!built && process.env["CI"]) {
   describe("size budget", () => {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
-    it("the app shell without Mermaid is at most 250 kB of JS, gzipped", () => {
+    it("the app shell is at most 250 kB of JS, gzipped", () => {
       const graph = shellFiles(manifest);
       expect(graph.length).toBeGreaterThan(0);
       const coreWorker = readdirSync(`${dist}assets`).filter((f) => /^worker-[\w-]+\.js$/.test(f));
@@ -211,8 +223,8 @@ if (!built && process.env["CI"]) {
     const appPackage = JSON.parse(readFileSync(`${appRoot}package.json`, "utf8")) as { dependencies: Record<string, string> };
     const libraries = dependencyClosure(Object.keys(appPackage.dependencies).filter((d) => LAZY_LIBRARIES.test(d)));
 
-    it("the lazy libraries include Mermaid's, CodeMirror's and ELK's dependencies, and not the shell's", () => {
-      for (const name of ["mermaid", "dagre-d3-es", "dompurify", "katex", "cytoscape", "elkjs", "@codemirror/view", "@lezer/lr"]) {
+    it("the lazy libraries include CodeMirror's and ELK's dependencies, and not the shell's", () => {
+      for (const name of ["elkjs", "@codemirror/view", "@lezer/lr", "@sprigedit/editor", "markdown-it"]) {
         expect(libraries, name).toContain(name);
       }
       for (const name of ["preact", "@preact/signals", "fflate", "idb-keyval", "workbox-window"]) {
@@ -220,8 +232,8 @@ if (!built && process.env["CI"]) {
       }
     });
 
-    it("the app's dynamic imports are the expected ones; a new one, of a library too, must be added to these lists", () => {
-      expect(lazyEntries(manifest)).toEqual([...EXPECTED_LAZY_ENTRIES, ...EXPECTED_LAZY_LIBRARIES].sort());
+    it("the app's dynamic imports are the expected ones; a new one, of a library too, must be added to this list", () => {
+      expect(lazyEntries(manifest)).toEqual(EXPECTED_LAZY_ENTRIES);
     });
 
     it("the app-owned code outside the shell is at most 250 kB gzip", () => {
@@ -248,7 +260,16 @@ if (!built && process.env["CI"]) {
       );
     });
 
-    it("starboard.wasm is at most 8 MB raw and 2 MB with brotli", () => {
+    it("the description's editor is at most 200 kB gzip of JS, and 200 kB of wasm", () => {
+      const chunk = manifest["src/flows/sprig.ts"];
+      const wasm = readdirSync(`${dist}assets`).filter((f) => f.endsWith(".wasm"));
+      expect(chunk && wasm).toHaveLength(1);
+      for (const file of [chunk?.file ?? "", `assets/${wasm[0]}`]) {
+        expect(gzipSync(readFileSync(`${dist}${file}`), { level: 9 }).length, file).toBeLessThanOrEqual(SPRIGEDIT_GZIP_LIMIT);
+      }
+    });
+
+    it("starboard.wasm is at most 8.25 MB raw and 2 MB with brotli", () => {
       const wasm = readFileSync(`${dist}core/starboard.wasm`);
       expect(wasm.length).toBeLessThanOrEqual(WASM_RAW_LIMIT);
       expect(brotliCompressSync(wasm).length).toBeLessThanOrEqual(WASM_BROTLI_LIMIT);

@@ -14,8 +14,9 @@ match what it would write now:
 - no longer generated: it is one of Starboard's (such as the wireframe of a
   screen that was removed) but would not be written now.
 
-Starboard owns exactly `generated/app-map.md`, `generated/screens.md` and the
-`.svg` files directly in `generated/wireframes/`. Any other file under
+Starboard owns exactly `generated/app-map.md`, `generated/screens.md`,
+`generated/flows.md` and the `.svg` files directly in `generated/wireframes/`
+and `generated/flows/`. Any other file under
 `generated/` is left alone and never reported. Freshness is checked only when
 the project loads without errors.
 

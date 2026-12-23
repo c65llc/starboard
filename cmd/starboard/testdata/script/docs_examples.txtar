@@ -65,7 +65,7 @@ areas: [home]
 <!-- verified-remove: empty docs/flows/flows/example.md -->
 
 <!-- verified-file: empty docs/flows/flows/second.md -->
-```markdown
+````markdown
 ---
 id: second
 title: A second flow
@@ -73,10 +73,16 @@ status: proposed
 entry: home.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@home.main
+```
+
+---
 
 1. Open @home.main.
-```
+````
 
 The second block shares the first one's directory, with the file written:
 
@@ -88,6 +94,9 @@ starboard fmt --check && starboard lint
 
 <!-- output -->
 ```text
+wrote docs/flows/generated/flows.md
+removed docs/flows/generated/flows/example.svg
+wrote docs/flows/generated/flows/second.svg
 wrote docs/flows/generated/screens.md
 0 errors, 0 warnings
 ```

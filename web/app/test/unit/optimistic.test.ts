@@ -5,15 +5,14 @@
 // A second edit made while the first is still being saved starts from the
 // first, so writing a whole list or map back undoes nothing.
 
-import type { Model, Region, Screen } from "@c65llc/starboard-core";
+import type { Region, Screen } from "@c65llc/starboard-core";
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { RegionProperties } from "../../src/components/RegionProperties.tsx";
 import { ScreenProperties } from "../../src/components/ScreenProperties.tsx";
-import { StepBuilder } from "../../src/components/StepBuilder.tsx";
-import { countDrafts, forgetDrafts } from "../../src/drafts.ts";
+import { forgetDrafts } from "../../src/drafts.ts";
 import { app } from "../../src/store.ts";
 
 afterEach(() => {
@@ -85,19 +84,4 @@ it("keeps a renamed entry when the entries change before the rename is saved", a
   expect(set).toHaveBeenCalledWith("label", "Today", "layout[0].items[0]");
   const labels = setSource.mock.calls.map(([, source]) => [...source.matchAll(/label"?: "?(\w[\w ]*)/g)].map((found) => found[1]));
   expect(labels).toEqual([["Plants", "Today"], ["Plants", "Today", "Entry 3"], ["Plants", "Entry 3"]]);
-});
-
-it("forgets built steps once the flow has others, or text", async () => {
-  const flow = { id: "f", file: "f.md", title: "F", entry: "a", steps: [] };
-  const model = { screens: [{ id: "a", title: "A", layout: [], edges: [] }], flows: [flow] } as unknown as Model;
-  app.model.value = model;
-  app.files.value = { "f.md": "---\nid: f\n---\n\n## Steps\n" };
-  await act(() => render(h(StepBuilder, { flow: flow as never, model, add: () => undefined }), document.body));
-  await press("Add another step");
-  expect(countDrafts()).toBe(1);
-  app.files.value = { "f.md": "---\nid: f\n---\n\nIt starts at home.\n" };
-  expect(countDrafts()).toBe(0);
-  app.files.value = { "f.md": "---\nid: f\n---\n\n## Steps\n" };
-  app.model.value = { ...model, flows: [{ ...flow, steps: [{ number: 1 }] }] } as unknown as Model;
-  expect(countDrafts()).toBe(0);
 });

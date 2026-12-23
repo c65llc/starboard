@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// Package flows parses a user-flow document: Markdown with YAML front matter,
-// @screen.id references in the text and in a Mermaid diagram, and numbered
-// steps under a Steps heading. It reads the Markdown line by line; it is not
-// a Markdown parser, only as much of one as the flow format needs.
+// Package flows parses a user-flow document: YAML front matter, a Markdown
+// description, the path between screens and the numbered steps, with ---
+// lines between them (Sections). It also reads the older format, with a
+// Mermaid diagram and a Steps heading. It reads the Markdown line by line; it
+// is not a Markdown parser, only as much of one as the flow format needs.
 package flows
 
 import (
@@ -30,7 +31,8 @@ const file = "flow.md"
 const invalid = "flow-frontmatter-invalid"
 
 // Ref is one @screen.id or @screen.id#region reference. Line is 1-based in
-// the whole file. InDiagram is true inside a ```mermaid block.
+// the whole file. InDiagram is true for one the flow's path makes, or an
+// older flow's Mermaid diagram.
 type Ref struct {
 	Screen, Region string
 	// State is the screen state the reference names after ~, or "".
@@ -43,23 +45,31 @@ type Ref struct {
 // 1-based position, whatever number the Markdown gives it. Text is the item's
 // own text, wrapped lines joined with a space. Ref is the first reference in
 // Text, or nil, with the first region Text names on that screen. Branches are the item's nested bullets as raw text.
+// Code is the fenced blocks under the item, which Text leaves out: their
+// lines, fences included, without the first fence's indentation.
 type Step struct {
 	Number   int
 	Text     string
 	Ref      *Ref
 	Branches []string
+	Code     string
 	Line     int
 }
 
 // Flow is a parsed flow document. Refs holds every reference in document
 // order. FrontMatterLines are the lines of the opening and closing ---, or
-// zero when the front matter is missing or never closed.
+// zero when the front matter is missing or never closed. HasSections is
+// false for a flow in the older format, whose Path is empty. HasDiagram is
+// whether the flow shows where it goes: a path with a place in it, or a
+// Mermaid diagram.
 type Flow struct {
 	ID, Title, Status, Entry string
 	Actors, Platforms        []string
 	Refs                     []Ref
 	Steps                    []Step
-	HasDiagram               bool
+	HasDiagram, HasSections  bool
+	Description              string
+	Path                     Path
 	FrontMatterLines         [2]int
 }
 
@@ -108,7 +118,7 @@ const BOM = "\uFEFF"
 func Parse(data []byte) (*Flow, []diag.Diagnostic) {
 	src := strings.TrimPrefix(strings.ReplaceAll(string(data), "\r\n", "\n"), BOM)
 	lines := strings.Split(src, "\n")
-	f := &Flow{}
+	f := &Flow{Path: Path{Places: []Place{}, Comments: []string{}}}
 	var ds []diag.Diagnostic
 
 	body := 0 // index of the first body line
@@ -124,13 +134,30 @@ func Parse(data []byte) (*Flow, []diag.Diagnostic) {
 		body = end + 1
 	}
 
-	b := bodyScanner{f: f}
-	for i := body; i < len(lines); i++ {
-		b.line(lines[i], i+1)
+	if s, more, ok := Split(lines[body:], body+1); ok {
+		ds = append(ds, more...)
+		ds = append(ds, f.sections(s, body+1)...)
+	} else {
+		b := bodyScanner{f: f}
+		b.scan(lines[body:], body+1)
 	}
-	b.endStep()
 	diag.Sort(ds)
 	return f, ds
+}
+
+// sections fills f from its sections. first is the body's first file line.
+func (f *Flow) sections(s Sections, first int) []diag.Diagnostic {
+	f.HasSections = true
+	f.Description = strings.Join(s.Description, "\n")
+	description := bodyScanner{f: f, steps: stepsDone}
+	description.scan(s.Description, first+s.DescriptionFirst)
+	path, ds := ParsePath(s.PathLines, first+s.PathFirst)
+	f.Path = path
+	f.HasDiagram = len(path.Places) > 0
+	f.Refs = append(f.Refs, path.refs()...)
+	steps := bodyScanner{f: f, steps: stepsAwaiting}
+	steps.scan(s.Steps, first+s.StepsFirst)
+	return ds
 }
 
 // IsDelimiter reports whether line is a front matter delimiter, ---.
@@ -271,6 +298,8 @@ type bodyScanner struct {
 	fence   string // the open fence's run of ` or ~, or ""
 	diagram bool   // the open fence is ```mermaid
 
+	codeIndent int // the width of the space before the open fence
+
 	steps     int   // stepsBefore … stepsDone
 	cur       *Step // the step being built
 	inBranch  bool  // the last line added went to a branch
@@ -278,9 +307,20 @@ type bodyScanner struct {
 	stepIndex int   // number of steps so far
 }
 
+// scan reads lines, the first of which is file line first.
+func (b *bodyScanner) scan(lines []string, first int) {
+	for i, l := range lines {
+		b.line(l, first+i)
+	}
+	b.endStep()
+}
+
 func (b *bodyScanner) line(text string, n int) {
 	if b.fence != "" {
-		if IsFenceClose(text, b.fence) {
+		if b.steps == stepsIn {
+			b.code(text)
+		}
+		if IsFenceClose(b.unindent(text), b.fence) {
 			b.fence, b.diagram = "", false
 			return
 		}
@@ -289,12 +329,16 @@ func (b *bodyScanner) line(text string, n int) {
 		}
 		return
 	}
-	if fence, info, ok := OpenFence(text); ok {
+	if fence, info, ok := OpenFence(b.unindent(text)); ok {
 		b.fence = fence
 		b.diagram = strings.EqualFold(info, "mermaid")
 		b.f.HasDiagram = b.f.HasDiagram || b.diagram
 		if b.steps == stepsIn && !indented(text) {
 			b.endList()
+		}
+		if b.steps == stepsIn {
+			b.codeIndent = len(text) - len(strings.TrimLeft(text, " \t"))
+			b.code(text)
 		}
 		return
 	}
@@ -425,6 +469,24 @@ func (b *bodyScanner) setRef(refs []Ref) {
 			}
 		}
 	}
+}
+
+// unindent is text as a fence is looked for in it. One under a step is
+// indented as far as the step's own text, which CommonMark allows a list item.
+func (b *bodyScanner) unindent(text string) string {
+	if b.steps == stepsIn {
+		return strings.TrimLeft(text, " \t")
+	}
+	return text
+}
+
+// code adds a line of a fenced block to the step.
+func (b *bodyScanner) code(text string) {
+	indent := len(text) - len(strings.TrimLeft(text, " \t"))
+	if b.cur.Code != "" {
+		b.cur.Code += "\n"
+	}
+	b.cur.Code += text[min(indent, b.codeIndent):]
 }
 
 func (b *bodyScanner) endStep() {

@@ -1,3 +1,7 @@
 [submodule ".standards"]
 	path = .standards
 	url = https://github.com/c65llc/coding-standards
+[submodule "web/vendor/sprigedit"]
+	path = web/vendor/sprigedit
+	url = https://github.com/c65llc/sprigedit.git
+	branch = main

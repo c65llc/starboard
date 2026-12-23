@@ -10,12 +10,10 @@ import { render } from "preact";
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
 import { keepDraft } from "../../src/drafts.ts";
 import { hrefFor, route } from "../../src/router.ts";
 import { chosen, saveStatus } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
-import { studioBridge } from "../../src/state/studio.ts";
 import { app, nativeOpener, nativeRecentsChanged, registerPendingDraft } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 
@@ -114,30 +112,14 @@ describe("Starboard's shell host", () => {
     }
   });
 
-  it("surfaces a visible flow preview failure in desktop Problems and returns to that editor", () => {
+  it("opens the problems over the view that shows, and closes them again", () => {
     const previousRoute = route.peek();
-    studioBridge.value = {
-      projectPath: () => null,
-      persistence: () => ({ label: "Example Sandbox", detail: "Example changes stay in memory." }),
-    };
     try {
-      route.value = { name: "flowEdit", flow: "add-activity" };
-      flowPreviewIssue.value = "add-activity";
-      expect(shellHost.studio?.status?.()).toEqual({
-        text: "1 preview error",
-        label: "Flow diagram preview unavailable",
-        tone: "error",
-      });
-      expect(shellHost.problems.to).toEqual({ name: "flowEdit", flow: "add-activity" });
-
       route.value = { name: "gallery" };
       expect(shellHost.problems.to).toEqual({ name: "gallery", problems: true });
       route.value = { name: "gallery", problems: true };
       expect(shellHost.problems.to).toEqual({ name: "gallery" });
-      expect(shellHost.studio?.status?.()).toBeUndefined();
     } finally {
-      flowPreviewIssue.value = null;
-      studioBridge.value = null;
       route.value = previousRoute;
     }
   });

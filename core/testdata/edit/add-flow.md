@@ -6,4 +6,8 @@ actors: [organizer]
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+```

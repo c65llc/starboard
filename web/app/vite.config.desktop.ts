@@ -14,8 +14,7 @@
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 
-import { appVersion, coreAssets } from "./vite.shared.ts";
-import { frozenMermaidMethods } from "./vite.frozen-methods.ts";
+import { appVersion, coreAssets, sprigedit } from "./vite.shared.ts";
 
 const PWA_STUB = "\0starboard-desktop-pwa-register";
 const BROWSER_ENTRY = '<script type="module" src="/src/main.tsx"></script>';
@@ -47,14 +46,14 @@ export default defineConfig({
   base: "/",
   define: { __APP_VERSION__: JSON.stringify(appVersion({ prerelease: true })) },
   worker: { format: "es" },
-  plugins: [frozenMermaidMethods(), desktopEntry(), coreAssets("/")],
+  plugins: [desktopEntry(), sprigedit(), coreAssets("/")],
   build: {
     target: "es2022",
     outDir: "dist-desktop",
     emptyOutDir: true,
     // No data: URLs for fonts (font-src 'self').
     assetsInlineLimit: 0,
-    // ELK and Mermaid's diagram chunks are large and load only when drawn.
+    // ELK's worker is large and loads only when a flow or the map is drawn.
     chunkSizeWarningLimit: 2048,
   },
 });

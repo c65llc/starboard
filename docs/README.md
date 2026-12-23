@@ -412,3 +412,10 @@ The project materials in `brand/`, `design/`, `flows/`, `plans/`,
 | [Storybook link spec](specs/2026-12-19-storybook-links.md) | Live; #118 |
 | [Storybook link plan](plans/2026-12-19-storybook-links.md) | Live; resolver and presentation pending |
 | [Storybook link model verification](verification/2026-12-19-storybook-link-model.md) | Live; registry and core source round trip verified |
+
+## Flow editor
+
+| Document | Status |
+| --- | --- |
+| [Flow editor and flow sections](specs/2026-12-23-flow-editor.md) | Live |
+| [Give flows their own path language](adr/2026-12-23-flow-path-language.md) | Live |

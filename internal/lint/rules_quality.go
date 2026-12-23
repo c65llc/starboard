@@ -160,7 +160,22 @@ func ruleFlowRefNotInDiagram(p *project.Project, _ *Context) []diag.Diagnostic {
 			}
 			reported[r.Screen] = true
 			out = append(out, finding("flow-ref-not-in-diagram", file, r.Line, "",
-				"@%s is referenced but the diagram does not show it", r.Screen))
+				"@%s is referenced but the flow does not visit it", r.Screen))
+		}
+	})
+	return out
+}
+
+// ruleFlowFormatOld reports a flow with no sections, at the line after its
+// front matter. One whose front matter is missing or never closed is not
+// reported: that is the error to fix first.
+func ruleFlowFormatOld(p *project.Project, _ *Context) []diag.Diagnostic {
+	var out []diag.Diagnostic
+	flowEach(p, func(file, _ string, f *flows.Flow) {
+		if !f.HasSections && f.FrontMatterLines[1] > 0 {
+			d := finding("flow-format-old", file, f.FrontMatterLines[1], "", "this flow is in the older format, without sections")
+			d.Fix = &diag.Fix{Description: "run starboard migrate flows"}
+			out = append(out, d)
 		}
 	})
 	return out

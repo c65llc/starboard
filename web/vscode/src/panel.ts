@@ -4,7 +4,7 @@
 // Open App Map, Open Screen… and Open Flow… show web/app's own views in a
 // webview panel, one per project and view: web/app's embed build
 // (vite.config.embed.ts, src/embed.tsx), copied into dist-embed/. The page
-// runs no core and no WebAssembly: every read, write and core call is a
+// runs no core: every read, write and core call is a
 // message (web/app/src/host/vscode-messages.ts), checked here before
 // anything acts on it, and answered from the project's WorkspaceHost
 // (unsaved buffers laid over the disk) and its core, which is always given
@@ -183,13 +183,15 @@ export function withFlowDrafts(read: Files, page: Files, flowFiles: Iterable<str
 
 /**
  * csp is the panel page's Content-Security-Policy: the bundle's scripts,
- * styles and fonts, and images from it or data: and blob:. No inline
- * script, no WebAssembly, no worker, no connection.
+ * styles and fonts, and images from it or data: and blob:; and the
+ * WebAssembly of the flow description's editor, which it fetches from the
+ * bundle. No inline script, no worker, no connection elsewhere.
  */
 export function csp(cspSource: string): string {
   return [
     "default-src 'none'",
-    `script-src ${cspSource}`,
+    `script-src ${cspSource} 'wasm-unsafe-eval'`,
+    `connect-src ${cspSource}`,
     `style-src ${cspSource}`,
     `font-src ${cspSource}`,
     `img-src ${cspSource} data: blob:`,

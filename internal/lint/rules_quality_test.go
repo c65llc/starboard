@@ -47,8 +47,8 @@ const qualityScreens = `screens:
 
 // qualityFlow references both screens, in its steps and its diagram.
 const qualityFlow = "---\nid: add-activity\ntitle: Add an activity\nstatus: shipped\nentry: trip.timeline\n---\n\n" +
-	"## Steps\n\n1. Tap @trip.timeline#add.\n2. Fill @activity.editor#form.\n\n" +
-	"```mermaid\nflowchart LR\n  a[\"@trip.timeline\"] --> b[\"@activity.editor\"]\n```\n"
+	"---\n\n```starboard-flow\n@trip.timeline\n  -> @activity.editor\n```\n\n" +
+	"---\n\n1. Tap @trip.timeline#add.\n2. Fill @activity.editor#form.\n"
 
 const qualityConfig = `version: 1
 platforms:
@@ -326,12 +326,27 @@ func TestRule_flow_ref_not_in_diagram(t *testing.T) {
 			want: []at{{flowFile, 11, ""}},
 		},
 		{
+			name: "a path is what the flow visits",
+			files: map[string]string{
+				screensYML: two + "    presentation: push\n",
+				flowFile:   flowTo("---\n\n```starboard-flow\n@a.one\n```\n\n---\n\n1. @a.two\n")[flowFile],
+			},
+			want: []at{{flowFile, 16, ""}},
+		},
+		{
 			name: "no diagram, no finding",
 			files: map[string]string{
 				screensYML: two + "    presentation: push\n",
 				flowFile:   flowTo("## Steps\n\n1. @a.two\n")[flowFile],
 			},
 		},
+	})
+}
+
+func TestRule_flow_format_old(t *testing.T) {
+	runQuality(t, "flow-format-old", []ruleCase{
+		{name: "a Steps heading and no sections", files: flowTo("## Steps\n\n1. @a.one\n"), want: []at{{flowFile, 6, ""}}},
+		{name: "sections", files: flowTo("---\n\n```starboard-flow\n@a.one\n```\n")},
 	})
 }
 
@@ -526,7 +541,7 @@ func TestRule_step_without_ref(t *testing.T) {
 	runQuality(t, "step-without-ref", []ruleCase{{
 		name:  "a step with no reference",
 		files: map[string]string{flowFile: strings.Replace(qualityFlow, "2. Fill @activity.editor#form.", "2. Fill it in.", 1)},
-		want:  []at{{flowFile, 11, ""}},
+		want:  []at{{flowFile, 18, ""}},
 	}})
 }
 

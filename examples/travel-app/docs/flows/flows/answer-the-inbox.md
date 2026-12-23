@@ -9,15 +9,23 @@ entry: trip.timeline
 **Goal:** say whether you are going to the activities you were invited to,
 and bring someone else along.
 
-```mermaid
-flowchart TD
-  timeline["@trip.timeline"] -->|"@trip.timeline#tabs"| inbox["@trip.inbox"]
-  inbox -->|"@trip.inbox#invitations"| detail["@activity.detail"]
-  detail -->|"@activity.detail#invite"| invite["@activity.invite"]
-  invite -->|"@activity.invite#send"| detail
+---
+
+```starboard-flow
+@trip.timeline
+  #tabs -> @trip.inbox
+
+@trip.inbox
+  #invitations -> @activity.detail
+
+@activity.detail
+  #invite -> @activity.invite
+
+@activity.invite
+  #send -> @activity.detail
 ```
 
-## Steps
+---
 
 1. Open @trip.inbox from @trip.timeline#tabs.
 2. Tap an invitation in @trip.inbox#invitations to open @activity.detail.

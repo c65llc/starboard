@@ -74,14 +74,22 @@ var (
 //     file's stem as Model gives it; a null Value removes it.
 //   - writeFlowBody: Value is the flow's new body, everything after the
 //     front matter, which is kept.
+//   - setFlowDescription: Value is the flow's new description, in Markdown.
+//   - setFlowPath: Value is where the flow goes, as Model gives a flow's
+//     Path.
+//   - setFlowSteps: Value is the flow's steps, a list of mappings with text
+//     and branches. A step that has not changed keeps its lines.
+//   - migrateFlow: rewrites a flow in the older format, with a Mermaid
+//     diagram and a Steps heading, as sections. The three ops above need a
+//     flow that has them.
 //   - addWidget: Value is a mapping holding the new widget's id and its
 //     fields: title, purpose and a layout of one region.
 //   - removeWidget: removes the widget Widget. Its instances become
 //     widget-unknown findings until they are removed or the widget is back.
 //   - addFlow: creates <content>/flows/<Flow>.md, Flow being a new flow ID
 //     (flows.IDPattern), with front matter id: Flow plus Value's keys (a
-//     mapping holding at least a title; only flow front matter keys) and an
-//     empty Steps section.
+//     mapping holding at least a title; only flow front matter keys) and a
+//     path that starts at its entry, if it has one.
 //   - removeFlow: removes the flow Flow: its file is named in
 //     EditResult.Removed, for the host to delete.
 //   - generate: writes the generated pages the edited sources make stale
@@ -257,7 +265,7 @@ type flowDoc struct {
 	body  string
 }
 
-var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "moveRegion", "moveRegionTo", "removeFlow", "removeRegion", "removeScreen", "removeWidget", "renameRegion", "renameScreen", "set", "setFlowMeta", "writeFlowBody"}
+var opNames = []string{"addFlow", "addScreen", "addWidget", "generate", "insertRegion", "migrateFlow", "moveRegion", "moveRegionTo", "removeFlow", "removeRegion", "removeScreen", "removeWidget", "renameRegion", "renameScreen", "set", "setFlowDescription", "setFlowMeta", "setFlowPath", "setFlowSteps", "writeFlowBody"}
 
 // sourceValue is parsed only through the safe source-edit boundary.
 type sourceValue struct{ node *yaml.Node }
@@ -307,6 +315,12 @@ func (e *editor) apply(op EditOp, f Files) error {
 			return err
 		}
 		return setKey(d.fm.Content[0], op.Key, op.Value)
+	case "migrateFlow", "setFlowDescription", "setFlowPath", "setFlowSteps":
+		d, err := e.flow(op.Flow, f)
+		if err != nil {
+			return err
+		}
+		return d.section(op)
 	case "addScreen":
 		return e.addScreen(op.Value)
 	case "renameScreen":
@@ -666,8 +680,15 @@ func (e *editor) addWidget(v any) error {
 	return nil
 }
 
-// newFlowBody is a new flow's body: an empty Steps section.
-const newFlowBody = "\n## Steps\n"
+// newFlowBody is a new flow's body: a path that starts at entry, when the
+// flow has one, and no description or steps yet.
+func newFlowBody(entry *yaml.Node) string {
+	p := flows.Path{}
+	if entry != nil && registry.IDPattern.MatchString(entry.Value) {
+		p.Places = []flows.Place{{Stop: flows.Stop{Screen: entry.Value}}}
+	}
+	return "\n" + strings.Join(flows.Sections{}.Join(p.String()), "\n") + "\n"
+}
 
 func (e *editor) addFlow(id string, v any, f Files) error {
 	if !flows.IDPattern.MatchString(id) {
@@ -704,7 +725,7 @@ func (e *editor) addFlow(id string, v any, f Files) error {
 		return fmt.Errorf("%w: a new flow needs a title", ErrBadEdit)
 	}
 	e.flows[id] = file
-	e.docs[id] = &flowDoc{hasFM: true, fm: &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{fm}}, body: newFlowBody}
+	e.docs[id] = &flowDoc{hasFM: true, fm: &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{fm}}, body: newFlowBody(lookup(fm, "entry"))}
 	return nil
 }
 

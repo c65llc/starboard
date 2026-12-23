@@ -21,6 +21,8 @@ export default tseslint.config(
       // web/vscode: the bundled integration tests, and the VS Code they run in.
       "**/dist-test/",
       "**/.vscode-test/",
+      // SprigEdit, which its own repository checks.
+      "vendor/",
     ],
   },
   js.configs.recommended,

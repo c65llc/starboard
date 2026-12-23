@@ -561,8 +561,8 @@ func TestRefs(t *testing.T) {
 	r := get("@activity.add")
 	assert.Equal(t, "activity.add", r.Screen)
 	assert.True(t, r.Registered)
-	assert.Contains(t, r.References, reference{Kind: "diagram", File: "docs/flows/flows/add-activity.md", Line: 13, Flow: "add-activity"})
-	assert.Contains(t, r.References, reference{Kind: "flow", File: "docs/flows/flows/add-activity.md", Line: 23, Flow: "add-activity", Region: "title"})
+	assert.Contains(t, r.References, reference{Kind: "diagram", File: "docs/flows/flows/add-activity.md", Line: 15, Flow: "add-activity"})
+	assert.Contains(t, r.References, reference{Kind: "flow", File: "docs/flows/flows/add-activity.md", Line: 29, Flow: "add-activity", Region: "title"})
 	var nav []reference
 	for _, ref := range r.References {
 		if ref.Kind == "navigation" {
@@ -576,7 +576,7 @@ func TestRefs(t *testing.T) {
 	assert.Contains(t, r.References, reference{Kind: "entry", File: "docs/flows/flows/add-activity.md", Flow: "add-activity"})
 
 	r = get("@activity.add#title")
-	assert.Equal(t, []reference{{Kind: "flow", File: "docs/flows/flows/add-activity.md", Line: 23, Flow: "add-activity", Region: "title"}}, r.References)
+	assert.Equal(t, []reference{{Kind: "flow", File: "docs/flows/flows/add-activity.md", Line: 29, Flow: "add-activity", Region: "title"}}, r.References)
 
 	r = get("ghost.town")
 	assert.False(t, r.Registered)

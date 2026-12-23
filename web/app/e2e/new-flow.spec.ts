@@ -54,7 +54,7 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   await expect(page.getByRole("navigation", { name: "Flows" }).getByRole("link", { name: "Plan a day" })).toHaveAttribute("aria-current", "page");
   const files = await hostFiles(page);
   const text = files[NEW] ?? "";
-  expect(text).toBe("---\nid: plan-a-day\ntitle: Plan a day\nstatus: proposed\nentry: trip.timeline\n---\n\n## Steps\n");
+  expect(text).toBe("---\nid: plan-a-day\ntitle: Plan a day\nstatus: proposed\nentry: trip.timeline\n---\n\n---\n\n```starboard-flow\n@trip.timeline\n```\n");
   expect((await coreFormat(page, files))[NEW] ?? text).toBe(text);
 
   // A second flow with the same ID is refused before any edit.
@@ -68,7 +68,7 @@ test("a project with no flows offers New flow, and the dialog adds one", async (
   expect(csp).toEqual([]);
 });
 
-test("a new flow starts where the app does, and the first steps written move its entry to step 1's screen", async ({ page }) => {
+test("a new flow starts where the app does, and its first step is on that screen", async ({ page }) => {
   await page.goto("./");
   await openFiles(
     page,
@@ -88,9 +88,10 @@ test("a new flow starts where the app does, and the first steps written move its
   await dialog.getByLabel("Title").fill("Plan a day");
   await dialog.getByRole("button", { name: "Add flow" }).click();
 
-  const steps = page.getByRole("region", { name: "Add the first steps" });
-  await steps.getByRole("combobox", { name: /^Screen/ }).selectOption("trip.detail");
-  await steps.getByRole("button", { name: "Write this step" }).click();
+  await expect(page.getByRole("group", { name: "Timeline", exact: true })).toContainText("Start", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Add step" }).click();
+  await expect.poll(async () => (await hostFiles(page))[NEW]).toContain("\n---\n\n1. Look at @trip.timeline.\n");
+  // Another entry, chosen in the inspector.
+  await page.getByRole("group", { name: "Front matter" }).getByRole("combobox", { name: "Entry screen" }).selectOption("trip.detail");
   await expect.poll(async () => (await hostFiles(page))[NEW]).toContain("entry: trip.detail\n");
-  expect((await hostFiles(page))[NEW]).toContain("1. ");
 });

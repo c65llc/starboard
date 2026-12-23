@@ -26,6 +26,26 @@ func TestFormatFlowLeavesMermaid(t *testing.T) {
 	assert.Equal(t, "---\nid: f\ntitle: T\nstatus: shipped\nentry: a.b\n---\n\n"+diagram+"\nAfter.\n", string(got))
 }
 
+func TestFormatFlowSections(t *testing.T) {
+	const front = "---\nid: f\ntitle: T\nstatus: shipped\nentry: a.b\n---\n"
+	got, err := Flow([]byte(front + "Text.  \n\n\n---\n```starboard-flow\n\n@a.b\n #go->@c.d\n -> \"x\" // why\n```\n---\n## Steps\n1. Go. \n\n\n   - or\n\n"))
+	require.NoError(t, err)
+	want := front + "\nText.\n\n---\n\n```starboard-flow\n@a.b\n  #go -> @c.d\n      -> \"x\" // why\n```\n\n---\n\n1. Go.\n\n   - or\n"
+	assert.Equal(t, want, string(got))
+	again, err := Flow(got)
+	require.NoError(t, err)
+	assert.Equal(t, want, string(again))
+
+	// A line of the path that cannot be read keeps the path as it is written;
+	// a section out of place keeps the whole body.
+	got, err = Flow([]byte(front + "---\n```starboard-flow\n@a.b  \n #go\n\n\n```\n"))
+	require.NoError(t, err)
+	assert.Equal(t, front+"\n---\n\n```starboard-flow\n@a.b\n #go\n\n\n```\n", string(got))
+	got, err = Flow([]byte(front + "```starboard-flow\n@a.b\n #go->@c.d\n```\n"))
+	require.NoError(t, err)
+	assert.Equal(t, front+"```starboard-flow\n@a.b\n #go->@c.d\n```\n", string(got))
+}
+
 func TestFormatFlowFences(t *testing.T) {
 	// A fence that is never closed runs to the end of the file; a tilde
 	// fence is a fence too; "``` a`b" is not a fence.

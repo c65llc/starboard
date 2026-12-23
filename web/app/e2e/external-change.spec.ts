@@ -15,13 +15,14 @@ test("a flow changed on disk reloads on focus, and the next save keeps the chang
   await page.evaluate(() => {
     location.hash = "#/flows/add-activity/edit";
   });
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Markdown of add-activity.md" });
-  await expect(editor).toContainText("## Steps");
+  await expect(editor).toContainText("**Goal:**", { timeout: 15_000 });
 
   // The file changes on disk while the editor holds an unsaved edit. Disk
   // wins, whether the focus check or the autosave notices first.
   const onDisk = (await hostFiles(page))[FLOW] ?? "";
-  await putFile(page, FLOW, onDisk.replace("## Steps", "## Steps\n\nAdded outside the app."));
+  await putFile(page, FLOW, onDisk.replace("**Goal:**", "Added outside the app.\n\n**Goal:**"));
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type("Unsaved line");
@@ -49,8 +50,9 @@ test("a change to another file reloads, and keeps the flow's unsaved text and fi
   await page.evaluate(() => {
     location.hash = "#/flows/add-activity/edit";
   });
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   const editor = page.getByRole("textbox", { name: "Markdown of add-activity.md" });
-  await expect(editor).toContainText("## Steps");
+  await expect(editor).toContainText("**Goal:**", { timeout: 15_000 });
 
   await page.getByRole("group", { name: "Front matter" }).getByLabel("Title", { exact: true }).fill("Add an activity to a day");
   await editor.focus();

@@ -44,7 +44,7 @@ screens:
 The flow calls it `add-activity`:
 
 <!-- example: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -52,13 +52,19 @@ status: shipped
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+```
+
+---
 
 1. Tap @trip.timeline#add-activity.
-```
+````
 
 <!-- fixed: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -66,7 +72,13 @@ status: shipped
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+```
+
+---
 
 1. Tap @trip.timeline#add.
-```
+````

@@ -31,7 +31,7 @@ describe("references in a flow's Markdown", () => {
 
   it("hovers a reference with the screen's card, trusted for Open in Starboard alone", async () => {
     const doc = await vscode.workspace.openTextDocument(flow);
-    const hovers = await vscode.commands.executeCommand<vscode.Hover[]>("vscode.executeHoverProvider", flow, where(doc, '@auth.sign-in"', 3));
+    const hovers = await vscode.commands.executeCommand<vscode.Hover[]>("vscode.executeHoverProvider", flow, where(doc, '-> @auth.sign-in', 6));
     const card = hovers.flatMap((h) => h.contents).filter((c): c is vscode.MarkdownString => typeof c !== "string");
     const mine = card.find((c) => c.value.includes("auth\\.sign\\-in"));
     assert.ok(mine, text(hovers));
@@ -59,7 +59,7 @@ describe("references in a flow's Markdown", () => {
 
   it("goes to the screen's line in screens.yaml", async () => {
     const doc = await vscode.workspace.openTextDocument(flow);
-    const defs = await vscode.commands.executeCommand<vscode.Location[]>("vscode.executeDefinitionProvider", flow, where(doc, '@auth.sign-in"', 3));
+    const defs = await vscode.commands.executeCommand<vscode.Location[]>("vscode.executeDefinitionProvider", flow, where(doc, '-> @auth.sign-in', 6));
     const def = defs.find((d) => d.uri.path.endsWith("docs/flows/screens.yaml"));
     assert.ok(def, JSON.stringify(defs));
     const target = await vscode.workspace.openTextDocument(def.uri);

@@ -1,28 +1,29 @@
 ---
 title: flow-ref-not-in-diagram
-description: A flow refers to a screen that its Mermaid diagram does not show.
+description: A flow refers to a screen that its path does not visit.
 ---
 
 ## What it catches
 
-In a flow with a Mermaid diagram (a fenced code block tagged `mermaid`), an
-`@` reference outside the diagram to a screen that no reference inside the
-diagram names.
-A reference to a region counts as its screen: `@trip.timeline#add` in the
-diagram covers `@trip.timeline` in the steps. Each missing screen is reported
-once, at its first reference. A flow with no diagram is not checked.
+An `@` reference in a flow's description or steps to a screen that the
+flow's [path](../../reference/flow-files/#the-path) does not visit.
+A reference to a region counts as its screen: `@trip.timeline#add` in a step
+needs only `@trip.timeline` in the path. Each missing screen is reported
+once, at its first reference. A flow with an empty path is not checked. An
+older flow's Mermaid diagram is checked the same way.
 
 ## Why it matters
 
-The diagram is the flow at a glance. A screen the steps visit but the
-diagram leaves out makes the two tell different stories, and a reader who
-trusts the picture misses a step.
+The path is the flow at a glance. A screen the steps visit but the path
+leaves out makes the two tell different stories, and a reader who trusts
+the picture misses a step.
 
 ## How to fix
 
-Add the screen to the diagram as a node, written as its reference, such as
-`C["@activity.detail"]`, with the edges that lead to and from it. If the
-step does not really go to that screen, correct the reference.
+Add the move that leads to the screen, such as
+`#save -> @activity.detail` under the screen it leaves. In the app, drag the
+screen onto the flow. If the step does not really go to that screen, correct
+the reference.
 
 ## Example
 
@@ -49,8 +50,8 @@ screens:
       - {region: save, kind: primary-action, label: Save, to: activity.detail}
 ```
 
-The steps end on the activity's detail screen, which the diagram does not
-show:
+The steps end on the activity's detail screen, which the path does not
+visit:
 
 <!-- example: docs/flows/flows/add-activity.md -->
 ````markdown
@@ -61,12 +62,14 @@ status: proposed
 entry: trip.timeline
 ---
 
-```mermaid
-flowchart TD
-  A["@trip.timeline"] -->|"@trip.timeline#add"| B["@activity.editor"]
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
 ```
 
-## Steps
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in @activity.editor and save.
@@ -82,13 +85,17 @@ status: proposed
 entry: trip.timeline
 ---
 
-```mermaid
-flowchart TD
-  A["@trip.timeline"] -->|"@trip.timeline#add"| B["@activity.editor"]
-  B -->|Save| C["@activity.detail"]
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+
+@activity.editor
+  #save -> @activity.detail
 ```
 
-## Steps
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in @activity.editor and save.

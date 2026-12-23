@@ -8,13 +8,17 @@ entry: trip.checklist
 
 **Goal:** agree who brings what, so nothing is packed twice or forgotten.
 
-```mermaid
-flowchart TD
-  timeline["@trip.timeline"] -->|"@trip.timeline#tabs"| checklist["@trip.checklist"]
-  checklist -->|"@trip.checklist#packing"| packing["@trip.packing"]
+---
+
+```starboard-flow
+@trip.timeline
+  #tabs -> @trip.checklist
+
+@trip.checklist
+  #packing -> @trip.packing
 ```
 
-## Steps
+---
 
 1. Open @trip.checklist from @trip.timeline#tabs.
 2. Tap @trip.checklist#packing.

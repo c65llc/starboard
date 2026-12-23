@@ -95,13 +95,21 @@ status: shipped
 entry: home.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@home.main
+```
+
+---
 
 1. Open @home.main.
 -- edited.md --
 edited by hand
 -- want-fix.txt --
 wrote docs/flows/generated/app-map.md
+wrote docs/flows/generated/flows.md
+wrote docs/flows/generated/flows/open.svg
 wrote docs/flows/generated/screens.md
 wrote docs/flows/generated/wireframes/home.main.phone.svg
 wrote docs/flows/screens.yaml

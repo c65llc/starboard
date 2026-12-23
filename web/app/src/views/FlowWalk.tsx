@@ -160,7 +160,7 @@ function Walkthrough({ flow, model, step }: { flow: Flow; model: Model; step: nu
         <p class="view__note">None of this flow's steps names a screen with a form factor, so there are no wireframes to show.</p>
       ) : null}
       {!current ? (
-        <p class="view__note">This flow has no numbered steps yet. Add them under "## Steps" in Edit.</p>
+        <p class="view__note">This flow has no steps yet. Add them in Edit.</p>
       ) : (
         <>
           <p class="visually-hidden" aria-live="polite" aria-atomic="true">

@@ -72,6 +72,8 @@ func TestGenerateGolden(t *testing.T) {
 	}))
 	assert.Equal(t, []string{
 		"docs/flows/generated/app-map.md",
+		"docs/flows/generated/flows.md",
+		"docs/flows/generated/flows/add-activity.svg",
 		"docs/flows/generated/screens.md",
 		"docs/flows/generated/wireframes/activity.editor.phone.svg",
 		"docs/flows/generated/wireframes/trip.timeline.phone.svg",

@@ -20,10 +20,14 @@ interface Hook {
   put(path: string, text: string): Promise<void>;
 }
 
-/** cspViolations collects the page's Content-Security-Policy reports. */
+/** The pages axe is looking at. It adds a style to a page that has a stylesheet in a shadow root, which the policy reports. */
+const underAxe = new WeakSet<Page>();
+
+/** cspViolations collects the page's Content-Security-Policy reports, but for those of axe's own style. */
 export function cspViolations(page: Page): string[] {
   const seen: string[] = [];
   page.on("console", (msg) => {
+    if (underAxe.has(page)) return;
     if (/Content[- ]Security[- ]Policy|Refused to/i.test(msg.text())) seen.push(msg.text());
   });
   return seen;
@@ -49,7 +53,10 @@ async function settleAnimations(page: Page): Promise<void> {
 
 export async function expectNoAxeViolations(page: Page): Promise<void> {
   await settleAnimations(page);
+  underAxe.add(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  await page.evaluate(() => 0); // the reports so far have arrived
+  underAxe.delete(page);
   expect(
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} (${n.failureSummary ?? ""})`).join(", ")}`),
   ).toEqual([]);

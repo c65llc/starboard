@@ -5,7 +5,17 @@ status: proposed
 entry: app.screens
 ---
 
-## Steps
+---
+
+```starboard-flow
+@app.screens
+  #library -> @app.widgets
+
+@app.widgets
+  -> @app.screens
+```
+
+---
 
 1. In @app.screens#library or @app.widgets#library choose New widget.
 2. From @app.screens#library enter an unused project-owned widget ID, title and optional purpose in the

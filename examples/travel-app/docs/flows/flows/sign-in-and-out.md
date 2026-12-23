@@ -9,18 +9,33 @@ entry: auth.welcome
 **Goal:** get from a signed-out app to your trips, check the account, and
 sign out again.
 
-```mermaid
-flowchart TD
-  welcome["@auth.welcome"] -->|"@auth.welcome#sign-up"| signup["@auth.sign-up"]
-  welcome -->|"@auth.welcome#sign-in"| signin["@auth.sign-in"]
-  signup -->|"@auth.sign-up#create"| trips["@home.trips"]
-  signin -->|"@auth.sign-in#sign-in"| trips
-  trips -->|"@home.trips#settings"| settings["@settings.main"]
-  settings -->|"@settings.main#account"| account["@settings.account"]
-  settings -->|"@settings.main#sign-out"| welcome
+## Platform adaptations
+
+- **web:** there is no account screen; step 6 happens in
+  @settings.main#profile.
+
+---
+
+```starboard-flow
+@auth.welcome
+  #sign-up -> @auth.sign-up
+  #sign-in -> @auth.sign-in
+
+@auth.sign-up
+  #create -> @home.trips
+
+@auth.sign-in
+  #sign-in -> @home.trips
+
+@home.trips
+  #settings -> @settings.main
+
+@settings.main
+  #account  -> @settings.account
+  #sign-out -> @auth.welcome
 ```
 
-## Steps
+---
 
 1. Tap @auth.welcome#sign-up, or @auth.welcome#sign-in with an account
    already.
@@ -33,8 +48,3 @@ flowchart TD
    @settings.main#account.
 7. Back on @settings.main, tap @settings.main#sign-out to return to
    @auth.welcome.
-
-## Platform adaptations
-
-- **web:** there is no account screen; step 6 happens in
-  @settings.main#profile.

@@ -1,6 +1,6 @@
 ---
 title: Flows
-description: A flow is one thing a person does, written as Markdown with a Mermaid diagram and numbered steps that refer to screens and regions.
+description: A flow is one thing a person does, written as a description, the path between screens and numbered steps that refer to screens and regions.
 ---
 
 A **flow** describes one thing a person does with the app, such as adding an
@@ -26,15 +26,21 @@ entry: trip.timeline
 
 **Goal:** put something on one day of the trip, at a place.
 
-```mermaid
-flowchart TD
-  timeline["@trip.timeline"] -->|"@trip.timeline#add-activity"| add["@activity.add"]
-  add -->|"@activity.add#place"| search["@activity.place-search"]
-  search --> add
-  add -->|"@activity.add#save"| timeline
+---
+
+```starboard-flow
+@trip.timeline
+  #add-activity -> @activity.add
+
+@activity.add
+  #place -> @activity.place-search
+  #save  -> @trip.timeline
+
+@activity.place-search
+  -> @activity.add
 ```
 
-## Steps
+---
 
 1. Tap @trip.timeline#add-activity.
    - If the traveller cannot edit logistics, the button is hidden.
@@ -46,24 +52,28 @@ flowchart TD
 
 ## The parts
 
+A `---` line separates each part from the next.
+
 - **Front matter** names the flow: its `id` (the file name without `.md`),
   `title`, `status`, the `actors` who do it, the `entry` screen it starts
   on, and optionally the `platforms` it applies to.
-- **Goal** is one paragraph on what the person wants.
-- **The diagram** is a Mermaid flowchart. Nodes that are screens are written
-  as references; decisions and system events are plain text.
-- **Steps** are a numbered list under a `## Steps` heading. Each step's
+- **The description** is Markdown: by convention, a **Goal** paragraph on
+  what the person wants, and how the flow differs on one platform, if it
+  does.
+- **The path** says where the flow goes: each screen, and under it the
+  regions that lead on and where they lead. Something that is not a screen,
+  such as an error, is a "quoted moment". The web app draws the path, and
+  you can drag screens onto it.
+- **Steps** are a numbered list. Each step's
   first reference is the screen it happens on, and the first region it names
   on that screen is what to act on. Nested bullets are branches: what
   happens otherwise.
-- **Platform adaptations**, an optional `## Platform adaptations` section,
-  says how the flow differs on one platform.
 
 ## References
 
 A reference is `@` followed by a screen ID, optionally with `#` and a
 region: `@trip.timeline`, `@trip.timeline#add-activity`. References can go
-anywhere in the text, the steps and the diagram. They are plain text, so
+anywhere in the description, the path and the steps. They are plain text, so
 they read well in any Markdown viewer, and you, a reviewer or an agent can
 find every use of a screen with a text search for `@trip.timeline`.
 
@@ -72,7 +82,7 @@ find every use of a screen with a text search for `@trip.timeline`.
 - it must name a registered screen, and a region that screen's layout has
   ([ref-unresolved](../../rules/ref-unresolved/));
 - a step should have one ([step-without-ref](../../rules/step-without-ref/));
-- a screen the steps refer to should appear in the diagram
+- the path should visit a screen the steps refer to
   ([flow-ref-not-in-diagram](../../rules/flow-ref-not-in-diagram/));
 - a `shipped` flow must not depend on anything still `proposed`
   ([shipped-flow-proposed-ref](../../rules/shipped-flow-proposed-ref/)).

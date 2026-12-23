@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-// examples/travel-app read from disk, for the flow specs: its flows have
-// Mermaid diagrams whose nodes are @ references.
+// examples/travel-app read from disk, for the flow specs.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

@@ -136,6 +136,11 @@
   color: var(--status-error);
 }
 
+/* The red is not dark enough on the selected row's fill. */
+.flow-list__link[aria-current="page"] .flow-list__badge--error {
+  color: var(--label-primary);
+}
+
 .flow-list__badge--proposed {
   color: var(--label-secondary);
 }
@@ -143,19 +148,26 @@
 .flow-edit {
   flex: 999 1 560px;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--space-5);
-  gap: var(--space-4);
+}
+
+.flow-edit > h1,
+.flow-edit > .view__note {
+  margin: var(--space-4) var(--space-5) 0;
 }
 
 .flow-edit__body {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
 .flow-edit__head {
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--separator);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -181,7 +193,8 @@
   background: var(--color-surface-sunken);
 }
 
-.modes a {
+.modes a,
+.modes button {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -189,25 +202,27 @@
   text-decoration: none;
 }
 
-.modes a[aria-current="page"] {
+.modes button {
+  font-family: inherit;
+  border: 0;
+  background: none;
+}
+
+.modes a[aria-current="page"],
+.modes button[aria-pressed="true"] {
   background: var(--color-surface);
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
   box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 
-.flow-edit__panes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
 /* --- source ------------------------------------------------------------------ */
 
 .flow-source {
-  flex: 1 1 420px;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
+  margin: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
@@ -318,172 +333,846 @@
   color: var(--color-muted);
 }
 
-/* --- preview ----------------------------------------------------------------- */
+/* --- visual: the canvas, and the text under it ----------------------------------- */
 
-.flow-preview {
-  flex: 1 1 420px;
+.flow-section__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.flow-section__head h2 {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.flow-visual {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.flow-visual__canvas {
+  flex: 0 0 52%;
+  min-height: 140px;
+  display: flex;
+}
+
+.flow-visual__text {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.flow-divider {
+  flex: none;
+  height: 7px;
+  cursor: row-resize;
+  touch-action: none;
+  background: var(--bg-sidebar);
+  border-block: 1px solid var(--separator);
+}
+
+.flow-divider:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.flow-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  background: var(--bg-canvas);
+}
+
+.flow-canvas__box {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: grid;
+  place-content: safe center;
+  cursor: grab;
+}
+
+.flow-canvas__box:active {
+  cursor: grabbing;
+}
+
+.flow-canvas__box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.flow-canvas__sizer {
+  position: relative;
+}
+
+.flow-canvas__world {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
+.flow-canvas__lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.flow-canvas__empty {
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--label-secondary);
+}
+
+.flow-canvas__foot {
+  position: absolute;
+  inset: auto var(--space-3) var(--space-3);
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.flow-canvas__tip {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.flow-canvas__zoom {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-window);
+  box-shadow: var(--shadow-raised);
+  pointer-events: auto;
+}
+
+.flow-canvas__level {
+  min-width: 42px;
+  text-align: center;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+/* The heights here are the layout's (flows/layout.ts): a line meets its row only while they agree. */
+.flow-card {
+  position: absolute;
+  width: 236px;
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  background: var(--bg-window);
+  box-shadow: var(--shadow-raised);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition:
+    left 0.18s,
+    top 0.18s;
+}
+
+.flow-card--moment {
+  border-radius: 18px;
+  box-shadow: none;
+  outline: 1px dashed var(--label-tertiary);
+  outline-offset: -1px;
+}
+
+.flow-card--moving {
+  z-index: 2;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: none;
+}
+
+.flow-card--selected {
+  outline: 2px solid var(--canvas-focus);
+  outline-offset: 0;
+}
+
+.flow-card--target {
+  outline: 3px solid var(--canvas-focus);
+  outline-offset: 2px;
+}
+
+.flow-card__head,
+.flow-card__move {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  border: 0;
+  background: none;
+  cursor: inherit;
+}
+
+.flow-card__head {
+  box-sizing: border-box;
+  width: 100%;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+}
+
+.flow-card--moment .flow-card__head {
+  height: 48px;
+}
+
+.flow-card__head:focus-visible,
+.flow-card__move:focus-visible {
+  outline: 2px solid var(--canvas-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-md);
+}
+
+.flow-card__thumb {
+  flex: none;
+  width: 26px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill-quiet);
+}
+
+.flow-card__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.flow-card__names {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
-.diagram {
-  margin: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+.flow-card__title,
+.flow-card__ref {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-card__title {
+  font-weight: var(--weight-semibold);
+}
+
+.flow-card__ref {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--label-secondary);
+}
+
+.flow-card__unknown {
+  font-size: 11px;
+  color: var(--status-error-text);
+}
+
+.flow-card__start {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--fill-selected);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+}
+
+.flow-card__row {
   position: relative;
+  box-sizing: border-box;
+  height: 32px;
+  border-top: 1px solid var(--separator);
 }
 
-.diagram__caption {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  margin-bottom: var(--space-2);
+.flow-card__row--selected {
+  background: var(--fill-selected);
 }
 
-.diagram__note {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-muted);
+.flow-card__row--add {
+  color: var(--label-secondary);
 }
 
-.diagram__note--error {
-  color: var(--status-error);
+.flow-card__move {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) 0 var(--space-3);
+  white-space: nowrap;
 }
 
-.refs-chips {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
+.flow-card__move > span {
+  flex: none;
+  max-width: 60%;
+}
+
+.flow-card__move > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flow-card__move small {
+  font-size: 11px;
+  color: var(--label-secondary);
+}
+
+.flow-card__dot {
+  position: absolute;
+  right: -8px;
+  top: 7px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--label-secondary);
+  border-radius: 50%;
+  background: var(--bg-window);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* The dot is small to look at, not to hit. */
+.flow-card__dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.flow-card__dot--add {
+  border-style: dashed;
+  border-color: var(--label-tertiary);
+}
+
+.flow-card__dot:hover {
+  border-color: var(--canvas-focus);
+  background: var(--canvas-focus);
+}
+
+.flow-line__stroke {
+  fill: none;
+  stroke: var(--label-secondary);
+  stroke-width: 1.75;
+}
+
+.flow-line__stroke--on {
+  stroke: var(--canvas-focus);
+  stroke-width: 3;
+}
+
+.flow-line--moved .flow-line__stroke {
+  opacity: 0.25;
+}
+
+.flow-line__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.flow-line__live {
+  fill: none;
+  stroke: var(--canvas-focus);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.flow-arrow {
+  fill: var(--label-secondary);
+}
+
+.flow-arrow--on {
+  fill: var(--canvas-focus);
+}
+
+.flow-ghost {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-window);
+  box-shadow: var(--shadow-popover);
+}
+
+.flow-picker {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 280px;
+  max-height: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--bg-window);
+  box-shadow: var(--shadow-popover);
 }
 
-.refs-chips__title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
+.flow-picker__title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) 0;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
 }
 
-.refs-chips__list {
+.flow-picker input,
+.screen-palette__find {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-control);
+}
+
+.flow-picker ul {
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow: auto;
+}
+
+.flow-picker li button {
+  width: 100%;
+  min-height: var(--row-h);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-}
-
-.ref-chip {
-  position: relative;
-}
-
-.ref-chip__link {
-  display: inline-block;
   padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-ok-bg);
-  color: var(--color-flow);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.ref-chip__link:hover {
-  text-decoration: underline;
-}
-
-.ref-chip__link--unresolved {
-  background: var(--color-error-bg);
-  color: var(--status-error);
-  text-decoration: underline wavy;
-}
-
-.ref-chip__preview {
-  position: absolute;
-  z-index: 10;
-  top: 100%;
-  left: 0;
-  width: max-content;
-  max-width: 240px;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 16%);
-  font-size: var(--text-xs);
-}
-
-.ref-chip__preview[hidden] {
-  display: none;
-}
-
-.ref-chip__preview img {
-  display: block;
-  max-width: 220px;
-  max-height: 360px;
-  height: auto;
-}
-
-.ref-chip__preview p {
-  margin: var(--space-1) 0 0;
-}
-
-/* The first steps of a flow that has none (StepBuilder.tsx). */
-.step-builder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-lg);
-}
-
-.step-builder h2 {
-  margin: 0;
-  font-size: var(--text-body, 13px);
-}
-
-.step-builder ol {
-  margin: 0;
-  padding-left: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.step-builder fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
   border: 0;
+  border-radius: var(--radius-md);
+  background: none;
 }
 
-.step-builder .field {
-  flex: 1 1 180px;
+.flow-picker li button:hover,
+.flow-picker li button:focus {
+  background: var(--fill-selected);
 }
 
-.step-builder__actions {
-  display: flex;
-  gap: var(--space-2);
+.flow-picker small {
+  color: var(--label-secondary);
 }
 
-/* The steps name a screen the diagram does not draw. */
-.flow-preview__drift {
+.flow-drift {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill-quiet);
+}
+
+.flow-drift p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.flow-convert {
+  max-width: 560px;
+  margin: var(--space-6) var(--space-5);
+}
+
+.flow-convert h2 {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+/* --- the steps -------------------------------------------------------------------- */
+
+.flow-description,
+.flow-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.flow-steps__columns,
+.flow-step {
+  display: grid;
+  grid-template-columns: 32px minmax(110px, 170px) minmax(100px, 150px) minmax(180px, 1fr) 28px;
+  column-gap: var(--space-2);
+  align-items: start;
+}
+
+.flow-steps__columns {
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.flow-steps__columns span:first-child {
+  grid-column: 2;
+}
+
+.flow-steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flow-step {
+  position: relative;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--separator);
 }
 
-.flow-preview__drift p {
-  flex: 1 1 220px;
+.flow-step--current .flow-step__handle {
+  background: var(--fill-selected);
+}
+
+.flow-step--moving {
+  opacity: 0.5;
+}
+
+.flow-step--before::before,
+.flow-step--after::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--canvas-focus);
+}
+
+.flow-step--after::before {
+  inset: auto 0 -2px;
+}
+
+.flow-step__handle {
+  min-height: var(--control-h);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.flow-step__handle:hover {
+  background: var(--fill-hover);
+}
+
+.flow-step select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--color-ink);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-control);
+}
+
+.flow-step select[aria-invalid="true"] {
+  border-color: var(--status-error);
+}
+
+.flow-step__otherwise {
+  grid-column: 2 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.flow-step__branch {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 72px 1fr 28px;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.flow-step__branch > span {
+  padding-top: 5px;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.flow-step__add {
+  font-size: var(--text-caption);
+}
+
+.flow-steps__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ref-input {
+  position: relative;
+  width: 100%;
+}
+
+.ref-input textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 4px var(--space-2);
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-control);
+  resize: none;
+  overflow: hidden;
+}
+
+.ref-input--invalid textarea {
+  border-color: var(--status-error);
+}
+
+.ref-input__choices {
+  position: absolute;
+  z-index: 10;
+  inset: calc(100% + 2px) auto auto 0;
+  min-width: 260px;
+  max-width: 100%;
   margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-window);
+  box-shadow: var(--shadow-popover);
+}
+
+.ref-input__choices li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  cursor: default;
+}
+
+.ref-input__choices li[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ref-input__choices small {
+  font-family: var(--font-ui);
+}
+
+/* --- beside it: the screens, and what is selected ----------------------------------- */
+
+/* The flows and the screens share the sidebar, each scrolling on its own. */
+.sidebar__slot > .flow-list {
+  flex: 0 1 auto;
+  overflow: auto;
+}
+
+.sidebar__slot > .flow-list:not(:last-child) {
+  max-height: 50%;
+}
+
+.screen-palette {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.screen-palette__list {
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.screen-palette__item {
+  /* Holds its hidden words, which would otherwise make the page taller. */
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.screen-palette__item:hover {
+  background: var(--fill-hover);
+}
+
+.screen-palette__item .flow-card__thumb {
+  width: 20px;
+  height: 36px;
+}
+
+.screen-palette__names {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-palette__names > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screen-palette__names code {
+  font-size: 11px;
+  color: var(--label-secondary);
+}
+
+.flow-inspector {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+
+.flow-inspector__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.flow-inspector h2 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.flow-inspector h3 {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  color: var(--label-secondary);
+}
+
+.flow-inspector .flow-fields {
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+}
+
+.flow-inspector .flow-fields__field {
+  flex: none;
+}
+
+.flow-inspector__ref {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.flow-inspector__note {
+  margin: 0;
+  color: var(--label-secondary);
+}
+
+.flow-inspector__offers {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.flow-inspector__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Outside a shell (the VS Code panel) both are columns of their own. */
+.flow-edit .flow-inspector {
+  border-top: 1px solid var(--separator);
+}
+
+@media (max-width: 900px) {
+  .flow-visual {
+    flex: none;
+  }
+
+  .flow-visual__canvas {
+    flex: none;
+    height: 420px;
+  }
+
+  .flow-visual__text {
+    flex: none;
+    overflow: visible;
+  }
+
+  .flow-steps__columns {
+    display: none;
+  }
+
+  .flow-step {
+    grid-template-columns: 32px 1fr 1fr 28px;
+    row-gap: var(--space-1);
+  }
+
+  .flow-step__text {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .flow-step__remove {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .flow-step__otherwise {
+    grid-column: 2 / 5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-card {
+    transition: none;
+  }
 }

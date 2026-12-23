@@ -17,7 +17,7 @@ Flows refer to screens and regions as `@screen.id` and `@screen.id#region`,
 and those references are found by exactly this pattern. A screen or region
 named any other way can never be referenced. IDs also name the generated
 wireframe files and the app map's nodes, so they must be safe in a file name
-and in Mermaid. This is a correctness rule: it is always an error.
+and in a flow's path. This is a correctness rule: it is always an error.
 
 ## How to fix
 

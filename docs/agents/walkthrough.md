@@ -162,7 +162,7 @@ screens:
 ```
 
 Then it writes the flow: one ordered path through the screens, with a goal,
-a diagram and numbered steps that point at regions with `@screen#region`.
+the path between them and numbered steps that point at regions with `@screen#region`.
 
 <!-- verified-file: empty docs/flows/flows/sign-in.md -->
 ````markdown
@@ -178,13 +178,17 @@ entry: home.main
 
 **Goal:** a returning person gets back to their home screen.
 
-```mermaid
-flowchart TD
-  A["@home.main"] -->|"@home.main#start"| B["@account.sign-in"]
-  B -->|"@account.sign-in#submit"| A
+---
+
+```starboard-flow
+@home.main
+  #start -> @account.sign-in
+
+@account.sign-in
+  #submit -> @home.main
 ```
 
-## Steps
+---
 
 1. Open the app on @home.main and tap @home.main#start.
 2. Enter an email in @account.sign-in#email and a password in @account.sign-in#password.
@@ -203,6 +207,8 @@ starboard lint
 <!-- output -->
 ```text
 wrote docs/flows/generated/app-map.md
+wrote docs/flows/generated/flows.md
+wrote docs/flows/generated/flows/sign-in.svg
 wrote docs/flows/generated/screens.md
 wrote docs/flows/generated/wireframes/account.sign-in.web-narrow.svg
 wrote docs/flows/generated/wireframes/account.sign-in.web-wide.svg

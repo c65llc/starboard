@@ -14,7 +14,7 @@ flows. It shows:
   (`settings.account`);
 - a `web-wide` override that turns `trip.timeline`'s tab bar into a `nav`
   sidebar inside a `row`, with a map beside it;
-- flows with a goal, a Mermaid diagram, numbered steps whose every item
+- flows with a goal, a drawn path, numbered steps whose every item
   names a screen or region, branches and platform adaptations. Among them is
   `add-activity`, a five-step flow.
 

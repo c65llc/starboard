@@ -61,7 +61,8 @@ test("a wide wireframe fits the window, and a zoom chosen in the editor holds in
   await expectNoAxeViolations(page);
 });
 
-test("a new flow's steps are chosen from its screens, and written with their diagram", async ({ page }) => {
+test("a new flow's steps are chosen from its screens, and the flow follows them", async ({ page }) => {
+  const FLOW = "docs/flows/flows/come-back-later.md";
   await openExample(page);
   await go(page, "#/flows");
   await page.getByRole("button", { name: "New flow" }).first().click();
@@ -69,21 +70,21 @@ test("a new flow's steps are chosen from its screens, and written with their dia
   await dialog.getByLabel("Title").fill("Come back later");
   await dialog.getByRole("combobox", { name: "Entry screen" }).selectOption("auth.sign-in");
   await dialog.getByRole("button", { name: "Add flow" }).click();
-  const steps = page.getByRole("region", { name: "Add the first steps" });
-  await expect(steps).toBeVisible();
+  await expect(page.getByText("No steps yet.")).toBeVisible();
   await expectNoAxeViolations(page);
-  const first = steps.getByRole("group", { name: "Step 1" });
-  await expect(first.getByRole("combobox", { name: /^Screen/ })).toHaveValue("auth.sign-in");
-  const region = first.getByRole("combobox", { name: /^Uses/ });
+  const add = page.getByRole("button", { name: "Add step" });
+  await add.click();
+  await expect(page.getByRole("combobox", { name: "Step 1, screen" })).toHaveValue("auth.sign-in");
+  const region = page.getByRole("combobox", { name: "Step 1, uses" });
   await region.selectOption({ index: 1 });
   const used = await region.inputValue();
-  await steps.getByRole("button", { name: "Add another step" }).click();
-  await steps.getByRole("group", { name: "Step 2" }).getByRole("combobox", { name: /^Screen/ }).selectOption("home.trips");
-  await steps.getByRole("button", { name: "Write these 2 steps" }).click();
-  await expect(steps).toHaveCount(0);
-  await expect.poll(async () => (await hostFiles(page))["docs/flows/flows/come-back-later.md"]).toContain(`1. Choose @auth.sign-in#${used}, which opens @home.trips.\n2. Look at @home.trips.`);
+  await add.click();
+  await page.getByRole("combobox", { name: "Step 2, screen" }).selectOption("home.trips");
+  await expect.poll(async () => (await hostFiles(page))[FLOW]).toContain(`1. Look at @auth.sign-in#${used}.\n2. Look at @home.trips.`);
+  await page.getByRole("button", { name: "Add to the flow", exact: true }).click();
+  await expect.poll(async () => (await hostFiles(page))[FLOW]).toMatch(/@auth\.sign-in\n {2}(#\S+ )?-> @home\.trips\n/);
   await expect(page.getByRole("link", { name: /0 errors, 0 warnings/ })).toBeVisible();
-  await expect(page.locator(".flow-preview svg").first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "Your trips", exact: true })).toBeVisible();
 });
 
 test("a flow is deleted in the app, after its dialog says what git has of it, and Undo brings it back", async ({ page }) => {

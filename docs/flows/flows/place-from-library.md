@@ -10,13 +10,17 @@ project's widgets, those linked to the design system's tokens marked
 Airframe, and the region kinds. A layout is a flow of regions, so an item
 lands before, after or inside a region, where the drop indicator shows.
 
-```mermaid
-flowchart TD
-  screens["@app.screens"] --> gallery["@app.gallery"]
-  gallery --> screens
+---
+
+```starboard-flow
+@app.screens
+  -> @app.gallery
+
+@app.gallery
+  -> @app.screens
 ```
 
-## Steps
+---
 
 1. Choose the screen in @app.screens#picker, or press Command-P and type its ID.
 2. Search @app.screens#library for the widget, such as its name or Airframe.

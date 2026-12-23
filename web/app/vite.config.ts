@@ -16,8 +16,7 @@ import { defineConfig } from "vite";
 import type { Plugin, Rollup } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { appVersion, coreAssets } from "./vite.shared.ts";
-import { frozenMermaidMethods } from "./vite.frozen-methods.ts";
+import { appVersion, coreAssets, sprigedit } from "./vite.shared.ts";
 
 const base = "/app/";
 
@@ -43,48 +42,6 @@ function cspMeta(): Plugin {
       order: "post",
       handler: (html) =>
         html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
-    },
-  };
-}
-
-/** The Mermaid chunks a flowchart needs besides its core: the diagram and its layout. */
-const FLOWCHART_CHUNKS = /^(flowDiagram|dagre)-/;
-
-/** Chunks to leave out of the precache: Mermaid's other diagram types and layouts. */
-const deferredChunks = new Set<string>();
-
-/**
- * deferMermaid works out which chunks only Mermaid's other diagram types
- * need, so the service worker precaches the app, the core, Mermaid and its
- * flowchart (every flow's diagram works offline) and caches the rest on
- * first use. A chunk stays in the precache if it is reachable from the app
- * by static imports, by the app's own dynamic imports, or from the
- * flowchart chunks; a dynamic import Mermaid itself makes (from a chunk
- * holding Mermaid, of a library chunk) is followed only for the flowchart.
- */
-function deferMermaid(): Plugin {
-  return {
-    name: "starboard-defer-mermaid",
-    apply: "build",
-    generateBundle(_, bundle: Rollup.OutputBundle) {
-      const chunks = new Map<string, Rollup.OutputChunk>();
-      for (const item of Object.values(bundle)) if (item.type === "chunk") chunks.set(item.fileName, item);
-      const keep = new Set<string>();
-      const visit = (file: string) => {
-        const c = chunks.get(file);
-        if (!c || keep.has(file)) return;
-        keep.add(file);
-        c.imports.forEach(visit);
-        const fromMermaid = c.moduleIds.some((id) => id.includes("/node_modules/mermaid/"));
-        for (const d of c.dynamicImports) {
-          const target = chunks.get(d);
-          const library = target?.facadeModuleId?.includes("/node_modules/") ?? false;
-          if (!(fromMermaid && library) || FLOWCHART_CHUNKS.test(target?.name ?? "")) visit(d);
-        }
-      };
-      for (const c of chunks.values()) if (c.isEntry || FLOWCHART_CHUNKS.test(c.name)) visit(c.fileName);
-      deferredChunks.clear();
-      for (const file of chunks.keys()) if (!keep.has(file)) deferredChunks.add(file);
     },
   };
 }
@@ -136,10 +93,9 @@ export default defineConfig({
   // is what test/unit/budget.test.ts measures the app shell by.
   build: { target: "es2022", sourcemap: true, assetsInlineLimit: 0, manifest: true },
   plugins: [
-    frozenMermaidMethods(),
     cspMeta(),
+    sprigedit(),
     coreAssets(base),
-    deferMermaid(),
     chunkModules(),
     VitePWA({
       registerType: "prompt",
@@ -167,22 +123,13 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,webmanifest,wasm}"],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         cleanupOutdatedCaches: true,
-        // Mermaid's other diagram types are cached when first drawn (deferMermaid).
         // The page is precached as the URL the server answers, ./ (that is
         // /app/), not index.html: the site redirects /app/index.html to
         // /app/, and a redirect drops the precache's cache-busting
         // __WB_REVISION__ query, so the entry could hold another build's
         // page (issue #18).
         manifestTransforms: [
-          (entries) => ({ manifest: entries.filter((e) => !deferredChunks.has(e.url)), warnings: [] }),
           (entries) => ({ manifest: entries.map((e) => (e.url === "index.html" ? { ...e, url: "./" } : e)), warnings: [] }),
-        ],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith(`${base}assets/`) && url.pathname.endsWith(".js"),
-            handler: "CacheFirst",
-            options: { cacheName: "starboard-diagram-chunks", expiration: { maxEntries: 300 } },
-          },
         ],
         navigateFallback: base,
       },

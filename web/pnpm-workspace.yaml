@@ -14,6 +14,13 @@ packages:
   - vscode
   - desktop
   - penpot-plugin
+  # The Markdown editor, a git submodule (docs/adr/2026-12-23-sprigedit.md):
+  # `git submodule update --init` fetches it. Its own demos and framework
+  # wrappers are not part of this workspace.
+  - vendor/sprigedit/packages/editor
+  - vendor/sprigedit/packages/editor-wasm
+  - vendor/sprigedit/packages/eslint-config
+  - vendor/sprigedit/packages/markdown-editor
 
 # The dependency age rule (AGENTS.md): pnpm resolves no version, direct or
 # transitive, published less than 3 days (4320 minutes) ago.
@@ -38,6 +45,8 @@ allowBuilds:
 # which glob 13 keeps; drop this once workbox-build moves on.
 overrides:
   "workbox-build>glob": ^13.0.7
+  # One copy of the parser's types and tree for both of the app's editors.
+  "@sprigedit/markdown-editor>@lezer/common": 1.5.6
 
 # The desktop app freezes Object.prototype (Tauri's freezePrototype), and
 # signals-core assigned valueOf and toString on its Signal prototype, which
@@ -48,3 +57,6 @@ overrides:
 # patches/README.md.
 patchedDependencies:
   '@preact/signals-core@1.14.5': patches/@preact__signals-core@1.14.5.patch
+  # The virtual-gap fix SprigEdit needs, from its own checkout: its
+  # patches/README.md has the reason and the removal criterion.
+  '@codemirror/view@6.43.15': vendor/sprigedit/patches/@codemirror__view@6.43.15.patch

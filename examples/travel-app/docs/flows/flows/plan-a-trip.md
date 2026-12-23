@@ -8,13 +8,17 @@ entry: home.trips
 
 **Goal:** start a new trip and land on its timeline, ready for activities.
 
-```mermaid
-flowchart TD
-  trips["@home.trips"] -->|"@home.trips#new-trip"| new["@home.new-trip"]
-  new -->|"@home.new-trip#create"| timeline["@trip.timeline"]
+---
+
+```starboard-flow
+@home.trips
+  #new-trip -> @home.new-trip
+
+@home.new-trip
+  #create -> @trip.timeline
 ```
 
-## Steps
+---
 
 1. Tap @home.trips#new-trip.
 2. Name the trip in @home.new-trip#name.

@@ -20,7 +20,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard fmt [--check]`: Rewrite the project's files in canonical form, listing each one.
 - `starboard lint [--json] [--fix] [--strict]`: Check the project and report its errors and warnings.
 - `starboard rules [--json]`: List every lint rule: its ID, kind, default severity and summary.
-- `starboard generate [--check]`: Write <content>/generated: the app map, the screen catalog and the wireframes.
+- `starboard generate [--check]`: Write <content>/generated: the app map, the screen catalog, the flows' pictures and the wireframes.
 - `starboard render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>`: Print one screen's, or with --widget one widget's, wireframe SVG.
 - `starboard capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]`: Screenshot every shipped screen with capture.command; record them as Gantry frames.
 - `starboard comps check [--screen ID]... [--json]`: Check recorded Figma file versions without rendering or changing files.
@@ -30,6 +30,7 @@ Usage: `starboard [--dir D] <command> [flags]`. `--dir D` works in directory D (
 - `starboard extends status`: Print the pin, the cache and the state of the vendored copy.
 - `starboard extends vendor`: Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
 - `starboard extends update [--to R] [--dry-run]`: Move the pin to another commit and report what changes in the base's widgets.
+- `starboard migrate flows [--check]`: Rewrite flows with a Mermaid diagram and a Steps heading as sections, listing each file.
 - `starboard schema <config|scene|screens>`: Print a JSON Schema: project config, design scene or screens.
 - `starboard mcp [--read-only]`: Serve the project to coding agents over MCP on stdin and stdout.
 - `starboard skills install [--agent A]... [--dry-run]`: Install the skills for each agent the project uses, or each --agent.
@@ -67,7 +68,7 @@ Write tools (left out by `--read-only`):
 - `starboard_widget_set(baseVersion?, delete?, fields?, format?, id, preview?)`: Create a widget, set or remove fields of one, or delete one, in the registry.
 - `starboard_widget_link(baseVersion?, format?, id, preview?)`: Point a widget's style picks at the tokens the linked design system declared for it with airframe widget declare: each pick becomes <id>-<region>-<role> where the token contract has that token for the widget (a list's item reads <list>-item-<role>), and the widget's tokens is set to its id.
 - `starboard_flow_set(baseVersion?, body?, format?, frontMatter?, id, preview?)`: Create a flow file, or set its front matter keys or replace its body.
-- `starboard_generate(preview?)`: Write <content>/generated (the app map, the screen catalog and the wireframes) as starboard generate does, and remove pages that are no longer generated.
+- `starboard_generate(preview?)`: Write <content>/generated (the app map, the screen catalog, the flows' pictures and the wireframes) as starboard generate does, and remove pages that are no longer generated.
 
 Agent skills: `starboard skills install [--agent A]...` installs `starboard`, `starboard-adopt`, `starboard-implement` and `starboard-propose` for claude-code, cursor, copilot, codex, gemini or aider (detecting which the project uses). `starboard skills hooks <agent|pre-commit>` prints configuration that runs `fmt` and `lint` after every edit.
 

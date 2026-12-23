@@ -370,6 +370,48 @@ export interface Flow {
    * "used in" the flows naming it here, as in the CLI's catalog.
    */
   screens: string[];
+  /**
+   * Whether the flow is in sections. False for the older format, with a
+   * Mermaid diagram and a Steps heading, which migrateFlow rewrites; its
+   * description and path are empty.
+   */
+  hasSections: boolean;
+  /** The first section, in Markdown. */
+  description: string;
+  path: FlowPath;
+}
+
+/** flows.Stop: a screen, in one of its states or "", or a moment, words for something that is not a screen. The others are "". */
+export interface FlowStop {
+  screen: string;
+  state: string;
+  moment: string;
+}
+
+/** flows.Move: one way on from a place, by region ("" for none in particular), always or only when. */
+export interface FlowMove {
+  region: string;
+  to: FlowStop;
+  when: string;
+  /** The // lines above the move, and the // text after it, without the slashes. */
+  comments: string[];
+  note: string;
+  line: number;
+}
+
+/** flows.Place: a stop and the moves that leave it. line is 0 for a place the path only points at. */
+export interface FlowPlace extends FlowStop {
+  moves: FlowMove[];
+  comments: string[];
+  note: string;
+  line: number;
+}
+
+/** flows.Path: every place in the flow, in the order the file first names them; what setFlowPath takes. */
+export interface FlowPath {
+  places: FlowPlace[];
+  /** The // lines after the last place. */
+  comments: string[];
 }
 
 /** core.FlowStep: screen and state are the step's first reference's, or "", and region is the first region the step names on that screen. */
@@ -381,6 +423,8 @@ export interface FlowStep {
   /** The screen state the reference names after ~, or "". */
   state: string;
   branches: string[];
+  /** The fenced blocks under the step, fences included, or "". */
+  code: string;
   line: number;
 }
 
@@ -438,6 +482,10 @@ export type EditOpName =
   | "moveRegionTo"
   | "setFlowMeta"
   | "writeFlowBody"
+  | "setFlowDescription"
+  | "setFlowPath"
+  | "setFlowSteps"
+  | "migrateFlow"
   | "addFlow"
   | "removeFlow"
   | "addWidget"

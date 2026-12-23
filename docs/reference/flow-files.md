@@ -1,11 +1,44 @@
 ---
 title: Flow files
-description: The format of a flow file - front matter, references, the Mermaid diagram, the Steps list and platform adaptations.
+description: The format of a flow file - its sections, front matter, references, description, path and steps.
 ---
 
 A flow is a Markdown file in `flows/` under the content root:
 `docs/flows/flows/<id>.md`. [Flows](../../concepts/flows/) explains what
 flows are for; this page is the format.
+
+## Sections
+
+A flow has four sections, with a `---` line between each and the next:
+
+````markdown
+---
+id: export-a-note
+title: Export a note
+status: shipped
+entry: library.main
+---
+
+**Goal:** get a note out of the app as a file.
+
+---
+
+```starboard-flow
+@library.main
+  #more -> @notes.export
+```
+
+---
+
+1. Choose Export from @library.main#more.
+2. Tap @notes.export#export.
+````
+
+They are the [front matter](#front-matter), the
+[description](#the-description), the [path](#the-path) and the
+[steps](#the-steps). The description and the steps may be empty; the path's
+block is always there, even with nothing in it. A section out of place is
+[flow-section-invalid](../../rules/flow-section-invalid/).
 
 ## Front matter
 
@@ -33,8 +66,8 @@ platforms: [macos, windows]
 | `platforms` | no | The platforms the flow applies to. Default: every configured platform. |
 
 `starboard fmt` writes the keys in the order above and removes trailing
-whitespace from the file; it leaves the Markdown and the diagram as they
-are. Anchors and aliases are not allowed
+whitespace from the file. It lines up the arrows of the path and leaves
+the words of the description and the steps as they are. Anchors and aliases are not allowed
 ([yaml-alias-not-allowed](../../rules/yaml-alias-not-allowed/)).
 
 ## References
@@ -54,57 +87,82 @@ must declare it ([state-unknown](../../rules/state-unknown/)). The
 walk-through draws a step whose reference names a state with the screen in
 that state; a reference without one shows the screen's first state.
 
-## Body
+## The description
 
-The body is ordinary Markdown. Starboard reads these parts of it:
-
-**Goal.** A paragraph, by convention starting `**Goal:**`, saying what the
-person wants. It is for readers; Starboard does not check it.
-
-**The diagram.** A fenced `mermaid` block holding a flowchart. Screen nodes
-are references in quotes, and edge labels can be region references:
-
-```mermaid
-flowchart TD
-  library["@library.main"] -->|"@library.main#more"| export["@notes.export"]
-  export -->|"@notes.export#export"| library
-```
-
-References in the diagram are checked like any other.
-[flow-ref-not-in-diagram](../../rules/flow-ref-not-in-diagram/) warns when
-the text refers to a screen the diagram leaves out.
-
-**Steps.** The first numbered list after a heading named `Steps` (any
-level, any case). Each item is one step, numbered in order whatever number
-the Markdown gives it. The step's first reference is the screen it
-happens on, and the first region it names on that screen is where to act:
-"On `@plants.list`, choose `@plants.list#due-plant`" acts on `due-plant`.
-The web app's walk-through shows both;
-[step-without-ref](../../rules/step-without-ref/) warns about a step
-without one. A step's nested bullets are its branches. The list ends at the
-next heading, an unindented bullet, or an unindented line after a blank
-line.
+Markdown for readers. Starboard checks the references in it and reads
+nothing else from it. By convention it opens with a `**Goal:**` paragraph
+saying what the person wants, and ends with a `## Platform adaptations`
+list when the flow differs on a platform:
 
 ```markdown
-## Steps
+**Goal:** get a note out of the app as a file.
 
-1. Select the note in @library.main#notes.
-2. Choose Export from @library.main#more.
-3. Choose a format in @notes.export#format and a place in
-   @notes.export#location.
-4. Tap @notes.export#export.
-```
-
-**Platform adaptations.** By convention, a `## Platform adaptations`
-section lists how the flow differs on a platform, one bullet each:
-
-```markdown
 ## Platform adaptations
 
 - **web:** @notes.export is proposed; the web app cannot export yet.
 ```
 
-Starboard checks its references like any others and reads nothing else from
-it.
+## The path
 
-These examples are `examples/desktop-notes/docs/flows/flows/export-a-note.md`.
+A fenced `starboard-flow` block that says where the flow goes:
+
+```text
+@library.main
+  #more -> @notes.export
+
+@notes.export
+  #export -> @library.main
+  #export -> "No space left" when "the disk is full"
+
+"No space left"
+  -> @notes.export
+```
+
+- **A place** is an unindented line: a screen, `@screen.id` or
+  `@screen.id~state`, or a **moment**, a quoted phrase for something that is
+  not a screen, such as an error or something the system does.
+- **A move** is an indented line under the place it leaves:
+  `#region -> place when "condition"`. The region is one of that screen's,
+  written without the screen. Leave it out when no one region leads on, and
+  leave `when` out when the move always happens. A moment has no regions.
+- A place with no moves of its own needs no line; pointing at it is enough.
+- `//` starts a comment, on its own line or after a place or a move.
+  `starboard fmt` keeps comments.
+- In a quoted phrase, write `\"` for a quotation mark and `\\` for a
+  backslash.
+
+The flow starts at its `entry`, so the path does not repeat that. It says
+nothing about where things are drawn: the web app arranges the picture, and
+dragging screens and arrows there writes these lines. References in the
+path are checked like any other.
+[flow-ref-not-in-diagram](../../rules/flow-ref-not-in-diagram/) warns when
+the description or the steps refer to a screen the path does not visit.
+
+## The steps
+
+A numbered list, and nothing else. Each item is one step, numbered in order
+whatever number the Markdown gives it. The step's first reference is the
+screen it happens on, and the first region it names on that screen is where
+to act: "On `@plants.list`, choose `@plants.list#due-plant`" acts on
+`due-plant`. The web app's walk-through shows both;
+[step-without-ref](../../rules/step-without-ref/) warns about a step
+without one. A step's nested bullets are its branches: what happens
+otherwise.
+
+```markdown
+1. Select the note in @library.main#notes.
+2. Choose Export from @library.main#more.
+3. Choose a format in @notes.export#format and a place in
+   @notes.export#location.
+4. Tap @notes.export#export.
+   - With no space left, an error says so and nothing is written.
+```
+
+## Older flows
+
+Before flows had sections, the path was a fenced `mermaid` flowchart and
+the steps were the first numbered list under a heading named `Steps`.
+Starboard still reads and checks such a flow, and
+[flow-format-old](../../rules/flow-format-old/) warns about it. Run
+[`starboard migrate flows`](../cli/#starboard-migrate-flows) to rewrite
+every one as sections.

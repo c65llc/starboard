@@ -204,16 +204,16 @@ const flow = "---\n" +
 	"entry: home.main\n" +
 	"---\n" +
 	"\n" +
-	"# An example flow\n" +
-	"\n" +
 	"**Goal:** show how a flow reads. Replace this flow with one of your own.\n" +
 	"\n" +
-	"```mermaid\n" +
-	"flowchart TD\n" +
-	"  A[\"@home.main\"] -->|\"@home.main#start\"| B[Started]\n" +
+	"---\n" +
+	"\n" +
+	"```starboard-flow\n" +
+	"@home.main\n" +
+	"  #start -> \"Started\"\n" +
 	"```\n" +
 	"\n" +
-	"## Steps\n" +
+	"---\n" +
 	"\n" +
 	"1. Open the app on @home.main.\n" +
 	"2. Tap @home.main#start.\n"
@@ -225,9 +225,10 @@ const readme = "# Flows\n" +
 	"\n" +
 	"- `screens.yaml` registers every screen: its area, purpose, presentation,\n" +
 	"  status, source files and a wireframe layout of named regions.\n" +
-	"- `flows/` holds one Markdown file per user flow: front matter, a goal, a\n" +
-	"  Mermaid diagram and numbered steps. Screens and regions are written as\n" +
-	"  `@screen.id` and `@screen.id#region`.\n" +
+	"- `flows/` holds one Markdown file per user flow: front matter, a\n" +
+	"  description, the path between screens and numbered steps, with a `---`\n" +
+	"  line between them. Screens and regions are written as `@screen.id` and\n" +
+	"  `@screen.id#region`.\n" +
 	"- `generated/` is written by `starboard generate`. Never edit it by hand.\n" +
 	"\n" +
 	"`starboard init` added lines to the repository's `.gitattributes` that keep\n" +

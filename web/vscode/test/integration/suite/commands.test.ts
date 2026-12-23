@@ -170,7 +170,7 @@ describe("New screen, New flow, Format and Fix", () => {
       assert.deepEqual(ui.errors, []);
       assert.equal(
         onDisk(NEW_FLOW),
-        `---\nid: plan-a-day\ntitle: Plan a day\nstatus: proposed\nentry: ${entry}\n---\n\n## Steps\n`,
+        `---\nid: plan-a-day\ntitle: Plan a day\nstatus: proposed\nentry: ${entry}\n---\n\n---\n\n\`\`\`starboard-flow\n@${entry}\n\`\`\`\n`,
       );
       assert.equal(vscode.window.activeTextEditor?.document.uri.toString(), fileIn(root, NEW_FLOW).toString());
     } finally {

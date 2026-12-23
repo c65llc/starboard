@@ -9,13 +9,17 @@ platforms: [ios]
 
 # Add an activity
 
-```mermaid
-flowchart TD
-  A["@trip.timeline"] -->|"@trip.timeline#add-activity"| B["@activity.editor"]
-  B -->|"@activity.editor#save"| A
+---
+
+```starboard-flow
+@trip.timeline
+  #add-activity -> @activity.editor
+
+@activity.editor
+  #save -> @trip.timeline
 ```
 
-## Steps
+---
 
 1. On @trip.timeline, tap @trip.timeline#add-activity.
 2. Fill in @activity.editor#name and tap @activity.editor#save.

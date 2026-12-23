@@ -17,8 +17,7 @@ device: no server, no telemetry, fonts self-hosted.
   to remove. Until the next edit, the header then offers **Downloaded —
   download again**, in case the browser blocked or lost the download.
 - **Offline**: the service worker precaches the app, the core and the
-  example after the first load (Mermaid's diagram types other than the
-  flowchart are cached on first use).
+  example after the first load.
 - **Explore the example project** opens `examples/travel-app`, bundled at
   build time, in memory.
 - **Live demos**: `/app/?demo=<name>` opens one of uijig.com's example
@@ -47,6 +46,10 @@ The app chooses by feature detection, never by user agent.
   a file changed on disk is reloaded, never overwritten.
 - `src/router.ts` — hash routes `#/`, `#/screens[/<id>]`, `#/flows`,
   `#/flows/<id>/edit|walk`, `#/map`. `src/App.tsx` maps each to a view.
+- `src/flows/` — the flow editor's logic: the path's edits and layout, the
+  steps, one flow's drafts and saves (`session.ts`), the Source view's
+  CodeMirror, and SprigEdit for the description (`sprig.ts`, from the
+  submodule `web/vendor/sprigedit`).
 - `src/generated/chrome.css` — the chrome's design tokens (light and dark,
   standard and touch density, the macOS overlay title bar), emitted by
   Airframe from `airframe.yaml` in this directory, which extends the shared
@@ -92,7 +95,7 @@ meta tag does not reach), run under it.
 Size budgets (`test/unit/budget.test.ts`, on `dist/`): the app shell (the
 entry's static imports, the core's worker, `wasm_exec.js` and the service
 worker registration) at most 250 kB of JS gzipped; `starboard.wasm` at most
-8 MB raw and 2 MB brotli. Without a build the test skips and says so; with
+8.25 MB raw and 2 MB brotli. Without a build the test skips and says so; with
 `CI` set it fails instead.
 
 Firefox runs the view-only specs (open, readonly-download, offline). On

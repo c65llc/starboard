@@ -65,6 +65,8 @@ docs/flows/comps/** binary
 docs/flows/README.md
 docs/flows/flows/example.md
 docs/flows/generated/app-map.md
+docs/flows/generated/flows.md
+docs/flows/generated/flows/example.svg
 docs/flows/generated/screens.md
 docs/flows/generated/wireframes/home.main.phone.svg
 docs/flows/generated/wireframes/home.main.web-narrow.svg

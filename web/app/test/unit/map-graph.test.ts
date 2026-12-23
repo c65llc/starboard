@@ -229,7 +229,7 @@ describe("isCrowded", () => {
 
 describe("entryOf", () => {
   const all = { platform: "", showProposed: true };
-  const flow = (id: string, first: string) => ({ id, title: id, steps: [{ number: 1, text: "", screen: first, region: "", state: "", branches: [], line: 1 }] }) as unknown as Model["flows"][number];
+  const flow = (id: string, first: string) => ({ id, title: id, steps: [{ number: 1, text: "", screen: first, region: "", state: "", branches: [], code: "", line: 1 }] }) as unknown as Model["flows"][number];
 
   it("is where most flows start, then the first screen nothing leads to, then the first", () => {
     const m = app();

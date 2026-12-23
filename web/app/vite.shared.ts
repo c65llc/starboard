@@ -75,3 +75,33 @@ export function coreAssets(base: string): Plugin {
     },
   };
 }
+
+const NOT_SHIPPED = "\0starboard-not-shipped";
+const NO_STYLES = "\0starboard-no-styles";
+
+/**
+ * sprigedit fits SprigEdit (vendor/sprigedit), the description's editor, to
+ * the app. Its sources import their stylesheets, which would go into the
+ * page; the app links them into the editor's shadow root instead
+ * (src/flows/sprig.css), so those imports are empty here. And its two
+ * optional renderers, for diagrams and formulas, are megabytes a flow's
+ * description has no use for: loading one fails, and SprigEdit then shows
+ * the block's text.
+ */
+export function sprigedit(): Plugin {
+  const styles = fileURLToPath(new URL("../vendor/sprigedit/packages/markdown-editor/src", import.meta.url));
+  return {
+    name: "starboard-sprigedit",
+    enforce: "pre",
+    config: () => ({ resolve: { alias: { "@sprigedit/markdown-editor-css": styles } } }),
+    resolveId(source, importer) {
+      if (!importer?.includes("/vendor/sprigedit/")) return null;
+      if (/^(mermaid|katex)(\/|$)/.test(source)) return NOT_SHIPPED;
+      return source.endsWith(".css") && /\.ts$/.test(importer) ? NO_STYLES : null;
+    },
+    load(id) {
+      if (id === NOT_SHIPPED) return 'throw new Error("Starboard does not include this renderer");\nexport default undefined;\n';
+      return id === NO_STYLES ? "export {};\n" : null;
+    },
+  };
+}
