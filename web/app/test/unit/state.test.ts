@@ -1046,3 +1046,60 @@ describe("edits submitted throughout the external refresh window", () => {
     expect(await base.readAll()).toEqual(project);
   });
 });
+
+describe("undo's steps and restores", () => {
+  const FLOW = "docs/flows/flows/a.md";
+  const MAP = "docs/flows/generated/app-map.md";
+
+  async function edited(files: Files = project) {
+    const host = createMemoryHost(files, { name: "p" });
+    const log: string[] = [];
+    const state = createState(fakeCore(log));
+    await state.open(host);
+    let made: FileChange | undefined;
+    await state.applyEdit([{ op: "set", key: FLOW, value: "# B\n" }], (change) => { made = change; });
+    if (!made) throw new Error("the edit was not heard");
+    log.length = 0;
+    return { host, state, step: made, log };
+  }
+
+  it("puts back exactly what a step left, and makes it again", async () => {
+    const { state, step } = await edited();
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(state.files.value).toEqual(project);
+    expect(await state.applyStep("redo", step)).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# B\n");
+  });
+
+  it("writes nothing over a file that changed since", async () => {
+    const { host, state, step } = await edited();
+    host.put(FLOW, "theirs");
+    await state.reload();
+    const before = state.files.value;
+    await state.applyStep("undo", step).catch(() => undefined);
+    expect(state.files.value).toEqual(before);
+    expect(state.files.value[FLOW]).toBe("theirs");
+  });
+
+  it("restores older texts and makes the generated pages again", async () => {
+    const { state, log } = await edited();
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" })).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# Older\n");
+    expect(log).toContain("generate");
+  });
+
+  it("says which errors a restore would bring, not those there already nor the generated pages'", async () => {
+    const error = (file: string, message: string) => ({ rule: "r", severity: "error" as const, file, path: "", message, docs: "" });
+    const core: StateCore = {
+      ...fakeCore(),
+      lint: (files) => Promise.resolve({
+        diagnostics: [error("starboard.yaml", "old"), ...(files[FLOW] === "bad" ? [error(FLOW, "new"), error(MAP, "stale"), { ...error(FLOW, "meh"), severity: "warn" as const }] : [])],
+        errors: 0, warnings: 0, passed: true,
+      }),
+    };
+    const state = createState(core);
+    await state.open(createMemoryHost(project, { name: "p" }));
+    expect(await state.newErrors({ [FLOW]: "bad" })).toEqual([`${FLOW}: new`]);
+    expect(await state.newErrors({ [FLOW]: "good" })).toEqual([]);
+  });
+});

@@ -22,7 +22,7 @@ import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
 import { isGenerated } from "./host/host.ts";
 import { projectCommand, recorded, redoLabel, undoLabel } from "./screens/history.ts";
-import { words } from "./screens/editor.ts";
+import { saveStatus, words } from "./screens/editor.ts";
 import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
@@ -247,7 +247,9 @@ export const shellHost: ShellHost = {
     restore: async (label, texts) => {
       if (screenDraft.peek()) return "Not restored: save or discard the draft in Screens first, then restore.";
       const outcome = await recorded(label, (onChange) => app.applyRestore(texts, onChange));
-      return outcome === "saved" || outcome === "pending" ? null : (app.notice.peek() ?? words(outcome));
+      if (outcome !== "saved" && outcome !== "pending") return app.notice.peek() ?? words(outcome);
+      saveStatus.value = "Restored";
+      return null;
     },
   },
 

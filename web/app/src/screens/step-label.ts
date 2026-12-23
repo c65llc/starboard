@@ -46,9 +46,13 @@ export function opsLabel(ops: readonly EditOp[]): string {
   return isAlone && op.key ? `Change ${title(op.key)}` : "Change Properties";
 }
 
-/** opsMergeKey is the one value ops set, so that nudging it is one step; undefined for any other edit. */
+/**
+ * opsMergeKey is the one plain value ops set, so that nudging it is one step;
+ * undefined for any other edit. A list or a mapping, such as a link's
+ * parameters, is not one value: adding to it and taking from it are two steps.
+ */
 export function opsMergeKey(ops: readonly EditOp[]): string | undefined {
   const [op, ...rest] = ops;
-  if (!op || rest.length > 0 || op.op !== "set") return undefined;
+  if (!op || rest.length > 0 || op.op !== "set" || !["string", "number", "boolean"].includes(typeof op.value)) return undefined;
   return JSON.stringify([op.widget ?? "", op.screen ?? "", op.path ?? "", op.key ?? ""]);
 }

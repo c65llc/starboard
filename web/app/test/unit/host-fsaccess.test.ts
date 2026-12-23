@@ -352,6 +352,18 @@ describe("the fsaccess host", () => {
     expect(dir.read("docs/flows/flows/a.md")).toBeUndefined();
   });
 
+  it("deletes a file it made, while the file holds what it wrote", async () => {
+    const { dir, host } = await opened();
+    const made = "docs/flows/permissions.yaml";
+    await host.write({ [made]: "x\n" });
+    await host.write({ [made]: null });
+    expect(dir.read(made)).toBeUndefined();
+    await host.write({ [made]: "x\n" });
+    dir.put(made, "theirs\n");
+    await expect(host.write({ [made]: null })).rejects.toBeInstanceOf(DeletionRefusedError);
+    expect(dir.read(made)).toBe("theirs\n");
+  });
+
   it("reads git's index, or none in a folder that is no repository's top", async () => {
     const { dir, host } = await opened();
     expect(await host.gitIndex()).toBeNull();

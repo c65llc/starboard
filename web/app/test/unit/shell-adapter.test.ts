@@ -7,12 +7,12 @@
 
 import { render } from "preact";
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
 import { keepDraft } from "../../src/drafts.ts";
 import { hrefFor, route } from "../../src/router.ts";
-import { chosen } from "../../src/screens/editor.ts";
+import { chosen, saveStatus } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
 import { studioBridge } from "../../src/state/studio.ts";
 import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
@@ -185,5 +185,21 @@ describe("Starboard's shell host", () => {
     await shellHost.openDesktopFolder();
     expect(shellHost.desktopRecentsChanged()).not.toBe(before);
     expect(nativeRecentsChanged.value).toBe((before as number) + 1);
+  });
+
+  it("says a version was restored, over whatever undo said last, and why when it was not", async () => {
+    const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
+    try {
+      saveStatus.value = "Can't undo Insert Region";
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" })).toBeNull();
+      expect(saveStatus.value).toBe("Restored");
+      app.notice.value = "Not saved: the disk is full.";
+      restored.mockResolvedValue("failed");
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" })).toBe("Not saved: the disk is full.");
+    } finally {
+      restored.mockRestore();
+      app.notice.value = null;
+      saveStatus.value = null;
+    }
   });
 });

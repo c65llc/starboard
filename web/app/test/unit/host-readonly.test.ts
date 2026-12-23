@@ -115,6 +115,10 @@ describe("pending changes", () => {
     const host = await fromDirectoryInput(picked("travel-app", project), { scope });
     await expect(host.write({ "docs/flows/screens.yaml": null })).rejects.toBeInstanceOf(DeletionRefusedError);
     expect(host.pending).toEqual({});
+    // One the app made is only no longer kept.
+    await host.write({ "docs/flows/made.yaml": "x\n" });
+    await host.write({ "docs/flows/made.yaml": null });
+    expect(host.pending).toEqual({});
   });
 
   it("downloadPending gives one changed file as itself", async () => {

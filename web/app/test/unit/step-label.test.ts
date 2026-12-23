@@ -29,5 +29,8 @@ describe("opsMergeKey", () => {
     expect(opsMergeKey([set("gap"), set("label")])).toBeUndefined();
     expect(opsMergeKey([{ op: "insertRegion", screen: "home" }])).toBeUndefined();
     expect(opsMergeKey([])).toBeUndefined();
+    expect(opsMergeKey([{ op: "set", screen: "home", path: "0", key: "params", valueSource: "{a: 1}" }])).toBeUndefined();
+    expect(opsMergeKey([{ op: "set", screen: "home", path: "0", key: "layouts.web", value: [] }])).toBeUndefined();
+    expect(opsMergeKey([{ op: "set", screen: "home", path: "0", key: "label", value: null }])).toBeUndefined();
   });
 });
