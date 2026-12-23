@@ -23,7 +23,7 @@ import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/st
 import { DEFAULT_CONTENT, isGenerated as isGeneratedIn } from "./host/host.ts";
 import type { Host, Stamp } from "./host/host.ts";
 import { editChanges, editWithoutNewWidgetErrors } from "./edits/validate.ts";
-import { blockedBy, saveLabel, sides, textIn } from "./undo-steps.ts";
+import { blockedBy, checkShown, saveLabel, sides, textIn } from "./undo-steps.ts";
 import type { Direction, Texts } from "./undo-steps.ts";
 
 /** The part of core the state calls. */
@@ -462,10 +462,13 @@ export function createState(core: StateCore) {
     }
   }
 
-  /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. */
-  async function applyRestore(texts: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+  /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. It rejects, writing nothing, when a file no longer holds its text of shown (checkShown). */
+  async function applyRestore(texts: Files, shown: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     let unmade: string | null = null;
-    const outcome = await change((f) => withPages(f, texts, texts, (cause) => { unmade = cause; }), onChange);
+    const outcome = await change(async (f) => {
+      checkShown(f, shown);
+      return withPages(f, texts, texts, (cause) => { unmade = cause; });
+    }, onChange);
     if (unmade !== null && (outcome === "saved" || outcome === "pending")) notice.value = `Restored. ${unmadeNotice(unmade)}`;
     return outcome;
   }

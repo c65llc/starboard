@@ -1095,17 +1095,27 @@ describe("undo's steps and restores", () => {
 
   it("restores older texts and makes the generated pages again", async () => {
     const { state, log } = await edited();
-    expect(await state.applyRestore({ [FLOW]: "# Older\n" })).toBe("saved");
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, {})).toBe("saved");
     expect(state.files.value[FLOW]).toBe("# Older\n");
     expect(log).toContain("generate");
     expect(state.notice.value).toBeNull();
+  });
+
+  it("restores nothing over a file an edit queued ahead of it changed", async () => {
+    const { state } = await edited();
+    const shown = state.files.value;
+    const ahead = state.applyChanges({ [FLOW]: "# Newer\n" });
+    await expect(state.applyRestore({ [FLOW]: "# Older\n" }, shown)).rejects.toThrow(`Not restored: ${FLOW} changed`);
+    expect(await ahead).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# Newer\n");
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, state.files.value)).toBe("saved");
   });
 
   it("restores older texts core can't make the pages from, and says why", async () => {
     const core: StateCore = { ...fakeCore(), edit: () => Promise.reject(new Error("the flow does not parse.")) };
     const state = createState(core);
     await state.open(createMemoryHost(project, { name: "p" }));
-    expect(await state.applyRestore({ [FLOW]: "bad" })).toBe("saved");
+    expect(await state.applyRestore({ [FLOW]: "bad" }, {})).toBe("saved");
     expect(state.files.value[FLOW]).toBe("bad");
     expect(state.notice.value).toBe("Restored. The generated pages were left as they were: the flow does not parse. Fix that, then choose Generate Pages.");
   });

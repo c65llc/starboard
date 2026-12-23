@@ -217,11 +217,11 @@ describe("Starboard's shell host", () => {
     const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
     try {
       saveStatus.value = "Can't undo Insert Region";
-      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" })).toBeNull();
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBeNull();
       expect(saveStatus.value).toBe("Restored");
       app.notice.value = "Not saved: the disk is full.";
       restored.mockResolvedValue("failed");
-      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" })).toBe("Not saved: the disk is full.");
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBe("Not saved: the disk is full.");
     } finally {
       restored.mockRestore();
       app.notice.value = null;

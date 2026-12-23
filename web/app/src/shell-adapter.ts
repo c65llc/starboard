@@ -254,9 +254,9 @@ export const shellHost: ShellHost = {
     undoLabel: () => undoLabel.value,
     redoLabel: () => redoLabel.value,
     problems: (texts) => app.newErrors(texts),
-    restore: async (label, texts) => {
+    restore: async (label, texts, shown) => {
       if (screenDraft.peek()) return "Not restored: save or discard the draft in Screens first, then restore.";
-      const outcome = await recorded(label, (onChange) => app.applyRestore(texts, onChange));
+      const outcome = await recorded(label, (onChange) => app.applyRestore(texts, shown, onChange));
       if (outcome !== "saved" && outcome !== "pending") return app.notice.peek() ?? words(outcome);
       saveStatus.value = "Restored";
       return null;
