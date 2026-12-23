@@ -26,6 +26,7 @@ import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
 import type { StudioEntry } from "./studio.ts";
+import { CONFIG_FILE, DEFAULT_CONTENT, inContent } from "./host/host.ts";
 import { createSuiteLinks } from "./host/suite-catalog.ts";
 import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
@@ -177,8 +178,18 @@ const studio: ShellStudio = {
   },
 };
 
-/** isAuthored reports whether path is a file people write: not a page made from the others, nor a vendored copy. */
-const isAuthored = (path: string): boolean => !app.isGenerated(path) && !path.startsWith(".starboard/");
+/**
+ * historyFiles is the open project's files History keeps: starboard.yaml and
+ * what people write under the content root, which is all the app may write
+ * back. Not the generated pages, hidden folders (vendored copies among them),
+ * or the code and pictures a project names, whose text the app never has.
+ */
+function historyFiles(): Record<string, string> {
+  const content = app.host.value?.content ?? DEFAULT_CONTENT;
+  const listed = app.host.value?.listedOnly?.() ?? new Set<string>();
+  const isKept = (path: string) => path === CONFIG_FILE || (inContent(path, content) && !app.isGenerated(path) && !listed.has(path) && !path.split("/").some((part) => part.startsWith(".")));
+  return Object.fromEntries(Object.entries(app.files.value).filter(([path]) => isKept(path)));
+}
 
 /** recordShowing is the flow showing and its file, or the screen or widget and the one they are all in. */
 function recordShowing(): { name: string; files: string[] } | null {
@@ -237,7 +248,7 @@ export const shellHost: ShellHost = {
   notice: () => null,
 
   history: {
-    files: () => Object.fromEntries(Object.entries(app.files.value).filter(([path]) => isAuthored(path))),
+    files: historyFiles,
     reads: () => app.reads.value,
     record: recordShowing,
     undoLabel: () => undoLabel.value,

@@ -199,6 +199,20 @@ describe("Starboard's shell host", () => {
     }
   });
 
+  it("gives History only what the app may write: no code, screenshots or vocabularies the project names, nor hidden folders", () => {
+    const { files, host } = app;
+    const was = [files.value, host.value] as const;
+    host.value = { content: "docs/flows", listedOnly: () => new Set(["docs/flows/shot.png", "src/App.tsx"]) } as unknown as typeof host.value;
+    files.value = { "starboard.yaml": "c", "docs/flows/screens.yaml": "s", "docs/flows/shot.png": "", "docs/flows/.git/x": "x", "src/App.tsx": "", "tokens/words.yaml": "w" };
+    try {
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "docs/flows/screens.yaml": "s" });
+      host.value = null;
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "docs/flows/screens.yaml": "s", "docs/flows/shot.png": "" });
+    } finally {
+      [files.value, host.value] = was;
+    }
+  });
+
   it("says a version was restored, over whatever undo said last, and why when it was not", async () => {
     const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
     try {
