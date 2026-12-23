@@ -37,6 +37,7 @@ mod cli;
 mod confine;
 mod fsops;
 mod git_access;
+mod history;
 mod menu;
 mod navigation;
 mod new_project;
@@ -57,6 +58,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
+use tarmac_desktop::kept::{About, Kept};
 
 use crate::recents::Recent;
 use crate::roots::Roots;
@@ -364,11 +366,28 @@ impl Desktop {
     /// write writes under the content root Rust reads from starboard.yaml
     /// on disk now (so an editor's change to it counts at once); the page
     /// names none, cannot move it (fsops::write), and when Rust cannot read
-    /// it for certain, nothing is written.
-    fn write(&self, id: u32, changes: &BTreeMap<String, Option<String>>) -> Result<(), Refusal> {
+    /// it for certain, nothing is written. History keeps the texts before
+    /// and after it, as about says; a failure to keep them stops nothing.
+    fn write(
+        &self,
+        id: u32,
+        changes: &BTreeMap<String, Option<String>>,
+        about: &About,
+        kept: &Kept,
+    ) -> Result<(), Refusal> {
         let root = self.root(id)?;
         let content = roots::read_content(&root)?;
-        fsops::write(&root, &content, changes)
+        kept.write(
+            &root,
+            about,
+            changes,
+            &|path| history::read(&root, path),
+            || {
+                fsops::write(&root, &content, changes, &|path| {
+                    kept.may_delete(&root, path)
+                })
+            },
+        )
     }
 }
 
@@ -641,10 +660,12 @@ async fn stat(
 #[tauri::command]
 async fn write(
     desktop: tauri::State<'_, Desktop>,
+    kept: tauri::State<'_, Arc<Kept>>,
     root_id: u32,
     changes: BTreeMap<String, Option<String>>,
+    about: About,
 ) -> Reply<()> {
-    desktop.write(root_id, &changes)
+    desktop.write(root_id, &changes, &about, &kept)
 }
 
 /// agent_key_status says whether a key is saved for base_url's origin.
@@ -802,6 +823,7 @@ fn main() {
             app.manage(agent::Agent::new(Box::new(agent::Keychain)));
             let git = git_access::load();
             app.manage(git.clone());
+            app.manage(history::load(git.clone()));
             app.manage(Arc::new(
                 acp::Acp::new(acp::settings_file()).with_git_access(git),
             ));
@@ -863,7 +885,6 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_dialog,
             studio::studio_branch,
-            studio::git_index,
             git_access::git_access_state,
             git_access::git_access_set,
             studio::studio_path,
@@ -898,7 +919,15 @@ fn main() {
             acp_stop,
             cli::cli_offer,
             cli::cli_install,
-            menu::menu_commands
+            menu::menu_commands,
+            menu::menu_undo,
+            history::history_sync,
+            history::history_list,
+            history::history_texts,
+            history::history_clear,
+            history::git_look,
+            history::git_versions,
+            history::git_version_text
         ])
         .build(tauri::generate_context!())
         .expect("error while building Starboard")
@@ -994,6 +1023,23 @@ mod tests {
 
     use super::*;
     use crate::testdir::TestDir;
+    use tarmac_desktop::git_access::GitAccess;
+
+    /// kept is a History under d, outside the projects.
+    fn kept(d: &TestDir) -> Kept {
+        let settings = d.path().join("settings.json");
+        let git = GitAccess::from_parts(git_access::APP, settings, false);
+        Kept::new("Starboard", Some(d.path().join("history")), Arc::new(git))
+    }
+
+    impl Desktop {
+        /// put is write by an app with nowhere to keep a History.
+        fn put(&self, id: u32, changes: &BTreeMap<String, Option<String>>) -> Result<(), Refusal> {
+            let git = GitAccess::from_parts(git_access::APP, PathBuf::new(), false);
+            let kept = Kept::new("Starboard", None, Arc::new(git));
+            self.write(id, changes, &About::default(), &kept)
+        }
+    }
 
     fn project(d: &TestDir, name: &str) -> PathBuf {
         d.write(&format!("{name}/starboard.yaml"), "version: 1\n");
@@ -1116,7 +1162,36 @@ mod tests {
         assert_eq!(desk.list(7, None).unwrap_err().name, "UnknownRootError");
         assert!(desk.read_text(7, "starboard.yaml").is_err());
         assert!(desk.stat(7, "starboard.yaml").is_err());
-        assert!(desk.write(7, &BTreeMap::new()).is_err());
+        assert!(desk.put(7, &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn a_save_is_kept_and_only_a_file_the_app_made_can_be_unmade() {
+        let d = TestDir::new();
+        let desk = Desktop::new(None, None);
+        let id = desk.open(&project(&d, "alpha")).unwrap().root_id;
+        let kept = kept(&d);
+        let about = |path: &str| About {
+            label: "New Screen".into(),
+            kept: vec![path.into()],
+        };
+        let new = "docs/flows/new.yaml";
+        desk.write(id, &one(new, Some("x")), &about(new), &kept)
+            .unwrap();
+        let root = desk.root(id).unwrap();
+        let steps = kept.steps(&root).unwrap();
+        assert_eq!(steps[0].label, "New Screen");
+        assert_eq!(steps[0].files[0].path, new);
+
+        d.write("alpha/docs/flows/theirs.yaml", "x");
+        let theirs = "docs/flows/theirs.yaml";
+        let err = desk
+            .write(id, &one(theirs, None), &about(theirs), &kept)
+            .unwrap_err();
+        assert_eq!(err.name, "DeletionRefusedError");
+        desk.write(id, &one(new, None), &about(new), &kept).unwrap();
+        assert!(!d.path().join("alpha").join(new).exists());
+        assert_eq!(kept.steps(&root).unwrap()[0].files[0].change, "deleted");
     }
 
     /// Review Focus 1, through every command.
@@ -1136,8 +1211,8 @@ mod tests {
             assert!(desk.list(id, Some(bad)).is_err(), "{bad}");
             assert!(desk.read_text(id, bad).is_err(), "{bad}");
             assert!(desk.stat(id, bad).is_err(), "{bad}");
-            assert!(desk.write(id, &one(bad, Some("x"))).is_err(), "{bad}");
-            assert!(desk.write(id, &one(bad, None)).is_err(), "{bad}");
+            assert!(desk.put(id, &one(bad, Some("x"))).is_err(), "{bad}");
+            assert!(desk.put(id, &one(bad, None)).is_err(), "{bad}");
         }
         assert_eq!(d.read("secret.txt"), "secret");
     }
@@ -1159,10 +1234,10 @@ mod tests {
         assert!(desk.read_text(id, "docs/flows/out/secret.yaml").is_err());
         assert!(desk.stat(id, "docs/flows/out/secret.yaml").is_err());
         assert!(desk
-            .write(id, &one("docs/flows/out/secret.yaml", Some("pwned")))
+            .put(id, &one("docs/flows/out/secret.yaml", Some("pwned")))
             .is_err());
         assert!(desk
-            .write(id, &one("docs/flows/generated/out/secret.yaml", None))
+            .put(id, &one("docs/flows/generated/out/secret.yaml", None))
             .is_err());
         assert_eq!(outside.read("secret.yaml"), "secret");
     }
@@ -1175,6 +1250,7 @@ mod tests {
         d.write("alpha/docs/flows/screens.yaml", "keep");
         d.write("alpha/docs/flows/generated/x.md", "gen");
         d.write("alpha/docs/flows/flows/plan.md", "flow");
+        d.write("alpha/docs/flows/flows/notes.yaml", "keep");
         let desk = Desktop::new(None, None);
         let id = desk.open(&p).unwrap().root_id;
         for bad in [
@@ -1183,16 +1259,17 @@ mod tests {
             "docs/flows/flows/notes.yaml",
         ] {
             assert_eq!(
-                desk.write(id, &one(bad, None)).unwrap_err().name,
+                desk.put(id, &one(bad, None)).unwrap_err().name,
                 "DeletionRefusedError",
                 "{bad}"
             );
         }
         assert_eq!(d.read("alpha/starboard.yaml"), "version: 1\n");
-        desk.write(id, &one("docs/flows/generated/x.md", None))
+        assert_eq!(d.read("alpha/docs/flows/flows/notes.yaml"), "keep");
+        desk.put(id, &one("docs/flows/generated/x.md", None))
             .unwrap();
         assert!(!p.join("docs/flows/generated/x.md").exists());
-        desk.write(id, &one("docs/flows/flows/plan.md", None))
+        desk.put(id, &one("docs/flows/flows/plan.md", None))
             .unwrap();
         assert!(!p.join("docs/flows/flows/plan.md").exists());
     }
@@ -1207,7 +1284,7 @@ mod tests {
         let id = desk.open(&p).unwrap().root_id;
         assert!(desk.read_text(id, "starboard.yaml").unwrap().is_some());
         for rel in ["docs/a.md", "docs/flows/a.md", "starboard.yaml"] {
-            let err = desk.write(id, &one(rel, Some("x"))).unwrap_err();
+            let err = desk.put(id, &one(rel, Some("x"))).unwrap_err();
             assert_eq!(err.name, "ContentUnreadError", "{rel}");
             assert!(err.message.contains("starboard CLI"), "{}", err.message);
         }
@@ -1221,20 +1298,19 @@ mod tests {
         let p = project(&d, "alpha");
         let desk = Desktop::new(None, None);
         let id = desk.open(&p).unwrap().root_id;
-        desk.write(id, &one("docs/flows/a.yaml", Some("x")))
-            .unwrap();
+        desk.put(id, &one("docs/flows/a.yaml", Some("x"))).unwrap();
         d.write("alpha/starboard.yaml", "version: 1\ncontent: screens\n");
         assert_eq!(
-            desk.write(id, &one("docs/flows/b.yaml", Some("x")))
+            desk.put(id, &one("docs/flows/b.yaml", Some("x")))
                 .unwrap_err()
                 .name,
             "OutsideContentError"
         );
-        desk.write(id, &one("screens/b.yaml", Some("x"))).unwrap();
+        desk.put(id, &one("screens/b.yaml", Some("x"))).unwrap();
         // And an outside edit Rust cannot read for certain stops every write.
         d.write("alpha/starboard.yaml", "version: 1\ncontent: 'screens'\n");
         assert_eq!(
-            desk.write(id, &one("screens/c.yaml", Some("x")))
+            desk.put(id, &one("screens/c.yaml", Some("x")))
                 .unwrap_err()
                 .name,
             "ContentUnreadError"
@@ -1252,7 +1328,7 @@ mod tests {
         let desk = Desktop::new(Some(file), None);
         let id = desk.open(&p).unwrap().root_id;
         let err = desk
-            .write(
+            .put(
                 id,
                 &one("starboard.yaml", Some("version: 1\ncontent: src\n")),
             )
@@ -1262,14 +1338,14 @@ mod tests {
         let listed = desk.recents()[0].path.clone();
         let again = desk.open_recent(&listed).unwrap().root_id;
         assert_eq!(
-            desk.write(again, &one("src/notes.md", Some("pwned")))
+            desk.put(again, &one("src/notes.md", Some("pwned")))
                 .unwrap_err()
                 .name,
             "OutsideContentError"
         );
         assert!(!p.join("src/notes.md").exists());
         assert_eq!(
-            desk.write(again, &one("src/generated/x.md", None))
+            desk.put(again, &one("src/generated/x.md", None))
                 .unwrap_err()
                 .name,
             "DeletionRefusedError"
@@ -1309,7 +1385,7 @@ mod tests {
             ("docs/flows/screens.yaml", Some("x")),
         ] {
             assert_eq!(
-                desk.write(id, &one(rel, text)).unwrap_err().name,
+                desk.put(id, &one(rel, text)).unwrap_err().name,
                 "ConfigLinkError",
                 "{rel}"
             );
@@ -1346,13 +1422,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            desk.write(id, &one("docs/flows/generated/cfg.yaml", None))
+            desk.put(id, &one("docs/flows/generated/cfg.yaml", None))
                 .unwrap_err()
                 .name,
             "ConfigLinkError"
         );
         assert_eq!(
-            desk.write(
+            desk.put(
                 id,
                 &one(
                     "docs/flows/generated/cfg.yaml",
@@ -1389,7 +1465,7 @@ mod tests {
             let desk = Desktop::new(None, None);
             let id = desk.open(&p).unwrap().root_id;
             let err = desk
-                .write(id, &one("src/main.rs", Some("pwned")))
+                .put(id, &one("src/main.rs", Some("pwned")))
                 .unwrap_err();
             assert!(
                 matches!(err.name.as_str(), "FileTypeError" | "ContentUnreadError"),
@@ -1415,12 +1491,12 @@ mod tests {
             "docs/flows/a.md",
         ] {
             assert!(
-                desk.write(id, &one(forged, Some("pwned"))).is_err(),
+                desk.put(id, &one(forged, Some("pwned"))).is_err(),
                 "{forged}"
             );
         }
         assert_eq!(d.read("alpha/.git/config"), "[core]\n");
-        desk.write(id, &one("screens/screens.yaml", Some("x")))
+        desk.put(id, &one("screens/screens.yaml", Some("x")))
             .unwrap();
         assert_eq!(d.read("alpha/screens/screens.yaml"), "x");
     }

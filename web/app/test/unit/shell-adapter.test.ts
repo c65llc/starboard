@@ -5,17 +5,18 @@
 // Starboard's ShellHost (src/shell-adapter.ts): what the shared shell shows
 // of Starboard, and that the desktop app's opening goes through the store.
 
+import { signal } from "@preact/signals";
 import { render } from "preact";
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { flowPreviewIssue } from "../../src/flows/preview-state.ts";
 import { keepDraft } from "../../src/drafts.ts";
 import { hrefFor, route } from "../../src/router.ts";
-import { chosen } from "../../src/screens/editor.ts";
+import { chosen, saveStatus } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
 import { studioBridge } from "../../src/state/studio.ts";
-import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
+import { app, nativeOpener, nativeRecentsChanged, registerPendingDraft } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 
 /** cancelling is a desktop opener whose folder dialog is cancelled. */
@@ -185,5 +186,65 @@ describe("Starboard's shell host", () => {
     await shellHost.openDesktopFolder();
     expect(shellHost.desktopRecentsChanged()).not.toBe(before);
     expect(nativeRecentsChanged.value).toBe((before as number) + 1);
+  });
+
+  it("gives History every file people write, under a content root named generated too", () => {
+    const { files, host } = app;
+    const was = [files.value, host.value] as const;
+    host.value = { content: "generated" } as typeof host.value;
+    files.value = { "starboard.yaml": "c", "generated/screens.yaml": "s", "generated/generated/map.md": "m", ".starboard/base/x.yaml": "b" };
+    try {
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "generated/screens.yaml": "s" });
+    } finally {
+      [files.value, host.value] = was;
+    }
+  });
+
+  it("gives History only what the app may write: no code, screenshots or vocabularies the project names, nor hidden folders", () => {
+    const { files, host } = app;
+    const was = [files.value, host.value] as const;
+    host.value = { content: "docs/flows", listedOnly: () => new Set(["docs/flows/shot.png", "src/App.tsx"]) } as unknown as typeof host.value;
+    files.value = { "starboard.yaml": "c", "docs/flows/screens.yaml": "s", "docs/flows/shot.png": "", "docs/flows/.git/x": "x", "src/App.tsx": "", "tokens/words.yaml": "w" };
+    try {
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "docs/flows/screens.yaml": "s" });
+      host.value = null;
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "docs/flows/screens.yaml": "s", "docs/flows/shot.png": "" });
+    } finally {
+      [files.value, host.value] = was;
+    }
+  });
+
+  it("restores no file an editor holds unsaved text of, which it would save over the restored one", async () => {
+    const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
+    const flow = "docs/flows/flows/plan.md";
+    const isTyped = signal(true);
+    const release = registerPendingDraft(isTyped, flow);
+    try {
+      expect(await shellHost.history.restore("Restore Version", { [flow]: "a" }, {})).toMatch(`Not restored: what you typed in ${flow} is not saved yet.`);
+      expect(restored).not.toHaveBeenCalled();
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBeNull();
+      isTyped.value = false;
+      expect(await shellHost.history.restore("Restore Version", { [flow]: "a" }, {})).toBeNull();
+    } finally {
+      release();
+      restored.mockRestore();
+      saveStatus.value = null;
+    }
+  });
+
+  it("says a version was restored, over whatever undo said last, and why when it was not", async () => {
+    const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
+    try {
+      saveStatus.value = "Can't undo Insert Region";
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBeNull();
+      expect(saveStatus.value).toBe("Restored");
+      app.notice.value = "Not saved: the disk is full.";
+      restored.mockResolvedValue("failed");
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBe("Not saved: the disk is full.");
+    } finally {
+      restored.mockRestore();
+      app.notice.value = null;
+      saveStatus.value = null;
+    }
   });
 });

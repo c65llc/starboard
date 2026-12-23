@@ -9,6 +9,7 @@ import type { Host } from "../host/host.ts";
 import { editChanges } from "../edits/validate.ts";
 import { app, registerPendingDraft } from "../store.ts";
 import { projectCommand } from "./history.ts";
+import { opsLabel } from "./step-label.ts";
 import { planDraftSave, stageProperty } from "./studio-draft-plan.ts";
 import type { StudioProperty } from "./studio-draft-plan.ts";
 
@@ -22,6 +23,8 @@ interface Draft {
   host: Host;
   original: Files;
   ops: StudioProperty[];
+  /** ops before each change since, the last one last, for undoScreenDraft: changes to one property in a row are one. */
+  past: StudioProperty[][];
   preview: Preview | null;
   phase: "checking" | "ready" | "error" | "saving";
   message: string | null;
@@ -47,13 +50,30 @@ export async function stageScreenProperty(op: StudioProperty): Promise<void> {
     registerPendingDraft(computed(() => screenDraft.value !== null));
     registered = true;
   }
+  const last = previous?.ops.at(-1);
+  const isSame = last?.screen === op.screen && last.path === op.path && last.key === op.key;
+  const past = isSame ? (previous?.past ?? []) : [...(previous?.past ?? []), previous?.ops ?? []];
+  return stage(host, previous, stageProperty(previous?.ops ?? [], op), past);
+}
+
+/** undoScreenDraft takes back the draft's last change, or the whole draft when it is its only one; false when there is none to take back. */
+export async function undoScreenDraft(): Promise<boolean> {
+  const draft = screenDraft.value;
+  const ops = draft?.past.at(-1);
+  if (!draft || !ops || draft.phase === "saving") return false;
+  if (ops.length === 0) pending.value = null;
+  else await stage(draft.host, draft, ops, draft.past.slice(0, -1));
+  return true;
+}
+
+/** stage makes ops the draft, and checks them. */
+async function stage(host: Host, previous: Draft | null, ops: StudioProperty[], past: StudioProperty[][]): Promise<void> {
   const original = previous?.original ?? app.files.value;
-  const ops = stageProperty(previous?.ops ?? [], op);
   if (ops.some(edit => edit.path === "" && edit.key === "title" && typeof edit.value === "string" && !edit.value.trim())) {
-    pending.value = { host, original, ops, preview: null, phase: "error", message: "Enter a screen title before saving." };
+    pending.value = { host, original, ops, past, preview: null, phase: "error", message: "Enter a screen title before saving." };
     return;
   }
-  const checking: Draft = { host, original, ops, preview: previous?.preview ?? null, phase: "checking", message: null };
+  const checking: Draft = { host, original, ops, past, preview: previous?.preview ?? null, phase: "checking", message: null };
   checking.validation = validateDraft(checking);
   pending.value = checking;
   return checking.validation;
@@ -115,7 +135,7 @@ export async function saveScreenDraft(): Promise<void> {
   const outcome = await projectCommand(
     onChange => app.applyChanges(plan.writes, onChange, plan.expected),
     "saved",
-    { commitScreenDraft: true },
+    { commitScreenDraft: true, label: opsLabel(draft.ops) },
   );
   if (pending.value !== saving || app.host.value !== draft.host) return;
   if (outcome === "saved" || outcome === "pending") {

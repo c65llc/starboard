@@ -13,6 +13,7 @@ import { newFlowProblem } from "../flows/body.ts";
 import { ALL_LINKS, buildMap, entryOf } from "../map/graph.ts";
 import { navigate } from "../router.ts";
 import { words } from "../screens/editor.ts";
+import { recorded } from "../screens/history.ts";
 import { idFrom } from "../screens/naming.ts";
 import { app } from "../store.ts";
 
@@ -53,9 +54,11 @@ export function NewFlow({ model, dashed = false }: { model: Model; dashed?: bool
     setBusy(true);
     let outcome;
     try {
-      outcome = await app.applyEdit([
-        { op: "addFlow", flow, value: { title: title.trim(), status, ...(entry ? { entry } : {}) } },
-      ]);
+      outcome = await recorded(
+        "New Flow",
+        (onChange) => app.applyEdit([{ op: "addFlow", flow, value: { title: title.trim(), status, ...(entry ? { entry } : {}) } }], onChange),
+        { beforeRoute: { name: "flows" }, afterRoute: { name: "flowEdit", flow } },
+      );
     } catch (err) {
       setBusy(false);
       setProblem(`Not added: ${err instanceof Error ? err.message : String(err)}`);

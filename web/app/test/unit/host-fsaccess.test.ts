@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DeletionRefusedError, NoProjectError } from "../../src/host/host.ts";
 import type { ScopeFn } from "../../src/host/host.ts";
@@ -15,7 +15,7 @@ import {
   restoreRecent,
   summaryRecorder,
 } from "../../src/host/fsaccess.ts";
-import { folder } from "./fake-fs.ts";
+import { FakeDir, folder } from "./fake-fs.ts";
 
 // scope stands in for core.scope on these folders: the default content
 // root, permissions.yaml read in full, app/ (a root) listed by name, and
@@ -352,11 +352,45 @@ describe("the fsaccess host", () => {
     expect(dir.read("docs/flows/flows/a.md")).toBeUndefined();
   });
 
+  it("deletes a file it made, while the file holds what it wrote", async () => {
+    const { dir, host } = await opened();
+    const made = "docs/flows/permissions.yaml";
+    await host.write({ [made]: "x\n" });
+    await host.write({ [made]: null });
+    expect(dir.read(made)).toBeUndefined();
+    await host.write({ [made]: "x\n" });
+    dir.put(made, "theirs\n");
+    await expect(host.write({ [made]: null })).rejects.toBeInstanceOf(DeletionRefusedError);
+    expect(dir.read(made)).toBe("theirs\n");
+  });
+
+  it("still knows a file it made as its own when deleting it failed", async () => {
+    const { host } = await opened();
+    const made = "docs/flows/permissions.yaml";
+    await host.write({ [made]: "x\n" });
+    const refused = vi.spyOn(FakeDir.prototype, "removeEntry").mockRejectedValueOnce(new DOMException("access was refused", "NotAllowedError"));
+    await expect(host.write({ [made]: null })).rejects.toThrow("access was refused");
+    refused.mockRestore();
+    await host.write({ [made]: null });
+    expect(await host.stat(made)).toBeNull();
+  });
+
   it("reads git's index, or none in a folder that is no repository's top", async () => {
     const { dir, host } = await opened();
     expect(await host.gitIndex()).toBeNull();
     dir.put(".git/index", "DIRC");
     expect(new TextDecoder().decode((await host.gitIndex()) ?? undefined)).toBe("DIRC");
+  });
+
+  it("deletes a file it made again, as Save again does when the rest of a save failed", async () => {
+    const { dir, host } = await opened();
+    const made = "docs/flows/permissions.yaml";
+    await host.write({ [made]: "x\n" });
+    await host.write({ [made]: null });
+    await host.write({ [made]: null });
+    dir.put(made, "theirs\n");
+    await expect(host.write({ [made]: null })).rejects.toBeInstanceOf(DeletionRefusedError);
+    expect(dir.read(made)).toBe("theirs\n");
   });
 
   it("refuses paths outside the project", async () => {

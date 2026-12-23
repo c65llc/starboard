@@ -11,6 +11,7 @@
 // desktop app's window, whose files its Rust side reads and writes).
 
 import type { Files, ScopeResult } from "@c65llc/starboard-core";
+import type { GitSaved } from "../git-saved.ts";
 import type { ProjectCommands } from "./project-commands.ts";
 
 export type { Files };
@@ -33,8 +34,12 @@ export interface Host {
   exportSvg?(filename: string, svg: string): Promise<boolean>;
   /** The project folder's name, shown in the header. */
   name: string;
+  /** The content root as the host last read it; DEFAULT_CONTENT when absent. */
+  readonly content?: string;
   /** Whether write changes the files themselves; false collects them for download. */
   canWrite: boolean;
+  /** Whether write takes only what core worked out for this host, and the exact way back from it: the editor's panel. An undo there makes no pages again. */
+  readonly writesOnlyCoreChanges?: boolean;
   /**
    * The project's files: starboard.yaml, the content root, the vocabulary
    * files, and (by name, as "") the files under roots and each screen's
@@ -51,9 +56,11 @@ export interface Host {
   /**
    * Writes each file; a null value deletes it. Deleting anything but a
    * generated page or a flow is refused with DeletionRefusedError, and
-   * nothing of that call is written.
+   * nothing of that call is written; but a file this host created, which
+   * still holds what it wrote there, may go too (undoing its creation).
+   * label names the change, for a host that keeps a history.
    */
-  write(changes: Record<string, string | null>): Promise<void>;
+  write(changes: Record<string, string | null>, label?: string): Promise<void>;
   /**
    * The bytes of the git index of the repository the project folder is the
    * top of (.git/index), or null when there is none the host may read: the
@@ -61,6 +68,8 @@ export interface Host {
    * host cannot look. git-saved.ts reads it before a flow is deleted.
    */
   gitIndex?(): Promise<Uint8Array | null>;
+  /** What git has of the file at path as it is on disk, for a host that can ask git's index itself (the desktop app). */
+  gitSaved?(path: string): Promise<GitSaved>;
   /**
    * The paths the last readAll listed by name only (as ""), which the app
    * never writes and so need no stamp; absent when every file is read in full.
@@ -189,22 +198,27 @@ export function inContent(path: string, content: string): boolean {
   return path.startsWith(`${content}/`);
 }
 
+/** isGenerated reports whether path is a page core generates from the others: under the generated/ folder of the content root content, which may itself be named generated. */
+export function isGenerated(path: string, content: string): boolean {
+  return path.startsWith(content === "." ? "generated/" : `${content}/generated/`);
+}
+
 /** mayDelete reports whether path is a file Starboard deletes: a generated page, or a flow's Markdown. */
 function mayDelete(path: string, content: string): boolean {
   const under = (folder: string) => path.startsWith(content === "." ? `${folder}/` : `${content}/${folder}/`);
-  return under("generated") || (under("flows") && path.endsWith(".md"));
+  return isGenerated(path, content) || (under("flows") && path.endsWith(".md"));
 }
 
 /**
  * checkChanges validates a write before any of it happens: every path is
- * clean, none is the vendored base or its lock, and only generated pages
- * and flows are deleted.
+ * clean, none is the vendored base or its lock, and only generated pages,
+ * flows and files the host created itself (isOwn) are deleted.
  */
-export function checkChanges(changes: Record<string, string | null>, content: string): void {
+export function checkChanges(changes: Record<string, string | null>, content: string, isOwn: (path: string) => boolean = () => false): void {
   for (const [path, value] of Object.entries(changes)) {
     checkPath(path);
     if (path === LOCK_FILE || path.startsWith(VENDOR_DIR)) throw new VendorWriteRefusedError(path);
-    if (value === null && !mayDelete(path, content)) throw new DeletionRefusedError(path);
+    if (value === null && !mayDelete(path, content) && !isOwn(path)) throw new DeletionRefusedError(path);
   }
 }
 

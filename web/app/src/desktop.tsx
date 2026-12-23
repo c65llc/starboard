@@ -30,6 +30,7 @@ import { createLocalSession } from "./agent/local.ts";
 import { agentKeys, localAgent } from "./agent/store.ts";
 import { getCore } from "./core.ts";
 import { answerFilesChanged, desktopOpener, followDesign, followOpened, followProject, onMenuClose, onMenuOpen, tauriBridge, tauriCliSetup, tauriEvents, tauriNativeMenu, TauriHost } from "./host/tauri.ts";
+import { connectHistory, followUndoLabels, refreshHistory } from "./file-history.ts";
 import { startRouter } from "./router.ts";
 import { checkFailedNotice } from "./state.ts";
 import { app, cliSetup, fromMenu, nativeMenu, nativeOpener, openNativeArg, openNativeFolder, openNativeRecent } from "./store.ts";
@@ -37,7 +38,7 @@ import { DesktopEdits, onMenuEdit } from "./host/desktop-edit.ts";
 import { followMacChrome, followTitle, tauriWindow } from "./host/window-chrome.ts";
 import { closeProject } from "./shell.ts";
 import { connectGitAccess, gitAccess } from "./host/git-access.ts";
-import { starboardStudioEntries, startStudioLinks } from "./shell-adapter.ts";
+import { shellHost, starboardStudioEntries, startStudioLinks } from "./shell-adapter.ts";
 import { studioBridge } from "./state/studio.ts";
 
 startRouter();
@@ -60,6 +61,18 @@ nativeMenu.value = tauriNativeMenu(tauriBridge(), events);
 // Settings… holds the app-wide Git access switch, kept by Rust (src-tauri/src/git_access.rs).
 void connectGitAccess((cmd, args) => tauriBridge().invoke(cmd, args));
 
+// History and git: Rust keeps the versions of the project's files, and reads git (src-tauri/src/history.rs).
+connectHistory({
+  invoke: (cmd, args) => tauriBridge().invoke(cmd, args),
+  rootId: () => {
+    const host = app.host.value;
+    return host instanceof TauriHost ? host.rootId : null;
+  },
+  project: shellHost.history,
+});
+// Edit → Undo and Redo say what they would take.
+followUndoLabels(shellHost.history, (labels) => tauriBridge().invoke("menu_undo", { labels }), document);
+
 // An agent or an editor may have changed the files: when Rust's watcher
 // says the open project changed on disk (files-changed), a file made or
 // deleted in a folder core reads reads the project again, and otherwise
@@ -73,6 +86,8 @@ const showCheckFailed = (err: unknown) => {
   app.notice.value = checkFailedNotice(err);
 };
 addEventListener("focus", () => void answerFilesChanged(app).catch(showCheckFailed));
+// A commit made in a terminal changes what git has, and no file.
+addEventListener("focus", refreshHistory);
 followProject(events, app, showCheckFailed).catch((err: unknown) => {
   console.warn("Starboard could not follow the project on disk; it checks on focus instead.", err);
 });

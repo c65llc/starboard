@@ -20,8 +20,11 @@ import { batch, computed, signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
+import { DEFAULT_CONTENT, isGenerated as isGeneratedIn } from "./host/host.ts";
 import type { Host, Stamp } from "./host/host.ts";
 import { editChanges, editWithoutNewWidgetErrors } from "./edits/validate.ts";
+import { blockedBy, checkShown, saveLabel, sides, textIn } from "./undo-steps.ts";
+import type { Direction, Texts } from "./undo-steps.ts";
 
 /** The part of core the state calls. */
 export type StateCore = Pick<StarboardCore, "edit" | "fix" | "format" | "generate" | "lint" | "model" | "linkWidget"> & {
@@ -75,6 +78,12 @@ function reason(err: unknown): string {
  */
 export class FilesChanged extends Error {
   override name = "FilesChanged";
+  /** The first file found changed, when it is one file that says so (applyStep). */
+  readonly path: string | undefined;
+  constructor(message: string, path?: string) {
+    super(message);
+    this.path = path;
+  }
 }
 
 /** The notice when a write fails, with the host's reason. */
@@ -108,6 +117,11 @@ export function checkFailedNotice(err: unknown): string {
 
 function same(a: Stamp | null, b: Stamp | null): boolean {
   return a === b || (a !== null && b !== null && a.mtime === b.mtime && a.size === b.size);
+}
+
+/** unmadeNotice says that an undo, a redo or a restore could not make the generated pages again, why, and what to do. */
+export function unmadeNotice(cause: string): string {
+  return `The generated pages were left as they were: ${cause.replace(/\.$/, "")}. Fix that, then choose Generate Pages.`;
 }
 
 export function createState(core: StateCore) {
@@ -265,7 +279,7 @@ export function createState(core: StateCore) {
    * save writes changes plus any earlier unsaved ones, as generation gen
    * on host h, after checking none changed on disk. Callers hold the queue.
    */
-  async function save(h: Host, gen: number, changes: Record<string, string | null>): Promise<EditOutcome> {
+  async function save(h: Host, gen: number, changes: Record<string, string | null>, label: string): Promise<EditOutcome> {
     const all = { ...unsaved, ...changes };
     const paths = Object.keys(all);
     // Anything that goes wrong keeps the change for retrySave and says so,
@@ -297,7 +311,7 @@ export function createState(core: StateCore) {
       if (gen === generation) for (const p of paths) unverified.set(p, all[p] ?? null);
     };
     try {
-      await h.write(all);
+      await h.write(all, label);
     } catch (err) {
       markUnverified();
       return fail(err);
@@ -337,6 +351,7 @@ export function createState(core: StateCore) {
     const h = host.value;
     if (!h) return Promise.reject(new Error("No project is open; open one, then edit it."));
     const gen = generation;
+    const label = saveLabel("Edit");
     return serial(async () => {
       if (gen !== generation) return "discarded";
       const was = files.value;
@@ -351,7 +366,7 @@ export function createState(core: StateCore) {
         );
         dirty.value = new Set([...dirty.value, ...Object.keys(changes)]);
       });
-      const outcome = await save(h, gen, changes);
+      const outcome = await save(h, gen, changes, label);
       // A failed save left the texts in memory (change put them there before
       // saving), unsaved, for retrySave or download: the change has happened
       // as far as what the app holds goes, so its listener hears it too, or
@@ -405,6 +420,80 @@ export function createState(core: StateCore) {
     }, onChange);
   }
 
+  /** isGenerated reports whether path is a page core makes from the open project's other files. */
+  const isGenerated = (path: string): boolean => isGeneratedIn(path, host.peek()?.content ?? DEFAULT_CONTENT);
+
+  /**
+   * applyStep takes one step of the undo history back (undo) or makes it
+   * again (redo), after any save in progress. It writes only if each file
+   * the step touches still holds what the step left there, and otherwise
+   * rejects with FilesChanged, naming the file, and writes nothing. Pages
+   * core generates are not held to that, and are generated from the files as
+   * the step leaves them: a file it does not touch may have changed since,
+   * and its pages with it. When core cannot, onUnmade hears why.
+   */
+  function applyStep(
+    dir: Direction,
+    step: { before: Texts; after: Texts },
+    onChange?: (c: FileChange) => void,
+    onUnmade?: (cause: string) => void,
+  ): Promise<EditOutcome> {
+    return change(async (f) => {
+      const path = blockedBy(dir, step, f, isGenerated);
+      if (path !== null) throw new FilesChanged(`${path} changed since that change was made, so nothing was written.`, path);
+      const { from, to } = sides(dir, step);
+      const sources = Object.fromEntries(Object.entries(to).filter(([p]) => !isGenerated(p)));
+      const count = Object.keys(sources).length;
+      const isAsLeft = Object.keys(to).every((p) => textIn(f, p) === from[p]);
+      // A step of pages alone is taken back as it was, since making them again would undo nothing; one that touched none leaves them be.
+      if (isAsLeft && (count === 0 || count === Object.keys(to).length)) return { ...to };
+      return withPages(f, isAsLeft ? to : sources, sources, onUnmade);
+    }, onChange);
+  }
+
+  /** withPages is written, with the pages core makes from f once it holds that, and without those that makes obsolete; when core can't, it is sources, the part of written that is no page, and onUnmade hears why. */
+  async function withPages(f: Files, written: Texts, sources: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
+    // Such a host takes back exactly what was written, pages and all, and its core answers of its own read, not of next.
+    if (host.peek()?.writesOnlyCoreChanges) return { ...written };
+    const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
+    try {
+      // Not a generate edit, which makes no page of a project with load errors, and does not say so.
+      const pages = changedOnly(next, await core.generate(next));
+      return { ...written, ...pages, ...(await madeObsolete(f, next)) };
+    } catch (err) {
+      onUnmade?.(err instanceof Error && err.message ? err.message : String(err));
+      return { ...sources };
+    }
+  }
+
+  /** madeObsolete deletes the generated pages core no longer makes from next, but did from f: one obsolete before is not this change's to delete. */
+  async function madeObsolete(f: Files, next: Files): Promise<Record<string, null>> {
+    const { remove } = await core.fix(next);
+    if (remove.length === 0) return {};
+    // Of files with load errors core can't say what was obsolete; it only ever names pages of its own.
+    const before = await core.fix(f).then((r) => r.remove, (): string[] => []);
+    return Object.fromEntries(remove.filter((p) => !before.includes(p)).map((p) => [p, null]));
+  }
+
+  /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. It rejects, writing nothing, when a file no longer holds its text of shown (checkShown). */
+  async function applyRestore(texts: Files, shown: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    let unmade: string | null = null;
+    const outcome = await change(async (f) => {
+      checkShown(f, shown, texts);
+      return withPages(f, texts, texts, (cause) => { unmade = cause; });
+    }, onChange);
+    if (unmade !== null && (outcome === "saved" || outcome === "pending")) notice.value = `Restored. ${unmadeNotice(unmade)}`;
+    return outcome;
+  }
+
+  /** newErrors is what lint would report as errors with texts in place, and doesn't now: the generated pages aside, which a restore makes again. */
+  async function newErrors(texts: Files): Promise<string[]> {
+    const said = (r: LintResult) => r.diagnostics.filter((d) => d.severity === "error" && !isGenerated(d.file)).map((d) => `${d.file}: ${d.message}`);
+    const [now, then] = await Promise.all([core.lint(files.value), core.lint({ ...files.value, ...texts })]);
+    const known = new Set(said(now));
+    return [...new Set(said(then))].filter((problem) => !known.has(problem));
+  }
+
   /** applyFix formats the sources and regenerates the generated pages (core.fix), as one change; onChange hears it as applyEdit's does. */
   function applyFix(onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     return change(async (f) => {
@@ -435,7 +524,7 @@ export function createState(core: StateCore) {
     const h = host.value;
     if (!h) return Promise.reject(new Error("No project is open; open one, then edit it."));
     const gen = generation;
-    return serial(() => (gen !== generation ? Promise.resolve<EditOutcome>("discarded") : save(h, gen, {})));
+    return serial(() => (gen !== generation ? Promise.resolve<EditOutcome>("discarded") : save(h, gen, {}, "Save Again")));
   }
 
   /**
@@ -538,6 +627,10 @@ export function createState(core: StateCore) {
     applyEdit,
     applyLinkWidget,
     applyChanges,
+    applyStep,
+    isGenerated,
+    applyRestore,
+    newErrors,
     applyFix,
     applyFormat,
     applyGenerate,

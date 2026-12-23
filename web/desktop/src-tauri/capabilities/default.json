@@ -13,7 +13,6 @@
     "core:window:allow-set-title",
     "allow-open-dialog",
     "allow-studio-branch",
-    "allow-git-index",
     "allow-git-access-state",
     "allow-git-access-set",
     "allow-studio-path",
@@ -48,6 +47,14 @@
     "allow-acp-stop",
     "allow-cli-offer",
     "allow-cli-install",
-    "allow-menu-commands"
+    "allow-menu-commands",
+    "allow-menu-undo",
+    "allow-history-sync",
+    "allow-history-list",
+    "allow-history-texts",
+    "allow-history-clear",
+    "allow-git-look",
+    "allow-git-versions",
+    "allow-git-version-text"
   ]
 }

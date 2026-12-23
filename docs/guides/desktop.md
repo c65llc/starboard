@@ -168,12 +168,13 @@ as each platform expects:
   screen, as **Close Project** in the toolbar's project menu does. On
   Windows and Linux, Settings… and Quit are here too.
 - **Edit**: Undo and Redo on every platform: in a text field they undo
-  your typing, and anywhere else your last change to the screens. Cut,
+  your typing, and anywhere else your last change, which the menu names
+  ([Undo, and History](#undo-and-history)). Cut,
   Copy, Paste and Select All are the standard ones.
 - **View**: Gallery, Screens, Flows and App map (Cmd/Ctrl+1 to 4), then
   the sidebar (Ctrl+Cmd+S on macOS, Ctrl+B elsewhere), the inspector
   (Alt+Cmd/Ctrl+I), the agent (Alt+Cmd/Ctrl+A) and the problems
-  (Shift+Cmd/Ctrl+M); macOS adds Enter Full Screen.
+  (Shift+Cmd/Ctrl+M) and Show History; macOS adds Enter Full Screen.
 - **Project**: what the command line does to a project. **Fix Problems**
   is `starboard lint --fix`, **Format Files** is `starboard fmt` and
   **Generate Pages** is `starboard generate`. The toolbar's project menu
@@ -207,7 +208,40 @@ The app writes only what core makes: `starboard.yaml`, and `.md`, `.yaml`
 and `.svg` files in the content root. Anything else in the project is
 read, never written.
 
-The app does not run git: commit its changes as you would your own.
+## Undo, and History
+
+**Edit → Undo** (Cmd/Ctrl+Z) takes back the last thing you did, and the menu
+names it: **Undo New Screen**. It covers every change the app writes: edits,
+new and renamed records, the Project menu's commands and an agent's
+proposals you applied. In a text field it is the field's own undo first.
+**Redo** makes the change again. The last 100 are kept while the project is
+open.
+
+Undo never writes over someone else's change. When a file changed since (an
+editor, an agent, `git checkout`), the app says which file and writes
+nothing; your other steps still work. Undoing the change that made a file
+deletes the file, only while it holds exactly what the app wrote.
+
+**View → Show History** lists every change to the project's own files, newest
+first: yours, a local agent's, another program's, and what changed while the
+app was closed. Narrow it to the record you are looking at with **Show
+changes to**. A change opens to its differences, and **Restore** puts one
+file, or all of them, back to before or after it. The app shows what
+would change and any new errors first, and Undo takes a restore back. The wireframes drawn from a screen are made again, not kept.
+
+History is for this computer and your account alone: it is in the app's data
+folder, not in the project, for 30 days and up to 200 MB. **Clear History…**
+in Settings… deletes it. It is best effort: when it cannot be written, your
+edits still save.
+
+### Git
+
+Starboard expects a project to be in git. One that isn't shows **Not in git**
+in History, with the commands that set it up. With [Git access](#git-access)
+on, History marks each file git does not have as it is now, and **Show
+Versions in Git** lists the commits of a record's file, to look at or to
+restore. The app reads git and never writes it: commit its changes as you
+would your own.
 
 ## Editing on the canvas
 

@@ -47,7 +47,7 @@ export class ReadonlyHost implements Host {
   /** Changes not yet downloaded: text to write, or null to delete. */
   pending: Record<string, string | null> = {};
   readonly name: string;
-  private content = DEFAULT_CONTENT;
+  content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   private readonly files: Map<string, File>;
   // Folders of a dropped project not read yet (DEFERRED_DIRS), by
@@ -123,7 +123,8 @@ export class ReadonlyHost implements Host {
   }
 
   async write(changes: Record<string, string | null>): Promise<void> {
-    checkChanges(changes, this.content);
+    // A file the folder never had is the app's own to delete, downloaded or not.
+    checkChanges(changes, this.content, (path) => !this.files.has(path));
     if (DELETED_LIST in changes) throw new ReservedPathError(DELETED_LIST);
     if (Object.keys(changes).length > 0) this.lastDownload = {};
     for (const [path, text] of Object.entries(changes)) {

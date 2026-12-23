@@ -24,14 +24,16 @@ import { createProjectCreation } from "./project-creation.ts";
 export const app = createState(getCore());
 
 // Editor-local drafts have not reached the application's file/save queue yet.
-const pendingDrafts = signal<ReadonlySet<import("@preact/signals").ReadonlySignal<boolean>>>(new Set());
-const hasEditorDraft = computed(() => [...pendingDrafts.value].some(draft => draft.value));
+const pendingDrafts = signal<ReadonlyMap<import("@preact/signals").ReadonlySignal<boolean>, string | undefined>>(new Map());
+const hasEditorDraft = computed(() => [...pendingDrafts.value.keys()].some(draft => draft.value));
 /** Include drafts retained after a rejected editor save in destructive-action guards. */
 export const hasPendingChanges = computed(() => app.dirty.value.size > 0 || hasEditorDraft.value);
-/** Register a mounted editor's draft; release it when that editor unmounts. */
-export function registerPendingDraft(draft: import("@preact/signals").ReadonlySignal<boolean>): () => void {
-  pendingDrafts.value = new Set([...pendingDrafts.value, draft]);
-  return () => { const next = new Set(pendingDrafts.value); next.delete(draft); pendingDrafts.value = next; };
+/** Whether an editor holds unsaved text of the file at path, which it would save over whatever is written there. */
+export const hasDraftOf = (path: string): boolean => [...pendingDrafts.peek()].some(([draft, of]) => of === path && draft.peek());
+/** Register a mounted editor's draft, and the file it is of when it saves over the whole of one; release it when that editor unmounts. */
+export function registerPendingDraft(draft: import("@preact/signals").ReadonlySignal<boolean>, path?: string): () => void {
+  pendingDrafts.value = new Map([...pendingDrafts.value, [draft, path]]);
+  return () => { const next = new Map(pendingDrafts.value); next.delete(draft); pendingDrafts.value = next; };
 }
 
 /** What went wrong opening a project, in words the user can act on; null when nothing did. */

@@ -61,7 +61,7 @@ function fakeCore(log: string[] = []): StateCore {
     },
     generate() {
       log.push("generate");
-      return Promise.resolve({ "docs/flows/generated/app-map.md": "# Map\n", "docs/flows/flows/a.md": "# A\n" });
+      return Promise.resolve({ "docs/flows/generated/app-map.md": "# Map\n" });
     },
   };
 }
@@ -1044,5 +1044,135 @@ describe("edits submitted throughout the external refresh window", () => {
     expect(state.host.value).toBe(newer);
     expect((await newer.readAll())[source]).toBe("newer project's edit");
     expect(await base.readAll()).toEqual(project);
+  });
+});
+
+describe("undo's steps and restores", () => {
+  const FLOW = "docs/flows/flows/a.md";
+  const MAP = "docs/flows/generated/app-map.md";
+
+  async function edited(files: Files = project) {
+    const host = createMemoryHost(files, { name: "p" });
+    const log: string[] = [];
+    const state = createState(fakeCore(log));
+    await state.open(host);
+    let made: FileChange | undefined;
+    await state.applyEdit([{ op: "set", key: FLOW, value: "# B\n" }], (change) => { made = change; });
+    if (!made) throw new Error("the edit was not heard");
+    log.length = 0;
+    return { host, state, step: made, log };
+  }
+
+  it("puts back exactly what a step left, and makes it again", async () => {
+    const { state, step } = await edited();
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(state.files.value).toEqual(project);
+    expect(await state.applyStep("redo", step)).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# B\n");
+  });
+
+  it("makes the pages again when the step made some, since a file it does not touch may have changed", async () => {
+    const { state, step, log } = await edited();
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(log).not.toContain("generate");
+    const pages = { [MAP]: "# Map of B\n" };
+    expect(await state.applyChanges({ ...step.after, ...pages })).toBe("saved");
+    log.length = 0;
+    const both = { before: { ...step.before, [MAP]: null }, after: { ...step.after, ...pages } };
+    expect(await state.applyStep("undo", both)).toBe("saved");
+    expect(log).toContain("generate");
+  });
+
+  it("puts back exactly what a step left, pages too, on a host that writes only what core worked out", async () => {
+    const written: Record<string, string | null>[] = [];
+    const memory = createMemoryHost(project, { name: "p" });
+    const host: Host = {
+      kind: "vscode", name: "p", canWrite: true, writesOnlyCoreChanges: true,
+      readAll: () => memory.readAll(), stat: (p) => memory.stat(p),
+      write: (changes) => { written.push(changes); return memory.write(changes); },
+    };
+    const refuse = () => Promise.reject(new Error("not available in the editor's panel"));
+    const state = createState({ ...fakeCore(), generate: refuse, fix: refuse });
+    await state.open(host);
+    const step = { before: { [FLOW]: "# A\n", [MAP]: null }, after: { [FLOW]: "# B\n", [MAP]: "# Map of B\n" } };
+    expect(await state.applyChanges(step.after)).toBe("saved");
+    expect(await state.applyStep("undo", step)).toBe("saved");
+    expect(await state.applyStep("redo", step)).toBe("saved");
+    expect(written).toEqual([step.after, step.before, step.after]);
+    expect(state.notice.value).toBeNull();
+  });
+
+  it("writes nothing over a file that changed since", async () => {
+    const { host, state, step } = await edited();
+    host.put(FLOW, "theirs");
+    await state.reload();
+    const before = state.files.value;
+    await state.applyStep("undo", step).catch(() => undefined);
+    expect(state.files.value).toEqual(before);
+    expect(state.files.value[FLOW]).toBe("theirs");
+  });
+
+  it("restores older texts and makes the generated pages again", async () => {
+    const { state, log } = await edited();
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, state.files.value)).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# Older\n");
+    expect(log).toContain("generate");
+    expect(state.notice.value).toBeNull();
+  });
+
+  it("deletes the generated pages a restore makes obsolete, not one obsolete before", async () => {
+    const [OLD, WIRE] = ["docs/flows/generated/old.md", "docs/flows/generated/wireframes/b.svg"];
+    const isMade = (files: Files, p: string) => p === MAP || (p === WIRE && files[FLOW] === "# B\n");
+    const core: StateCore = {
+      ...fakeCore(),
+      fix: (files) => (files[FLOW] === "bad" ? Promise.reject(new Error("load errors")) : Promise.resolve({ write: {}, remove: [OLD, WIRE].filter((p) => p in files && !isMade(files, p)) })),
+    };
+    const open = async (flow: string) => {
+      const state = createState(core);
+      await state.open(createMemoryHost({ ...project, [FLOW]: flow, [OLD]: "old", [WIRE]: "<svg/>" }, { name: "p" }));
+      return state;
+    };
+    const state = await open("# B\n");
+    expect(await state.applyRestore({ [FLOW]: "# A\n" }, state.files.value)).toBe("saved");
+    expect(state.files.value).toMatchObject({ [FLOW]: "# A\n", [OLD]: "old" });
+    expect(state.files.value).not.toHaveProperty([WIRE]);
+    // What was obsolete in files with load errors can't be told.
+    const broken = await open("bad");
+    expect(await broken.applyRestore({ [FLOW]: "# A\n" }, broken.files.value)).toBe("saved");
+    expect(Object.keys(broken.files.value)).toEqual(expect.not.arrayContaining([OLD, WIRE]));
+  });
+
+  it("restores nothing over a file an edit queued ahead of it changed", async () => {
+    const { state } = await edited();
+    const shown = state.files.value;
+    const ahead = state.applyChanges({ [FLOW]: "# Newer\n" });
+    await expect(state.applyRestore({ [FLOW]: "# Older\n" }, shown)).rejects.toThrow(`Not restored: ${FLOW} changed`);
+    expect(await ahead).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("# Newer\n");
+    expect(await state.applyRestore({ [FLOW]: "# Older\n" }, state.files.value)).toBe("saved");
+  });
+
+  it("restores older texts core can't make the pages from, and says why", async () => {
+    const core: StateCore = { ...fakeCore(), generate: () => Promise.reject(new Error("the flow does not parse.")) };
+    const state = createState(core);
+    await state.open(createMemoryHost(project, { name: "p" }));
+    expect(await state.applyRestore({ [FLOW]: "bad" }, state.files.value)).toBe("saved");
+    expect(state.files.value[FLOW]).toBe("bad");
+    expect(state.notice.value).toBe("Restored. The generated pages were left as they were: the flow does not parse. Fix that, then choose Generate Pages.");
+  });
+
+  it("says which errors a restore would bring, not those there already nor the generated pages'", async () => {
+    const error = (file: string, message: string) => ({ rule: "r", severity: "error" as const, file, path: "", message, docs: "" });
+    const core: StateCore = {
+      ...fakeCore(),
+      lint: (files) => Promise.resolve({
+        diagnostics: [error("starboard.yaml", "old"), ...(files[FLOW] === "bad" ? [error(FLOW, "new"), error(MAP, "stale"), { ...error(FLOW, "meh"), severity: "warn" as const }] : [])],
+        errors: 0, warnings: 0, passed: true,
+      }),
+    };
+    const state = createState(core);
+    await state.open(createMemoryHost(project, { name: "p" }));
+    expect(await state.newErrors({ [FLOW]: "bad" })).toEqual([`${FLOW}: new`]);
+    expect(await state.newErrors({ [FLOW]: "good" })).toEqual([]);
   });
 });

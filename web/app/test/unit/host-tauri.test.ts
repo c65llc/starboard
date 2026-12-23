@@ -70,7 +70,7 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
   ];
   let dialog: Opened | null = { rootId: 0, name: "travel-app" };
   let arg: Opened | null = null;
-  let gitIndex: unknown = new ArrayBuffer(0);
+  let look: unknown = null;
   // Roots whose content files Rust refuses to read (too large, say).
   const unreadable = new Set<number>();
   // Each file's modified time: 7 as opened, then a later one at each write,
@@ -110,8 +110,8 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
             const all = Object.keys(files).sort();
             return Promise.resolve(dir === "." ? all : all.filter((p) => p.startsWith(`${dir}/`)));
           }
-          case "git_index":
-            return Promise.resolve(gitIndex);
+          case "git_look":
+            return Promise.resolve(look);
           case "follow":
           case "watch_also":
             return Promise.resolve(null);
@@ -179,8 +179,8 @@ function fakeDesktop(files: Record<string, string> = projectFiles()) {
     setDialog(o: Opened | null) {
       dialog = o;
     },
-    setGitIndex(value: unknown) {
-      gitIndex = value;
+    setLook(value: unknown) {
+      look = value;
     },
     setArg(o: Opened | null) {
       arg = o;
@@ -283,25 +283,55 @@ describe("the tauri host", () => {
     const host = hostOn(fake);
     await host.readAll();
     fake.calls.length = 0;
-    await host.write({ "docs/flows/screens.yaml": "screens: {a: {}}\n", "docs/flows/generated/screens.md": null });
+    await host.write({ "docs/flows/screens.yaml": "screens: {a: {}}\n", "docs/flows/generated/screens.md": null }, "New Screen");
     expect(fake.calls).toEqual([
-      { cmd: "write", args: { rootId: 0, changes: { "docs/flows/screens.yaml": "screens: {a: {}}\n", "docs/flows/generated/screens.md": null } } },
+      { cmd: "write", args: { rootId: 0, changes: { "docs/flows/screens.yaml": "screens: {a: {}}\n", "docs/flows/generated/screens.md": null }, about: { label: "New Screen", kept: ["docs/flows/screens.yaml"] } } },
     ]);
     expect(fake.files["docs/flows/screens.yaml"]).toBe("screens: {a: {}}\n");
     expect("docs/flows/generated/screens.md" in fake.files).toBe(false);
   });
 
-  it("gives git's index as bytes, and none when Rust has none to give", async () => {
-    const fake = fakeDesktop();
-    const host = hostOn(fake);
-    expect(await host.gitIndex()).toBeNull();
-    fake.setGitIndex(new Uint8Array([68, 73]).buffer);
-    expect(await host.gitIndex()).toEqual(new Uint8Array([68, 73]));
-    fake.setGitIndex("DI");
-    await expect(host.gitIndex()).rejects.toBeInstanceOf(DesktopError);
+  it("keeps the older text of files people write under a content root named generated", async () => {
+    const fake = fakeDesktop({ "starboard.yaml": "content: generated\n", "generated/screens.yaml": "screens: {}\n" });
+    const host = hostOn(fake, async (files) => ({ ...(await scope(files)), content: "generated" }));
+    await host.readAll();
+    await host.write({ "generated/screens.yaml": "screens: {a: {}}\n", "generated/generated/map.md": "m" }, "New Screen");
+    expect(fake.calls.at(-1)).toMatchObject({ cmd: "write", args: { about: { kept: ["generated/screens.yaml"] } } });
   });
 
-  it("write refuses what checkChanges refuses, before any invoke", async () => {
+  it("still asks Rust to delete a file it made once the project was read again", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    const made = "docs/flows/permissions.yaml";
+    await host.readAll();
+    await host.write({ [made]: "x\n" });
+    await host.readAll();
+    await host.write({ [made]: null });
+    expect(made in fake.files).toBe(false);
+  });
+
+  it("takes back a new file whose creation never got as far as its write", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    await host.readAll();
+    // Nothing of this host's, nor on disk: there is nothing to refuse to delete.
+    await host.write({ "docs/flows/permissions.yaml": null });
+    expect(fake.calls.at(-1)).toMatchObject({ cmd: "write", args: { changes: { "docs/flows/permissions.yaml": null } } });
+  });
+
+  it("asks Rust what git has of a file, which it can't tell with Git access off", async () => {
+    const fake = fakeDesktop();
+    const host = hostOn(fake);
+    expect(await host.gitSaved("docs/flows/a.md")).toBe("unknown");
+    fake.setLook({ repository: true, head: null, files: { "docs/flows/a.md": "saved" } });
+    expect(await host.gitSaved("docs/flows/a.md")).toBe("saved");
+    expect(fake.calls.at(-1)).toEqual({ cmd: "git_look", args: { rootId: 0, paths: ["docs/flows/a.md"] } });
+    fake.setLook({ files: "DI" });
+    await expect(host.gitSaved("docs/flows/a.md")).rejects.toThrow("Restart the app");
+    await expect(host.gitSaved("../a.md")).rejects.toBeInstanceOf(InvalidPathError);
+  });
+
+  it("write refuses what checkChanges refuses, and asks Rust to write nothing", async () => {
     const fake = fakeDesktop();
     const host = hostOn(fake);
     await host.readAll();
@@ -310,7 +340,7 @@ describe("the tauri host", () => {
     await expect(host.write({ "docs/flows/screens.yaml": null })).rejects.toBeInstanceOf(DeletionRefusedError);
     await expect(host.write({ "../x": "pwned" })).rejects.toBeInstanceOf(InvalidPathError);
     await expect(host.write({ "C:\\x": "pwned" })).rejects.toBeInstanceOf(InvalidPathError);
-    expect(fake.calls).toEqual([]);
+    expect(fake.calls.filter((c) => c.cmd === "write")).toEqual([]);
     expect(fake.files["starboard.yaml"]).toBe("version: 1\n");
   });
 

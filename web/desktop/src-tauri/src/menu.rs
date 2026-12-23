@@ -16,7 +16,7 @@
 //! nowhere in the window (@ruling:chrome-version-in-about); Close Project
 //! goes back to the start screen (@ruling:chrome-brand-on-start-only).
 
-use tarmac_desktop::menu::{self as shared, Command, Own, Recent};
+use tarmac_desktop::menu::{self as shared, Command, Own, Recent, UndoLabels};
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::Desktop;
@@ -89,6 +89,13 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
 pub fn menu_commands<R: Runtime>(app: AppHandle<R>, commands: Vec<Command>) {
     shared::set_commands(&app, commands);
     refresh(&app);
+}
+
+/// menu_undo is what the page's undo and redo would take, which the Edit
+/// menu's own Undo and Redo then say ("Undo Rename Screen").
+#[tauri::command]
+pub fn menu_undo<R: Runtime>(app: AppHandle<R>, labels: UndoLabels) {
+    shared::set_undo_labels(&app, labels);
 }
 
 #[cfg(test)]

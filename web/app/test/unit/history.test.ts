@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 
 import type { EditOp, Files, LintResult, Model } from "@c65llc/starboard-core";
+import type { Signal } from "@preact/signals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryHost } from "../../src/host/memory.ts";
@@ -24,12 +25,16 @@ const held = vi.hoisted(() => {
   };
 });
 
+/** The file an editor holds unsaved text of. */
+const drafted = vi.hoisted((): { path: string | null } => ({ path: null }));
+
 vi.mock("../../src/store.ts", async () => {
   const { createState } = await import("../../src/state.ts");
   const core: StateCore = {
     async edit(_files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
       for (const op of ops) {
+        // As core's does, it says nothing of pages it can't make.
         if (op.op === "generate") continue;
         if (op.key === "boom") throw new Error("core refused");
         if (op.key === "held") {
@@ -45,11 +50,14 @@ vi.mock("../../src/store.ts", async () => {
       Promise.resolve({ screens: [], flows: [], areas: [], idPattern: "", refPattern: "", flowIdPattern: "", flowKeys: [], kinds: [], presentations: [], widgets: [], styleRoles: [], kindInfo: [] }),
     linkWidget: async () => ({files: {}, diagnostics: []}),
     fix: () => Promise.resolve({ write: {}, remove: [] }),
-    // format upper-cases a.md; generate refuses, as core does a project with load errors.
+    // format upper-cases a.md; generate refuses a bad one, as core does a project with load errors.
     format: (files: Files) => Promise.resolve({ "a.md": (files["a.md"] ?? "").toUpperCase() }),
-    generate: () => Promise.reject(new Error("the project has load errors.")),
+    generate: async (files: Files) => {
+      if (files["a.md"] === "bad\n") throw new Error("a.md does not parse.");
+      return {};
+    },
   };
-  return { app: createState(core), registerPendingDraft: vi.fn() };
+  return { app: createState(core), registerPendingDraft: vi.fn(), hasDraftOf: (path: string) => drafted.path === path };
 });
 
 vi.mock("../../src/core.ts", () => ({
@@ -66,16 +74,21 @@ vi.mock("../../src/core.ts", () => ({
 
 import { navigate, route } from "../../src/router.ts";
 import { chosen, saveStatus, screenShown, tab } from "../../src/screens/editor.ts";
-import { canRedo, canUndo, edit, editsRunning, listenProjectUndo, projectCommand, redo, stepped, undo, undoKey, undoKeysElsewhere } from "../../src/screens/history.ts";
-import { discardScreenDraft, saveScreenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
+import { canRedo, canUndo, edit, editsRunning, listenProjectUndo, projectCommand, recorded, redo, redoLabel, stepped, undo, undoKey, undoKeysElsewhere, undoLabel } from "../../src/screens/history.ts";
+import { discardScreenDraft, saveScreenDraft, screenDraft, stageScreenProperty } from "../../src/screens/studio-draft.ts";
 import { DesktopEdits } from "../../src/host/desktop-edit.ts";
 import { app } from "../../src/store.ts";
 
 const A = "a.md";
+const STALE = "Change A Md: a.md changed since. Nothing was written. Its older version is in git, if it was committed.";
 const setOp = (path: string, value: string): EditOp => ({ op: "set", key: path, value });
 const project = (): Files => ({ "starboard.yaml": "version: 1\n", [A]: "one\n" });
 
+/** Time passes between one edit and the next, so that two are never taken for one value nudged twice (undo-steps.ts). */
+let clock = 1_000_000;
+
 beforeEach(async () => {
+  vi.spyOn(Date, "now").mockImplementation(() => (clock += 2000));
   await app.open(createMemoryHost(project(), { name: "p" }));
   saveStatus.value = null;
 });
@@ -83,11 +96,42 @@ beforeEach(async () => {
 describe("when the desktop screen editor has a property draft", () => {
   afterEach(discardScreenDraft);
 
-  it("preserves the draft when an undo or a project command would write other source", async () => {
+  it("undoes the draft's own changes first, one property at a time, then the saved ones", async () => {
+    const property = (key: string, value: string) => ({ op: "set", screen: "auth.sign-in", path: "", key, value }) as const;
+    await edit([setOp(A, "saved\n")]);
+    await stageScreenProperty(property(A, "one draft\n"));
+    await stageScreenProperty(property(A, "nudged\n"));
+    await stageScreenProperty(property("b.md", "b\n"));
+    expect(undoLabel.value).toBe("Change B Md");
+    await undo();
+    expect(screenDraft.value?.ops).toEqual([property(A, "nudged\n")]);
+    expect(app.files.value[A]).toBe("saved\n");
+    await undo();
+    expect(screenDraft.value).toBeNull();
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+  });
+
+  it("leaves the draft of a project opened while an undo waited alone", async () => {
+    const running = edit([setOp("held", "x")]);
+    const undoing = undo();
+    await new Promise((r) => setTimeout(r, 0)); // core has the edit
+    await app.open(createMemoryHost(project(), { name: "q" }));
+    const op = { op: "set", screen: "auth.sign-in", path: "", key: A, value: "in q\n" } as const;
+    await stageScreenProperty(op);
+    held.release();
+    await running;
+    expect(await undoing).toBeNull();
+    expect(screenDraft.value?.ops).toEqual([op]);
+  });
+
+  it("preserves the draft when a redo or a project command would write other source", async () => {
     await edit([setOp(A, "saved before draft\n")]);
+    await undo();
+    await redo();
     await stageScreenProperty({ op: "set", screen: "auth.sign-in", path: "", key: A, value: "pending property\n" });
 
-    expect(await undo()).toBeNull();
+    expect(await redo()).toBeNull();
     const change = vi.fn(() => app.applyChanges({ [A]: "project command\n" }));
     expect(await projectCommand(change, "formatted")).toBe("discarded");
     expect(change).not.toHaveBeenCalled();
@@ -173,16 +217,52 @@ describe("undo and redo", () => {
     expect(app.files.value["docs/flows/generated/new.md"]).toBe("n\n");
   });
 
-  it("is stale when a file changed since: writes nothing, clears both stacks, says so", async () => {
+  it("is stale when a file changed since: writes nothing, says which, and forgets that step alone", async () => {
     await edit([setOp(A, "two\n")]);
     await edit([setOp(A, "three\n")]);
     await undo(); // now two; redo has a step
     await app.applyChanges({ [A]: "typed in source\n" });
     expect(await undo()).toBeNull();
     expect(app.files.value[A]).toBe("typed in source\n");
-    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(saveStatus.value).toBe(`Can't undo ${STALE}`);
     expect(canUndo.value).toBe(false);
-    expect(canRedo.value).toBe(false);
+    expect(canRedo.value).toBe(true);
+  });
+
+  it("a change by another program blocks only the steps of the files it touched", async () => {
+    await edit([setOp("b.md", "b\n")]);
+    await edit([setOp(A, "two\n")]);
+    await app.applyChanges({ [A]: "outside\n" });
+    expect(await undo()).toBeNull();
+    expect(await undo()).toBe("saved");
+    expect(Object.hasOwn(app.files.value, "b.md")).toBe(false);
+    expect(app.files.value[A]).toBe("outside\n");
+  });
+
+  it("a value nudged twice within a second is one step", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(5);
+    await edit([setOp(A, "two\n")]);
+    await edit([setOp(A, "three\n")]);
+    await undo();
+    expect(app.files.value[A]).toBe("one\n");
+    expect(canUndo.value).toBe(false);
+  });
+
+  it("keeps the steps when the same project is read again, and names the next", async () => {
+    await edit([{ op: "insertRegion", key: A, value: "two\n" }]);
+    await app.reload();
+    expect(undoLabel.value).toBe("Insert Region");
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("one\n");
+    expect(redoLabel.value).toBe("Insert Region");
+  });
+
+  it("recorded makes a change made elsewhere a step, and leaves saying so to its caller", async () => {
+    expect(await recorded("Edit Flow", (on) => app.applyChanges({ [A]: "two\n" }, on))).toBe("saved");
+    expect(saveStatus.value).toBeNull();
+    expect(undoLabel.value).toBe("Edit Flow");
+    await expect(recorded("Edit Flow", () => Promise.reject(new Error("no such flow")))).rejects.toThrow("no such flow");
+    expect(undoLabel.value).toBe("Edit Flow");
   });
 
   it("redo is stale when a file changed since", async () => {
@@ -190,7 +270,7 @@ describe("undo and redo", () => {
     await undo();
     await app.applyChanges({ [A]: "typed in source\n" });
     expect(await redo()).toBeNull();
-    expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't redo Change .*: \S+ changed since\. Nothing was written\./);
     expect(app.files.value[A]).toBe("typed in source\n");
     expect(canRedo.value).toBe(false);
   });
@@ -394,18 +474,24 @@ describe("the stale check runs in the save queue", () => {
     expect(await slow).toBe("saved");
     expect(await undoing).toBeNull();
     expect(app.files.value[A]).toBe("formatted\n");
-    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't undo Change .*: \S+ changed since\. Nothing was written\./);
     expect(canUndo.value).toBe(false);
     expect(canRedo.value).toBe(false);
   });
 });
 
 describe("a late continuation after another project was opened", () => {
+  /** elsewhere reads another project, as Open does. */
+  const elsewhere = () => {
+    app.reads.value++;
+    (app.projectSession as Signal<number>).value++;
+  };
+
   it("an edit waiting out an undo is discarded when another project is read meanwhile: it writes nothing", async () => {
     await edit([setOp(A, "two\n")]);
     const undoing = undo();
     const editing = edit([setOp(A, "three\n")]);
-    app.reads.value++; // the project was read again while the edit waited
+    elsewhere(); // the project was read again while the edit waited
     expect(await editing).toBe("discarded");
     await undoing;
     expect(app.files.value[A]).toBe("one\n"); // only the undo wrote
@@ -415,7 +501,7 @@ describe("a late continuation after another project was opened", () => {
   it("an edit finishing after another project was read leaves the status line to the new one", async () => {
     saveStatus.value = null;
     const editing = edit([setOp(A, "two\n")]);
-    app.reads.value++;
+    elsewhere();
     saveStatus.value = "about the new project";
     await editing;
     expect(saveStatus.value).toBe("about the new project");
@@ -426,7 +512,7 @@ describe("a late continuation after another project was opened", () => {
     await edit([setOp(A, "two\n")]);
     const slow = app.applyChanges({ [A]: "formatted\n" });
     const undoing = undo();
-    app.reads.value++;
+    elsewhere();
     saveStatus.value = "about the new project";
     await slow;
     expect(await undoing).toBeNull();
@@ -436,7 +522,7 @@ describe("a late continuation after another project was opened", () => {
   it("clears the Saving… it left when it has nothing to say", async () => {
     const editing = edit([setOp(A, "two\n")]);
     expect(saveStatus.value).toBe("Saving…");
-    app.reads.value++;
+    elsewhere();
     await editing;
     expect(saveStatus.value).toBeNull();
   });
@@ -475,13 +561,13 @@ describe("kept-for-download hosts and stale cases", () => {
     await edit([setOp(gen, "g\n")]);
     await app.applyChanges({ [gen]: null });
     expect(await undo()).toBeNull();
-    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't undo Change .*: \S+ changed since\. Nothing was written\./);
     // And a path that must be absent for redo but now exists.
     await edit([setOp(gen, "g2\n")]);
     await undo();
     await app.applyChanges({ [gen]: "typed\n" });
     expect(await redo()).toBeNull();
-    expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't redo Change .*: \S+ changed since\. Nothing was written\./);
   });
 });
 
@@ -599,7 +685,7 @@ describe("a write that fails during an undo or redo", () => {
     expect(canUndo.value).toBe(false);
   });
 
-  it("Save again that finds the files changed on disk reloads and clears the history, whatever it held", async () => {
+  it("Save again that finds the files changed on disk reloads, and the steps of that file can no longer be taken", async () => {
     const mem = createMemoryHost(project(), { name: "f" });
     let fail = false;
     await app.open({
@@ -618,11 +704,13 @@ describe("a write that fails during an undo or redo", () => {
     await mem.write({ [A]: "outside\n" });
     expect(await app.retrySave()).toBe("reloaded");
     expect(app.files.value[A]).toBe("outside\n");
+    expect(await undo()).toBeNull();
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("outside\n");
     expect(canUndo.value).toBe(false);
-    expect(canRedo.value).toBe(false);
   });
 
-  it("a stale refusal leaves the stacks unchanged apart from clearing them as before", async () => {
+  it("a stale refusal forgets the step it could not take, and moves none to redo", async () => {
     const failing = await openFailing();
     await edit([setOp(A, "two\n")]);
     failing.on = true;
@@ -754,7 +842,7 @@ describe("a host still writing, and stale checks with created files (#38)", () =
     expect(await undo()).toBeNull();
     expect(app.files.value[A]).toBe("other\n");
     expect(app.files.value[B]).toBe("b\n");
-    expect(saveStatus.value).toBe("Can't undo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't undo Change .*: \S+ changed since\. Nothing was written\./);
     expect(canUndo.value).toBe(false);
   });
 
@@ -768,7 +856,7 @@ describe("a host still writing, and stale checks with created files (#38)", () =
     expect(await redo()).toBeNull();
     expect(app.files.value[A]).toBe("typed\n");
     expect(Object.hasOwn(app.files.value, B)).toBe(false);
-    expect(saveStatus.value).toBe("Can't redo: the files changed since that edit.");
+    expect(saveStatus.value).toMatch(/^Can't redo Change .*: \S+ changed since\. Nothing was written\./);
     expect(canRedo.value).toBe(false);
   });
 });
@@ -829,6 +917,47 @@ describe("the Project menu's commands", () => {
     await vi.waitFor(() => expect(app.notice.value).toMatch(/^Undone/));
   });
 
+  it("takes back or makes again no edit of a file an editor holds unsaved text of, and keeps the step", async () => {
+    await edit([setOp(A, "two\n")]);
+    drafted.path = A;
+    expect(await undo()).toBeNull();
+    expect(app.files.value[A]).toBe("two\n");
+    expect(saveStatus.value).toBe("Not undone: what you typed in a.md is not saved yet. Save it or take it back in Flows, then undo.");
+    drafted.path = "b.md";
+    expect(await undo()).toBe("saved");
+    drafted.path = A;
+    expect(await redo()).toBeNull();
+    expect(saveStatus.value).toMatch(/^Not redone: .* then redo\.$/);
+    drafted.path = null;
+    expect(await redo()).toBe("saved");
+    expect(app.files.value[A]).toBe("two\n");
+  });
+
+  it("says when an undo could not make the pages again, on Screens and from another view", async () => {
+    const unmade = "Undone. The generated pages were left as they were: a.md does not parse. Fix that, then choose Generate Pages.";
+    const change = (page: string) => edit([setOp(A, "two\n"), setOp("docs/flows/generated/b.md", page)]);
+    await app.open(createMemoryHost({ ...project(), [A]: "bad\n" }, { name: "p" }));
+    await change("b\n");
+    expect(await undo()).toBe("saved");
+    // The page stays as it was, whatever the step remembers of it.
+    expect(app.files.value).toMatchObject({ [A]: "bad\n", "docs/flows/generated/b.md": "b\n" });
+    expect(app.notice.value).toBe(unmade);
+    await change("c\n");
+    app.notice.value = null;
+    navigate({ name: "gallery" });
+    const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(e, "target", { value: document.body });
+    undoKeysElsewhere(e);
+    await vi.waitFor(() => expect(app.files.value[A]).toBe("bad\n"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.notice.value).toBe(unmade);
+    // The next step made its pages, and says no more of it.
+    app.notice.value = null;
+    await edit([setOp("c.md", "c\n")]);
+    await undo();
+    expect(app.notice.value).toBeNull();
+  });
+
   it("keeps a failed save's own notice when an undo from another view cannot write", async () => {
     const mem = createMemoryHost(project(), { name: "p" });
     let failing = false;
@@ -845,9 +974,9 @@ describe("the Project menu's commands", () => {
   });
 
   it("puts core's refusal in the notice, which every view shows", async () => {
-    app.notice.value = null;
+    await app.open(createMemoryHost({ ...project(), [A]: "bad\n" }, { name: "p" }));
     expect(await projectCommand((c) => app.applyGenerate(c), "generated")).toBe("failed");
-    expect(app.notice.value).toBe("Not generated: the project has load errors.");
+    expect(app.notice.value).toBe("Not generated: a.md does not parse.");
     expect(canUndo.value).toBe(false);
   });
 });

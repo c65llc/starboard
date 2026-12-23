@@ -51,7 +51,7 @@ function Editor({ session }: { session: FlowSession }) {
   useEffect(() => session.sync(text, reads), [session, text, reads]);
   useEffect(() => session.relint(), [session, files]);
   useEffect(() => () => session.close(), [session]);
-  useEffect(() => registerPendingDraft(session.dirty), [session]);
+  useEffect(() => registerPendingDraft(session.dirty, session.path), [session]);
   useSaveKey(session);
 
   const body = session.body.value;

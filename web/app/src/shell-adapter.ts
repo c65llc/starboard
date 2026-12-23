@@ -20,13 +20,15 @@ import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
-import { projectCommand } from "./screens/history.ts";
+import { projectCommand, recorded, redoLabel, undoLabel } from "./screens/history.ts";
+import { saveStatus, words } from "./screens/editor.ts";
 import { screenDraft } from "./screens/studio-draft.ts";
 import type { MenuCommand } from "./menu-commands.ts";
 import type { ShellHost, ShellStudio } from "./shell-host.ts";
 import type { StudioEntry } from "./studio.ts";
+import { CONFIG_FILE, DEFAULT_CONTENT, inContent } from "./host/host.ts";
 import { createSuiteLinks } from "./host/suite-catalog.ts";
-import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
+import { app, hasDraftOf, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
 import { projectCommands, projectCommandDialog } from "./project-commands.ts";
 
@@ -176,6 +178,33 @@ const studio: ShellStudio = {
   },
 };
 
+/**
+ * historyFiles is the open project's files History keeps: starboard.yaml and
+ * what people write under the content root, which is all the app may write
+ * back. Not the generated pages, hidden folders (vendored copies among them),
+ * or the code and pictures a project names, whose text the app never has.
+ */
+function historyFiles(): Record<string, string> {
+  const content = app.host.value?.content ?? DEFAULT_CONTENT;
+  const listed = app.host.value?.listedOnly?.() ?? new Set<string>();
+  const isKept = (path: string) => path === CONFIG_FILE || (inContent(path, content) && !app.isGenerated(path) && !listed.has(path) && !path.split("/").some((part) => part.startsWith(".")));
+  return Object.fromEntries(Object.entries(app.files.value).filter(([path]) => isKept(path)));
+}
+
+/** recordShowing is the flow showing and its file, or the screen or widget and the one they are all in. */
+function recordShowing(): { name: string; files: string[] } | null {
+  const model = app.model.value;
+  const r = route.value;
+  if (!model) return null;
+  if (r.name === "flowEdit" || r.name === "flowWalk") {
+    const flow = model.flows.find((f) => f.id === r.flow);
+    return flow ? { name: flow.title || flow.id, files: [flow.file] } : null;
+  }
+  if (r.name !== "screens" && r.name !== "widgets" && r.name !== "play") return null;
+  const file = Object.keys(app.files.value).find((path) => /(^|\/)screens\.yaml$/.test(path));
+  return file ? { name: "Screens and Widgets", files: [file] } : null;
+}
+
 export const shellHost: ShellHost = {
   get studio() { return studioBridge.value ? studio : undefined; },
   name: "Starboard",
@@ -217,6 +246,24 @@ export const shellHost: ShellHost = {
   recentCounts: (s) => `${s.screens} screens · ${s.flows} flows`,
   linkedTo: () => recordOf(route.value),
   notice: () => null,
+
+  history: {
+    files: historyFiles,
+    reads: () => app.reads.value,
+    record: recordShowing,
+    undoLabel: () => undoLabel.value,
+    redoLabel: () => redoLabel.value,
+    problems: (texts) => app.newErrors(texts),
+    restore: async (label, texts, shown) => {
+      if (screenDraft.peek()) return "Not restored: save or discard the draft in Screens first, then restore.";
+      const drafted = Object.keys(texts).find(hasDraftOf);
+      if (drafted !== undefined) return `Not restored: what you typed in ${drafted} is not saved yet. Save it or take it back in Flows, then restore.`;
+      const outcome = await recorded(label, (onChange) => app.applyRestore(texts, shown, onChange));
+      if (outcome !== "saved" && outcome !== "pending") return app.notice.peek() ?? words(outcome);
+      saveStatus.value = "Restored";
+      return null;
+    },
+  },
 
   pendingChanges: () => {
     const draftCount = (screenDraft.value?.ops.length ?? 0) + countDrafts();

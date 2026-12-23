@@ -30,8 +30,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Model } from "@c65llc/starboard-core";
 
-import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, NoProjectError, selectFiles } from "./host.ts";
+import { checkChanges, checkPath, CONFIG_FILE, DEFAULT_CONTENT, isGenerated, NoProjectError, selectFiles } from "./host.ts";
 import type { CliSetup, Files, Host, NativeOpener, NativeRecent, ScopeFn, Stamp } from "./host.ts";
+import { createHistoryPort, noteSaved } from "./history-port.ts";
+import type { GitHeld } from "./history-port.ts";
 import { isProjectCommandOutput } from "./project-commands.ts";
 import type { ProjectCommands } from "./project-commands.ts";
 
@@ -82,7 +84,6 @@ type Check<T> = (v: unknown) => v is T;
 
 const isNull = (v: unknown): v is null => v === null;
 const isString = (v: unknown): v is string => typeof v === "string";
-const isBytes = (v: unknown): v is ArrayBuffer => v instanceof ArrayBuffer;
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 const isOpened = (v: unknown): v is Opened =>
@@ -120,7 +121,7 @@ export class TauriHost implements Host {
   readonly name: string;
   readonly rootId: number;
   readonly projectCommands: ProjectCommands;
-  private content = DEFAULT_CONTENT;
+  content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   /** The folders the last readAll walked, and what each listed. */
   private walks = new Map<string, string[]>();
@@ -128,6 +129,8 @@ export class TauriHost implements Host {
   private named = new Map<string, boolean>();
   /** Every path the app has written or deleted since the last readAll: its own changes to the listing. */
   private own = new Set<string>();
+  /** Every path the app has written since the project was opened: Rust says which of them it made, and may delete. */
+  private readonly written = new Set<string>();
   private readonly bridge: Bridge;
   private readonly scope: ScopeFn;
 
@@ -233,10 +236,11 @@ export class TauriHost implements Host {
     return named.some(([, was], i) => there[i] !== was);
   }
 
-  /** gitIndex asks Rust for .git/index: no bytes when the folder is no repository's top, or Git access is off. */
-  async gitIndex(): Promise<Uint8Array | null> {
-    const bytes = new Uint8Array(await this.call("git_index", {}, isBytes));
-    return bytes.length > 0 ? bytes : null;
+  /** gitSaved asks Rust what git has of the file at path, in a repository at the project's folder or one above it: "unknown" with Git access off. */
+  async gitSaved(path: string): Promise<GitHeld> {
+    checkPath(path);
+    const look = await createHistoryPort((cmd, args) => this.bridge.invoke(cmd, args), this.rootId).look([path]);
+    return look?.files[path] ?? "unknown";
   }
 
   async read(path: string): Promise<string | null> {
@@ -268,18 +272,35 @@ export class TauriHost implements Host {
   }
 
   /**
+   * gone is the files changes deletes that this host never wrote and that
+   * are not there: one whose creation failed before its write, which undo
+   * takes back. There is nothing to refuse, and Rust checks again.
+   */
+  private async gone(changes: Record<string, string | null>): Promise<ReadonlySet<string>> {
+    const paths = Object.keys(changes).filter((path) => changes[path] === null && !isGenerated(path, this.content) && !this.written.has(path));
+    const stamps = await Promise.all(paths.map((path) => this.stat(path)));
+    return new Set(paths.filter((_, i) => stamps[i] === null));
+  }
+
+  /**
    * write checks changes as every host does (checkChanges: clean paths,
    * deletions only under <content>/generated/), then sends them to Rust,
    * which checks them again against starboard.yaml as it read it and
    * writes each file atomically. A write that fails part way leaves the
    * files already written, and rejects; the app keeps the change to save again.
    */
-  async write(changes: Record<string, string | null>): Promise<void> {
-    checkChanges(changes, this.content);
+  async write(changes: Record<string, string | null>, label = "Edit"): Promise<void> {
+    // Of a file the app wrote, Rust checks that it created it too, and that it holds the app's text.
+    const gone = await this.gone(changes);
+    checkChanges(changes, this.content, (path) => this.written.has(path) || gone.has(path));
     if (Object.keys(changes).length === 0) return;
     // Counted before the write, so one that lands part way is the app's too.
-    for (const path of Object.keys(changes)) this.own.add(path);
-    await this.call("write", { changes }, isNull);
+    for (const path of Object.keys(changes)) {
+      this.own.add(path);
+      this.written.add(path);
+    }
+    await this.call("write", { changes, about: { label, kept: Object.keys(changes).filter((path) => !isGenerated(path, this.content)) } }, isNull);
+    noteSaved();
   }
 }
 

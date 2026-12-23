@@ -1,39 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026 C65 LLC
 
-use super::{branch_from_head, read_index};
-use crate::testdir::TestDir;
-
-#[test]
-fn the_index_is_read_from_a_repositorys_top_and_its_worktrees_only() {
-    let d = TestDir::new();
-    d.write("repo/.git/index", "DIRC");
-    d.write("repo/sub/starboard.yaml", "version: 1\n");
-    assert_eq!(read_index(&d.path().join("repo")).unwrap(), b"DIRC");
-    // A folder inside a repository is not its top, and nothing above the project is read.
-    assert_eq!(read_index(&d.path().join("repo/sub")), None);
-
-    let at = d.path().join("repo/.git/worktrees/w");
-    d.write("repo/.git/worktrees/w/index", "DIRCw");
-    d.write("w/.git", &format!("gitdir: {}\n", at.to_string_lossy()));
-    // Not until the repository names the worktree back.
-    assert_eq!(read_index(&d.path().join("w")), None);
-    d.write(
-        "repo/.git/worktrees/w/gitdir",
-        &format!("{}\n", d.path().join("w/.git").to_string_lossy()),
-    );
-    assert_eq!(read_index(&d.path().join("w")).unwrap(), b"DIRCw");
-}
-
-#[test]
-#[cfg(unix)]
-fn a_linked_index_is_not_followed() {
-    let d = TestDir::new();
-    d.write("secret", "s");
-    d.write("repo/.git/HEAD", "ref: refs/heads/main\n");
-    std::os::unix::fs::symlink(d.path().join("secret"), d.path().join("repo/.git/index")).unwrap();
-    assert_eq!(read_index(&d.path().join("repo")), None);
-}
+use super::branch_from_head;
 
 #[test]
 fn head_decodes_branches_and_detached_commits() {
@@ -73,7 +41,12 @@ fn only_the_local_main_window_can_call_studio_commands() {
         "git_access_state",
         "git_access_set",
         "studio_branch",
-        "git_index",
+        "git_look",
+        "git_versions",
+        "git_version_text",
+        "history_list",
+        "history_texts",
+        "history_clear",
         "studio_path",
         "studio_publish",
         "studio_read",

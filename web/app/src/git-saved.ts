@@ -108,6 +108,11 @@ export async function savedInIndex(index: Uint8Array, path: string, text: string
 /** gitSaved says whether git holds host's file at path, whose text is text now. It never rejects: what cannot be told is "unknown". */
 export async function gitSaved(host: Host, path: string, text: string): Promise<GitSaved> {
   try {
+    if (host.gitSaved) {
+      // The host answers of the file on disk, which lacks text when its save failed, or holds another program's.
+      if (host.read && (await host.read(path)) !== text) return "changed";
+      return await host.gitSaved(path);
+    }
     const index = (await host.gitIndex?.()) ?? null;
     return index ? await savedInIndex(index, path, text) : "unknown";
   } catch (error) {

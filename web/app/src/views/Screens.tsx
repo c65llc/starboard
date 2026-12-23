@@ -36,7 +36,7 @@ import type { Route } from "../router.ts";
 import { chosen, chosenState, formFactorOf, openWidgetDefinition, stateOf, pickerOpen, registryPath, run, saveStatus, screenShown, selectRegion, sourceLine, tab } from "../screens/editor.ts";
 import { useTransitions } from "../screens/transitions.ts";
 import { undoKeys, undoKeysOnBody } from "../screens/undo-keys.ts";
-import { canRedo, canUndo, edit, redo, undo } from "../screens/history.ts";
+import { canRedo, canUndo, edit, recorded, redo, redoLabel, undo, undoLabel } from "../screens/history.ts";
 import { titleFrom } from "../screens/naming.ts";
 import { brokenRegistry, filterTreeRows, findRegion, hiddenRows, NO_FORM_FACTOR, insertAt, layoutSourceValue, moveTarget, regionName, screensWithErrors, treeRows, uniqueName } from "../screens/logic.ts";
 import type { TreeRow } from "../screens/logic.ts";
@@ -45,6 +45,7 @@ import { rulingsLeft } from "../screens/screen-uses.ts";
 import { applicableDraft, saveScreenDraft, screenDraft, stageScreenProperty } from "../screens/studio-draft.ts";
 import { app } from "../store.ts";
 import { shellHost } from "../shell-adapter.ts";
+import { menuTitle } from "../undo-steps.ts";
 import { LintPanel } from "./LintPanel.tsx";
 import "./screens.css";
 import "./canvas.css";
@@ -248,8 +249,8 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       {studio && inspector === "Code & Links" ? <ScreenRefs screen={screen} flows={model.flows} rulings={model.rulings} /> : null}
       {studio && inspector === "History" ? (
         <section class="studio-inspector__history" aria-label="Edit history">
-          <button type="button" class="button" disabled={draft !== null || !canUndo.value} onClick={() => void undo()}>Undo last change</button>
-          <button type="button" class="button" disabled={draft !== null || !canRedo.value} onClick={() => void redo()}>Redo last change</button>
+          <button type="button" class="button" disabled={draft !== null || !canUndo.value} onClick={() => void undo()}>{menuTitle("undo", undoLabel.value)}</button>
+          <button type="button" class="button" disabled={draft !== null || !canRedo.value} onClick={() => void redo()}>{menuTitle("redo", redoLabel.value)}</button>
           <p>History for this editing session.</p>
         </section>
       ) : null}
@@ -487,7 +488,7 @@ export function Screens({ route }: { route: Route }) {
               text={files[reg] ?? ""}
               editable={broken !== undefined && !layoutLocked}
               description={studio ? "Read-only schema view. Edit the layout visually or open the file in your editor." : undefined}
-              onSave={(text) => void run(app.applyChanges({ [reg]: text }))}
+              onSave={(text) => void run(recorded("Edit Source", (onChange) => app.applyChanges({ [reg]: text }, onChange)))}
             />
           ) : screen && activeSplit ? (
             <div class="studio-split" aria-label="Form factor previews">
