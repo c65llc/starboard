@@ -18,7 +18,7 @@ import type { EditOp } from "@c65llc/starboard-core";
 
 import { navigate, route } from "../router.ts";
 import type { Route } from "../router.ts";
-import { FilesChanged } from "../state.ts";
+import { FilesChanged, unmadeNotice } from "../state.ts";
 import type { EditOutcome, FileChange, Selection } from "../state.ts";
 import { app } from "../store.ts";
 import { historyShown } from "../file-history.ts";
@@ -292,7 +292,7 @@ export function undoKeysElsewhere(e: KeyboardEvent): void {
   const reads = app.reads.value;
   void (what === "undo" ? undo() : redo()).then((outcome) => {
     // Failed writes and confirmations already explain their cause and recovery.
-    if (reads === app.reads.value && (outcome === "saved" || outcome === "pending" || outcome === null)) app.notice.value = saveStatus.value;
+    if (reads === app.reads.value && (outcome === "saved" || outcome === "pending" || outcome === null)) sayStepped();
   });
 }
 
@@ -350,6 +350,14 @@ function goBack(top: Place, sel: Selection, said: string, also?: string, origin?
   navigate({ name: "screens", screen });
 }
 
+/** What the last step says when the generated pages could not be made again; null when they were. */
+let unmadeStep: string | null = null;
+
+/** sayStepped puts what the last step did in the notice, for a view without the status line. */
+export function sayStepped(): void {
+  app.notice.value = unmadeStep ?? saveStatus.peek();
+}
+
 async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   const top = steps.next(dir);
   if (!top) return null;
@@ -357,8 +365,10 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   const mine = project.value;
   let wrote: Texts = {};
   let changedPath: string | undefined;
+  let unmade: string | null = null;
+  unmadeStep = null;
   const outcome = await run(
-    saveAs(menuTitle(dir, top.label), () => app.applyStep(dir, top, (change) => { wrote = change.after; })).catch((err: unknown) => {
+    saveAs(menuTitle(dir, top.label), () => app.applyStep(dir, top, (change) => { wrote = change.after; }, (cause) => { unmade = cause; })).catch((err: unknown) => {
       if (!(err instanceof FilesChanged)) throw err;
       changedPath = err.path ?? "a file";
       return "discarded" as const;
@@ -388,6 +398,10 @@ async function apply(dir: "undo" | "redo"): Promise<EditOutcome | null> {
     const origin = dir === "undo" ? top.place.beforeRoute : top.place.afterRoute;
     if (kept) goBack(top.place, sel, saveStatus.value ?? words(outcome), undefined, origin);
     else goBack(top.place, sel, dir === "undo" ? "Undone" : "Redone", outcome === "pending" ? words(outcome) : undefined, origin);
+    if (unmade !== null && !kept) {
+      unmadeStep = `${dir === "undo" ? "Undone" : "Redone"}. ${unmadeNotice(unmade)}`;
+      app.notice.value = unmadeStep;
+    }
   }
   return outcome;
 }

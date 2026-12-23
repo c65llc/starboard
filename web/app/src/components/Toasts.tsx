@@ -7,8 +7,7 @@
 
 import { useEffect, useState } from "preact/hooks";
 
-import { lastDeletedFlow, undo } from "../screens/history.ts";
-import { saveStatus } from "../screens/editor.ts";
+import { lastDeletedFlow, sayStepped, undo } from "../screens/history.ts";
 import { app } from "../store.ts";
 import { applyUpdate, dismissUpdate, updateAvailable } from "../pwa.ts";
 import { needsRetry } from "../state.ts";
@@ -19,7 +18,7 @@ export const PASSING_MS = 8000;
 /** undoFlow brings back the flow just deleted, and says so. */
 async function undoFlow(): Promise<void> {
   await undo();
-  app.notice.value = saveStatus.peek();
+  sayStepped();
 }
 
 /** isPassing reports whether notice only says that something was done: it goes by itself, and all else waits for Dismiss. */

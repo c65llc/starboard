@@ -28,10 +28,13 @@ const held = vi.hoisted(() => {
 vi.mock("../../src/store.ts", async () => {
   const { createState } = await import("../../src/state.ts");
   const core: StateCore = {
-    async edit(_files: Files, ops: EditOp[]) {
+    async edit(files: Files, ops: EditOp[]) {
       const changed: Record<string, string> = {};
       for (const op of ops) {
-        if (op.op === "generate") continue;
+        if (op.op === "generate") {
+          if ((changed["a.md"] ?? files["a.md"]) === "bad\n") throw new Error("a.md does not parse.");
+          continue;
+        }
         if (op.key === "boom") throw new Error("core refused");
         if (op.key === "held") {
           await held.wait();
@@ -908,6 +911,30 @@ describe("the Project menu's commands", () => {
     expect(press(document.body)).toBe(true);
     await vi.waitFor(() => expect(app.files.value["a.md"]).toBe("one\n"));
     await vi.waitFor(() => expect(app.notice.value).toMatch(/^Undone/));
+  });
+
+  it("says when an undo could not make the pages again, on Screens and from another view", async () => {
+    const unmade = "Undone. The generated pages were left as they were: a.md does not parse. Fix that, then choose Generate Pages.";
+    const change = () => edit([setOp(A, "two\n"), setOp("docs/flows/generated/b.md", "b\n")]);
+    await app.open(createMemoryHost({ ...project(), [A]: "bad\n" }, { name: "p" }));
+    await change();
+    expect(await undo()).toBe("saved");
+    expect(app.files.value[A]).toBe("bad\n");
+    expect(app.notice.value).toBe(unmade);
+    await change();
+    app.notice.value = null;
+    navigate({ name: "gallery" });
+    const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    Object.defineProperty(e, "target", { value: document.body });
+    undoKeysElsewhere(e);
+    await vi.waitFor(() => expect(app.files.value[A]).toBe("bad\n"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.notice.value).toBe(unmade);
+    // The next step made its pages, and says no more of it.
+    app.notice.value = null;
+    await edit([setOp("c.md", "c\n")]);
+    await undo();
+    expect(app.notice.value).toBeNull();
   });
 
   it("keeps a failed save's own notice when an undo from another view cannot write", async () => {

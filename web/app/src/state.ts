@@ -119,6 +119,11 @@ function same(a: Stamp | null, b: Stamp | null): boolean {
   return a === b || (a !== null && b !== null && a.mtime === b.mtime && a.size === b.size);
 }
 
+/** unmadeNotice says that an undo, a redo or a restore could not make the generated pages again, why, and what to do. */
+export function unmadeNotice(cause: string): string {
+  return `The generated pages were left as they were: ${cause.replace(/\.$/, "")}. Fix that, then choose Generate Pages.`;
+}
+
 export function createState(core: StateCore) {
   const host = signal<Host | null>(null);
   // Always frozen: a change replaces it, and core encodes a frozen project once for all it is asked of it.
@@ -425,9 +430,14 @@ export function createState(core: StateCore) {
    * rejects with FilesChanged, naming the file, and writes nothing. Pages
    * core generates are not held to that, and are generated from the files as
    * the step leaves them: a file it does not touch may have changed since,
-   * and its pages with it. When core cannot, lint says they are stale.
+   * and its pages with it. When core cannot, onUnmade hears why.
    */
-  function applyStep(dir: Direction, step: { before: Texts; after: Texts }, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+  function applyStep(
+    dir: Direction,
+    step: { before: Texts; after: Texts },
+    onChange?: (c: FileChange) => void,
+    onUnmade?: (cause: string) => void,
+  ): Promise<EditOutcome> {
     return change(async (f) => {
       const path = blockedBy(dir, step, f, isGenerated);
       if (path !== null) throw new FilesChanged(`${path} changed since that change was made, so nothing was written.`, path);
@@ -436,23 +446,27 @@ export function createState(core: StateCore) {
       const isAsLeft = Object.keys(to).every((p) => textIn(f, p) === from[p]);
       // A step of pages alone is taken back as it was, since making them again would undo nothing; one that touched none leaves them be.
       if (isAsLeft && (written.length === 0 || written.length === Object.keys(to).length)) return { ...to };
-      return withPages(f, isAsLeft ? to : Object.fromEntries(written));
+      return withPages(f, isAsLeft ? to : Object.fromEntries(written), onUnmade);
     }, onChange);
   }
 
-  /** withPages is written, with the pages core makes from f once it holds that; without them when core can't, and lint then says they are stale. */
-  async function withPages(f: Files, written: Texts): Promise<Record<string, string | null>> {
+  /** withPages is written, with the pages core makes from f once it holds that; without them when core can't, and onUnmade then hears why. */
+  async function withPages(f: Files, written: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
     const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
     try {
       return { ...written, ...editChanges(await core.edit(next, [{ op: "generate" }])) };
-    } catch {
+    } catch (err) {
+      onUnmade?.(err instanceof Error && err.message ? err.message : String(err));
       return { ...written };
     }
   }
 
-  /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again. */
-  function applyRestore(texts: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
-    return change((f) => withPages(f, texts), onChange);
+  /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. */
+  async function applyRestore(texts: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
+    let unmade: string | null = null;
+    const outcome = await change((f) => withPages(f, texts, (cause) => { unmade = cause; }), onChange);
+    if (unmade !== null && (outcome === "saved" || outcome === "pending")) notice.value = `Restored. ${unmadeNotice(unmade)}`;
+    return outcome;
   }
 
   /** newErrors is what lint would report as errors with texts in place, and doesn't now: the generated pages aside, which a restore makes again. */
