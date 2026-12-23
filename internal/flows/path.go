@@ -205,17 +205,12 @@ func sectionAt(line int, format string, args ...any) diag.Diagnostic {
 // String is the path in canonical form, with no final newline: one block a
 // place, a blank line between blocks, and each block's arrows aligned. A
 // place with no moves and no comment is written only when no move points at
-// it.
+// it, or when the flow would start elsewhere without it.
 func (p Path) String() string {
-	pointedAt := map[Stop]bool{}
-	for _, pl := range p.Places {
-		for _, mv := range pl.Moves {
-			pointedAt[mv.To] = true
-		}
-	}
+	isImplied := p.implied()
 	var blocks []string
 	for _, pl := range p.Places {
-		if len(pl.Moves) == 0 && len(pl.Comments) == 0 && pl.Note == "" && pointedAt[pl.Stop] {
+		if isImplied[pl.Stop] {
 			continue
 		}
 		var b []string
@@ -253,6 +248,43 @@ func (p Path) String() string {
 		blocks = append(blocks, strings.Join(end, "\n"))
 	}
 	return strings.Join(blocks, "\n\n")
+}
+
+// implied is the places a move's target is enough to declare. Read back, they
+// come after the written ones. A flow starts at its first place, or at the
+// first one on its entry's screen, so neither may change by leaving one out.
+func (p Path) implied() map[Stop]bool {
+	pointedAt := map[Stop]bool{}
+	var targets []Stop
+	for _, pl := range p.Places {
+		for _, mv := range pl.Moves {
+			pointedAt[mv.To] = true
+			targets = append(targets, mv.To)
+		}
+	}
+	out := map[Stop]bool{}
+	var readBack []Stop
+	for _, pl := range p.Places {
+		if len(pl.Moves) == 0 && len(pl.Comments) == 0 && pl.Note == "" && pointedAt[pl.Stop] {
+			out[pl.Stop] = true
+		} else {
+			readBack = append(readBack, pl.Stop)
+		}
+	}
+	readBack = append(readBack, targets...)
+	hasFirst := map[string]bool{}
+	for i, pl := range p.Places {
+		isSameScreen := func(s Stop) bool { return s.Screen == pl.Screen }
+		isMoved := i == 0 && readBack[0] != pl.Stop
+		if pl.Screen != "" && !hasFirst[pl.Screen] {
+			hasFirst[pl.Screen] = true
+			isMoved = isMoved || readBack[slices.IndexFunc(readBack, isSameScreen)] != pl.Stop
+		}
+		if isMoved {
+			delete(out, pl.Stop)
+		}
+	}
+	return out
 }
 
 func comment(indent, text string) string {

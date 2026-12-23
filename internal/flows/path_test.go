@@ -73,6 +73,13 @@ func TestPathGathersAPlaceWrittenTwice(t *testing.T) {
 	p := readPath(t, "@a.b\n  -> @c.d\n@c.d // kept\n@a.b\n  -> @e.f\n")
 	assert.Equal(t, "@a.b\n  -> @c.d\n  -> @e.f\n\n@c.d // kept", p.String())
 
+	p = readPath(t, "@a.b~empty\n@a.b~full\n  -> @a.b~empty\n")
+	assert.Equal(t, "@a.b~empty\n\n@a.b~full\n  -> @a.b~empty", p.String(), "the first state of a screen stays first")
+	p = readPath(t, "@c.d\n@a.b\n  -> @c.d\n")
+	assert.Equal(t, "@c.d\n\n@a.b\n  -> @c.d", p.String(), "the first place stays first")
+	p = readPath(t, "@a.b\n  -> @c.d~empty\n  -> @c.d~full\n@c.d~full\n@c.d~empty\n")
+	assert.Equal(t, "@c.d~full", strings.Split(p.String(), "\n\n")[1], "as does the first of two with no moves")
+
 	p = readPath(t, "@a.b // first\n  -> @c.d\n// why\n@a.b // second\n@a.b // first\n")
 	assert.Equal(t, "// why\n// second\n@a.b // first\n  -> @c.d", p.String(), "a repeated place keeps what each line said")
 }
