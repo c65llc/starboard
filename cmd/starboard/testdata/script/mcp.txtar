@@ -42,7 +42,7 @@ stdout '"id":3,.*"structuredContent":\{"version":1,"recordVersion":"sha256:[0-9a
 stderr 'tool=starboard_query class=read .* outcome=ok'
 stdout '"id":4,.*"structuredContent":\{"version":1,"screens":\[\{"id":"auth.sign-in".*\{"id":"auth.sign-up".*\{"id":"auth.welcome".*"flows":\[\{"id":"sign-in-and-out"'
 stderr 'tool=starboard_refs class=read .* outcome=ok'
-stdout '"id":5,.*"structuredContent":\{"version":1,"screen":"activity.add","region":"title","registered":true,"references":\[\{"kind":"flow","file":"docs/flows/flows/add-activity.md","line":23,"flow":"add-activity","region":"title"\}\]\}'
+stdout '"id":5,.*"structuredContent":\{"version":1,"screen":"activity.add","region":"title","registered":true,"references":\[\{"kind":"flow","file":"docs/flows/flows/add-activity.md","line":29,"flow":"add-activity","region":"title"\}\]\}'
 stderr 'tool=starboard_lint class=read .* outcome=ok'
 stdout '^\{"jsonrpc":"2.0","id":6,"result":\{"content":.*"structuredContent":\{"version":1,"errors":\[\],"warnings":\[\]\}\}\}$'
 stderr 'tool=starboard_render class=read .* outcome=ok'

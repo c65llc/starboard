@@ -10,7 +10,7 @@ cmp stdout clean.json
 cp docs/flows/flows/open.md open.md
 cp no-ref.md docs/flows/flows/open.md
 exec starboard lint
-stdout '^docs/flows/flows/open.md:11: warn step-without-ref: step 2 has no @screen reference to say where it happens$'
+stdout '^docs/flows/flows/open.md:17: warn step-without-ref: step 2 has no @screen reference to say where it happens$'
 stdout '^0 errors, 1 warning$'
 exits 1 starboard lint --strict
 stdout '^0 errors, 1 warning$'
@@ -47,7 +47,13 @@ status: shipped
 entry: home.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@home.main
+```
+
+---
 
 1. Open @home.main.
 -- no-ref.md --
@@ -58,7 +64,13 @@ status: shipped
 entry: home.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@home.main
+```
+
+---
 
 1. Open @home.main.
 2. Wave.

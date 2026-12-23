@@ -61,21 +61,26 @@ A flow with no steps yet asks for them. For each step pick the screen, the regio
 
 ## From the command line
 
-```markdown title="docs/flows/flows/water-a-plant.md"
+````markdown title="docs/flows/flows/water-a-plant.md"
 ---
 id: water-a-plant
 title: Water a plant
 status: shipped
-entry: plants.list
 actors: [plant owner]
+entry: plants.list
 ---
 
-## Steps
+---
+
+```starboard-flow
+```
+
+---
 
 1. On @plants.list, choose @plants.list#due-plant to open @plants.detail.
 2. Choose @plants.detail#water. The badge clears and the next date appears.
 3. Choose @plants.detail#back to return to @plants.list.
-```
+````
 
 ```sh
 starboard fmt

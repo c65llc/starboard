@@ -8,13 +8,17 @@ entry: library.main
 
 **Goal:** write a new note and let someone else read it.
 
-```mermaid
-flowchart TD
-  library["@library.main"] -->|"@library.main#share"| share["@sharing.share"]
-  share -->|"@sharing.share#send"| library
+---
+
+```starboard-flow
+@library.main
+  #share -> @sharing.share
+
+@sharing.share
+  #send -> @library.main
 ```
 
-## Steps
+---
 
 1. Pick a notebook in @library.main#notebooks, then tap
    @library.main#new-note.

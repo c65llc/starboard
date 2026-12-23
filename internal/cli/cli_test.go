@@ -209,18 +209,18 @@ func TestCommandsTable(t *testing.T) {
 			check(c.Name+" "+sub.Name, sub)
 		}
 	}
-	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "comps", "widget", "extends", "schema", "mcp", "skills", "version", "export", "hook"}, names)
+	assert.Equal(t, []string{"init", "fmt", "lint", "rules", "generate", "render", "capture", "comps", "widget", "extends", "migrate", "schema", "mcp", "skills", "version", "export", "hook"}, names)
 	assert.Len(t, handlers, leaves)
-	assert.True(t, Commands[15].Hidden)
+	assert.True(t, Commands[16].Hidden)
 	assert.Equal(t, "init [--platform P]...", Commands[0].Synopsis())
 	assert.Equal(t, "rules [--json]", Commands[3].Synopsis())
 	assert.Equal(t, "generate [--check]", Commands[4].Synopsis())
 	assert.Equal(t, "render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>", Commands[5].Synopsis())
 	assert.Equal(t, "capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]", Commands[6].Synopsis())
-	assert.Equal(t, "schema <config|scene|screens>", Commands[10].Synopsis())
+	assert.Equal(t, "schema <config|scene|screens>", Commands[11].Synopsis())
 	assert.Equal(t, "link [--dry-run] <widget-id>", Commands[8].Subcommands[0].Synopsis())
-	assert.Equal(t, "mcp [--read-only]", Commands[11].Synopsis())
-	assert.Equal(t, "version", Commands[13].Synopsis())
+	assert.Equal(t, "mcp [--read-only]", Commands[12].Synopsis())
+	assert.Equal(t, "version", Commands[14].Synopsis())
 	assert.Equal(t, "pull [--screen ID]... [--json]", Commands[7].Subcommands[0].Synopsis())
 	assert.Equal(t, "check [--screen ID]... [--json]", Commands[7].Subcommands[1].Synopsis())
 	assert.Empty(t, listValue{}.String())
@@ -703,13 +703,13 @@ func TestBrokenProjectKeepsGenerated(t *testing.T) {
 var fixProject = map[string]string{
 	"starboard.yaml":          "areas: [home]\nversion: 1\n",
 	"docs/flows/screens.yaml": "screens:\n  home.main:\n    title: Home\n    area: home\n    purpose: p\n    presentation: root\n",
-	"docs/flows/flows/a.md":   "---\nid: a\ntitle: A\nstatus: shipped\nentry: home.main\n---\n\n## Steps\n\n1. Open @home.main.\n",
+	"docs/flows/flows/a.md":   "---\nid: a\ntitle: A\nstatus: shipped\nentry: home.main\n---\n\n---\n\n```starboard-flow\n@home.main\n```\n\n---\n\n1. Open @home.main.\n",
 }
 
 func TestStrictCountsWarnings(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, fixProject)
-	write(t, dir, map[string]string{"docs/flows/flows/a.md": "---\nid: a\ntitle: A\nstatus: shipped\nentry: home.main\n---\n\n## Steps\n\n1. Wave.\n"})
+	write(t, dir, map[string]string{"docs/flows/flows/a.md": "---\nid: a\ntitle: A\nstatus: shipped\nentry: home.main\n---\n\n---\n\n```starboard-flow\n@home.main\n```\n\n---\n\n1. Wave.\n"})
 	code, out, _ := run("--dir", dir, "lint", "--fix")
 	assert.Equal(t, 0, code, out)
 	assert.Contains(t, out, "warn step-without-ref: ")

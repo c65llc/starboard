@@ -8,15 +8,21 @@ entry: trip.timeline
 
 **Goal:** put something on one day of the trip, at a place.
 
-```mermaid
-flowchart TD
-  timeline["@trip.timeline"] -->|"@trip.timeline#add-activity"| add["@activity.add"]
-  add -->|"@activity.add#place"| search["@activity.place-search"]
-  search --> add
-  add -->|"@activity.add#save"| timeline
+---
+
+```starboard-flow
+@trip.timeline
+  #add-activity -> @activity.add
+
+@activity.add
+  #place -> @activity.place-search
+  #save  -> @trip.timeline
+
+@activity.place-search
+  -> @activity.add
 ```
 
-## Steps
+---
 
 1. Tap @trip.timeline#add-activity.
    - If the traveller cannot edit logistics, the button is hidden.

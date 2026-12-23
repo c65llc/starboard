@@ -5,13 +5,17 @@ status: shipped
 entry: app.screens
 ---
 
-```mermaid
-flowchart TD
-  screens["@app.screens"] --> definition["@app.widgets"]
-  definition --> screens
+---
+
+```starboard-flow
+@app.screens
+  -> @app.widgets
+
+@app.widgets
+  -> @app.screens
 ```
 
-## Steps
+---
 
 1. Select a widget in @app.screens#library and choose its Edit definition action;
    an expanded instance part also offers the same action in the Inspector.

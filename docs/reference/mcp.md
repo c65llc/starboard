@@ -229,7 +229,7 @@ Returns `screen`, `region`, whether the screen is `registered`, and
 
 - `entry`: a flow whose `entry` is the screen;
 - `flow`: an `@` reference in a flow's text, with its `line` and `region`;
-- `diagram`: one inside the flow's Mermaid diagram;
+- `diagram`: one the flow's path makes;
 - `navigation`: a region's or nav item's `to` in `screens.yaml` that leads
   to the screen, with the `screen` holding it, the `region` and its `path`.
   Every layout override is searched. Navigation targets a screen, so a
@@ -459,7 +459,7 @@ it declares no tokens for the widget.
 | --- | --- |
 | `id` | The flow ID, the file name without `.md`: lowercase letters, digits and hyphens. A new ID creates `<content>/flows/<id>.md`. Required. |
 | `frontMatter` | Front matter keys to set: `title`, `status`, `actors`, `entry`, `platforms`. `null` removes one. Never `id`, which is the file's name. |
-| `body` | Everything after the front matter: the goal, the Mermaid diagram and the `## Steps` list. Replaces the whole body. |
+| `body` | Everything after the front matter: the description, the `starboard-flow` block and the numbered steps, with a `---` line between them. Replaces the whole body. |
 | `preview` | `true` to write nothing and return what would be written. |
 | `format` | With `preview`: `"full"` (default) returns each file whole, `"diff"` a unified diff of each. |
 | `baseVersion` | The `recordVersion` you read; a mismatch is a conflict. |

@@ -5,11 +5,13 @@ status: shipped
 entry: app.not-found
 ---
 
-```mermaid
-flowchart TD
-  invalid["@app.not-found"] --> screens["@app.screens"]
+---
+
+```starboard-flow
+@app.not-found
+  -> @app.screens
 ```
 
-## Steps
+---
 
 1. Choose @app.not-found#recovery to return to @app.screens.

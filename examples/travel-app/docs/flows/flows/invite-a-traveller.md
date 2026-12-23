@@ -8,14 +8,25 @@ entry: trip.info
 
 **Goal:** bring someone onto the trip by email, with the role they need.
 
-```mermaid
-flowchart TD
-  info["@trip.info"] -->|"@trip.info#people"| roster["@sharing.roster"]
-  roster -->|"@sharing.roster#invite"| invite["@sharing.invite"]
-  invite -->|"@sharing.invite#send"| roster
+## Platform adaptations
+
+- **android:** @sharing.invite is proposed; until it ships, organizers on
+  Android share the join code from @trip.info#join-code instead.
+
+---
+
+```starboard-flow
+@trip.info
+  #people -> @sharing.roster
+
+@sharing.roster
+  #invite -> @sharing.invite
+
+@sharing.invite
+  #send -> @sharing.roster
 ```
 
-## Steps
+---
 
 1. Tap @trip.info#people to open @sharing.roster.
 2. Tap @sharing.roster#invite.
@@ -24,8 +35,3 @@ flowchart TD
 4. Choose what they may do in @sharing.invite#role.
 5. Tap @sharing.invite#send; they appear in @sharing.roster#people as
    invited.
-
-## Platform adaptations
-
-- **android:** @sharing.invite is proposed; until it ships, organizers on
-  Android share the join code from @trip.info#join-code instead.

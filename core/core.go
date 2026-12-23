@@ -794,6 +794,14 @@ type Flow struct {
 	Actors        []string   `json:"actors"`
 	Platforms     []string   `json:"platforms"`
 	Steps         []FlowStep `json:"steps"`
+	// HasSections is false for a flow in the older format, with a Mermaid
+	// diagram and a Steps heading, which migrateFlow rewrites. Its
+	// Description and Path are empty.
+	HasSections bool `json:"hasSections"`
+	// Description is the first section, in Markdown.
+	Description string `json:"description"`
+	// Path is where the flow goes: its places and the moves between them.
+	Path flows.Path `json:"path"`
 	// Screens is every screen the flow names: its entry, then each
 	// reference's (prose, steps, branches, diagram), each once, in document
 	// order; the flows a screen is "used in" are those naming it here, as
@@ -1101,7 +1109,8 @@ func flowOf(stem, file string, p *project.Project) Flow {
 	out := Flow{
 		ID: stem, File: file, Title: fl.Title, Status: fl.Status, Entry: fl.Entry, FrontMatterID: fl.ID,
 		Actors: nonNil(slices.Clone(fl.Actors)), Platforms: nonNil(slices.Clone(fl.Platforms)), Steps: []FlowStep{},
-		Screens: fl.Screens(),
+		Screens: fl.Screens(), HasSections: fl.HasSections, Description: fl.Description,
+		Path: fl.Path,
 	}
 	for _, st := range fl.Steps {
 		step := FlowStep{Number: st.Number, Text: st.Text, Branches: nonNil(st.Branches), Line: st.Line}

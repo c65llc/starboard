@@ -143,9 +143,9 @@ func TestFlowSet(t *testing.T) {
 	assert.True(t, strings.HasSuffix(string(fsys[file]), "\n## Steps\n\n1. Open @trip.timeline.\n"), "the body is formatted")
 	formatted(t, fsys)
 
-	// A new flow with no body gets an empty Steps section.
+	// A new flow with no body gets empty sections.
 	ok(t, fsys, "starboard_flow_set", map[string]any{"id": "bare", "frontMatter": map[string]any{"title": "Bare"}}, &r)
-	assert.Equal(t, "---\nid: bare\ntitle: Bare\n---\n\n## Steps\n", string(fsys["docs/flows/flows/bare.md"]))
+	assert.Equal(t, "---\nid: bare\ntitle: Bare\n---\n\n---\n\n```starboard-flow\n```\n", string(fsys["docs/flows/flows/bare.md"]))
 	assert.NotEmpty(t, r.Lint.Errors, "the bare flow lacks fields lint requires")
 
 	for msg, args := range map[string]map[string]any{

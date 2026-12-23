@@ -95,7 +95,13 @@ status: shipped
 entry: home.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@home.main
+```
+
+---
 
 1. Open @home.main.
 -- edited.md --

@@ -8,16 +8,22 @@ entry: home.trips
 
 **Goal:** join a trip someone else planned, with the code they shared.
 
-```mermaid
-flowchart TD
-  trips["@home.trips"] -->|"@home.trips#join"| join["@sharing.join"]
-  join -->|"@sharing.join#join"| timeline["@trip.timeline"]
-  join -->|"@sharing.join#cancel"| trips
-  join --> wrong{"Code not found"}
-  wrong --> join
+---
+
+```starboard-flow
+@home.trips
+  #join -> @sharing.join
+
+@sharing.join
+  #join   -> @trip.timeline
+  #cancel -> @home.trips
+          -> "Code not found"
+
+"Code not found"
+  -> @sharing.join
 ```
 
-## Steps
+---
 
 1. Tap @home.trips#join.
 2. Type the code in @sharing.join#code.

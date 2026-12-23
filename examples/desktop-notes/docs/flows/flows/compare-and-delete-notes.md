@@ -9,15 +9,19 @@ entry: library.main
 **Goal:** read two notes side by side, then throw away the one that is no
 longer needed.
 
-```mermaid
-flowchart TD
-  library["@library.main"] -->|"@library.main#more"| window["@notes.window"]
-  library -->|"@library.main#more"| confirm["@notes.delete"]
-  confirm -->|"@notes.delete#delete"| library
-  confirm -->|"@notes.delete#cancel"| library
+---
+
+```starboard-flow
+@library.main
+  #more -> @notes.window
+  #more -> @notes.delete
+
+@notes.delete
+  #delete -> @library.main
+  #cancel -> @library.main
 ```
 
-## Steps
+---
 
 1. Open the first note in @notes.window: select it in @library.main#notes
    and choose Open in new window from @library.main#more.

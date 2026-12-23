@@ -17,7 +17,10 @@ import (
 // whitespace the front matter delimiter and fences allow), except that a
 // Markdown hard break outside a fence keeps two spaces; outside fenced
 // blocks, runs of blank lines become one; blank lines at the end are
-// dropped. The body is otherwise unchanged, Mermaid included. A leading
+// dropped. A flow with sections gets one blank line around each --- between
+// them, its path in canonical form (flows.Path.String) and no Steps heading;
+// one whose sections cannot be read keeps them as they are. The body is
+// otherwise unchanged, a Mermaid diagram included. A leading
 // byte order mark is dropped, CRLF becomes LF, and the file ends with a
 // newline. It returns an error when the front matter is not readable YAML,
 // or a line ends in a lone CR.
@@ -42,7 +45,11 @@ func Flow(src []byte) ([]byte, error) {
 			lines = lines[end+1:]
 		}
 	}
-	out = append(out, body(lines)...)
+	if s, ds, ok := flows.Split(lines, 1); ok && len(ds) == 0 {
+		out = append(out, sections(s)...)
+	} else {
+		out = append(out, body(lines)...)
+	}
 	// Every line is already trimmed (body keeps hard breaks on purpose), so
 	// only trailing blank lines go.
 	text = strings.TrimRight(strings.Join(out, "\n"), "\n")
@@ -50,6 +57,17 @@ func Flow(src []byte) ([]byte, error) {
 		return []byte{}, nil
 	}
 	return []byte(text + "\n"), nil
+}
+
+// sections is the body of a flow whose sections were found, formatted.
+func sections(s flows.Sections) []string {
+	path := body(append(append([]string{"```"}, s.PathLines...), "```"))
+	text := strings.Join(path[1:len(path)-1], "\n")
+	if p, ds := flows.ParsePath(s.PathLines, 1); len(ds) == 0 {
+		text = p.String()
+	}
+	s.Description, s.Steps = body(s.Description), body(s.Steps)
+	return append([]string{""}, s.Join(text)...)
 }
 
 // closing returns the index of the --- that closes the front matter, or -1.

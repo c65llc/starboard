@@ -187,9 +187,11 @@ extends-unavailable          correctness  error    The base starboard.yaml exten
 extends-unsupported          correctness  error    A build of Starboard with no git, such as the web, desktop or VS Code app, finds no vendored copy of the base.
 extends-vendor-stale         correctness  error    The vendored copy of the base in .starboard/base/ is not the base at the pin starboard.yaml names.
 file-missing                 correctness  error    A platform root, or a file a screen claims on a platform where it is not proposed, does not exist.
+flow-format-old              quality      warn     A flow is in the older format, with a Mermaid diagram or a Steps heading in place of sections.
 flow-frontmatter-invalid     correctness  error    A flow's front matter is missing, never closed, or breaks the flow schema.
 flow-id-mismatch             correctness  error    A flow's id does not match its file name.
-flow-ref-not-in-diagram      quality      warn     A flow refers to a screen that its Mermaid diagram does not show.
+flow-ref-not-in-diagram      quality      warn     A flow refers to a screen that its path does not visit.
+flow-section-invalid         correctness  error    A flow's sections are not in their places, or a line of its path cannot be read.
 generated-stale              correctness  error    A file starboard generate owns is out of date, missing, or no longer generated.
 gesture-without-alternative  quality      warn     A swipe or drag is the only way to do something in a layout, with no tap, key or menu that does the same.
 id-invalid                   correctness  error    A screen ID or a region name does not have the required form.
@@ -253,9 +255,11 @@ The pages, by rule:
 [extends-unsupported](../../rules/extends-unsupported/),
 [extends-vendor-stale](../../rules/extends-vendor-stale/),
 [file-missing](../../rules/file-missing/),
+[flow-format-old](../../rules/flow-format-old/),
 [flow-frontmatter-invalid](../../rules/flow-frontmatter-invalid/),
 [flow-id-mismatch](../../rules/flow-id-mismatch/),
 [flow-ref-not-in-diagram](../../rules/flow-ref-not-in-diagram/),
+[flow-section-invalid](../../rules/flow-section-invalid/),
 [generated-stale](../../rules/generated-stale/),
 [gesture-without-alternative](../../rules/gesture-without-alternative/),
 [id-invalid](../../rules/id-invalid/),

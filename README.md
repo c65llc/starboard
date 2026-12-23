@@ -16,7 +16,7 @@ product on several platforms — iOS, Android, web, desktop. It gives you:
 
 - a **screen registry** with stable IDs, layout regions, and the source files
   that implement each screen on each platform;
-- **flow documents** — Mermaid diagrams and steps that refer to screens by ID;
+- **flow documents** — paths and steps that refer to screens by ID;
 - **generated grey-box wireframes**, an app map and a screen catalog;
 - a **formatter and linter** with stable rule IDs and JSON output, built for
   co-editing with AI agents;

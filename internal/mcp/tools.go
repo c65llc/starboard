@@ -165,7 +165,7 @@ var tools = []tool{
 		input: object([]string{"id"}, map[string]any{
 			"id":          str("The flow ID, the file name without .md: lowercase letters, digits and hyphens, such as add-activity. A new ID creates <content>/flows/<id>.md."),
 			"frontMatter": map[string]any{"type": "object", "description": "Front matter keys to set: title, status, actors, entry, platforms. Not id."},
-			"body":        str("The new body: everything after the front matter, such as a Goal line, a Mermaid diagram and a ## Steps list."),
+			"body":        str("The new body: everything after the front matter, in three sections with a --- line between them. First a Markdown description. Then a ```starboard-flow block saying where the flow goes: a line with a @screen.id or a \"quoted moment\" that is not a screen, and under it, indented, one line for each way on, #region -> @other.screen when \"condition\", where #region and when are optional. Last, a numbered list of steps, each naming the @screen.id#region it happens on, with nested bullets for what happens otherwise."),
 			"preview":     map[string]any{"type": "boolean", "description": "Write nothing; return the files the edit would write, in full, and the lint report they would give. Preview first, then repeat the call without it."},
 			"format":      formatProperty,
 			"baseVersion": str("The recordVersion your read returned. If the record has changed since, the edit is refused as a conflict and nothing is written."),

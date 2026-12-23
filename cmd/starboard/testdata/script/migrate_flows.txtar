@@ -1,0 +1,111 @@
+# migrate flows rewrites the flows it can as sections, lists them, and
+# reports the ones it cannot, which it leaves alone.
+exits 1 starboard migrate flows --check
+cmp stdout want-paths.txt
+cmp docs/flows/flows/old.md old.md
+
+exits 1 starboard migrate flows
+cmp stdout want-paths.txt
+stderr '^cannot convert docs/flows/flows/chart.md: its diagram is not a plain flowchart: sequenceDiagram$'
+cmp docs/flows/flows/old.md want-old.md
+cmp docs/flows/flows/chart.md chart.md
+
+# Nothing is left to do once the last one is gone.
+rm docs/flows/flows/chart.md
+exec starboard migrate flows
+! stdout .
+exec starboard fmt --check
+exec starboard migrate flows --check
+
+exits 2 starboard migrate flows extra
+stderr 'migrate flows takes no arguments|flows takes no arguments'
+exits 2 starboard migrate
+cp broken.yaml starboard.yaml
+exits 1 starboard migrate flows
+stderr '^starboard.yaml:1: error yaml-syntax: '
+
+-- starboard.yaml --
+version: 1
+areas: [home]
+-- broken.yaml --
+version: [1
+-- docs/flows/screens.yaml --
+screens:
+  home.main:
+    title: Home
+    area: home
+    presentation: root
+-- docs/flows/flows/old.md --
+---
+id: old
+title: Old
+status: shipped
+entry: home.main
+---
+
+```mermaid
+flowchart TD
+  a["@home.main"] --> b[Done]
+```
+
+## Steps
+
+1. Open @home.main.
+-- old.md --
+---
+id: old
+title: Old
+status: shipped
+entry: home.main
+---
+
+```mermaid
+flowchart TD
+  a["@home.main"] --> b[Done]
+```
+
+## Steps
+
+1. Open @home.main.
+-- want-old.md --
+---
+id: old
+title: Old
+status: shipped
+entry: home.main
+---
+
+---
+
+```starboard-flow
+@home.main
+  -> "Done"
+```
+
+---
+
+1. Open @home.main.
+-- docs/flows/flows/chart.md --
+---
+id: chart
+title: Chart
+status: shipped
+entry: home.main
+---
+
+```mermaid
+sequenceDiagram
+```
+-- chart.md --
+---
+id: chart
+title: Chart
+status: shipped
+entry: home.main
+---
+
+```mermaid
+sequenceDiagram
+```
+-- want-paths.txt --
+docs/flows/flows/old.md

@@ -7,18 +7,32 @@ entry: site.home
 
 Open the bundled example, then compare its screens, flows and app map.
 
-```mermaid
-flowchart TD
-  home["@site.home"] --> app["@app.open"]
-  app --> gallery["@app.gallery"]
-  gallery --> screens["@app.screens"]
-  screens --> flows["@app.flows"]
-  flows --> edit["@app.flow-edit"]
-  edit --> walk["@app.flow-walk"]
-  walk --> map["@app.map"]
+---
+
+```starboard-flow
+@site.home
+  -> @app.open
+
+@app.open
+  -> @app.gallery
+
+@app.gallery
+  -> @app.screens
+
+@app.screens
+  -> @app.flows
+
+@app.flows
+  -> @app.flow-edit
+
+@app.flow-edit
+  -> @app.flow-walk
+
+@app.flow-walk
+  -> @app.map
 ```
 
-## Steps
+---
 
 1. Follow @site.home#editor to the browser editor.
 2. Choose @app.open#example to open the example.

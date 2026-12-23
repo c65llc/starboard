@@ -188,21 +188,28 @@ entry: home.trips
 
 **Goal:** see what is planned on a trip.
 
-```mermaid
-flowchart TD
-  trips["@home.trips"] -->|"@home.trips#trips"| timeline["@trip.timeline"]
-  timeline -->|"@trip.timeline#back"| trips
+---
+
+```starboard-flow
+@home.trips
+  #trips -> @trip.timeline
+
+@trip.timeline
+  #back -> @home.trips
 ```
 
-## Steps
+---
 
 1. Tap the trip in @home.trips#trips.
    - With no trips yet, the list says so; start one with @home.trips#new-trip.
 2. Read the plan, day by day, in @trip.timeline#days.
 ````
 
-The file name, less `.md`, is the flow's `id`. Each numbered step starts
-with the place it happens; nested bullets are branches. See
+The file name, less `.md`, is the flow's `id`. The `---` lines split the rest
+into a description, the path between screens and the numbered steps. In the
+path, `#trips -> @trip.timeline` says that the region `trips` leads to the
+timeline. Each step starts with the place it happens; nested bullets are
+branches. See
 [Flows](../../concepts/flows/) for the rest of the format.
 
 The screen catalog lists the flows that use each screen, so it is now out of

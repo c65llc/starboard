@@ -302,22 +302,28 @@ func (m refSpans) renamedRegion(screen, from, to string) (int, int, string) {
 
 // renameRefs rewrites the references in d's body that renamed changes, and
 // reports whether there were any. It reads references where the flow parser
-// does: in the text and in mermaid diagrams, not in other fences.
+// does: in the text, in the path and in mermaid diagrams, not in other
+// fences.
 func (d *flowDoc) renameRefs(renamed renaming) bool {
 	lines := strings.Split(d.body, "\n")
-	fence, isDiagram := "", false
+	fence, block, screen := "", "", ""
 	for i, line := range lines {
 		if fence != "" {
 			switch {
 			case flows.IsFenceClose(line, fence):
 				fence = ""
-			case isDiagram:
+			case block == flows.BlockInfo:
+				if id, ok := flows.PlaceOf(line); ok {
+					screen = id
+				}
+				lines[i] = renameLineRefs(renameLineRegion(line, screen, renamed), renamed)
+			case strings.EqualFold(block, "mermaid"):
 				lines[i] = renameLineRefs(line, renamed)
 			}
 			continue
 		}
 		if run, info, ok := flows.OpenFence(line); ok {
-			fence, isDiagram = run, strings.EqualFold(info, "mermaid")
+			fence, block, screen = run, info, ""
 			continue
 		}
 		lines[i] = renameLineRefs(line, renamed)
@@ -326,6 +332,21 @@ func (d *flowDoc) renameRefs(renamed renaming) bool {
 	isChanged := body != d.body
 	d.body = body
 	return isChanged
+}
+
+// renameLineRegion rewrites the region a move in a path starts with, which
+// is written without its screen, screen.
+func renameLineRegion(line, screen string, renamed renaming) string {
+	start, end, ok := flows.RegionOf(line)
+	if !ok || screen == "" {
+		return line
+	}
+	full := "@" + screen + line[start-1:end]
+	m := flows.RefPattern.FindStringSubmatchIndex(full)
+	if from, _, name := renamed(refSpans{line: full, at: m}); from == m[6] {
+		return line[:start] + name + line[end:]
+	}
+	return line
 }
 
 func renameLineRefs(line string, renamed renaming) string {

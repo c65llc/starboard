@@ -90,7 +90,14 @@ status: shipped
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+```
+
+---
 
 1. Tap @trip.timeline#add.
 2. Save @activity.editor#save.

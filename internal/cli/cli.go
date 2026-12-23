@@ -213,6 +213,7 @@ var Commands = []Command{
 		}},
 	},
 	extendsCommand,
+	migrateCommand,
 	{
 		Name:    "schema",
 		Args:    "<config|scene|screens>",
@@ -289,6 +290,7 @@ var handlers = map[string]func(*invocation) int{
 	"extends status":   runExtendsStatus,
 	"extends vendor":   runExtendsVendor,
 	"extends update":   runExtendsUpdate,
+	"migrate flows":    runMigrateFlows,
 	"skills install":   runSkillsInstall,
 	"skills list":      runSkillsList,
 	"skills hooks":     runSkillsHooks,

@@ -59,14 +59,25 @@ entry: trip.info
 
 **Goal:** bring someone onto the trip by email, with the role they need.
 
-```mermaid
-flowchart TD
-  info["@trip.info"] -->|"@trip.info#people"| roster["@sharing.roster"]
-  roster -->|"@sharing.roster#invite"| invite["@sharing.invite"]
-  invite -->|"@sharing.invite#send"| roster
+## Platform adaptations
+
+- **android:** @sharing.invite is proposed; until it ships, organizers on
+  Android share the join code from @trip.info#join-code instead.
+
+---
+
+```starboard-flow
+@trip.info
+  #people -> @sharing.roster
+
+@sharing.roster
+  #invite -> @sharing.invite
+
+@sharing.invite
+  #send -> @sharing.roster
 ```
 
-## Steps
+---
 
 1. Tap @trip.info#people to open @sharing.roster.
 2. Tap @sharing.roster#invite.
@@ -75,11 +86,6 @@ flowchart TD
 4. Choose what they may do in @sharing.invite#role.
 5. Tap @sharing.invite#send; they appear in @sharing.roster#people as
    invited.
-
-## Platform adaptations
-
-- **android:** @sharing.invite is proposed; until it ships, organizers on
-  Android share the join code from @trip.info#join-code instead.
 ````
 
 <!-- verified: examples/travel-app exit 1 -->
@@ -89,13 +95,14 @@ starboard lint
 
 <!-- output -->
 ```text
-docs/flows/flows/invite-a-traveller.md:14: error shipped-flow-proposed-ref: shipped flow references @sharing.invite, which is proposed on android
-docs/flows/flows/invite-a-traveller.md:15: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#send, which is proposed on android
-docs/flows/flows/invite-a-traveller.md:23: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#email, which is proposed on android
-docs/flows/flows/invite-a-traveller.md:24: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#role, which is proposed on android
-docs/flows/flows/invite-a-traveller.md:25: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#send, which is proposed on android
-docs/flows/flows/invite-a-traveller.md:30: error shipped-flow-proposed-ref: shipped flow references @sharing.invite, which is proposed on android
-6 errors, 0 warnings
+docs/flows/flows/invite-a-traveller.md:13: error shipped-flow-proposed-ref: shipped flow references @sharing.invite, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:23: error shipped-flow-proposed-ref: shipped flow references @sharing.invite, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:25: error shipped-flow-proposed-ref: shipped flow references @sharing.invite, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:26: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#send, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:34: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#email, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:35: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#role, which is proposed on android
+docs/flows/flows/invite-a-traveller.md:36: error shipped-flow-proposed-ref: shipped flow references @sharing.invite#send, which is proposed on android
+7 errors, 0 warnings
 ```
 
 There are two honest ways to write it:
@@ -103,8 +110,8 @@ There are two honest ways to write it:
 - Keep the flow `proposed` until every platform has shipped it. This is the
   right choice while the flow itself is still being decided.
 - Mark it `shipped` on the platforms that have it, with `platforms` in its
-  front matter. Lint then checks it only on those, and the **Platform
-  adaptations** section tells readers what Android does instead:
+  front matter. Lint then checks it only on those, and the description's
+  **Platform adaptations** tell readers what Android does instead:
 
 <!-- verified-file: examples/travel-app docs/flows/flows/invite-a-traveller.md -->
 ````markdown
@@ -119,14 +126,25 @@ platforms: [ios, web]
 
 **Goal:** bring someone onto the trip by email, with the role they need.
 
-```mermaid
-flowchart TD
-  info["@trip.info"] -->|"@trip.info#people"| roster["@sharing.roster"]
-  roster -->|"@sharing.roster#invite"| invite["@sharing.invite"]
-  invite -->|"@sharing.invite#send"| roster
+## Platform adaptations
+
+- **android:** @sharing.invite is proposed; until it ships, organizers on
+  Android share the join code from @trip.info#join-code instead.
+
+---
+
+```starboard-flow
+@trip.info
+  #people -> @sharing.roster
+
+@sharing.roster
+  #invite -> @sharing.invite
+
+@sharing.invite
+  #send -> @sharing.roster
 ```
 
-## Steps
+---
 
 1. Tap @trip.info#people to open @sharing.roster.
 2. Tap @sharing.roster#invite.
@@ -135,11 +153,6 @@ flowchart TD
 4. Choose what they may do in @sharing.invite#role.
 5. Tap @sharing.invite#send; they appear in @sharing.roster#people as
    invited.
-
-## Platform adaptations
-
-- **android:** @sharing.invite is proposed; until it ships, organizers on
-  Android share the join code from @trip.info#join-code instead.
 ````
 
 <!-- verified: examples/travel-app -->

@@ -229,6 +229,7 @@
         "duplicate-edge",
         "edge-parity",
         "extends-local",
+        "flow-format-old",
         "flow-ref-not-in-diagram",
         "gesture-without-alternative",
         "label-too-long",

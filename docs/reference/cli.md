@@ -35,6 +35,7 @@ Commands:
   extends status                                                                                                   Print the pin, the cache and the state of the vendored copy.
   extends vendor                                                                                                   Copy the base at the pin into .starboard/base/<name>/ for the web, desktop and VS Code apps.
   extends update [--to R] [--dry-run]                                                                              Move the pin to another commit and report what changes in the base's widgets.
+  migrate flows [--check]                                                                                          Rewrite flows with a Mermaid diagram and a Steps heading as sections, listing each file.
   schema <config|scene|screens>                                                                                    Print a JSON Schema: project config, design scene or screens.
   mcp [--read-only]                                                                                                Serve the project to coding agents over MCP on stdin and stdout.
   skills install [--agent A]... [--dry-run]                                                                        Install the skills for each agent the project uses, or each --agent.
@@ -544,6 +545,23 @@ is, and, when the project has a vendored copy, vendors the new pin.
 A ref that does not resolve, or `STARBOARD_EXTENDS_DIR` set, is exit 2. A
 base that does not load at the new commit is exit 1, with its findings on
 stderr, and the pin is unchanged.
+
+## `starboard migrate flows`
+
+```text
+starboard [--dir D] migrate flows [--check]
+```
+
+Rewrites every flow in the older format, with a Mermaid diagram and a
+`Steps` heading, as [sections](../flow-files/#sections), and prints each
+file it wrote. Text around the steps that is not a step moves to the end of
+the description. A flow it cannot convert whole is left as it is and
+reported on stderr, and the command exits 1; the others are still
+converted. Run it once after upgrading, then read the diff.
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | List the flows that would be rewritten, change nothing, and exit 1 if there are any. |
 
 ## `starboard schema`
 

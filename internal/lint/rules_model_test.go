@@ -630,7 +630,7 @@ func TestRule_vocabulary_unknown(t *testing.T) {
 // loadOnly are the rules the loader reports; lint runs no code for them.
 var loadOnly = []string{
 	"config-invalid", "duplicate-region", "extends-invalid", "extends-local", "extends-unavailable",
-	"extends-unsupported", "extends-vendor-stale", "widget-base-collision", "duplicate-screen", "flow-frontmatter-invalid", "id-invalid",
+	"extends-unsupported", "extends-vendor-stale", "widget-base-collision", "duplicate-screen", "flow-frontmatter-invalid", "flow-section-invalid", "id-invalid",
 	"position-outside-freeform", "schema-invalid", "unknown-kind", "unknown-presentation", "widget-cycle", "widget-set-unknown", "widget-unknown",
 	"yaml-alias-not-allowed", "yaml-syntax",
 }
@@ -671,11 +671,12 @@ func TestRunValidProjectIsClean(t *testing.T) {
 		got = append(got, fmt.Sprintf("%s:%d %s %s %s", d.File, d.Line, d.Severity, d.Rule, d.Path))
 	}
 	assert.Equal(t, []string{
+		"docs/flows/flows/add-activity.md:7 warn flow-format-old ",
 		"docs/flows/screens.yaml:2 warn missing-purpose screens.trip.timeline.purpose",
 		"docs/flows/screens.yaml:17 warn edge-parity screens.trip.timeline.layouts.web-wide",
 		"docs/flows/screens.yaml:27 warn missing-purpose screens.activity.editor.purpose",
 	}, got)
-	assert.Equal(t, 3, res.Warnings)
+	assert.Equal(t, 4, res.Warnings)
 }
 
 func TestRunMergesSortsAndCounts(t *testing.T) {
