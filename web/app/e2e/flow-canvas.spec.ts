@@ -217,6 +217,21 @@ test("a screen the text names and the flow does not visit is offered to it", asy
   await expect(drift).toHaveCount(0);
 });
 
+test("a card's state is offered for a screen that has only one", async ({ page }) => {
+  const files = travelApp();
+  const screens = "docs/flows/screens.yaml";
+  const title = "    title: Find a place\n";
+  expect(files[screens]).toContain(title);
+  files[screens] = (files[screens] ?? "").replace(title, `${title}    states: [empty]\n`);
+  await openFlow(page, files);
+  await card(page, "Find a place").getByRole("button", { name: /^Find a place/ }).click({ timeout: 30_000 });
+  const state = inspector(page).getByRole("combobox", { name: "State" });
+  await state.selectOption("empty");
+  await expect.poll(() => section(page, "path")).toContain("@activity.place-search~empty\n");
+  await state.selectOption({ label: "Any" });
+  await expect.poll(() => section(page, "path")).not.toContain("~empty");
+});
+
 test("a flow in the older format is converted when asked, and says all it said", async ({ page }) => {
   const files = travelApp();
   const [head = ""] = (files[FLOW] ?? "").split("**Goal:**");

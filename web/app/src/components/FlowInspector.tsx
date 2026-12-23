@@ -103,7 +103,7 @@ function PlaceFields({ at, path, screens, select, change, entry, start }: Select
         </p>
       )}
       {!place.moment && !screen ? <p class="flow-inspector__note">This project has no screen {place.screen}. Remove the card, or add the screen.</p> : null}
-      {screen && screen.states.length > 1 ? (
+      {screen && screen.states.length > 0 ? (
         <Select
           label="State"
           value={place.state}
