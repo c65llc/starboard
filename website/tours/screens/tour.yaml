@@ -1,4 +1,4 @@
-project: {repo: c65llc/ui-jig, commit: 365729f882c995b482d212e32896d31b5df1aecc, path: examples/greenhouse}
+project: {repo: c65llc/ui-jig, commit: 0899b062b8b7080633a4fb6034d25e5d8aa9dee6, path: examples/greenhouse}
 viewport: {width: 1400, height: 880}
 shots:
   - id: start
