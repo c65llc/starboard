@@ -21,6 +21,25 @@ describe("where a step happens", () => {
     expect(withWhere("Tap @app.home#join, then see @app.trip.", at("app.join", "done", "empty"), syntax)).toBe("Tap @app.join#done~empty, then see @app.trip.");
   });
 
+  it("is the region named later on the first screen, as core reads it", () => {
+    const text = "On @app.home~empty, tap @app.home#join, then @app.home#more.";
+    expect(whereOf(text, syntax)).toEqual(at("app.home", "join", "empty"));
+    expect(whereOf("On @app.home, tap @app.home#join~empty.", syntax)).toEqual(at("app.home", "join", "empty"));
+    expect(whereOf("From @app.home to @app.join#done.", syntax)).toEqual(at("app.home"));
+    expect(withWhere(text, at("app.home", "leave", "full"), syntax)).toBe("On @app.home~full, tap @app.home#leave, then @app.home#more.");
+    expect(withWhere(text, at("app.home"), syntax)).toBe("On @app.home, tap @app.home, then @app.home.");
+    expect(withWhere(text, at("app.join", "done"), syntax)).toBe("On @app.join, tap @app.join#done, then @app.home#more.");
+    expect(withWhere("On @app.home, tap @app.home#join.", at("app.home", "join", "empty"), syntax)).toBe("On @app.home, tap @app.home#join~empty.");
+  });
+
+  it("is what was chosen, whatever else the sentence names", () => {
+    for (const text of ["Tap @app.home#join, then see @app.join#done.", "On @app.home, by @app.join#done, tap @app.home#join~empty.", "See @app.home~empty."]) {
+      for (const where of [at("app.home"), at("app.home", "", "full"), at("app.join"), at("app.join", "leave", "full"), at("app.home", "leave")]) {
+        expect(whereOf(withWhere(text, where, syntax), syntax)).toEqual(where);
+      }
+    }
+  });
+
   it("is added to a sentence that names no screen, and starts an empty one", () => {
     expect(withWhere("Wait for it.", at("app.home"), syntax)).toBe("Wait for it (@app.home).");
     expect(withWhere("Wait", at("app.home"), syntax)).toBe("Wait (@app.home)");
@@ -49,6 +68,7 @@ describe("steps and the path", () => {
     const next = (text: string) => nextStep([{ text, branches: [] }], join, "app.home", screens, syntax).text;
     expect(next("Tap @app.home#join.")).toBe("Look at @app.join.");
     expect(next("See @app.home, then @app.trip.")).toBe("Look at @app.trip.");
+    expect(next("On @app.home, tap @app.home#join.")).toBe("Look at @app.join.");
     expect(next("Wait.")).toBe("Look at @app.home.");
     expect(nextStep([], join, "gone", screens, syntax).text).toBe("");
   });

@@ -163,6 +163,9 @@ func ParsePath(lines []string, first int) (Path, []diag.Diagnostic) {
 			at = p.place(s)
 			pl := &p.Places[at]
 			pl.Comments = take(pl.Comments)
+			if pl.Note != "" && note != "" && note != pl.Note {
+				pl.Comments = append(pl.Comments, note) // one line has room for one note
+			}
 			pl.Note = cmp.Or(pl.Note, note)
 			pl.Line = cmp.Or(pl.Line, n)
 			continue

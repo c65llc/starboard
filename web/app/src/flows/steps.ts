@@ -3,8 +3,8 @@
 
 // A flow's steps as the steps editor changes them: a list of sentences, each
 // with what happens otherwise under it, which setFlowSteps writes as the
-// numbered list. Where a step happens is the first reference in its
-// sentence, so choosing a place rewrites that reference and nothing else.
+// numbered list. Where a step happens is what core reads from the
+// references in its sentence, so choosing a place rewrites those and no other word.
 // And how the steps and the path are kept together: steps written from a
 // path, and the screens the text names that the path does not visit.
 
@@ -27,17 +27,52 @@ export type Where = Pick<Ref, "screen" | "region" | "state">;
 
 export const refText = (where: Where): string => `@${where.screen}${where.region ? `#${where.region}` : ""}${where.state ? `~${where.state}` : ""}`;
 
-/** whereOf is the first reference in a step's sentence, or undefined when it names no screen. */
-export const whereOf = (text: string, syntax: RefSyntax): Ref | undefined => findRefs(text, syntax)[0];
+/**
+ * acting is the place in refs of the one a step acts on: the first that names
+ * a region of the first's screen, else the first. Core reads a step the same
+ * way (setRef in internal/flows): "On @a.b, tap @a.b#c" acts on c.
+ */
+const acting = (refs: readonly Ref[]): number => Math.max(0, refs.findIndex((r) => r.screen === refs[0]?.screen && r.region !== ""));
 
-/** withWhere is text happening at where: its first reference replaced, or where added to a sentence that had none. */
+/** whereOf is where a step's sentence happens, or undefined when it names no screen. */
+export function whereOf(text: string, syntax: RefSyntax): Where | undefined {
+  const refs = findRefs(text, syntax);
+  const [first] = refs;
+  if (!first) return undefined;
+  const { region, state } = refs[acting(refs)] ?? first;
+  return { screen: first.screen, region, state: first.state || state };
+}
+
+/**
+ * withWhere is text happening at where: the references that say so rewritten,
+ * or where added to a sentence that had none. Another reference changes only
+ * when its region would be read as the one the step acts on.
+ */
 export function withWhere(text: string, where: Where, syntax: RefSyntax): string {
-  const ref = refText(where);
-  const now = whereOf(text, syntax);
-  if (now) return text.slice(0, now.from) + ref + text.slice(now.to);
-  const [, words = "", end = ""] = /^(.*?)([.!?]?)\s*$/s.exec(text) ?? [];
-  if (words.trim() === "") return where.region ? `Choose ${ref}.` : `Look at ${ref}.`;
-  return `${words} (${ref})${end}`;
+  const refs = findRefs(text, syntax);
+  const [first] = refs;
+  if (!first) {
+    const ref = refText(where);
+    const [, words = "", end = ""] = /^(.*?)([.!?]?)\s*$/s.exec(text) ?? [];
+    if (words.trim() === "") return where.region ? `Choose ${ref}.` : `Look at ${ref}.`;
+    return `${words} (${ref})${end}`;
+  }
+  const act = acting(refs);
+  // The first reference keeps the state when it had it, or when no region is left to carry it.
+  const isStateFirst = act === 0 || first.state !== "" || where.region === "";
+  const rewritten = (ref: Ref, i: number): Where => {
+    if (i === 0) return { screen: where.screen, region: act === 0 ? where.region : "", state: isStateFirst ? where.state : "" };
+    if (i === act) return { ...where, state: isStateFirst ? "" : where.state };
+    const wouldAct = ref.screen === where.screen && (i < act || where.region === "");
+    return wouldAct ? { ...ref, region: "" } : ref;
+  };
+  let out = "";
+  let end = 0;
+  for (const [i, ref] of refs.entries()) {
+    out += text.slice(end, ref.from) + refText(rewritten(ref, i));
+    end = ref.to;
+  }
+  return out + text.slice(end);
 }
 
 /** isEmptyStep is a step with no words, which the file cannot hold. */
@@ -83,8 +118,9 @@ export function stepsFromPath(path: FlowPath, entry: string): StepText[] {
  * else on the last step's screen, else on the flow's entry.
  */
 export function nextStep(steps: readonly StepText[], path: FlowPath, entry: string, screens: ReadonlyMap<string, Screen>, syntax: RefSyntax): StepText {
-  const refs = findRefs(steps[steps.length - 1]?.text ?? "", syntax);
-  const first = refs[0];
+  const last = steps[steps.length - 1]?.text ?? "";
+  const refs = findRefs(last, syntax);
+  const first = whereOf(last, syntax);
   if (!first) return { text: screens.has(entry) ? `Look at @${entry}.` : "", branches: [] };
   const moves = path.places.filter((p) => p.screen === first.screen).flatMap((p) => p.moves);
   const led = moves.find((m) => m.region === first.region && m.region !== "" && m.to.screen)?.to.screen ?? screens.get(first.screen)?.edges.find((e) => e.region === first.region && first.region !== "")?.to;
