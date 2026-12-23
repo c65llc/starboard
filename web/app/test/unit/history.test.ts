@@ -915,13 +915,14 @@ describe("the Project menu's commands", () => {
 
   it("says when an undo could not make the pages again, on Screens and from another view", async () => {
     const unmade = "Undone. The generated pages were left as they were: a.md does not parse. Fix that, then choose Generate Pages.";
-    const change = () => edit([setOp(A, "two\n"), setOp("docs/flows/generated/b.md", "b\n")]);
+    const change = (page: string) => edit([setOp(A, "two\n"), setOp("docs/flows/generated/b.md", page)]);
     await app.open(createMemoryHost({ ...project(), [A]: "bad\n" }, { name: "p" }));
-    await change();
+    await change("b\n");
     expect(await undo()).toBe("saved");
-    expect(app.files.value[A]).toBe("bad\n");
+    // The page stays as it was, whatever the step remembers of it.
+    expect(app.files.value).toMatchObject({ [A]: "bad\n", "docs/flows/generated/b.md": "b\n" });
     expect(app.notice.value).toBe(unmade);
-    await change();
+    await change("c\n");
     app.notice.value = null;
     navigate({ name: "gallery" });
     const e = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });

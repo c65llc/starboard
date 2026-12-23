@@ -442,29 +442,30 @@ export function createState(core: StateCore) {
       const path = blockedBy(dir, step, f, isGenerated);
       if (path !== null) throw new FilesChanged(`${path} changed since that change was made, so nothing was written.`, path);
       const { from, to } = sides(dir, step);
-      const written = Object.entries(to).filter(([p]) => !isGenerated(p));
+      const sources = Object.fromEntries(Object.entries(to).filter(([p]) => !isGenerated(p)));
+      const count = Object.keys(sources).length;
       const isAsLeft = Object.keys(to).every((p) => textIn(f, p) === from[p]);
       // A step of pages alone is taken back as it was, since making them again would undo nothing; one that touched none leaves them be.
-      if (isAsLeft && (written.length === 0 || written.length === Object.keys(to).length)) return { ...to };
-      return withPages(f, isAsLeft ? to : Object.fromEntries(written), onUnmade);
+      if (isAsLeft && (count === 0 || count === Object.keys(to).length)) return { ...to };
+      return withPages(f, isAsLeft ? to : sources, sources, onUnmade);
     }, onChange);
   }
 
-  /** withPages is written, with the pages core makes from f once it holds that; without them when core can't, and onUnmade then hears why. */
-  async function withPages(f: Files, written: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
+  /** withPages is written, with the pages core makes from f once it holds that; when core can't, it is sources, the part of written that is no page, and onUnmade hears why. */
+  async function withPages(f: Files, written: Texts, sources: Texts, onUnmade?: (cause: string) => void): Promise<Record<string, string | null>> {
     const next = Object.fromEntries(Object.entries({ ...f, ...written }).filter((e): e is [string, string] => e[1] !== null));
     try {
       return { ...written, ...editChanges(await core.edit(next, [{ op: "generate" }])) };
     } catch (err) {
       onUnmade?.(err instanceof Error && err.message ? err.message : String(err));
-      return { ...written };
+      return { ...sources };
     }
   }
 
   /** applyRestore gives files the older texts History or git has of them, as one change, and makes the generated pages again; the notice says when it can't. */
   async function applyRestore(texts: Files, onChange?: (c: FileChange) => void): Promise<EditOutcome> {
     let unmade: string | null = null;
-    const outcome = await change((f) => withPages(f, texts, (cause) => { unmade = cause; }), onChange);
+    const outcome = await change((f) => withPages(f, texts, texts, (cause) => { unmade = cause; }), onChange);
     if (unmade !== null && (outcome === "saved" || outcome === "pending")) notice.value = `Restored. ${unmadeNotice(unmade)}`;
     return outcome;
   }
