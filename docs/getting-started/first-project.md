@@ -27,6 +27,8 @@ starboard init --platform ios --platform web
 docs/flows/README.md
 docs/flows/flows/example.md
 docs/flows/generated/app-map.md
+docs/flows/generated/flows.md
+docs/flows/generated/flows/example.svg
 docs/flows/generated/screens.md
 docs/flows/generated/wireframes/home.main.phone.svg
 docs/flows/generated/wireframes/home.main.web-narrow.svg
@@ -147,6 +149,8 @@ starboard lint
 <!-- output -->
 ```text
 wrote docs/flows/generated/app-map.md
+removed docs/flows/generated/flows.md
+removed docs/flows/generated/flows/example.svg
 wrote docs/flows/generated/screens.md
 removed docs/flows/generated/wireframes/home.main.phone.svg
 removed docs/flows/generated/wireframes/home.main.web-narrow.svg
@@ -165,7 +169,8 @@ docs/flows/screens.yaml:15: warn orphan-screen: no flow references trip.timeline
 - `fmt` rewrites files that are not in canonical form and lists them. These
   files already were, so it printed nothing.
 - `generate` wrote the app map, the screen catalog and one wireframe per
-  screen per form factor, and removed the example screen's wireframes.
+  screen per form factor, and removed the example screen's wireframes
+  and the example flow's picture.
 - `lint` found no errors, and two warnings: no flow mentions either screen.
   Warnings do not fail `lint` unless you pass `--strict`. Each finding names
   its rule; [orphan-screen](../../rules/orphan-screen/) explains this one.
@@ -223,6 +228,8 @@ starboard lint --fix
 
 <!-- output -->
 ```text
+wrote docs/flows/generated/flows.md
+wrote docs/flows/generated/flows/open-a-trip.svg
 wrote docs/flows/generated/screens.md
 0 errors, 0 warnings
 ```

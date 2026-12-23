@@ -94,6 +94,9 @@ starboard fmt --check && starboard lint
 
 <!-- output -->
 ```text
+wrote docs/flows/generated/flows.md
+removed docs/flows/generated/flows/example.svg
+wrote docs/flows/generated/flows/second.svg
 wrote docs/flows/generated/screens.md
 0 errors, 0 warnings
 ```

@@ -116,14 +116,18 @@ version: [1
 edited by hand
 -- want-missing.txt --
 docs/flows/generated/app-map.md: error generated-stale: docs/flows/generated/app-map.md is missing; run `starboard generate`
+docs/flows/generated/flows.md: error generated-stale: docs/flows/generated/flows.md is missing; run `starboard generate`
+docs/flows/generated/flows/add.svg: error generated-stale: docs/flows/generated/flows/add.svg is missing; run `starboard generate`
 docs/flows/generated/screens.md: error generated-stale: docs/flows/generated/screens.md is missing; run `starboard generate`
 docs/flows/generated/wireframes/activity.editor.phone.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.phone.svg is missing; run `starboard generate`
 docs/flows/generated/wireframes/activity.editor.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/activity.editor.web-wide.svg is missing; run `starboard generate`
 docs/flows/generated/wireframes/trip.timeline.phone.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.phone.svg is missing; run `starboard generate`
 docs/flows/generated/wireframes/trip.timeline.web-wide.svg: error generated-stale: docs/flows/generated/wireframes/trip.timeline.web-wide.svg is missing; run `starboard generate`
-6 errors, 0 warnings
+8 errors, 0 warnings
 -- want-wrote.txt --
 wrote docs/flows/generated/app-map.md
+wrote docs/flows/generated/flows.md
+wrote docs/flows/generated/flows/add.svg
 wrote docs/flows/generated/screens.md
 wrote docs/flows/generated/wireframes/activity.editor.phone.svg
 wrote docs/flows/generated/wireframes/activity.editor.web-wide.svg
@@ -131,6 +135,8 @@ wrote docs/flows/generated/wireframes/trip.timeline.phone.svg
 wrote docs/flows/generated/wireframes/trip.timeline.web-wide.svg
 -- want-would-write.txt --
 would write docs/flows/generated/app-map.md
+would write docs/flows/generated/flows.md
+would write docs/flows/generated/flows/add.svg
 would write docs/flows/generated/screens.md
 would write docs/flows/generated/wireframes/activity.editor.phone.svg
 would write docs/flows/generated/wireframes/activity.editor.web-wide.svg
@@ -144,6 +150,7 @@ wrote docs/flows/generated/app-map.md
 removed docs/flows/generated/wireframes/old.phone.svg
 -- want-removed.txt --
 wrote docs/flows/generated/app-map.md
+wrote docs/flows/generated/flows/add.svg
 wrote docs/flows/generated/screens.md
 removed docs/flows/generated/wireframes/activity.editor.phone.svg
 removed docs/flows/generated/wireframes/activity.editor.web-wide.svg

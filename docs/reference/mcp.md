@@ -464,8 +464,8 @@ it declares no tokens for the widget.
 | `format` | With `preview`: `"full"` (default) returns each file whole, `"diff"` a unified diff of each. |
 | `baseVersion` | The `recordVersion` you read; a mismatch is a conflict. |
 
-A new flow needs a `title`; without a `body` it gets an empty `## Steps`
-section. See [Flow files](../flow-files/) for what a flow holds.
+A new flow needs a `title`; without a `body` it gets a path that
+holds its `entry` screen alone. See [Flow files](../flow-files/) for what a flow holds.
 
 ### `starboard_generate`
 

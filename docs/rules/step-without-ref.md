@@ -46,7 +46,7 @@ screens:
 The second step does not say where the form is:
 
 <!-- example: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -54,14 +54,21 @@ status: proposed
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+```
+
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in the form and save.
-```
+````
 
 <!-- fixed: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -69,11 +76,18 @@ status: proposed
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+```
+
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in @activity.editor#form and save.
-```
+````
 
 ## Configuration
 

@@ -45,7 +45,7 @@ screens:
   app.flow-edit:
     title: Flow editor
     area: app
-    purpose: Edit a flow's Markdown and inspect the rendered preview and references.
+    purpose: Draw a flow's path on a canvas, write its description and edit its steps.
     presentation: route
     files:
       web: [web/app/src/views/FlowEdit.tsx]
@@ -53,9 +53,12 @@ screens:
       web-narrow: docs/flows/comps/app.flow-edit.web-narrow.png
       web-wide: docs/flows/comps/app.flow-edit.web-wide.png
     layout:
-      - {region: source, kind: field, label: Flow Markdown}
-      - {region: preview, kind: media, label: Flow preview}
       - {region: walk, kind: action, label: Walk through, to: app.flow-walk}
+      - {region: screens, kind: list, label: Screens to add}
+      - {region: canvas, kind: media, label: Flow canvas}
+      - {region: inspector, kind: section, label: Flow fields and the selection}
+      - {region: description, kind: field, label: Description}
+      - {region: steps, kind: list, label: Steps}
   app.flow-walk:
     title: Flow walkthrough
     area: app

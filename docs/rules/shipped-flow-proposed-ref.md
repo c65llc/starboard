@@ -51,7 +51,7 @@ screens:
 A shipped flow goes through it:
 
 <!-- example: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -59,16 +59,23 @@ status: shipped
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+```
+
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in @activity.editor and save.
-```
+````
 
 The flow is proposed until the editor ships:
 
 <!-- fixed: docs/flows/flows/add-activity.md -->
-```markdown
+````markdown
 ---
 id: add-activity
 title: Add an activity
@@ -76,8 +83,15 @@ status: proposed
 entry: trip.timeline
 ---
 
-## Steps
+---
+
+```starboard-flow
+@trip.timeline
+  #add -> @activity.editor
+```
+
+---
 
 1. Tap @trip.timeline#add.
 2. Fill in @activity.editor and save.
-```
+````

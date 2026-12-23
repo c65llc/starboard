@@ -174,7 +174,7 @@ var tools = []tool{
 	},
 	{
 		name: "starboard_generate", title: "Regenerate the generated pages", write: true,
-		description: "Write <content>/generated (the app map, the screen catalog and the wireframes) as starboard generate does, and remove pages that are no longer generated. Refused while the project has load errors. Call it with preview: true first to list what would change.",
+		description: "Write <content>/generated (the app map, the screen catalog, the flows' pictures and the wireframes) as starboard generate does, and remove pages that are no longer generated. Refused while the project has load errors. Call it with preview: true first to list what would change.",
 		input:       object(nil, map[string]any{"preview": map[string]any{"type": "boolean", "description": "List what would be written or removed, and change nothing."}}),
 		run:         generateTool,
 	},

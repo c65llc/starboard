@@ -90,7 +90,7 @@ func TestMigrateFlowsCannotWrite(t *testing.T) {
 	}
 	dir := flowProject(t, map[string]string{"docs/flows/flows/old.md": oldFlow})
 	folder := filepath.Join(dir, "docs/flows/flows")
-	require.NoError(t, os.Chmod(folder, 0o500))        //nolint:gosec // a folder needs its x bit
+	require.NoError(t, os.Chmod(folder, 0o500))       //nolint:gosec // a folder needs its x bit
 	t.Cleanup(func() { _ = os.Chmod(folder, 0o700) }) //nolint:gosec // as above
 	code, _, errOut := run("--dir", dir, "migrate", "flows")
 	assert.NotEqual(t, ExitOK, code)

@@ -25,7 +25,7 @@ Commands:
   fmt [--check]                                                                                                    Rewrite the project's files in canonical form, listing each one.
   lint [--json] [--fix] [--strict]                                                                                 Check the project and report its errors and warnings.
   rules [--json]                                                                                                   List every lint rule: its ID, kind, default severity and summary.
-  generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog and the wireframes.
+  generate [--check]                                                                                               Write <content>/generated: the app map, the screen catalog, the flows' pictures and the wireframes.
   render [--form-factor F] [--state S] [-o FILE] [--theme] [--mode AXIS=VALUE]... [--widget] <id>                  Print one screen's, or with --widget one widget's, wireframe SVG.
   capture [--platform P]... [--pass N] [--no-run] [--gantry PATH] [--comps] [--local-comps-only] [<screen-id>...]  Screenshot every shipped screen with capture.command; record them as Gantry frames.
   comps pull [--screen ID]... [--json]                                                                             Pull original Figma PNGs and record their file versions without overwriting newer edits.
@@ -198,8 +198,9 @@ starboard rules --json
 starboard [--dir D] generate [--check]
 ```
 
-Writes `<content>/generated/`: `app-map.md`, `screens.md` and one wireframe
-per screen per form factor under `wireframes/`. With a configured Storybook preview URL, it also generates `widgets.md` when widgets have linked stories. It writes only files whose
+Writes `<content>/generated/`: `app-map.md`, `screens.md`, one wireframe
+per screen per form factor under `wireframes/`, and `flows.md` with a picture
+of each flow, kept under `flows/`. With a configured Storybook preview URL, it also generates `widgets.md` when widgets have linked stories. It writes only files whose
 content changes, prints `wrote <path>` for each, and removes, printing
 `removed <path>`, an owned generated file it no longer needs, such as a deleted screen's
 wireframe or a previously generated widget story catalog. It never touches other files under `generated/`. A project with

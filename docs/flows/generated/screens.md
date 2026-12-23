@@ -77,7 +77,7 @@ Used in flows:
 
 ### Flow editor (`app.flow-edit`)
 
-- Purpose: Edit a flow's Markdown and inspect the rendered preview and references.
+- Purpose: Draw a flow's path on a canvas, write its description and edit its steps.
 - Presentation: route
 - Status: shipped
 - Platforms: web

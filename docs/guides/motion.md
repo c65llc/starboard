@@ -75,7 +75,7 @@ Write a flow that walks through both states, naming each with `~state`
 after the screen, and the region if there is one:
 
 <!-- verified-file: empty docs/flows/flows/checkout.md -->
-```markdown
+````markdown
 ---
 id: checkout
 title: Check out
@@ -83,14 +83,24 @@ status: proposed
 entry: cart.main
 ---
 
-## Steps
+---
+
+```starboard-flow
+@cart.main~empty
+  #add -> @cart.main~filled
+
+@cart.main~filled
+  #checkout -> @cart.pay
+```
+
+---
 
 1. A new cart is empty: @cart.main~empty
 2. The shopper adds an item with @cart.main#add~empty.
 3. The cart fills: @cart.main~filled
 4. They check out with @cart.main#checkout~filled.
 5. They pay on @cart.main is followed by @cart.pay#pay.
-```
+````
 
 Check it, and draw the filled state:
 

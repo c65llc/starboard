@@ -19,7 +19,7 @@ Starboard keeps a product's screens and user flows as plain text in the repo: a 
 1. **Find the reference.** `starboard.yaml` sits at the project root. Its `content` key names the content root (default `docs/flows`), which holds:
    - `screens.yaml`: the registry of screens
    - `flows/<flow-id>.md`: one Markdown file per user flow
-   - `generated/`: the app map, the screen catalog and the wireframes, written by `starboard generate`
+   - `generated/`: the app map, the screen catalog, the flows' pictures and the wireframes, written by `starboard generate`
    - `README.md`: a short guide for people
 
    `starboard.yaml` also lists the `platforms` (each with `formFactors`, source `roots` and `screenFiles` patterns), any extra `formFactors`, the `areas` in display order, and optional `vocabularies`.

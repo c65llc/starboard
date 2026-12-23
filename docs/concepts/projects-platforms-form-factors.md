@@ -23,6 +23,8 @@ docs/flows/
   generated/              written by starboard generate; never edited by hand
     app-map.md            a Mermaid map of every link between screens
     screens.md            the catalog: each screen's wireframes, files and links
+    flows.md              every flow as a picture
+    flows/<flow-id>.svg
     wireframes/<screen-id>.<form-factor>.svg
 ```
 
@@ -31,9 +33,10 @@ Every command finds the project the same way: from the working directory
 then in each parent directory. So you can run `starboard lint` from
 anywhere inside the project.
 
-Starboard owns exactly `generated/app-map.md`, `generated/screens.md` and
-the `.svg` files directly in `generated/wireframes/`. It never touches any
-other file under `generated/`.
+Starboard owns exactly `generated/app-map.md`, `generated/screens.md`,
+`generated/flows.md` and the `.svg` files directly in
+`generated/wireframes/` and `generated/flows/`. It never touches any other
+file under `generated/`.
 
 ## Platforms
 

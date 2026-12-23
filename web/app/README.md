@@ -95,7 +95,7 @@ meta tag does not reach), run under it.
 Size budgets (`test/unit/budget.test.ts`, on `dist/`): the app shell (the
 entry's static imports, the core's worker, `wasm_exec.js` and the service
 worker registration) at most 250 kB of JS gzipped; `starboard.wasm` at most
-8 MB raw and 2 MB brotli. Without a build the test skips and says so; with
+8.25 MB raw and 2 MB brotli. Without a build the test skips and says so; with
 `CI` set it fails instead.
 
 Firefox runs the view-only specs (open, readonly-download, offline). On

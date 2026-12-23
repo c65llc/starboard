@@ -54,15 +54,14 @@ const after = {
 };
 
 // What each view draws after its route renders, so the shot is not of a
-// placeholder: the map lays itself out, Mermaid draws the flow diagram (in
-// a shadow root, which locators pierce) after a pause, and core renders the
-// walk's wireframes and the gallery's thumbnails in a worker.
+// placeholder: the map and a flow's canvas lay themselves out, and core
+// renders the walk's wireframes and the gallery's thumbnails in a worker.
 const allLoaded = (sel) => (page) => page.waitForFunction(
   (s) => { const imgs = [...document.querySelectorAll(s)]; return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0); },
   sel, { timeout: 30_000 });
 const ready = {
   'app.map': (page) => page.getByText(/\d+ links/).first().waitFor({ timeout: 30_000 }),
-  'app.flow-edit': (page) => page.locator('.diagram__canvas svg').first().waitFor({ timeout: 30_000 }),
+  'app.flow-edit': (page) => page.locator('.flow-canvas .flow-card').first().waitFor({ timeout: 30_000 }),
   'app.flow-walk': allLoaded('img.walk__wireframe'),
   'app.gallery': allLoaded('img.gallery-card__image'),
   'app.project-window': allLoaded('img.gallery-card__image'),

@@ -153,7 +153,7 @@ var Commands = []Command{
 	},
 	{
 		Name:    "generate",
-		Summary: "Write <content>/generated: the app map, the screen catalog and the wireframes.",
+		Summary: "Write <content>/generated: the app map, the screen catalog, the flows' pictures and the wireframes.",
 		Flags: []Flag{{
 			Name:    "check",
 			Summary: "list what generate would write or remove, change nothing, and exit 1 if anything",

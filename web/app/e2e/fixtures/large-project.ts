@@ -43,7 +43,9 @@ function screen(i: number): string {
 
 function flow(f: number): string {
   const first = (f * 5) % SCREENS;
-  const steps = [0, 1, 2, 3, 4].map((k) => `${k + 1}. Tap @${id((first + k) % SCREENS)}#go.`);
+  const at = (k: number) => id((first + 2 * k) % SCREENS);
+  const path = [0, 1, 2, 3, 4].flatMap((k) => [`@${at(k)}`, `  #go -> @${at(k + 1)}`]);
+  const steps = [0, 1, 2, 3, 4].map((k) => `${k + 1}. Tap @${at(k)}#go.`);
   return [
     "---",
     `id: flow-${f}`,
@@ -52,7 +54,13 @@ function flow(f: number): string {
     `entry: ${id(first)}`,
     "---",
     "",
-    "## Steps",
+    "---",
+    "",
+    "```starboard-flow",
+    ...path,
+    "```",
+    "",
+    "---",
     "",
     ...steps,
     "",

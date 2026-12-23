@@ -207,6 +207,8 @@ starboard lint
 <!-- output -->
 ```text
 wrote docs/flows/generated/app-map.md
+wrote docs/flows/generated/flows.md
+wrote docs/flows/generated/flows/sign-in.svg
 wrote docs/flows/generated/screens.md
 wrote docs/flows/generated/wireframes/account.sign-in.web-narrow.svg
 wrote docs/flows/generated/wireframes/account.sign-in.web-wide.svg

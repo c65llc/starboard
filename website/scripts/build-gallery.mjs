@@ -10,11 +10,11 @@
 //     /examples/<name>/wireframes/ (sync-content.sh copies them there), its
 //     source-file links at the files on GitHub, its flow links at the flows
 //     on the same page;
-//   - each flow is examples/<name>/docs/flows/flows/<id>.md: its goal, its
-//     steps, and its Mermaid diagram drawn to an SVG file;
-//   - the app map is generated/app-map.md's Mermaid diagram, drawn the same way.
+//   - each flow is examples/<name>/docs/flows/flows/<id>.md: its description,
+//     its steps, and the picture of its path in generated/flows/<id>.svg;
+//   - the app map is generated/app-map.md's Mermaid diagram, drawn to an SVG.
 //
-// Mermaid needs a browser to lay out text, so the diagrams are drawn in
+// Mermaid needs a browser to lay out text, so the map is drawn in
 // Playwright's Chromium (`pnpm exec playwright install chromium`) and then
 // flattened: every computed style becomes a presentation attribute and the
 // <style> element goes, so the SVG needs no CSS and no CSP allowance.
@@ -24,7 +24,7 @@
 //
 // Usage: node scripts/build-gallery.mjs
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,11 +66,15 @@ function splitFrontMatter(text) {
   return { meta, body: text.slice(m[0].length) };
 }
 
-/** The first ```mermaid block of text, and the text before and after it. */
-function splitMermaid(text) {
-  const m = /```mermaid\n([\s\S]*?)\n```\n?/.exec(text);
-  if (!m) return { before: text, source: undefined, after: '' };
-  return { before: text.slice(0, m.index), source: m[1], after: text.slice(m.index + m[0].length) };
+/** The source of text's first ```mermaid block. */
+const mermaidIn = (text) => /```mermaid\n([\s\S]*?)\n```/.exec(text)?.[1];
+
+/** A flow's sections: its description and its steps, the Markdown around the block that holds its path. */
+function splitFlow(body) {
+  const m = /^```starboard-flow\n[\s\S]*?^```$/m.exec(body);
+  if (!m) throw new Error('a flow has no starboard-flow block; run `starboard migrate flows`');
+  const section = (text) => text.replace(/^---$/m, '').trim();
+  return { description: section(body.slice(0, m.index)), steps: section(body.slice(m.index + m[0].length)) };
 }
 
 /** Shifts every ATX heading down by n levels (to at most h6). */
@@ -195,16 +199,16 @@ async function buildExample(name, renderer) {
   if (intro) parts.push(intro, '');
   parts.push(
     `Everything on this page is Starboard's own output for [examples/${name}](${REPO_TREE}/examples/${name}): ` +
-      '`starboard generate` drew the wireframes and wrote the screen catalog, and the diagrams are the ' +
-      "project's Mermaid sources, drawn. The wireframes are grey boxes by design: they show each screen's " +
+      '`starboard generate` drew the wireframes and the flows and wrote the screen catalog and the app map. ' +
+      "The wireframes are grey boxes by design: they show each screen's " +
       'regions and their order, not a visual design.',
     '',
   );
 
   // The app map.
-  const appMap = splitMermaid(readFileSync(join(generated, 'app-map.md'), 'utf8'));
-  if (appMap.source) {
-    writeFileSync(join(publicDir, 'app-map.svg'), await renderer.render(appMap.source));
+  const appMap = mermaidIn(readFileSync(join(generated, 'app-map.md'), 'utf8'));
+  if (appMap) {
+    writeFileSync(join(publicDir, 'app-map.svg'), await renderer.render(appMap));
     parts.push('## App map', '');
     parts.push(
       `Every screen, grouped by area, with the links between them (from \`generated/app-map.md\`). The screen catalog below lists each screen's links in words.`,
@@ -221,19 +225,17 @@ async function buildExample(name, renderer) {
     const { meta, body } = splitFrontMatter(readFileSync(join(flowsDir, file), 'utf8'));
     const id = meta.id ?? file.replace(/\.md$/, '');
     const title = meta.title ?? id;
-    const { before, source, after } = splitMermaid(body);
+    const { description, steps } = splitFlow(body);
     parts.push(`<h3 id="flow-${id}">${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h3>`, '');
     const facts = [`\`${id}\``, meta.status && `status: ${meta.status}`, meta.entry && `starts at \`${meta.entry}\``, meta.platforms && `platforms: ${meta.platforms.replace(/[[\]]/g, '')}`]
       .filter(Boolean)
       .join(' · ');
     parts.push(facts, '');
-    if (before.trim()) parts.push(codeRefs(before.trim()), '');
-    if (source) {
-      const svgPath = `/examples/${name}/flows/${id}.svg`;
-      writeFileSync(join(websiteDir, 'public', svgPath), await renderer.render(source));
-      parts.push(`![Diagram of the flow “${title}”; its steps are listed below it](${svgPath})`, '');
-    }
-    if (after.trim()) parts.push(demote(codeRefs(after.trim()), 2), '');
+    if (description) parts.push(demote(codeRefs(description), 2), '');
+    const svgPath = `/examples/${name}/flows/${id}.svg`;
+    copyFileSync(join(generated, 'flows', `${id}.svg`), join(websiteDir, 'public', svgPath));
+    parts.push(`![Picture of the flow “${title}”; its steps are listed below it](${svgPath})`, '');
+    if (steps) parts.push(codeRefs(steps), '');
     parts.push(`[The flow's source](${REPO_BLOB}/${posix.join('examples', name, 'docs/flows/flows', file)})`, '');
   }
 
@@ -259,7 +261,7 @@ async function main() {
   try {
     for (const name of examples) {
       const flows = await buildExample(name, renderer);
-      console.log(`[build-gallery] ${name}: ${flows} flow diagram(s), the app map and the screen catalog`);
+      console.log(`[build-gallery] ${name}: ${flows} flow(s), the app map and the screen catalog`);
     }
   } finally {
     await renderer.close();

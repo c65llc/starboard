@@ -25,7 +25,8 @@ outside the canvas, and turns a one-word change into a diff nobody reads.
 
 ## Consequences
 
-- GitHub shows the path as text, not as a picture.
+- GitHub shows the path as text, so `starboard generate` draws each flow to an
+  SVG, and `generated/flows.md` shows them all.
 - Every edit has one canonical form, so diffs show moves.
 - Flowcharts with subgraphs, styles or labels that mix a reference with words
   have to be simplified by hand before they convert.

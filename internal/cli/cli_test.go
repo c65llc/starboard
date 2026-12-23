@@ -232,7 +232,7 @@ func TestInit(t *testing.T) {
 	code, out, errOut := run("--dir", dir, "init", "--platform", "ios")
 	assert.Equal(t, 0, code, errOut)
 	assert.Equal(t, ".gitattributes\ndocs/flows/README.md\ndocs/flows/flows/example.md\n"+
-		"docs/flows/generated/app-map.md\ndocs/flows/generated/screens.md\n"+
+		"docs/flows/generated/app-map.md\ndocs/flows/generated/flows.md\ndocs/flows/generated/flows/example.svg\ndocs/flows/generated/screens.md\n"+
 		"docs/flows/generated/wireframes/home.main.phone.svg\n"+
 		"docs/flows/screens.yaml\nstarboard.yaml\n", out)
 	assert.Contains(t, read(t, dir, "starboard.yaml"), "ios:")
@@ -724,7 +724,7 @@ func TestLintFix(t *testing.T) {
 	code, out, errOut := run("--dir", dir, "lint", "--fix")
 	assert.Equal(t, 0, code, out)
 	assert.Empty(t, errOut)
-	assert.Equal(t, "wrote docs/flows/generated/app-map.md\nwrote docs/flows/generated/screens.md\nwrote starboard.yaml\n0 errors, 0 warnings\n", out)
+	assert.Equal(t, "wrote docs/flows/generated/app-map.md\nwrote docs/flows/generated/flows.md\nwrote docs/flows/generated/flows/a.svg\nwrote docs/flows/generated/screens.md\nwrote starboard.yaml\n0 errors, 0 warnings\n", out)
 	assert.Equal(t, "version: 1\nareas: [home]\n", read(t, dir, "starboard.yaml"))
 
 	code, out, _ = run("--dir", dir, "lint", "--strict")
