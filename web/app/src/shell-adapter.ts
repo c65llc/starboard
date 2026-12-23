@@ -28,7 +28,7 @@ import type { ShellHost, ShellStudio } from "./shell-host.ts";
 import type { StudioEntry } from "./studio.ts";
 import { CONFIG_FILE, DEFAULT_CONTENT, inContent } from "./host/host.ts";
 import { createSuiteLinks } from "./host/suite-catalog.ts";
-import { app, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
+import { app, hasDraftOf, hasPendingChanges, canCreateProject, cliSetup, nativeMenu, nativeOpener, nativeRecentsChanged, newProjectOpen, opening, openNativeFolder, openNativeRecent, projectCreation } from "./store.ts";
 
 import { projectCommands, projectCommandDialog } from "./project-commands.ts";
 
@@ -256,6 +256,8 @@ export const shellHost: ShellHost = {
     problems: (texts) => app.newErrors(texts),
     restore: async (label, texts, shown) => {
       if (screenDraft.peek()) return "Not restored: save or discard the draft in Screens first, then restore.";
+      const drafted = Object.keys(texts).find(hasDraftOf);
+      if (drafted !== undefined) return `Not restored: what you typed in ${drafted} is not saved yet. Save it or take it back in Flows, then restore.`;
       const outcome = await recorded(label, (onChange) => app.applyRestore(texts, shown, onChange));
       if (outcome !== "saved" && outcome !== "pending") return app.notice.peek() ?? words(outcome);
       saveStatus.value = "Restored";

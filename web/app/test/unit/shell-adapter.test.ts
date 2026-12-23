@@ -5,6 +5,7 @@
 // Starboard's ShellHost (src/shell-adapter.ts): what the shared shell shows
 // of Starboard, and that the desktop app's opening goes through the store.
 
+import { signal } from "@preact/signals";
 import { render } from "preact";
 import type { Model, Region, Screen } from "@c65llc/starboard-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,7 @@ import { hrefFor, route } from "../../src/router.ts";
 import { chosen, saveStatus } from "../../src/screens/editor.ts";
 import { shellHost, starboardStudioEntries } from "../../src/shell-adapter.ts";
 import { studioBridge } from "../../src/state/studio.ts";
-import { app, nativeOpener, nativeRecentsChanged } from "../../src/store.ts";
+import { app, nativeOpener, nativeRecentsChanged, registerPendingDraft } from "../../src/store.ts";
 import type { NativeOpener } from "../../src/host/host.ts";
 
 /** cancelling is a desktop opener whose folder dialog is cancelled. */
@@ -210,6 +211,24 @@ describe("Starboard's shell host", () => {
       expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "docs/flows/screens.yaml": "s", "docs/flows/shot.png": "" });
     } finally {
       [files.value, host.value] = was;
+    }
+  });
+
+  it("restores no file an editor holds unsaved text of, which it would save over the restored one", async () => {
+    const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
+    const flow = "docs/flows/flows/plan.md";
+    const isTyped = signal(true);
+    const release = registerPendingDraft(isTyped, flow);
+    try {
+      expect(await shellHost.history.restore("Restore Version", { [flow]: "a" }, {})).toMatch(`Not restored: what you typed in ${flow} is not saved yet.`);
+      expect(restored).not.toHaveBeenCalled();
+      expect(await shellHost.history.restore("Restore Version", { "starboard.yaml": "a" }, {})).toBeNull();
+      isTyped.value = false;
+      expect(await shellHost.history.restore("Restore Version", { [flow]: "a" }, {})).toBeNull();
+    } finally {
+      release();
+      restored.mockRestore();
+      saveStatus.value = null;
     }
   });
 
