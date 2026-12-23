@@ -20,7 +20,7 @@ import { batch, computed, signal } from "@preact/signals";
 import type { ReadonlySignal } from "@preact/signals";
 import type { EditOp, Files, LintResult, Model, StarboardCore } from "@c65llc/starboard-core";
 
-import { isGenerated } from "./host/host.ts";
+import { DEFAULT_CONTENT, isGenerated as isGeneratedIn } from "./host/host.ts";
 import type { Host, Stamp } from "./host/host.ts";
 import { editChanges, editWithoutNewWidgetErrors } from "./edits/validate.ts";
 import { blockedBy, saveLabel, sides, textIn } from "./undo-steps.ts";
@@ -415,6 +415,9 @@ export function createState(core: StateCore) {
     }, onChange);
   }
 
+  /** isGenerated reports whether path is a page core makes from the open project's other files. */
+  const isGenerated = (path: string): boolean => isGeneratedIn(path, host.peek()?.content ?? DEFAULT_CONTENT);
+
   /**
    * applyStep takes one step of the undo history back (undo) or makes it
    * again (redo), after any save in progress. It writes only if each file
@@ -594,6 +597,7 @@ export function createState(core: StateCore) {
     applyLinkWidget,
     applyChanges,
     applyStep,
+    isGenerated,
     applyRestore,
     newErrors,
     applyFix,

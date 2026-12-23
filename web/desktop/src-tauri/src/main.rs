@@ -1250,6 +1250,7 @@ mod tests {
         d.write("alpha/docs/flows/screens.yaml", "keep");
         d.write("alpha/docs/flows/generated/x.md", "gen");
         d.write("alpha/docs/flows/flows/plan.md", "flow");
+        d.write("alpha/docs/flows/flows/notes.yaml", "keep");
         let desk = Desktop::new(None, None);
         let id = desk.open(&p).unwrap().root_id;
         for bad in [
@@ -1264,6 +1265,7 @@ mod tests {
             );
         }
         assert_eq!(d.read("alpha/starboard.yaml"), "version: 1\n");
+        assert_eq!(d.read("alpha/docs/flows/flows/notes.yaml"), "keep");
         desk.put(id, &one("docs/flows/generated/x.md", None))
             .unwrap();
         assert!(!p.join("docs/flows/generated/x.md").exists());

@@ -105,6 +105,19 @@ describe("when the desktop screen editor has a property draft", () => {
     expect(app.files.value[A]).toBe("one\n");
   });
 
+  it("leaves the draft of a project opened while an undo waited alone", async () => {
+    const running = edit([setOp("held", "x")]);
+    const undoing = undo();
+    await new Promise((r) => setTimeout(r, 0)); // core has the edit
+    await app.open(createMemoryHost(project(), { name: "q" }));
+    const op = { op: "set", screen: "auth.sign-in", path: "", key: A, value: "in q\n" } as const;
+    await stageScreenProperty(op);
+    held.release();
+    await running;
+    expect(await undoing).toBeNull();
+    expect(screenDraft.value?.ops).toEqual([op]);
+  });
+
   it("preserves the draft when a redo or a project command would write other source", async () => {
     await edit([setOp(A, "saved before draft\n")]);
     await undo();

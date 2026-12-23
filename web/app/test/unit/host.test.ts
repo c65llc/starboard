@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { checkChanges, DeletionRefusedError, NoProjectError, selectFiles, VendorWriteRefusedError } from "../../src/host/host.ts";
+import { checkChanges, DeletionRefusedError, isGenerated, NoProjectError, selectFiles, VendorWriteRefusedError } from "../../src/host/host.ts";
 import type { ScopeFn, Tree } from "../../src/host/host.ts";
 import { createMemoryHost } from "../../src/host/memory.ts";
 
@@ -255,5 +255,16 @@ describe("the memory host", () => {
     const host = createMemoryHost({ "starboard.yaml": "version: 1\n" }, { name: "p" });
     expect(await host.read("starboard.yaml")).toBe("version: 1\n");
     expect(await host.read("nope.md")).toBeNull();
+  });
+});
+
+describe("isGenerated", () => {
+  it("takes only the content root's own generated folder", () => {
+    expect(isGenerated("docs/flows/generated/map.md", "docs/flows")).toBe(true);
+    expect(isGenerated("generated/map.md", ".")).toBe(true);
+    // A content root that is itself named generated holds files people write.
+    expect(isGenerated("generated/screens.yaml", "generated")).toBe(false);
+    expect(isGenerated("docs/generated/flows/a.md", "docs/generated")).toBe(false);
+    expect(isGenerated("generated/generated/map.md", "generated")).toBe(true);
   });
 });

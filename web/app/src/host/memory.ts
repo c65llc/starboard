@@ -30,7 +30,7 @@ export class MemoryHost implements Host {
   readonly kind = "memory";
   readonly name: string;
   readonly canWrite: boolean;
-  private content: string;
+  content: string;
   private readonly scope: ScopeFn | undefined;
   private readonly files = new Map<string, Entry>();
   private clock = 0;

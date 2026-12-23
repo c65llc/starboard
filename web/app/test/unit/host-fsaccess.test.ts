@@ -382,6 +382,17 @@ describe("the fsaccess host", () => {
     expect(new TextDecoder().decode((await host.gitIndex()) ?? undefined)).toBe("DIRC");
   });
 
+  it("deletes a file it made again, as Save again does when the rest of a save failed", async () => {
+    const { dir, host } = await opened();
+    const made = "docs/flows/permissions.yaml";
+    await host.write({ [made]: "x\n" });
+    await host.write({ [made]: null });
+    await host.write({ [made]: null });
+    dir.put(made, "theirs\n");
+    await expect(host.write({ [made]: null })).rejects.toBeInstanceOf(DeletionRefusedError);
+    expect(dir.read(made)).toBe("theirs\n");
+  });
+
   it("refuses paths outside the project", async () => {
     const { host } = await opened();
     await expect(host.write({ "../escape.txt": "x" })).rejects.toThrow(/not a path inside the project/);

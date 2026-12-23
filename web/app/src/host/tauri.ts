@@ -121,7 +121,7 @@ export class TauriHost implements Host {
   readonly name: string;
   readonly rootId: number;
   readonly projectCommands: ProjectCommands;
-  private content = DEFAULT_CONTENT;
+  content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   /** The folders the last readAll walked, and what each listed. */
   private walks = new Map<string, string[]>();
@@ -282,7 +282,7 @@ export class TauriHost implements Host {
     if (Object.keys(changes).length === 0) return;
     // Counted before the write, so one that lands part way is the app's too.
     for (const path of Object.keys(changes)) this.own.add(path);
-    await this.call("write", { changes, about: { label, kept: Object.keys(changes).filter((path) => !isGenerated(path)) } }, isNull);
+    await this.call("write", { changes, about: { label, kept: Object.keys(changes).filter((path) => !isGenerated(path, this.content)) } }, isNull);
     noteSaved();
   }
 }

@@ -47,7 +47,7 @@ export class ReadonlyHost implements Host {
   /** Changes not yet downloaded: text to write, or null to delete. */
   pending: Record<string, string | null> = {};
   readonly name: string;
-  private content = DEFAULT_CONTENT;
+  content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
   private readonly files: Map<string, File>;
   // Folders of a dropped project not read yet (DEFERRED_DIRS), by

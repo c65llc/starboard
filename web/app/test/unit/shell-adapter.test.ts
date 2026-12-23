@@ -187,6 +187,18 @@ describe("Starboard's shell host", () => {
     expect(nativeRecentsChanged.value).toBe((before as number) + 1);
   });
 
+  it("gives History every file people write, under a content root named generated too", () => {
+    const { files, host } = app;
+    const was = [files.value, host.value] as const;
+    host.value = { content: "generated" } as typeof host.value;
+    files.value = { "starboard.yaml": "c", "generated/screens.yaml": "s", "generated/generated/map.md": "m", ".starboard/base/x.yaml": "b" };
+    try {
+      expect(shellHost.history.files()).toEqual({ "starboard.yaml": "c", "generated/screens.yaml": "s" });
+    } finally {
+      [files.value, host.value] = was;
+    }
+  });
+
   it("says a version was restored, over whatever undo said last, and why when it was not", async () => {
     const restored = vi.spyOn(app, "applyRestore").mockResolvedValue("saved");
     try {

@@ -291,6 +291,14 @@ describe("the tauri host", () => {
     expect("docs/flows/generated/screens.md" in fake.files).toBe(false);
   });
 
+  it("keeps the older text of files people write under a content root named generated", async () => {
+    const fake = fakeDesktop({ "starboard.yaml": "content: generated\n", "generated/screens.yaml": "screens: {}\n" });
+    const host = hostOn(fake, async (files) => ({ ...(await scope(files)), content: "generated" }));
+    await host.readAll();
+    await host.write({ "generated/screens.yaml": "screens: {a: {}}\n", "generated/generated/map.md": "m" }, "New Screen");
+    expect(fake.calls.at(-1)).toMatchObject({ cmd: "write", args: { about: { kept: ["generated/screens.yaml"] } } });
+  });
+
   it("asks Rust what git has of a file, which it can't tell with Git access off", async () => {
     const fake = fakeDesktop();
     const host = hostOn(fake);

@@ -397,6 +397,7 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
   const ahead = [...running];
   if (ahead.length === 0 && !(dir === "undo" ? canUndo : canRedo).value) return Promise.resolve(null);
   const reads = app.reads.value;
+  const mine = project.value;
   const go = (async () => {
     if (ahead.length > 0) await Promise.allSettled(ahead.map(([work]) => work));
     const failed = ahead.filter(([, flag]) => flag.failed).at(-1)?.[1];
@@ -404,6 +405,7 @@ function step(dir: "undo" | "redo"): Promise<EditOutcome | null> {
       if (reads === app.reads.value) saveStatus.value = dropped(dir, failed.reason);
       return null;
     }
+    if (mine !== project.value) return null; // another project is open: its draft and steps are not what was asked about
     if (dir === "undo" && screenDraft.peek()) {
       saveStatus.value = (await undoScreenDraft()) ? "Undone in the draft" : "Your pending changes are still being saved. Try again in a moment.";
       return null;

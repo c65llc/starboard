@@ -20,7 +20,6 @@ import { chosen, chosenState, goTo, newScreenOpen } from "./screens/editor.ts";
 import { createWireframeExportMenu } from "./screens/wireframe-export-menu.ts";
 import { studioBridge } from "./state/studio.ts";
 import { wireframeTheme } from "./state/theme.ts";
-import { isGenerated } from "./host/host.ts";
 import { projectCommand, recorded, redoLabel, undoLabel } from "./screens/history.ts";
 import { saveStatus, words } from "./screens/editor.ts";
 import { screenDraft } from "./screens/studio-draft.ts";
@@ -179,7 +178,7 @@ const studio: ShellStudio = {
 };
 
 /** isAuthored reports whether path is a file people write: not a page made from the others, nor a vendored copy. */
-const isAuthored = (path: string): boolean => !isGenerated(path) && !path.startsWith(".starboard/");
+const isAuthored = (path: string): boolean => !app.isGenerated(path) && !path.startsWith(".starboard/");
 
 /** recordShowing is the flow showing and its file, or the screen or widget and the one they are all in. */
 function recordShowing(): { name: string; files: string[] } | null {

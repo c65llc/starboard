@@ -134,7 +134,7 @@ export class VscodeHost implements Host {
   readonly name: string;
   readonly canWrite = true;
   private readonly channel: Channel;
-  private content = DEFAULT_CONTENT;
+  content = DEFAULT_CONTENT;
   private listed: ReadonlySet<string> = new Set();
 
   constructor(channel: Channel, name: string) {

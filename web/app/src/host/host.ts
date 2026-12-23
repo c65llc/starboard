@@ -34,6 +34,8 @@ export interface Host {
   exportSvg?(filename: string, svg: string): Promise<boolean>;
   /** The project folder's name, shown in the header. */
   name: string;
+  /** The content root as the host last read it; DEFAULT_CONTENT when absent. */
+  readonly content?: string;
   /** Whether write changes the files themselves; false collects them for download. */
   canWrite: boolean;
   /**
@@ -194,15 +196,15 @@ export function inContent(path: string, content: string): boolean {
   return path.startsWith(`${content}/`);
 }
 
-/** isGenerated reports whether path is a page core generates from the others: under the content root's generated/ folder. */
-export function isGenerated(path: string): boolean {
-  return /(^|\/)generated\//.test(path);
+/** isGenerated reports whether path is a page core generates from the others: under the generated/ folder of the content root content, which may itself be named generated. */
+export function isGenerated(path: string, content: string): boolean {
+  return path.startsWith(content === "." ? "generated/" : `${content}/generated/`);
 }
 
 /** mayDelete reports whether path is a file Starboard deletes: a generated page, or a flow's Markdown. */
 function mayDelete(path: string, content: string): boolean {
   const under = (folder: string) => path.startsWith(content === "." ? `${folder}/` : `${content}/${folder}/`);
-  return under("generated") || (under("flows") && path.endsWith(".md"));
+  return isGenerated(path, content) || (under("flows") && path.endsWith(".md"));
 }
 
 /**
