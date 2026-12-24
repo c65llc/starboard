@@ -1,0 +1,1 @@
+export{n as html}from"./sprig-CIgSAVv1.js";

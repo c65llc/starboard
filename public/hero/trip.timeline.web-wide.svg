@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1488" height="948" viewBox="0 0 1488 948" role="img" aria-label="Timeline — web-wide">
+<title>Timeline — web-wide</title>
+<rect class="card" x="0" y="0" width="1488" height="948" fill="#fcf6eb"/>
+<defs><clipPath id="sb-clip"><rect x="36" y="36" width="1416" height="876"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="36" y="36" width="1416" height="876" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="44" y="51" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">shell</text>
+<text class="name" x="1446" y="48" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">shell</text>
+<rect class="region" x="42" y="54" width="220" height="852" rx="10" fill="#fde5d6" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="50" y="69" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">tabs</text>
+<text class="name" x="256" y="66" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">tabs</text>
+<rect class="item" x="48" y="72" width="208" height="36" rx="10" fill="#fdd9c9" stroke="#eb5f3d" stroke-width="1"/>
+<text class="label" x="56" y="94.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40" font-weight="600">Timeline</text>
+<rect class="item" x="48" y="120" width="208" height="36" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="56" y="142.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Checklist</text>
+<rect class="item" x="48" y="168" width="208" height="36" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="56" y="190.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Inbox</text>
+<rect class="item" x="48" y="216" width="208" height="36" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="56" y="238.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Map</text>
+<rect class="region" x="274" y="54" width="700" height="852" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="282" y="69" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">main</text>
+<text class="name" x="968" y="66" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">main</text>
+<rect class="region" x="280" y="72" width="688" height="52" rx="10" fill="#fde5d6" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="288" y="87" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">app-bar</text>
+<text class="name" x="962" y="84" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">app-bar</text>
+<rect class="region" x="286" y="90" width="332" height="28" rx="10" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="294" y="108.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40" font-weight="600">Trip name · dates</text>
+<text class="name" x="612" y="102" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">title</text>
+<rect class="region" x="630" y="90" width="332" height="28" rx="10" fill="#fcf6eb" stroke="#eb5f3d" stroke-width="1"/>
+<text class="label" x="796" y="108.5" text-anchor="middle" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Info</text>
+<text class="name" x="956" y="102" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">info</text>
+<g class="lock" fill="none" stroke="#002e40b3" stroke-width="1"><path d="M861 98 V96 A3 3 0 0 1 867 96 V98"/><rect x="860" y="98" width="8" height="5" rx="1" fill="#002e40b3"/></g>
+<text class="cap" x="923.5" y="102" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">viewTrip</text>
+<rect class="region" x="280" y="136" width="688" height="40" rx="10" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="288" y="160.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40" font-weight="600">Day · place · weather</text>
+<text class="name" x="962" y="148" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">day-heading</text>
+<rect class="region" x="280" y="188" width="688" height="652" rx="10" fill="#e6e4dc" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="288" y="203" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">days</text>
+<text class="name" x="962" y="200" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">days</text>
+<rect class="region" x="286" y="206" width="676" height="72" rx="10" fill="#fcf6eb" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="294" y="246.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Time · activity · who is going</text>
+<rect class="region" x="286" y="290" width="676" height="72" rx="10" fill="#fcf6eb" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="294" y="330.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Time · activity · who is going</text>
+<rect class="region" x="286" y="374" width="676" height="72" rx="10" fill="#fcf6eb" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="294" y="414.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">Time · activity · who is going</text>
+<rect class="region" x="280" y="852" width="688" height="48" rx="10" fill="#eb5f3d" stroke="#eb5f3d" stroke-width="1"/>
+<text class="label" x="624" y="880.5" text-anchor="middle" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#000000">Add activity</text>
+<text class="name" x="962" y="864" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#000000cc">add-activity</text>
+<g class="lock" fill="none" stroke="#000000cc" stroke-width="1"><path d="M781 860 V858 A3 3 0 0 1 787 858 V860"/><rect x="780" y="860" width="8" height="5" rx="1" fill="#000000cc"/></g>
+<text class="cap" x="877" y="864" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#000000cc">editLogistics</text>
+<rect class="region" x="986" y="54" width="460" height="852" rx="10" fill="#d3e8e2" stroke="#81cdd1" stroke-width="1"/>
+<path class="placeholder" d="M986 54 L1446 906 M1446 54 L986 906" stroke="#81cdd1" stroke-width="1"/>
+<text class="label" x="994" y="484.5" font-size="14" font-family="&#39;Avenir Next&#39;, Nunito, &#39;Segoe UI&#39;, sans-serif" fill="#002e40">The day&#39;s places</text>
+<text class="name" x="1440" y="66" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#002e40b3">day-map</text>
+</g>
+<rect class="frame" x="24" y="24" width="1440" height="900" rx="8" fill="none" stroke="#81cdd1" stroke-width="2"/>
+</svg>
