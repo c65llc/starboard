@@ -9,7 +9,9 @@ art:
   alt: The calendar's month screen at the phone form factor, its four platform implementations listed.
 ---
 
-One registry describes the app on every platform. This tutorial uses the Almanac calendar from uijig.com, which ships on macOS, iOS, Android and Windows: [download the calendar example](https://uijig.com/calendar-example.tar.gz).
+**[Open Almanac Calendar in Starboard](https://starboard.uijig.com/app/?demo=calendar#/gallery)** · Edits stay in this tab. [Download the project](https://uijig.com/calendar-example.tar.gz) for local work. The first CLI check needs Git and network access to fetch the pinned base.
+
+One registry describes the app on every platform. This tutorial uses the Almanac calendar from uijig.com, which ships on macOS, iOS, Android and Windows.
 
 ## See the screens on every platform
 

@@ -27,6 +27,8 @@ interface TextProps {
   placeholder?: string | undefined;
   /** Wraps long text and grows to show all of it (a purpose), instead of scrolling one line; Enter still commits. */
   multiline?: boolean;
+  /** Keep the toolbar in sync while a rejected draft is on screen. */
+  onProblem?: ((invalid: boolean) => void) | undefined;
   /** What is wrong with a value, in words, or undefined when it can be saved. */
   check?(value: string): string | undefined;
   /** What is saved for a value check passes, when that is not the value as typed: a name made into an ID. */
@@ -47,10 +49,15 @@ interface TextProps {
  * prop still holds the old value until the edit lands); typing again
  * clears that.
  */
-export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, tidy, confirm, remedies }: TextProps) {
+export function TextField({ label, value, commit, list, required, hint, live, placeholder, multiline, check, tidy, confirm, remedies, onProblem }: TextProps) {
   const [focusedText, setFocusedText] = useState<string | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!problem || !onProblem) return;
+    onProblem(true);
+    return () => onProblem(false);
+  }, [problem, onProblem]);
   // The value problem is about, whatever is typed since.
   const refused = useRef("");
   const sent = useRef<string | null>(null);
@@ -173,6 +180,7 @@ export function TextField({ label, value, commit, list, required, hint, live, pl
             // The refused text goes: what is saved next may be the value already saved, which would not replace it.
             setTyped(null);
             setProblem(undefined);
+            sent.current = null;
             run();
           }}>{text}</button>
         ))}

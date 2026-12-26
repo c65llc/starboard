@@ -9,6 +9,8 @@ art:
   alt: The app map focused on plants.detail, its links in and out listed beside the graph.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/map)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 The app map draws every screen as a box and every link between two screens as one line, with an arrowhead at each end a link leads to. The label is the region that navigates, or how many links the line stands for. It is the same graph as `docs/flows/generated/app-map.md`.
 
 ## Open the map

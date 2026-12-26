@@ -319,3 +319,17 @@ test("on a narrow window the sidebar starts hidden, so the project menu is not u
   await page.getByRole("button", { name: "Show sidebar" }).click();
   await expect(sidebar).toBeVisible();
 });
+
+test("the compact toolbar keeps project views and lint within reach", async ({ page }) => {
+  await openExampleGallery(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const view = page.getByRole("combobox", { name: "Project view", exact: true });
+  await expect(view).toBeVisible();
+  await view.selectOption({ label: "App map" });
+  await expect(page).toHaveURL(/#\/map/);
+  await expect(view).toHaveValue("App map");
+  await expect(page.getByRole("banner").getByRole("link", { name: /^Lint:/ })).toBeInViewport();
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await expect(view).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Project", exact: true }).getByRole("link", { name: "App map" })).toHaveAttribute("aria-current", "page");
+});

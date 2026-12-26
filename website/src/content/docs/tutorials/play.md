@@ -9,9 +9,11 @@ art:
   alt: Play on the Lull welcome screen after choosing Next, now in its focus state.
 ---
 
+**[Open Lull in Starboard](https://starboard.uijig.com/app/?demo=lull#/play/welcome.intro)** · Edits stay in this tab. [Download the project](https://uijig.com/lull-example.tar.gz) for local work.
+
 Play turns the wireframes into a clickable prototype. The [motion guide](/guides/motion/) covers the model behind it. Each region with a `to` or a tap in its `on` entries gets a hotspot; choosing it follows the link or changes the state, with the movement its `transition` token describes. Nothing is written: Play only reads `screens.yaml` and the design system.
 
-This tutorial uses Lull, the same project as [Give a screen states and interactions](/tutorials/states/): [download it from uijig.com](https://uijig.com/lull-example.tar.gz), unpack it and open the folder from the app's start screen.
+This tutorial uses Lull, the same project as [Give a screen states and interactions](/tutorials/states/).
 
 ## Open Play
 

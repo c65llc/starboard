@@ -52,6 +52,7 @@ function InheritedPreview({ files, widget }: { files: Files; widget: Widget }) {
 
 /** The shared definition editor; widgets have one root and no invented form-factor layouts. */
 export function Widgets({ route }: { route: Route }) {
+  const [invalidDestination, setInvalidDestination] = useState(false);
   const model = app.model.value;
   const files = app.files.value;
   const transitions = useTransitions(files);
@@ -99,7 +100,7 @@ export function Widgets({ route }: { route: Route }) {
       <Toolbar tabs={[{ id: "widget-layout", label: "Definition" }]} current="widget-layout" panel="widget-panel" onTab={() => undefined}
         picker={<button type="button" class="button button--small" onClick={returnToScreens}>Back to screens</button>}
         history={{ canUndo: canUndo.value, canRedo: canRedo.value, undo: () => void undo(), redo: () => void redo() }}
-        design={model?.design} status={saveStatus.value} onSay={text => { saveStatus.value = text; }}
+        design={model?.design} status={invalidDestination ? "Destination not saved · check Navigates to" : saveStatus.value} onSay={text => { saveStatus.value = text; }}
         viewportControls={widget && !inherited ? <ZoomControl /> : undefined} />
       {inherited ? <p class="screens__note">Widget {wanted} comes from base {widget?.base} and is read-only here. Change it in the base, or edit a screen instance’s supported overrides.</p> : null}
       <div class="screens__panel" id="widget-panel" role="tabpanel" aria-labelledby={tabId("widget-layout")}>
@@ -126,7 +127,8 @@ export function Widgets({ route }: { route: Route }) {
         <RemoveWidget id={wanted} />
         <fieldset class="widget-inspector" disabled={inherited}>
           <legend class="visually-hidden">Widget properties</legend>
-          <Inspector model={model} transitions={transitions} widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
+          <Inspector onInvalidDestination={setInvalidDestination}
+            model={model} transitions={transitions} widget={widget} region={region} kinds={model.kinds} presentations={model.presentations} screenIds={model.screens.map(s => s.id)} tokenWidgets={model.design?.widgets} widgetIds={model.widgets.map(value => value.id)} editWidget={openWidgetDefinition}
             bases={new Map(model.widgets.filter(w => w.base).map(w => [w.id, w.base]))}
             sourceVersion={files}
             previewSource={async (path, key, valueSource) => { await dryEdit(app.files.value, [{ op: "set", widget: wanted, path, key, valueSource }]); }}

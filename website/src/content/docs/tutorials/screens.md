@@ -9,6 +9,8 @@ art:
   alt: A new screen laid out from the library, a header, a text line, a list and a primary action.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/screens/plants.detail)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 Greenhouse's plant screen ends in a watering history list that grows with every watering. Give it a screen of its own.
 
 ## Create the screen

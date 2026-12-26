@@ -107,7 +107,13 @@ function HiddenHere({ screen, region, state }: { screen: Screen; region: { name:
   );
 }
 
-function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFactor: string; model: Model; outline?: boolean }) {
+function Aside({ screen, formFactor, model, outline, setInvalidDestination }: {
+  screen: Screen;
+  formFactor: string;
+  model: Model;
+  outline?: boolean;
+  setInvalidDestination: (invalid: boolean) => void;
+}) {
   const studio = outline !== undefined;
   const [inspector, setInspector] = useState<"Properties" | "Code & Links" | "History">("Properties");
   const [filter, setFilter] = useState("");
@@ -266,6 +272,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
       }}>Use shared layout for {formFactor}</button> : null}
 
       <Inspector
+        onInvalidDestination={setInvalidDestination}
         model={model}
         transitions={transitions}
         screen={screen}
@@ -311,6 +318,7 @@ function Aside({ screen, formFactor, model, outline }: { screen: Screen; formFac
 }
 
 export function Screens({ route }: { route: Route }) {
+  const [invalidDestination, setInvalidDestination] = useState(false);
   const studio = shellHost.studio !== undefined;
   const savedFiles = app.files.value;
   const draft = studio ? screenDraft.value : null;
@@ -424,7 +432,7 @@ export function Screens({ route }: { route: Route }) {
           onTab={onTab}
           override={override}
           history={{ canUndo: !layoutLocked && canUndo.value, canRedo: !layoutLocked && canRedo.value, undo: () => void undo(), redo: () => void redo() }}
-          status={saveStatus.value}
+          status={invalidDestination ? "Destination not saved · check Navigates to" : saveStatus.value}
           design={model?.design}
           viewportControls={studio && screen && !showSource && !activeSplit ? (
             <div class="studio-viewport__zoom">
@@ -530,7 +538,7 @@ export function Screens({ route }: { route: Route }) {
       </main>
       {screen && model && !showSource ? (
         <InInspector>
-          <Aside screen={screen} formFactor={formFactor} model={model} {...(studio ? { outline } : {})} />
+          <Aside setInvalidDestination={setInvalidDestination} screen={screen} formFactor={formFactor} model={model} {...(studio ? { outline } : {})} />
         </InInspector>
       ) : null}
     </div>
