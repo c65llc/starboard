@@ -1,0 +1,1 @@
+export{s as javascript}from"./sprig-DqmloBZI.js";

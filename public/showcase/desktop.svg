@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1328" height="848" viewBox="0 0 1328 848" role="img" aria-label="Porto escape — desktop">
+<title>Porto escape — desktop</title>
+<rect class="card" x="0" y="0" width="1328" height="848" fill="#fff9f0"/>
+<defs><clipPath id="sb-clip"><rect x="36" y="36" width="1256" height="776"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="36" y="36" width="1256" height="776" rx="14" fill="#eae7e0" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="44" y="57" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">workspace</text>
+<text class="name" x="1286" y="52" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">workspace</text>
+<rect class="region" x="42" y="60" width="246.5" height="746" rx="14" fill="#223e50" stroke="#102f42" stroke-width="1"/>
+<text class="label" x="50" y="81" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">trip-nav</text>
+<text class="name" x="282.5" y="76" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">trip-nav</text>
+<rect class="region" x="48" y="84" width="234.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="56" y="110.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff" font-weight="600">WAYPOINT</text>
+<text class="name" x="276.5" y="100" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">brand</text>
+<rect class="region" x="48" y="136" width="234.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="56" y="162.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff" font-weight="600">Porto esca…</text>
+<text class="name" x="276.5" y="152" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">nav-trip</text>
+<rect class="region" x="48" y="188" width="234.5" height="48" rx="14" fill="#a4e2c3" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="56" y="218.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#102f42">Itinerary</text>
+<text class="name" x="276.5" y="204" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#102f42cc">timeline</text>
+<rect class="region" x="48" y="248" width="234.5" height="40" rx="14" fill="#102f42" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="56" y="274.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#a4e2c3">Saved places</text>
+<text class="name" x="276.5" y="264" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">saved</text>
+<rect class="region" x="48" y="300" width="234.5" height="40" rx="14" fill="#102f42" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="56" y="326.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#a4e2c3">Travelers</text>
+<text class="name" x="276.5" y="316" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">people-nav</text>
+<rect class="region" x="48" y="352" width="234.5" height="40" rx="14" fill="#102f42" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="56" y="378.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#a4e2c3">Shared budget</text>
+<text class="name" x="276.5" y="368" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">budget</text>
+<rect class="region" x="48" y="404" width="234.5" height="24" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="56" y="422.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">18–21 Jun…</text>
+<text class="name" x="276.5" y="420" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">nav-footer</text>
+<rect class="region" x="300.5" y="60" width="985.5" height="746" rx="14" fill="#eae7e0" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="308.5" y="81" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">trip-content</text>
+<text class="name" x="1280" y="76" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">trip-content</text>
+<rect class="region" x="306.5" y="84" width="973.5" height="168" rx="14" fill="#223e50" stroke="#102f42" stroke-width="1"/>
+<text class="label" x="314.5" y="105" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">intro</text>
+<text class="name" x="1274" y="100" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">intro</text>
+<rect class="region" x="312.5" y="108" width="961.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="320.5" y="134.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff" font-weight="600">Four days in Porto</text>
+<text class="name" x="1268" y="124" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">trip</text>
+<rect class="region" x="312.5" y="160" width="961.5" height="24" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="320.5" y="178.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#ffffff">Coastal walks, good coffee, no rush.</text>
+<text class="name" x="1268" y="176" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#ffffffb3">subtitle</text>
+<rect class="region" x="306.5" y="264" width="973.5" height="102" rx="14" fill="#eae7e0" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="314.5" y="285" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">at-a-glance</text>
+<text class="name" x="1274" y="280" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">at-a-glance</text>
+<rect class="region" x="312.5" y="288" width="312.5" height="72" rx="14" fill="#ffbe92" stroke="#ffbe92" stroke-width="1"/>
+<text class="label" x="320.5" y="330.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">04 days to explore</text>
+<text class="name" x="619" y="304" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">days</text>
+<rect class="region" x="637" y="288" width="312.5" height="72" rx="14" fill="#a4e2c3" stroke="#a4e2c3" stroke-width="1"/>
+<text class="label" x="645" y="330.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">12 saved places</text>
+<text class="name" x="943.5" y="304" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">places</text>
+<rect class="region" x="961.5" y="288" width="312.5" height="72" rx="14" fill="#d6c4ee" stroke="#d6c4ee" stroke-width="1"/>
+<text class="label" x="969.5" y="330.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">2 travelers</text>
+<text class="name" x="1268" y="304" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">people</text>
+<rect class="region" x="306.5" y="378" width="973.5" height="58" rx="14" fill="#e4e8df" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="314.5" y="399" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">plan-title</text>
+<text class="name" x="1274" y="394" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">plan-title</text>
+<rect class="region" x="312.5" y="402" width="712" height="28" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="320.5" y="422.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">Your days, at your pace</text>
+<text class="name" x="1018.5" y="418" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">heading</text>
+<rect class="region" x="1036.5" y="402" width="237.5" height="28" rx="14" fill="#076d67" stroke="#076d67" stroke-width="1"/>
+<text class="label" x="1155.5" y="422.5" text-anchor="middle" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#fff9f0">Add a place</text>
+<text class="name" x="1268" y="418" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#fff9f0cc">add</text>
+<rect class="region" x="306.5" y="448" width="973.5" height="352" rx="14" fill="#eae7e0" stroke="#cad6d3" stroke-width="1"/>
+<text class="label" x="314.5" y="469" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">days-plan</text>
+<text class="name" x="1274" y="464" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">days-plan</text>
+<rect class="region" x="312.5" y="472" width="312.5" height="322" rx="14" fill="#eae1c9" stroke="#fff3d7" stroke-width="1"/>
+<text class="label" x="320.5" y="493" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">day-one</text>
+<text class="name" x="619" y="488" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-one</text>
+<rect class="region" x="318.5" y="496" width="300.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="326.5" y="522.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">Thu 18 · Old…</text>
+<text class="name" x="613" y="512" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-one-title</text>
+<rect class="region" x="318.5" y="548" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="326.5" y="590.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">09:00 · Coffee …</text>
+<text class="name" x="613" y="564" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-one-0</text>
+<rect class="region" x="318.5" y="632" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="326.5" y="674.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">11:30 · Ribeira…</text>
+<text class="name" x="613" y="648" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-one-1</text>
+<rect class="region" x="318.5" y="716" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="326.5" y="758.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">18:00 · Sunset …</text>
+<text class="name" x="613" y="732" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-one-2</text>
+<rect class="region" x="637" y="472" width="312.5" height="322" rx="14" fill="#b2cfdf" stroke="#c2dfef" stroke-width="1"/>
+<text class="label" x="645" y="493" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">day-two</text>
+<text class="name" x="943.5" y="488" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-two</text>
+<rect class="region" x="643" y="496" width="300.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="651" y="522.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">Fri 19 · By …</text>
+<text class="name" x="937.5" y="512" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-two-title</text>
+<rect class="region" x="643" y="548" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="651" y="590.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">08:30 · Tram to…</text>
+<text class="name" x="937.5" y="564" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-two-0</text>
+<rect class="region" x="643" y="632" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="651" y="674.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">12:00 · Lunch b…</text>
+<text class="name" x="937.5" y="648" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-two-1</text>
+<rect class="region" x="643" y="716" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="651" y="758.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">16:00 · Serralv…</text>
+<text class="name" x="937.5" y="732" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-two-2</text>
+<rect class="region" x="961.5" y="472" width="312.5" height="322" rx="14" fill="#c5b6de" stroke="#d6c4ee" stroke-width="1"/>
+<text class="label" x="969.5" y="493" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">day-three</text>
+<text class="name" x="1268" y="488" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-three</text>
+<rect class="region" x="967.5" y="496" width="300.5" height="40" rx="14" fill="none" stroke="none" stroke-width="1"/>
+<text class="label" x="975.5" y="522.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36" font-weight="600">Sat 20 · Sl…</text>
+<text class="name" x="1262" y="512" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-three-title</text>
+<rect class="region" x="967.5" y="548" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="975.5" y="590.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">10:00 · Bolhão…</text>
+<text class="name" x="1262" y="564" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-three-0</text>
+<rect class="region" x="967.5" y="632" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="975.5" y="674.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">13:00 · Lunch …</text>
+<text class="name" x="1262" y="648" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-three-1</text>
+<rect class="region" x="967.5" y="716" width="300.5" height="72" rx="14" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<text class="label" x="975.5" y="758.5" font-size="20" font-family="Inter, system-ui, sans-serif" fill="#142a36">Afternoon · Le…</text>
+<text class="name" x="1262" y="732" text-anchor="end" font-size="15" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#142a36b3">day-three-2</text>
+</g>
+<rect class="frame" x="24" y="24" width="1280" height="800" rx="8" fill="none" stroke="#cad6d3" stroke-width="2"/>
+</svg>

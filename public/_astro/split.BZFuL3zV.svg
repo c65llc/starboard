@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="368" viewBox="0 0 408 368" role="img" aria-label="split — example">
+<title>split — example</title>
+<rect class="card" x="0" y="0" width="408" height="368" fill="#FFFFFF"/>
+<defs><clipPath id="sb-clip"><rect x="32" y="32" width="344" height="304"/></clipPath></defs>
+<g clip-path="url(#sb-clip)">
+<rect class="region" x="32" y="32" width="344" height="304" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="40" y="45" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">mail</text>
+<text class="name" x="370" y="42" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">mail</text>
+<rect class="region" x="36" y="48" width="131" height="284" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="44" y="61" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">inbox</text>
+<text class="name" x="161" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">inbox</text>
+<rect class="region" x="40" y="64" width="123" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="104" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Sender · subje…</text>
+<rect class="region" x="40" y="144" width="123" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="184" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Sender · subje…</text>
+<rect class="region" x="40" y="224" width="123" height="72" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="48" y="264" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">Sender · subje…</text>
+<rect class="region" x="175" y="48" width="197" height="284" rx="4" fill="#ECECE6" stroke="#9A9A92" stroke-width="1"/>
+<text class="label" x="183" y="194" font-size="12" font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#2E3135">The message read</text>
+<text class="name" x="366" y="58" text-anchor="end" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#5B5F66">message</text>
+<path class="splitter" d="M171 48 V332" stroke="#9A9A92" stroke-width="1"/>
+<rect class="grip" x="169" y="182" width="4" height="16" rx="2" fill="#C9C9C1" stroke="#9A9A92" stroke-width="1"/>
+</g>
+<rect class="frame" x="24" y="24" width="360" height="320" rx="8" fill="none" stroke="#9A9A92" stroke-width="2"/>
+</svg>
