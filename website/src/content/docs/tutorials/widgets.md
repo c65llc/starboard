@@ -9,6 +9,8 @@ art:
   alt: A plant-card widget placed on the plant list as an instance.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/screens/plants.list)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 A widget is a part that several screens repeat, such as a card or a toolbar. It is defined once under `widgets:` in `docs/flows/screens.yaml`, and each use is an instance that keeps its shape. The [widgets guide](/guides/widgets/) covers instances, `set` and tying widgets to an Airframe design system.
 
 ## Define the widget

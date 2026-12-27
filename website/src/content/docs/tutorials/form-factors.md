@@ -9,6 +9,8 @@ art:
   alt: The plant list at web-wide with its own layout, the plants section a two-column grid.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/screens/plants.list)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 A screen's `layout` is drawn at every form factor its platforms have: for the web, `web-narrow` and `web-wide`. When one size needs a different arrangement, a `layouts` override replaces the whole layout for that form factor and leaves the others alone. The [desktop and web guide](/guides/desktop-and-web/) covers when to override and when one layout is enough.
 
 ## See the wide layout

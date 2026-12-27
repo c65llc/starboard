@@ -683,3 +683,28 @@ describe("the inspector's region name and transition", () => {
     expect(wantedField.value).toBeNull();
   });
 });
+
+it("can restore a rejected destination without writing a replacement", () => {
+  const writes: unknown[] = [];
+  const region: Region = {
+    name: "choose", kind: "action", label: "Choose", to: "trip.timeline", requires: "", status: "", platformNote: "", width: "",
+    style: {}, widget: "", inWidget: "", set: {}, children: [], item: null, empty: null, items: [], path: "layout[0]", line: 1,
+  };
+  render(h(Inspector, { screen, region, kinds: ["action"], presentations: ["push"], screenIds: ["trip.timeline"],
+    set: (...args) => void writes.push(args) }), document.body);
+  const link = document.querySelector<HTMLInputElement>('input[list="inspector-screen-ids"]');
+  if (!link) throw new Error("Missing Navigates to field");
+  act(() => {
+    link.value = "unknown.screen";
+    link.dispatchEvent(new Event("input", { bubbles: true }));
+    link.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  expect(link.getAttribute("aria-invalid")).toBe("true");
+  expect(document.body.textContent).toContain("Destination not saved");
+  const restore = [...document.querySelectorAll("button")].find(b => b.textContent === "Restore trip.timeline");
+  expect(restore).toBeDefined();
+  act(() => restore?.click());
+  expect(link.value).toBe("trip.timeline");
+  expect(link.hasAttribute("aria-invalid")).toBe(false);
+  expect(writes).toEqual([]);
+});

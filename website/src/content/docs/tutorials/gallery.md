@@ -9,6 +9,8 @@ art:
   alt: The gallery of Greenhouse, its two flows above its three screens.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/gallery)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 The gallery is the first view a project opens in. It shows each flow as a card you can walk through and each screen as a wireframe drawn from `docs/flows/screens.yaml`.
 
 ## Open the gallery

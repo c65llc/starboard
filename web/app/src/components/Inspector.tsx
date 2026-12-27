@@ -23,6 +23,7 @@ import { instanceHint, newScreenProblem, regionName, uniqueName, widgetPartHint,
 import { namedRegions, regionsIn } from "../screens/properties.ts";
 
 interface SharedProps {
+  onInvalidDestination?: ((invalid: boolean) => void) | undefined;
   /** What the project has to choose from: areas, platforms, form factors, screens and interactions. */
   model?: Model | undefined;
   /** The design system's transition tokens, by name. */
@@ -66,7 +67,7 @@ const CONTAINERS = new Set([
 /** The containers that align and justify their children (registry.Aligned). */
 const ALIGNED = new Set(["column", "section", "card", "sidebar", "disclosure", "popover", "row", "bar", "footer", "wrap"]);
 
-export function Inspector({ model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft, createScreen, renameRegion }: Props) {
+export function Inspector({ onInvalidDestination, model, transitions, screen, screenTitleDraft, widget, region, kinds, presentations, screenIds, bases, tokenWidgets, widgetIds, editWidget, set, setSource, previewSource, sourceVersion, liveDraft, createScreen, renameRegion }: Props) {
   const scope = screen ? `screen:${screen.id}` : `widget:${widget.id}`;
   const definitionButton = (id: string) => editWidget ? <button type="button" class="button button--small" onClick={() => editWidget(id)}>{bases?.has(id) ? "Inspect" : "Edit"} {id} definition</button> : null;
   const home = useRef<HTMLDivElement>(null);
@@ -185,12 +186,14 @@ export function Inspector({ model, transitions, screen, screenTitleDraft, widget
               ) : null}
               <TextField
                 label="Navigates to"
+                onProblem={onInvalidDestination}
                 value={region.to}
                 list="inspector-screen-ids"
                 hint="A screen ID; leave empty for none."
-                check={(v) => (v === "" || screenIds.includes(v) ? undefined : `No screen is called ${v}.`)}
+                check={(v) => (v === "" || screenIds.includes(v) ? undefined : `Destination not saved. No screen is called ${v}.`)}
                 remedies={(v) => [
-                  ...closeIds(v, screenIds).map((id) => ({ label: `Use ${id}`, run: () => void linkTo(region.path, id) })),
+                  { label: region.to ? `Restore ${region.to}` : "Clear destination", run: () => undefined },
+                  ...closeIds(v, screenIds).filter(id => id !== region.to).map((id) => ({ label: `Use ${id}`, run: () => void linkTo(region.path, id) })),
                   ...(createScreen && model && newScreenProblem({ id: v, title: titleFrom(v) }, model.screens, model.idPattern) === null
                     ? [{ label: `Create ${v}`, run: () => void createScreen(v, region.path) }]
                     : []),

@@ -9,6 +9,8 @@ art:
   alt: The Source tab with the screens.yaml the app wrote and the problem under it.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/screens/plants.detail)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 The app runs `starboard lint` on every change. The count in the toolbar is its errors and warnings; select it, or open **Problems** under the canvas, for the list. Each problem names its rule, with a link to the rule's page, and selecting one goes to the screen, region and field it is about.
 
 ## An edit lint refuses

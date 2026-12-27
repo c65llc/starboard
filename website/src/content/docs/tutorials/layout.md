@@ -9,6 +9,8 @@ art:
   alt: The plants section turned into a two-column grid of plant cards.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/screens/plants.list)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 Every screen is a tree of regions. Containers (column, row, section, bar, grid, wrap, split, sidebar, scroll, carousel, overlay, freeform, footer) hold other regions and decide how they sit. The [layout guide](/guides/layout/) lists every container and option; this tutorial uses four of them.
 
 ## Select a container

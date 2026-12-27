@@ -9,6 +9,8 @@ art:
   alt: Walking through the Water a plant flow, step 1 highlighted on the plant list.
 ---
 
+**[Open Greenhouse in Starboard](https://starboard.uijig.com/app/?demo=greenhouse#/flows)** · Edits stay in this tab. [Download the project](https://uijig.com/greenhouse-example.tar.gz) for local work.
+
 A flow is one path a person takes through the app, such as watering a plant. It is a Markdown file in `docs/flows/flows/` with three parts: what the flow is for, the path from screen to screen, and numbered steps. The path and the steps point at screens and regions with `@screen#region` references, which lint checks against `screens.yaml`.
 
 ## Read a flow

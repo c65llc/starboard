@@ -20,7 +20,7 @@ async function openTimeline(page: Page): Promise<void> {
 
 const tree = (page: Page) => page.getByRole("tree", { name: /^Layout/ });
 const region = (page: Page, name: string) => tree(page).getByRole("treeitem", { name: new RegExp(`^${name} `) });
-const saveStatus = (page: Page) => page.getByRole("status").filter({ hasText: /Saved|Not saved|kept/ });
+const saveStatus = (page: Page) => page.getByRole("status").filter({ hasText: /Saved|[Nn]ot saved|kept/ });
 
 async function treeOrder(page: Page): Promise<string[]> {
   const names = await tree(page).getByRole("treeitem").allTextContents();
@@ -146,12 +146,14 @@ test("a link to a screen that does not exist says so, offers the close one, and 
   const before = await hostFiles(page);
   await to.fill("activity.ad");
   await to.press("Enter");
-  await expect(inspector.getByRole("alert")).toHaveText("No screen is called activity.ad.");
+  await expect(inspector.getByRole("alert")).toHaveText("Destination not saved. No screen is called activity.ad.");
+  await expect(saveStatus(page)).toContainText("Destination not saved");
   await expect(to).toHaveAttribute("aria-invalid", "true");
   await expectNoAxeViolations(page);
   expect(await hostFiles(page)).toEqual(before);
-  await inspector.getByRole("button", { name: "Use activity.add", exact: true }).click();
+  await inspector.getByRole("button", { name: "Restore activity.add", exact: true }).click();
   await expect(to).toHaveValue("activity.add");
+  await expect(page.getByRole("status").filter({ hasText: "Destination not saved" })).toHaveCount(0);
   await expect(inspector.getByRole("alert")).toHaveCount(0);
   expect(await hostFiles(page)).toEqual(before);
 
